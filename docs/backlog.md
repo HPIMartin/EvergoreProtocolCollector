@@ -57,11 +57,13 @@ what a decision needs in [open-questions.md](open-questions.md).
 - Everything else about the built state: the [knowledge base](knowledge-base/README.md).
 
 **Next, in order** (decided 2026-11-27: the release waits for its conditions and for no other
-row; two lanes on the agent seat, each next session starting on its predecessor's landing;
-landings stay serialized)
+row, and it is due on 2026-12-04; two lanes on the agent seat, each next session starting on its
+predecessor's landing; landings stay serialized)
 
-1. 0.5.0, with its login, its admin page, its usage records and its release tooling on `main`:
-   - lane A: the typed password kept out of the log (**C17**);
+1. 0.5.0, with its login, its admin page, its usage records and its release tooling on `main`,
+   released on 2026-12-04 and no later than 2026-12-06:
+   - lane A: the typed password kept out of the log (**C17**), which follows the tag if it has
+     not landed by 2026-12-03;
    - on the PC, the snapshot migration check seen red and green (**B50**);
    - the way back to 0.4.0 stays open until the tag (roadmap M17);
    - then the release (**F25**), the author's.

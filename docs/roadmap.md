@@ -44,6 +44,7 @@ page, and the author sees who uses the app and how.
 - [x] The release comparison and the deploy check speak the login.
 - [x] A comparison of 0.4.0 against 0.5.0 compares every figure.
 - [ ] No password a member types stands in the service's log (backlog C17).
+  - It follows the tag if it has not landed by 2026-12-03.
 - [ ] The snapshot migration check is seen red and green on a copy of the production snapshot
       (backlog B50).
 - [ ] Until 0.5.0 is tagged, no migration alters, renames or drops an existing table or column or
