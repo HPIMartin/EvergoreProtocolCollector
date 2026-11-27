@@ -56,19 +56,13 @@ what a decision needs in [open-questions.md](open-questions.md).
   ([frontend.md](knowledge-base/frontend.md)).
 - Everything else about the built state: the [knowledge base](knowledge-base/README.md).
 
-**Next, in order** (decided 2026-10-25: two lanes on the agent seat, each next session starting on
-its predecessor's landing; landings stay serialized)
+**Next, in order** (decided 2026-11-27: the release waits for its conditions and for no other
+row; two lanes on the agent seat, each next session starting on its predecessor's landing;
+landings stay serialized)
 
-1. 0.5.0 (plan of 2026-10-25), with its login on `main`:
-   - lane A:
-     - the small rows: the reader's place (**E37**) with the `useLoad` guard (**B48**), the
-       SPA's scan and lint inputs (**H19**), the browser grid on the agent seat (**H14**);
-     - then recurring round trips flagged (**E30**);
-   - lane B:
-     - the comparison's report (**B43**), and the deploy self-test's gaps (**F28**,
-       **F29**);
-     - then the unreadable meta value (**B36**), the atomic ingest (**D24**) with the job after the
-       context closes (**F10**), and the transaction statements (**F27**);
+1. 0.5.0, with its login, its admin page, its usage records and its release tooling on `main`:
+   - lane A: the typed password kept out of the log (**C17**);
+   - on the PC, the snapshot migration check seen red and green (**B50**);
    - the way back to 0.4.0 stays open until the tag (roadmap M17);
    - then the release (**F25**), the author's.
 
@@ -78,9 +72,20 @@ its predecessor's landing; landings stay serialized)
 - dropping the old timestamp columns (**D26**);
 - the exact fixed-point sums (**D25**) with the key rename (**D9**).
 
-After 0.5.0:
+After the 0.5.0 tag, in this order:
 
+- the doc cut (**G115**), which opens with a question to the author;
 - the rest of the gate mechanics (**G51** with **G40**);
+- the test JVM's heap (**B49**), which a lane takes at once when its walk fails on it a second
+  time;
+- the dependency bot's minor and patch updates (**H27**), then TypeScript 7 (**H28**);
+- the reader's place (**E37**) with the `useLoad` guard (**B48**);
+- recurring round trips flagged (**E30**);
+- the unreadable meta value (**B36**), the atomic ingest (**D24**) with the job after the context
+  closes (**F10**), and the transaction statements (**F27**);
+- the small tooling rows: the SPA's scan and lint inputs (**H19**), the browser grid on the agent
+  seat (**H14**), the comparison's report (**B43**), the deploy self-test's gaps (**F28**,
+  **F29**, **F30**) and the usage records' small gaps (**B51**);
 - the opening balance (**E18**), which starts with where each member's opening figure comes from;
 - once the gate mechanics landed, CI with a named required check (**A4**).
 
