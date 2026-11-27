@@ -2,6 +2,7 @@ package dev.schoenberg.evergore.protocolParser.acceptance.steps;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.Given;
@@ -172,9 +173,10 @@ public class OverviewSteps {
 
 	@Then("the page says {string}")
 	public void thePageSays(String message) {
-		Overview overview = viewed.current().overview();
+		MemberBrowser shown = viewed.current();
+		List<String> said = Stream.concat(shown.overview().messages().stream(), Optional.ofNullable(shown.notice().text()).stream()).toList();
 
-		assertThat(overview.messages()).contains(message);
+		assertThat(said).contains(message);
 	}
 
 	@Then("the last column reads {string}")

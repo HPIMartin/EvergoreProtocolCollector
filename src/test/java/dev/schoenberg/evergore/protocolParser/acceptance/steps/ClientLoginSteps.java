@@ -97,7 +97,7 @@ public class ClientLoginSteps {
 	@ParameterType("the login page|a file the login page loads|the overview's figures|the movements of the bank ledger of \"Aurora\"|the admin's status figures|a file the dashboard loads"
 			+ "|the change of a password with the current one|the descriptions of the service's interface for programs \\(Swagger, ReDoc and RapiDoc\\)"
 			+ "|an interface address the service does not serve|the list of accounts|a collection|the reset of the password of \"[^\"]+\""
-			+ "|the name it is logged in under|the health check|the guild's usage figures|the role \"(?:member|admin|superuser)\" for \"[^\"]+\"")
+			+ "|the name it is logged in under|the health check|the guild's usage figures|the role \"(?:member|admin|superuser)\" for \"[^\"]+\"|a report of a view a member's page showed|an answer to the notice about the usage records")
 	public List<Asking> askedFor(String phrase) {
 		return switch (phrase) {
 			case "the login page" -> List.of(Asking.get("/login"));
@@ -113,6 +113,8 @@ public class ClientLoginSteps {
 			case "the health check" -> List.of(Asking.get("/health"));
 			case "the guild's usage figures" -> List.of(Asking.get("/api/v1/admin/usage"));
 			case "a collection" -> List.of(Asking.post(COLLECTION));
+			case "a report of a view a member's page showed" -> List.of(Asking.post("/api/v1/usage/events", "{\"view\":\"overview\"}"));
+			case "an answer to the notice about the usage records" -> List.of(Asking.post("/api/v1/usage/notice"));
 			default -> otherAskings(phrase);
 		};
 	}

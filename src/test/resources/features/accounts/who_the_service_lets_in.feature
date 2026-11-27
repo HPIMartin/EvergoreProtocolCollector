@@ -45,7 +45,6 @@ Feature: Who the service lets in
         | what                      | answer  | result                      |
         | the guild's usage figures | refuses | refused for lacking a login |
 
-      @wip
       Examples:
         | what                                            | answer  | result                      |
         | a report of a view a member's page showed       | refuses | refused for lacking a login |

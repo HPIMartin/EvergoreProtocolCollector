@@ -9,6 +9,7 @@ import java.time.Duration;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.WebDriverWait;
@@ -23,6 +24,8 @@ public final class MemberBrowser {
 	private static final String SETTLED = "const content = document.querySelector('[data-testid=page-content]');"
 			+ " if (document.querySelector('main.login-page [data-testid=view-title]') !== null) { return true }"
 			+ " return content !== null && content.children.length > 0 && document.querySelector('[data-testid=status-panel][data-variant=loading]') === null";
+	private static final int SHOWN_TEXT_REPORTED = 200;
+	private static final String ACCOUNT_SHOWN = "document.querySelector('main.login-page') !== null" + " || document.querySelector('[data-testid=logged-in-as]') !== null";
 	private static final ObjectMapper JSON = new ObjectMapper();
 
 	private final RunningService service;
@@ -30,6 +33,7 @@ public final class MemberBrowser {
 	private final DashboardOpening opening;
 	private final LoginForm loginForm;
 	private final PasswordChange passwordChange;
+	private final NoticeAnswering noticeAnswering;
 	private final AccountResets accountResets;
 	private final AccountRoles accountRoles;
 	private final CollectionStart collectionStart;
@@ -48,6 +52,7 @@ public final class MemberBrowser {
 		this.opening = new DashboardOpening(this);
 		this.loginForm = new LoginForm(this, log);
 		this.passwordChange = new PasswordChange(this);
+		this.noticeAnswering = new NoticeAnswering(this);
 		this.accountResets = new AccountResets(this);
 		this.accountRoles = new AccountRoles(this);
 		this.collectionStart = new CollectionStart(this);
@@ -102,6 +107,7 @@ public final class MemberBrowser {
 
 	public void follow(String linkText) {
 		String before = driver().getCurrentUrl();
+		awaitTheAccountShown();
 		driver().findElement(By.linkText(linkText)).click();
 		awaitTheMoveFrom(before);
 	}
@@ -189,6 +195,28 @@ public final class MemberBrowser {
 
 	public Frame frame() {
 		return read("read-frame.js", Frame.class);
+	}
+
+	public Notice notice() {
+		awaitTheAccountShown();
+		return read("read-notice.js", Notice.class);
+	}
+
+	public void awaitTheAccountShown() {
+		try {
+			awaitUntil(ACCOUNT_SHOWN);
+		} catch (TimeoutException theHangGuard) {
+			throw new AssertionError("Neither the login page nor the account was shown; the page at " + driver().getCurrentUrl() + " showed: " + shownText());
+		}
+	}
+
+	private String shownText() {
+		String text = driver().findElement(By.tagName("body")).getText();
+		return text.length() > SHOWN_TEXT_REPORTED ? text.substring(0, SHOWN_TEXT_REPORTED) : text;
+	}
+
+	public NoticeAnswering noticeAnswering() {
+		return noticeAnswering;
 	}
 
 	public PasswordChange passwordChange() {

@@ -25,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class BookmarkSteps {
 	private static final String START_PAGE = "/";
 	private static final String ADMIN = "/admin";
+	private static final String PASSWORD = "/password";
 	private static final String LOGIN_PAGE = "/login";
 	private static final String LOGIN = "Anmeldung";
 	private static final Pattern BANK_LEDGER_OF = Pattern.compile("the bank ledger of \"([^\"]+)\"");
@@ -39,7 +40,7 @@ public class BookmarkSteps {
 	}
 
 	@ParameterType("the dashboard's start page|the overview|the bank ledger of \"[^\"]+\"|the storage ledger of \"[^\"]+\"|page 2 of the bank ledger of \"[^\"]+\"|the explanation page"
-			+ "|the admin page|a page the dashboard does not have|the guild's old link, from before members logged in")
+			+ "|the admin page|the page for changing the password|a page the dashboard does not have|the guild's old link, from before members logged in")
 	public String bookmark(String phrase) {
 		Matcher bank = BANK_LEDGER_OF.matcher(phrase);
 		Matcher storage = STORAGE_LEDGER_OF.matcher(phrase);
@@ -58,6 +59,7 @@ public class BookmarkSteps {
 			case "the overview" -> OVERVIEW;
 			case "the explanation page" -> EXPLANATION;
 			case "the admin page" -> ADMIN;
+			case "the page for changing the password" -> PASSWORD;
 			case "a page the dashboard does not have" -> UNKNOWN;
 			default -> START_PAGE + "?token=" + GUILD_TOKEN;
 		};

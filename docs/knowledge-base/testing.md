@@ -472,6 +472,20 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
     section has its table or its outcome.
   - `read-usage.js` returns the usage table (`UsageTable`): the window chosen, the column heads, and
     each row with its kind (account, guild, admin key) and cells.
+  - `read-notice.js` returns the notice about the usage records (`Notice`): its text, its buttons
+    and every button of the page's content.
+    - "The page says" reads the notice's text beside the status messages.
+    - "The page does not say" reads the page the step's actor looks at (`ViewedBrowser`), not the
+      first browser's.
+  - Both reads first wait for the account area (`logged-in-as`) or the login page
+    (`MemberBrowser.awaitTheAccountShown`).
+    - `follow` waits for it too, then looks for the link at once.
+    - A missing link fails at once with `NoSuchElementException`.
+    - A wait that runs out there fails with an assertion that names the address and the text the
+      page showed instead.
+    - Why: the notice renders in the same commit as the account area, from the answer of
+      `GET /api/v1/me`.
+    - A notice judged absent before that answer is shown proves nothing.
   - `the admin opens the admin page` reuses the login the admin holds (`AdminsBrowser`, from
     `UsageActors`: the admin key's, or an admin account's on another browser), so a usage count
     sees no extra login; without one it logs in with the admin key, and a member's login in the
@@ -513,6 +527,15 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
   - `timeZone()`: `TimeZoneBrowser`.
   - `colours()`: `ComputedColours`.
   - `notes()`: `ShownNotes`.
+  - `noticeAnswering()`: `NoticeAnswering`, which presses the notice's button and waits until the
+    notice is gone and the service says by `GET /api/v1/me` that it no longer stands:
+    - it waits for the account area first, then looks for the button at once;
+    - a missing button fails at once with `NoSuchElementException`;
+    - the fire-and-forget answer has reached the service before a step logs out or restarts it;
+    - a wait for the notice's end that runs out ends quietly, a hung fetch of `GET /api/v1/me`
+      included (`ScriptTimeoutException`);
+    - the hang guard never decides there (handbook §6);
+    - the step that judges the notice afterwards decides.
   - `MemberBrowser` itself keeps the driver's lifecycle and the navigation.
 - **The operator reads over HTTP, not the browser** (handbook §5): `HealthReport`
   (`acceptance.world`) `GET`s `/health` on the running service's port, with the admin key's login

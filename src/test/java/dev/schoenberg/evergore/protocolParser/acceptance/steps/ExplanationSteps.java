@@ -10,6 +10,7 @@ import io.cucumber.java.en.When;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.ExplanationPage;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.ExplanationPage.Answer;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.MemberBrowser;
+import dev.schoenberg.evergore.protocolParser.acceptance.world.ViewedBrowser;
 
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.EXPLANATION;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -18,9 +19,11 @@ public class ExplanationSteps {
 	private static final Pattern SENTENCE_END = Pattern.compile("(?<=[.!?])\\s+");
 
 	private final MemberBrowser browser;
+	private final ViewedBrowser viewed;
 
-	public ExplanationSteps(MemberBrowser browser) {
+	public ExplanationSteps(MemberBrowser browser, ViewedBrowser viewed) {
 		this.browser = browser;
+		this.viewed = viewed;
 	}
 
 	@When("a member opens the explanation page")
@@ -74,7 +77,12 @@ public class ExplanationSteps {
 
 	@Then("the page does not say {string}")
 	public void thePageDoesNotSay(String words) {
-		assertThat(page().text()).doesNotContain(words);
+		MemberBrowser looking = viewed.current();
+		looking.awaitTheAccountShown();
+
+		ExplanationPage shown = looking.read("read-explanation.js", ExplanationPage.class);
+
+		assertThat(shown.text()).doesNotContain(words);
 	}
 
 	private ExplanationPage page() {
