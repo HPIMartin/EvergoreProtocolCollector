@@ -525,6 +525,10 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     - every read treats two such records as one;
     - the admin key has no account;
     - the answer of the admin key is refused and writes nothing;
+    - `POST /api/v1/usage/notice` (`UsageNoticeController`) takes the answer:
+      - it answers 204 for a kept one;
+      - it answers 403 for the admin key;
+    - `GET /api/v1/me` says whether the notice stands for the login;
   - `rest/filter/PageLoadRecordingFilter` records a page load under the folded name of the
     request's login once its answer is there:
     - a navigation (`SpaNavigations`) answered with 200, the SPA shell of an unknown path

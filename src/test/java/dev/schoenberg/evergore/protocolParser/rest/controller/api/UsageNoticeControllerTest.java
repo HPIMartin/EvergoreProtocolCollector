@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import jakarta.inject.Inject;
@@ -18,9 +19,12 @@ import kong.unirest.Unirest;
 import kong.unirest.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import dev.schoenberg.evergore.protocolParser.LoginCookie;
 import dev.schoenberg.evergore.protocolParser.application.EvergoreDataExtractor;
+import dev.schoenberg.evergore.protocolParser.application.UsageRecordReader;
 import dev.schoenberg.evergore.protocolParser.application.UsageRecordRepository;
 import dev.schoenberg.evergore.protocolParser.businessLogic.usage.UsageKind;
 import dev.schoenberg.evergore.protocolParser.businessLogic.usage.UsageRecord;
@@ -35,6 +39,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class UsageNoticeControllerTest {
 	private static final Path WORKING_DB = Paths.get("build/tmp/usageNoticeController/usageNoticeController.sqlite");
 	private static final String ME = "/api/v1/me";
+	private static final String NOTICE = "/api/v1/usage/notice";
 
 	static {
 		silentThrow(() -> {
@@ -48,6 +53,7 @@ class UsageNoticeControllerTest {
 
 	private @Inject EmbeddedServer server;
 	private @Inject UsageRecordRepository records;
+	private @Inject UsageRecordReader reader;
 
 	@BeforeEach
 	void setup() {
@@ -79,6 +85,50 @@ class UsageNoticeControllerTest {
 
 		assertThat(response.getStatus()).isEqualTo(200);
 		assertThat(new JSONObject(response.getBody()).opt("notice")).isEqualTo(false);
+	}
+
+	@Test
+	void takesTheAnswerOfAMemberAndTheNoticeStandsNoMore() {
+		String cookie = LoginCookie.memberHeaderFor(server, "Antwortend");
+
+		HttpResponse<String> response = Unirest.post(NOTICE).header("Cookie", cookie).asString();
+
+		HttpResponse<String> me = Unirest.get(ME).header("Cookie", cookie).asString();
+		assertThat(response.getStatus()).isEqualTo(204);
+		assertThat(new JSONObject(me.getBody()).opt("notice")).isEqualTo(false);
+		assertThat(answersOf("antwortend")).isEqualTo(1);
+	}
+
+	@Test
+	void takesASecondAnswerOfTheSameAccountAndKeepsNoSecondRecord() {
+		String cookie = LoginCookie.memberHeaderFor(server, "Zweifach");
+		Unirest.post(NOTICE).header("Cookie", cookie).asString();
+
+		HttpResponse<String> second = Unirest.post(NOTICE).header("Cookie", LoginCookie.memberHeaderFor(server, "ZWEIFACH")).asString();
+
+		assertThat(second.getStatus()).isEqualTo(204);
+		assertThat(answersOf("zweifach")).isEqualTo(1);
+	}
+
+	@Test
+	void refusesTheAnswerOfTheAdminKeyWith403AndKeepsNothing() {
+		HttpResponse<String> response = Unirest.post(NOTICE).header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(403);
+		assertThat(response.getBody()).isNullOrEmpty();
+		assertThat(answersOf("admin")).isZero();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {NOTICE, NOTICE + "/", "/assets/../api/v1/usage/notice"})
+	void refusesAnAnswerWithoutALoginWith401(String address) {
+		HttpResponse<String> response = Unirest.post(address).asString();
+
+		assertThat(response.getStatus()).isEqualTo(401);
+	}
+
+	private int answersOf(String account) {
+		return reader.countsSince(Instant.EPOCH).getOrDefault(account, Map.of()).getOrDefault(UsageKind.NOTICE_UNDERSTOOD, 0);
 	}
 
 	@MockBean(Configuration.class)

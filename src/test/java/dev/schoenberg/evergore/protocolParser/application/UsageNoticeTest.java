@@ -17,6 +17,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.usage.UsageKind;
 import dev.schoenberg.evergore.protocolParser.businessLogic.usage.UsageRecord;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 class UsageNoticeTest {
 	private static final Instant NOW = Instant.parse("2026-11-27T10:15:00Z");
@@ -41,6 +42,15 @@ class UsageNoticeTest {
 
 		assertThat(kept).isTrue();
 		assertThat(repository.records()).isEmpty();
+	}
+
+	@Test
+	void letsAFailedWriteFailTheAnswerSoThatNoMemberIsToldItWasKept() {
+		repository.failTheFirstBatch();
+
+		Throwable failure = catchThrowable(() -> tested.answer(memberLogin("Aurora")));
+
+		assertThat(failure).isSameAs(RecordingUsageRecords.FAILURE);
 	}
 
 	@Test
