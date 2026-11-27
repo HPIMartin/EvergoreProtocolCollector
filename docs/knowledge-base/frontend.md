@@ -464,7 +464,14 @@ Five top-level folders under `frontend/src/`:
     (`the_notice_about_the_records.feature` names them);
   - the page's title in those words is a `Link` to `/explanation` that the shell follows in the
     page;
-  - the button „Verstanden“ hides it for as long as the page is open.
+  - the button „Verstanden“ hides it at once;
+  - the button posts the answer once, through the session API's `understandNotice`
+    (`POST /api/v1/usage/notice`, no body):
+    - the page waits for no answer;
+    - a refusal, an ended login and a failure change nothing on the page;
+    - a refusal, an ended login and a failure send nowhere;
+    - an answer the service did not keep leaves the notice gone from the page;
+    - the notice is back at the next loading of a page, which `/api/v1/me` brings.
 - **Tests reach no network.** The faked seams are `HttpGet` and `HttpPost`, answering a real `Response`, so status
   handling and URL building are exercised for real. Asynchronous assertions flush microtasks with
   `act`; no test uses a timer, a `waitFor` poll or a wall-clock wait.
@@ -560,6 +567,7 @@ service's only read surface.
 | `GET /api/v1/avatars/{avatar}/bank` | That avatar's bank entries, newest first unless `sort` names another order. |
 | `GET /api/v1/avatars/{avatar}/storage` | That avatar's storage entries, newest first unless `sort` names another order. |
 | `GET /api/v1/me` | Behind a login: `name`, the boolean `canChangePassword` and the boolean `notice`, whether the notice about the usage records still stands for the account (shape: build-run-deploy.md, "The login API"). `httpSessionApi` reads all three and refuses an answer where one is missing or of another type as a malformed answer. |
+| `POST /api/v1/usage/notice` | The member's answer to the notice, without a body, behind a login: **204** once kept (shape: build-run-deploy.md, "HTTP endpoints"). `httpSessionApi.understandNotice` posts it and rejects with the ended-login error on a 401 and with the failed-request error on any other failure; the page ignores both. |
 | `GET /api/v1/admin/accounts` | Behind the admin role like the status; its shape is in build-run-deploy.md, "HTTP endpoints" (`accountsFrom` reads it; the page is under the views above). |
 | `GET /api/v1/admin/usage` | Behind the admin role like the status; its shape is in build-run-deploy.md, "HTTP endpoints". The API's `adminUsage` asks for it and `usageFrom` in `api/usageWire.ts` reads it into `Usage`. |
 | `POST /api/v1/admin/collection` | Starts a collection by hand, behind the admin role (`startCollection`): 202 accepted; 409 with `{"refusal": "running"}` or `{"refusal": "too-early"}` is thrown as the collection-refused error with that reason (a 409 naming another reason or no JSON is a malformed answer); 401 and 403 as everywhere. Shape in build-run-deploy.md, "HTTP endpoints". |

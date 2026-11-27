@@ -128,6 +128,34 @@ describe('the HTTP session API', () => {
     await expect(loggingOut).rejects.toBeInstanceOf(Unauthorized)
   })
 
+  it('posts the answer to the notice without a body', async () => {
+    const service = recordingPost(204)
+    const tested = httpSessionApi(NEVER_GOT, service.post)
+
+    await tested.understandNotice()
+
+    expect(service.posted).toEqual([{ url: '/api/v1/usage/notice', body: '' }])
+  })
+
+  it('reports a refused login on the answer to the notice', async () => {
+    const tested = httpSessionApi(NEVER_GOT, recordingPost(401).post)
+
+    const answering = tested.understandNotice()
+
+    await expect(answering).rejects.toBeInstanceOf(Unauthorized)
+  })
+
+  it.each([403, 500])(
+    'reports the failure %i on the answer to the notice',
+    async (status) => {
+      const tested = httpSessionApi(NEVER_GOT, recordingPost(status).post)
+
+      const answering = tested.understandNotice()
+
+      await expect(answering).rejects.toBeInstanceOf(RequestFailed)
+    },
+  )
+
   it('posts the current and the new password to change the password', async () => {
     const service = recordingPost(204)
     const tested = httpSessionApi(NEVER_GOT, service.post)

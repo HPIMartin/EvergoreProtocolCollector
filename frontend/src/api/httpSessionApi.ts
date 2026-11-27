@@ -7,6 +7,7 @@ import type { HttpGet, HttpPost } from './httpProtocolApi.ts'
 export interface SessionApi {
   readonly me: () => Promise<Me>
   readonly logOut: () => Promise<void>
+  readonly understandNotice: () => Promise<void>
   readonly changePassword: (
     currentPassword: string,
     newPassword: string,
@@ -15,6 +16,7 @@ export interface SessionApi {
 
 const ME = '/api/v1/me'
 const LOGOUT = '/api/v1/logout'
+const NOTICE_PATH = '/api/v1/usage/notice'
 const PASSWORD_PATH = '/api/v1/password'
 const UNAUTHORIZED = 401
 const BAD_REQUEST = 400
@@ -42,6 +44,15 @@ export function httpSessionApi(get: HttpGet, post: HttpPost): SessionApi {
     },
     logOut: async () => {
       const response = await post(LOGOUT, '')
+      if (response.status === UNAUTHORIZED) {
+        throw new Unauthorized()
+      }
+      if (!response.ok) {
+        throw new RequestFailed(response.status)
+      }
+    },
+    understandNotice: async () => {
+      const response = await post(NOTICE_PATH, '')
       if (response.status === UNAUTHORIZED) {
         throw new Unauthorized()
       }

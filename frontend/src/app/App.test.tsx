@@ -10,7 +10,7 @@ import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { HttpGet, HttpPost, SessionApi } from '../api'
-import { httpSessionApi, Unauthorized } from '../api'
+import { httpSessionApi, RequestFailed, Unauthorized } from '../api'
 import type { Me } from '../domain'
 import { LOAD_FAILED_MESSAGE } from '../ui'
 
@@ -527,6 +527,7 @@ const NO_SESSION: SessionApi = {
   me: () => new Promise<Me>(() => undefined),
   logOut: () => Promise.resolve(),
   changePassword: () => Promise.resolve('changed'),
+  understandNotice: () => Promise.resolve(),
 }
 
 function sessionOf(me: Me, loggedOut: number[] = []): SessionApi {
@@ -538,6 +539,7 @@ function sessionOf(me: Me, loggedOut: number[] = []): SessionApi {
       return Promise.resolve()
     },
     changePassword: () => Promise.resolve('changed'),
+    understandNotice: () => Promise.resolve(),
   }
 }
 
@@ -3056,5 +3058,99 @@ describe('App notice about the usage records', () => {
       hiddenHere,
       hiddenAfterwards: screen.queryByTestId('usage-notice') === null,
     }).toStrictEqual({ hiddenHere: true, hiddenAfterwards: true })
+  })
+
+  it('sends the answer to the service once when the member answers Verstanden', async () => {
+    const answered: number[] = []
+    const session: SessionApi = {
+      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: true }),
+      understandNotice: () => {
+        answered.push(1)
+
+        return Promise.resolve()
+      },
+    }
+    await shellAt(
+      '/overview',
+      alwaysServing(200, OVERVIEW_BODY),
+      undefined,
+      session,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Verstanden' }))
+    await act(async () => undefined)
+
+    expect(answered).toStrictEqual([1])
+  })
+
+  it.each([
+    ['a login that has ended', () => Promise.reject(new Unauthorized())],
+    ['a refusal', () => Promise.reject(new RequestFailed(403))],
+    ['a failure of the service', () => Promise.reject(new RequestFailed(500))],
+    [
+      'no answer from the network',
+      () => Promise.reject(new Error('Failed to fetch')),
+    ],
+    ['no answer yet', () => new Promise<void>(() => undefined)],
+  ])(
+    'hides the notice and tells nothing whatever the service answers: %s',
+    async (_, understandNotice) => {
+      const navigatedTo: string[] = []
+      const session: SessionApi = {
+        ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: true }),
+        understandNotice,
+      }
+      await shellAt(
+        '/overview',
+        alwaysServing(200, OVERVIEW_BODY),
+        (target) => navigatedTo.push(target),
+        session,
+      )
+
+      const toldBefore = screen
+        .queryAllByTestId('status-panel')
+        .map((panel) => panel.textContent)
+
+      fireEvent.click(screen.getByRole('button', { name: 'Verstanden' }))
+      await act(async () => undefined)
+      const toldAfter = screen
+        .queryAllByTestId('status-panel')
+        .map((panel) => panel.textContent)
+
+      expect({
+        noticeStands: screen.queryByTestId('usage-notice') !== null,
+        navigatedTo,
+        toldAfter,
+      }).toStrictEqual({
+        noticeStands: false,
+        navigatedTo: [],
+        toldAfter: toldBefore,
+      })
+    },
+  )
+
+  it('stands again at the next loading of the page when the service could not keep the answer', async () => {
+    const session: SessionApi = {
+      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: true }),
+      understandNotice: () => Promise.reject(new RequestFailed(500)),
+    }
+    await shellAt(
+      '/overview',
+      alwaysServing(200, OVERVIEW_BODY),
+      undefined,
+      session,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Verstanden' }))
+    await act(async () => undefined)
+    cleanup()
+
+    await shellAt(
+      '/overview',
+      alwaysServing(200, OVERVIEW_BODY),
+      undefined,
+      session,
+    )
+
+    expect(screen.queryByTestId('usage-notice')).not.toBeNull()
   })
 })

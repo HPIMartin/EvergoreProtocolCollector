@@ -35,6 +35,7 @@ function viewAnswering(answer: Promise<ChangePasswordAnswer>): Changed {
   const session: SessionApi = {
     me: () => Promise.reject(new Error('not asked')),
     logOut: () => Promise.reject(new Error('not asked')),
+    understandNotice: () => Promise.reject(new Error('not asked')),
     changePassword: (current, replacement) => {
       changed.posted.push({ current, replacement })
 

@@ -26,6 +26,7 @@ export function useAccount(
   const [noticeUnderstood, setNoticeUnderstood] = useState(false)
   const onNoticeUnderstood = () => {
     setNoticeUnderstood(true)
+    session.understandNotice().catch(() => undefined)
   }
   const accountNotKnown: AccountState = {
     account: undefined,
