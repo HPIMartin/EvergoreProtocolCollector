@@ -1660,7 +1660,7 @@ describe('App', () => {
       '/admin',
       server,
       (target) => navigated.push(target),
-      sessionOf({ name: 'Alrik', canChangePassword: true }),
+      sessionOf({ name: 'Alrik', canChangePassword: true, notice: false }),
     )
 
     fireEvent.click(screen.getByTestId('account-reset'))
@@ -2640,7 +2640,11 @@ describe('App account area', () => {
   afterEach(cleanup)
 
   it('says who is logged in', async () => {
-    const session = sessionOf({ name: 'Aurora', canChangePassword: true })
+    const session = sessionOf({
+      name: 'Aurora',
+      canChangePassword: true,
+      notice: false,
+    })
 
     await shellAt(
       '/overview',
@@ -2655,7 +2659,11 @@ describe('App account area', () => {
   })
 
   it('offers the buttons for a login of an account', async () => {
-    const session = sessionOf({ name: 'Aurora', canChangePassword: true })
+    const session = sessionOf({
+      name: 'Aurora',
+      canChangePassword: true,
+      notice: false,
+    })
 
     await shellAt(
       '/overview',
@@ -2671,7 +2679,11 @@ describe('App account area', () => {
   })
 
   it('offers no change of a password to the login of the admin key', async () => {
-    const session = sessionOf({ name: 'admin', canChangePassword: false })
+    const session = sessionOf({
+      name: 'admin',
+      canChangePassword: false,
+      notice: false,
+    })
 
     await shellAt(
       '/overview',
@@ -2695,7 +2707,7 @@ describe('App account area', () => {
   it('leads to the login page when the logout finds the login ended already', async () => {
     const navigatedTo: string[] = []
     const session: SessionApi = {
-      ...sessionOf({ name: 'Aurora', canChangePassword: true }),
+      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: false }),
       logOut: () => Promise.reject(new Unauthorized()),
     }
     await shellAt(
@@ -2714,7 +2726,7 @@ describe('App account area', () => {
   it('stays on the page and tells the member when the logout fails for any other reason', async () => {
     const navigatedTo: string[] = []
     const session: SessionApi = {
-      ...sessionOf({ name: 'Aurora', canChangePassword: true }),
+      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: false }),
       logOut: () => Promise.reject(new Error('Failed to fetch')),
     }
     await shellAt(
@@ -2737,7 +2749,11 @@ describe('App account area', () => {
   })
 
   it('opens the page to change the password from Passwort ändern', async () => {
-    const session = sessionOf({ name: 'Aurora', canChangePassword: true })
+    const session = sessionOf({
+      name: 'Aurora',
+      canChangePassword: true,
+      notice: false,
+    })
     await shellAt(
       '/overview',
       alwaysServing(200, OVERVIEW_BODY),
@@ -2755,7 +2771,11 @@ describe('App account area', () => {
   })
 
   it('leads back to the overview once the password is changed', async () => {
-    const session = sessionOf({ name: 'Aurora', canChangePassword: true })
+    const session = sessionOf({
+      name: 'Aurora',
+      canChangePassword: true,
+      notice: false,
+    })
     await shellAt(
       '/password',
       alwaysServing(200, OVERVIEW_BODY),
@@ -2771,7 +2791,11 @@ describe('App account area', () => {
   })
 
   it('leads the login of the admin key away from the page to change the password to the overview', async () => {
-    const session = sessionOf({ name: 'admin', canChangePassword: false })
+    const session = sessionOf({
+      name: 'admin',
+      canChangePassword: false,
+      notice: false,
+    })
 
     await shellAt(
       '/password',
@@ -2784,7 +2808,11 @@ describe('App account area', () => {
   })
 
   it('replaces the page to change the password in the history when it leads the login of the admin key away', async () => {
-    const session = sessionOf({ name: 'admin', canChangePassword: false })
+    const session = sessionOf({
+      name: 'admin',
+      canChangePassword: false,
+      notice: false,
+    })
     const entriesBefore = window.history.length
 
     await shellAt(
@@ -2804,9 +2832,12 @@ describe('App account area', () => {
     const session = httpSessionApi(
       () =>
         Promise.resolve(
-          new Response('{"name":"Aurora","canChangePassword":true}', {
-            status: 200,
-          }),
+          new Response(
+            '{"name":"Aurora","canChangePassword":true,"notice":false}',
+            {
+              status: 200,
+            },
+          ),
         ),
       () => Promise.resolve(new Response(null, { status: 429 })),
     )
@@ -2829,7 +2860,7 @@ describe('App account area', () => {
 
   it('leads a login the service knows no account for to the overview with no failure text', async () => {
     const session: SessionApi = {
-      ...sessionOf({ name: 'Aurora', canChangePassword: true }),
+      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: false }),
       changePassword: () => Promise.resolve('no-account'),
     }
     await shellAt(
@@ -2856,7 +2887,7 @@ describe('App account area', () => {
   it('sends a change of the password the service answers with an ended login to the login page', async () => {
     const navigatedTo: string[] = []
     const session: SessionApi = {
-      ...sessionOf({ name: 'Aurora', canChangePassword: true }),
+      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: false }),
       changePassword: () => Promise.reject(new Unauthorized()),
     }
     await shellAt(
@@ -2877,7 +2908,7 @@ describe('App account area', () => {
     const loggedOut: number[] = []
     const navigatedTo: string[] = []
     const session = sessionOf(
-      { name: 'Aurora', canChangePassword: true },
+      { name: 'Aurora', canChangePassword: true, notice: false },
       loggedOut,
     )
     await shellAt(

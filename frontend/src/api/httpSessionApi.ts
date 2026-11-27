@@ -94,11 +94,16 @@ async function hasNoAccount(response: Response): Promise<boolean> {
 function meFrom(body: unknown): Me {
   const name = fieldOf(body, 'name')
   const canChangePassword = fieldOf(body, 'canChangePassword')
-  if (typeof name !== 'string' || typeof canChangePassword !== 'boolean') {
-    throw new MalformedResponse('The API answered no name and no flag')
+  const notice = fieldOf(body, 'notice')
+  if (
+    typeof name !== 'string' ||
+    typeof canChangePassword !== 'boolean' ||
+    typeof notice !== 'boolean'
+  ) {
+    throw new MalformedResponse('The API answered no name and no flags')
   }
 
-  return { name, canChangePassword }
+  return { name, canChangePassword, notice }
 }
 
 function refusalFrom(body: unknown): ChangePasswordAnswer {

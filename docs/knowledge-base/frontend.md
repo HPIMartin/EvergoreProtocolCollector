@@ -446,7 +446,7 @@ Five top-level folders under `frontend/src/`:
   open. All of it goes through `Link`, so the shell is never reloaded.
 - **The account area is fed by the session** (`useAccount`, `App`'s `session` prop, built by
   `httpSessionApi`):
-  - it reads `GET /api/v1/me`;
+  - it reads `GET /api/v1/me`, whose `notice` the SPA keeps in `Me`;
   - it shows nothing while that is loading or failed, so the page's own load decides about a login
     that has ended;
   - „Abmelden“ posts `/api/v1/logout` and then navigates to `/login`;
@@ -548,6 +548,7 @@ service's only read surface.
 | `GET /api/v1/avatars` | Overview: one `AvatarSummary` (`avatar`, the four ledger sums `bankWithdrawn`, `bankDeposited`, `storageWithdrawn`, `storageDeposited`, the derived `net`, the two flows `donation` and `craftSubsidy`, `balance` (the figure before the guild's share), plus `lastBankActivity`, `lastStorageActivity`, `staleSumsFrom` and the boolean `active`) per avatar **known to either ledger** (`KnownAvatars`, so a member who only ever moved items is listed too, with zero gold), sorted by **German collation** (`Ärger` before `Zorn`, the order the SPA's own text sorting uses); `totalCount` counts that union. |
 | `GET /api/v1/avatars/{avatar}/bank` | That avatar's bank entries, newest first unless `sort` names another order. |
 | `GET /api/v1/avatars/{avatar}/storage` | That avatar's storage entries, newest first unless `sort` names another order. |
+| `GET /api/v1/me` | Behind a login: `name`, the boolean `canChangePassword` and the boolean `notice`, whether the notice about the usage records still stands for the account (shape: build-run-deploy.md, "The login API"). `httpSessionApi` reads all three and refuses an answer where one is missing or of another type as a malformed answer. |
 | `GET /api/v1/admin/accounts` | Behind the admin role like the status; its shape is in build-run-deploy.md, "HTTP endpoints" (`accountsFrom` reads it; the page is under the views above). |
 | `GET /api/v1/admin/usage` | Behind the admin role like the status; its shape is in build-run-deploy.md, "HTTP endpoints". The API's `adminUsage` asks for it and `usageFrom` in `api/usageWire.ts` reads it into `Usage`. |
 | `POST /api/v1/admin/collection` | Starts a collection by hand, behind the admin role (`startCollection`): 202 accepted; 409 with `{"refusal": "running"}` or `{"refusal": "too-early"}` is thrown as the collection-refused error with that reason (a 409 naming another reason or no JSON is a malformed answer); 401 and 403 as everywhere. Shape in build-run-deploy.md, "HTTP endpoints". |

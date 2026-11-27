@@ -37,15 +37,40 @@ const NEVER_POSTED = recordingPost(204).post
 const NEVER_GOT = answeringGet(500, null)
 
 describe('the HTTP session API', () => {
-  it('reads who is logged in and whether the password can be changed', async () => {
+  it('reads who is logged in, whether the password can be changed and whether the notice stands', async () => {
     const tested = httpSessionApi(
-      answeringGet(200, '{"name":"Aurora","canChangePassword":true}'),
+      answeringGet(
+        200,
+        '{"name":"Aurora","canChangePassword":true,"notice":true}',
+      ),
       NEVER_POSTED,
     )
 
     const me = await tested.me()
 
-    expect(me).toEqual({ name: 'Aurora', canChangePassword: true })
+    expect(me).toEqual({
+      name: 'Aurora',
+      canChangePassword: true,
+      notice: true,
+    })
+  })
+
+  it('reads that the notice stands no more', async () => {
+    const tested = httpSessionApi(
+      answeringGet(
+        200,
+        '{"name":"admin","canChangePassword":false,"notice":false}',
+      ),
+      NEVER_POSTED,
+    )
+
+    const me = await tested.me()
+
+    expect(me).toEqual({
+      name: 'admin',
+      canChangePassword: false,
+      notice: false,
+    })
   })
 
   it('reports a refused login', async () => {
@@ -66,9 +91,17 @@ describe('the HTTP session API', () => {
 
   it.each([
     ['no JSON', 'not json'],
-    ['no name', '{"canChangePassword":true}'],
-    ['no flag', '{"name":"Aurora"}'],
-    ['a name that is no text', '{"name":1,"canChangePassword":true}'],
+    ['no name', '{"canChangePassword":true,"notice":true}'],
+    ['no flag', '{"name":"Aurora","notice":true}'],
+    [
+      'a name that is no text',
+      '{"name":1,"canChangePassword":true,"notice":true}',
+    ],
+    ['no notice flag', '{"name":"Aurora","canChangePassword":true}'],
+    [
+      'a notice flag that is no flag',
+      '{"name":"Aurora","canChangePassword":true,"notice":"yes"}',
+    ],
   ])('rejects an answer with %s', async (_, body) => {
     const tested = httpSessionApi(answeringGet(200, body), NEVER_POSTED)
 
