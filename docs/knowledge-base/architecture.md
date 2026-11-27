@@ -523,8 +523,19 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     `UsageCounts`, for the last 30 days and for all the time (`UsageReport`, `UsageWindow`; the
     windows and what each count holds: build-run-deploy.md, "HTTP endpoints",
     `GET /api/v1/admin/usage`);
-  - the guild row adds up the accounts, counts the days any member used the app and names their
-    latest use, the admin key in none of it;
+  - each `UsageCounts` also holds the `UsageViews` of its account, counted from
+    `UsageRecordReader.detailedCountsSince` (records per account, kind and detail):
+    - a view or an option counts once per record;
+    - "Vor Abzügen" counts only the switches to `balance`;
+    - the sorts and the pages count for any detail;
+    - a bank or storage view is the member's own when its detail, folded, is the account's key,
+      and another's otherwise;
+    - a record without a detail (a name that named no account) counts as another's;
+  - the guild row adds up the accounts;
+  - it counts the days any member used the app;
+  - it names the latest use of the members;
+  - the admin key is in none of it;
+  - the views of the admin key are in none of the guild's;
   - the admin key (`AdminKey.NAME`) has a row of its own in each window;
   - the report adds the Berlin day of the first record and the queue's count of records lost
     since the start (port `LostUsageRecords`).

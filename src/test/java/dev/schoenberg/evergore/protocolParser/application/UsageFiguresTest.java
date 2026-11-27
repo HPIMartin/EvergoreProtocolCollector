@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -21,7 +22,8 @@ class UsageFiguresTest {
 	private static final Instant SAME_BERLIN_TIME_THIRTY_DAYS_BACK = Instant.parse("2026-03-06T11:00:00Z");
 	private static final Instant ALL_THE_TIME = Instant.EPOCH;
 	private static final long LOST_SINCE_THE_START = 3;
-	private static final UsageCounts NOTHING = new UsageCounts(0, 0, 0, 0, Optional.empty());
+	private static final UsageViews NO_VIEWS = new UsageViews(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+	private static final UsageCounts NOTHING = new UsageCounts(0, 0, 0, 0, Optional.empty(), NO_VIEWS);
 
 	private final InMemoryAccounts accounts = new InMemoryAccounts(new ArrayList<>());
 	private final CannedUsageReader records = new CannedUsageReader();
@@ -52,8 +54,8 @@ class UsageFiguresTest {
 
 		UsageReport report = tested.report();
 
-		assertThat(report.lastThirtyDays().accounts()).containsExactly(new AccountUsage("Aurora", new UsageCounts(2, 5, 1, 0, Optional.empty())));
-		assertThat(report.allTheTime().accounts()).containsExactly(new AccountUsage("Aurora", new UsageCounts(3, 7, 2, 0, Optional.empty())));
+		assertThat(report.lastThirtyDays().accounts()).containsExactly(new AccountUsage("Aurora", new UsageCounts(2, 5, 1, 0, Optional.empty(), NO_VIEWS)));
+		assertThat(report.allTheTime().accounts()).containsExactly(new AccountUsage("Aurora", new UsageCounts(3, 7, 2, 0, Optional.empty(), NO_VIEWS)));
 	}
 
 	@Test
@@ -66,8 +68,8 @@ class UsageFiguresTest {
 
 		UsageReport report = tested.report();
 
-		assertThat(report.lastThirtyDays().accounts()).containsExactly(new AccountUsage("Aurora", new UsageCounts(0, 0, 0, 2, Optional.of(latest))));
-		assertThat(report.allTheTime().accounts()).containsExactly(new AccountUsage("Aurora", new UsageCounts(0, 0, 0, 3, Optional.of(latest))));
+		assertThat(report.lastThirtyDays().accounts()).containsExactly(new AccountUsage("Aurora", new UsageCounts(0, 0, 0, 2, Optional.of(latest), NO_VIEWS)));
+		assertThat(report.allTheTime().accounts()).containsExactly(new AccountUsage("Aurora", new UsageCounts(0, 0, 0, 3, Optional.of(latest), NO_VIEWS)));
 	}
 
 	@Test
@@ -90,8 +92,8 @@ class UsageFiguresTest {
 
 		UsageReport report = tested.report();
 
-		assertThat(report.lastThirtyDays().guild()).isEqualTo(new UsageCounts(3, 7, 1, 3, Optional.of(latestOfAMember)));
-		assertThat(report.allTheTime().guild()).isEqualTo(new UsageCounts(0, 0, 0, 0, Optional.of(latestOfAMember)));
+		assertThat(report.lastThirtyDays().guild()).isEqualTo(new UsageCounts(3, 7, 1, 3, Optional.of(latestOfAMember), NO_VIEWS));
+		assertThat(report.allTheTime().guild()).isEqualTo(new UsageCounts(0, 0, 0, 0, Optional.of(latestOfAMember), NO_VIEWS));
 	}
 
 	@Test
@@ -105,8 +107,87 @@ class UsageFiguresTest {
 
 		UsageReport report = tested.report();
 
-		assertThat(report.lastThirtyDays().adminKey()).isEqualTo(new UsageCounts(1, 2, 0, 1, Optional.of(latest)));
-		assertThat(report.allTheTime().adminKey()).isEqualTo(new UsageCounts(4, 0, 0, 0, Optional.of(latest)));
+		assertThat(report.lastThirtyDays().adminKey()).isEqualTo(new UsageCounts(1, 2, 0, 1, Optional.of(latest), NO_VIEWS));
+		assertThat(report.allTheTime().adminKey()).isEqualTo(new UsageCounts(4, 0, 0, 0, Optional.of(latest), NO_VIEWS));
+	}
+
+	@Test
+	void countsEachViewAndOptionOfAnAccountInEachWindow() {
+		accounts.hold(account("Aurora"));
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.VIEW_OVERVIEW, null, 2);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.VIEW_EXPLANATION, null, 3);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.VIEW_ADMIN, null, 4);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.VIEW_PASSWORD_CHANGE, null, 5);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.VIEW_NONE, null, 6);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.OVERVIEW_SORT, "avatar ascending", 8);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.OVERVIEW_SORT, "figure descending", 1);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.LEDGER_SORT, "bank amount ascending", 9);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.LEDGER_SORT, "storage name descending", 2);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.LEDGER_PAGE, "next", 10);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.LEDGER_PAGE, "previous", 3);
+		records.details(ALL_THE_TIME, "aurora", UsageKind.VIEW_OVERVIEW, null, 20);
+
+		UsageReport report = tested.report();
+
+		UsageViews recent = viewsOf(report.lastThirtyDays(), "Aurora");
+		assertThat(List
+				.of(recent.overview(), recent.explanation(), recent.admin(), recent.passwordChange(), recent.noView(), recent.overviewSorted(), recent.ledgerSorted(),
+						recent.ledgerPaged()))
+				.containsExactly(2, 3, 4, 5, 6, 9, 11, 13);
+		assertThat(viewsOf(report.allTheTime(), "Aurora").overview()).isEqualTo(20);
+	}
+
+	@Test
+	void countsOnlyTheSwitchesToBeforeDeductionsAsThatOption() {
+		accounts.hold(account("Aurora"));
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.LAST_COLUMN_SWITCH, "balance", 7);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.LAST_COLUMN_SWITCH, "contribution", 11);
+
+		UsageReport report = tested.report();
+
+		assertThat(viewsOf(report.lastThirtyDays(), "Aurora").beforeDeductions()).isEqualTo(7);
+	}
+
+	@Test
+	void countsALedgerAsTheMembersOwnWhenItsNameFoldsToTheAccountsAndAsAnotherMembersOtherwiseOrWithoutAName() {
+		accounts.hold(account("Ärger"));
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "ärger", UsageKind.VIEW_BANK, "Ärger", 2);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "ärger", UsageKind.VIEW_BANK, "Aurora", 3);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "ärger", UsageKind.VIEW_BANK, null, 4);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "ärger", UsageKind.VIEW_STORAGE, " ÄRGER", 1);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "ärger", UsageKind.VIEW_STORAGE, "Boreas", 5);
+
+		UsageReport report = tested.report();
+
+		UsageViews views = viewsOf(report.lastThirtyDays(), "Ärger");
+		assertThat(List.of(views.bankOwn(), views.bankOthers(), views.storageOwn(), views.storageOthers())).containsExactly(2, 7, 1, 5);
+	}
+
+	@Test
+	void addsUpTheViewsOfTheMembersInTheGuildRowAndLeavesTheAdminKeyOut() {
+		accounts.hold(account("Aurora"));
+		accounts.hold(account("Boreas"));
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.VIEW_OVERVIEW, null, 2);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "boreas", UsageKind.VIEW_OVERVIEW, null, 3);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, AdminKey.NAME, UsageKind.VIEW_OVERVIEW, null, 10);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.VIEW_BANK, "Aurora", 1);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "boreas", UsageKind.VIEW_BANK, "Aurora", 2);
+
+		UsageReport report = tested.report();
+
+		UsageViews guild = report.lastThirtyDays().guild().views();
+		assertThat(List.of(guild.overview(), guild.bankOwn(), guild.bankOthers())).containsExactly(5, 1, 2);
+	}
+
+	@Test
+	void countsTheViewsOfTheAdminKeyInItsOwnRowAndAlwaysAsOthersLedgers() {
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, AdminKey.NAME, UsageKind.VIEW_OVERVIEW, null, 1);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, AdminKey.NAME, UsageKind.VIEW_BANK, "Aurora", 2);
+
+		UsageReport report = tested.report();
+
+		UsageViews adminKey = report.lastThirtyDays().adminKey().views();
+		assertThat(List.of(adminKey.overview(), adminKey.bankOwn(), adminKey.bankOthers())).containsExactly(1, 0, 2);
 	}
 
 	@Test
@@ -117,6 +198,10 @@ class UsageFiguresTest {
 
 		assertThat(report.recordedSince()).contains(LocalDate.parse("2026-04-01"));
 		assertThat(report.lostSinceStart()).isEqualTo(LOST_SINCE_THE_START);
+	}
+
+	private static UsageViews viewsOf(UsageWindow window, String name) {
+		return window.accounts().stream().filter(account -> account.name().equals(name)).findFirst().orElseThrow().counts().views();
 	}
 
 	private static Account account(String avatar) {

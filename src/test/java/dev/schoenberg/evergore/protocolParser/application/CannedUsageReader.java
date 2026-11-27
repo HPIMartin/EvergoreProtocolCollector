@@ -3,6 +3,7 @@ package dev.schoenberg.evergore.protocolParser.application;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -16,12 +17,17 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.usage.UsageKind;
 
 class CannedUsageReader implements UsageRecordReader {
 	private final Map<Instant, Map<String, Map<UsageKind, Integer>>> counts = new HashMap<>();
+	private final Map<Instant, Map<String, List<UsageDetailCount>>> details = new HashMap<>();
 	private final Map<Instant, Map<String, Set<LocalDate>>> days = new HashMap<>();
 	private final Map<String, Instant> latest = new HashMap<>();
 	private Optional<Instant> first = Optional.empty();
 
 	void counts(Instant from, String account, UsageKind kind, int count) {
 		counts.computeIfAbsent(from, _ -> new HashMap<>()).computeIfAbsent(account, _ -> new EnumMap<>(UsageKind.class)).put(kind, count);
+	}
+
+	void details(Instant from, String account, UsageKind kind, String detail, int count) {
+		details.computeIfAbsent(from, _ -> new HashMap<>()).computeIfAbsent(account, _ -> new ArrayList<>()).add(new UsageDetailCount(kind, Optional.ofNullable(detail), count));
 	}
 
 	void days(Instant from, String account, LocalDate... used) {
@@ -43,7 +49,7 @@ class CannedUsageReader implements UsageRecordReader {
 
 	@Override
 	public Map<String, List<UsageDetailCount>> detailedCountsSince(Instant from) {
-		return Map.of();
+		return details.getOrDefault(from, Map.of());
 	}
 
 	@Override

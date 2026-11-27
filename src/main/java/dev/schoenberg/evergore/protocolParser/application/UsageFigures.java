@@ -40,29 +40,30 @@ public class UsageFigures {
 	}
 
 	private UsageWindow windowFrom(Instant start, List<Account> everyAccount) {
-		Map<String, Map<UsageKind, Integer>> counts = records.countsSince(start);
-		Map<String, Set<LocalDate>> days = records.daysUsedSince(start, Constants.APP_ZONE);
-		Map<String, Instant> latest = records.latestUses();
-		List<AccountUsage> usage = everyAccount.stream().map(account -> new AccountUsage(account.avatar(), countsOf(counts, days, latest, account.nameKey()))).toList();
-		return new UsageWindow(usage, guildOf(everyAccount, usage, days), countsOf(counts, days, latest, AdminKey.NAME));
+		WindowRecords window = new WindowRecords(records.countsSince(start), records.detailedCountsSince(start), records.daysUsedSince(start, Constants.APP_ZONE),
+				records.latestUses());
+		List<AccountUsage> usage = everyAccount.stream().map(account -> new AccountUsage(account.avatar(), window.countsOf(account.nameKey()))).toList();
+		return new UsageWindow(usage, guildOf(everyAccount, usage, window.days()), window.countsOf(AdminKey.NAME));
 	}
 
 	private static UsageCounts guildOf(List<Account> everyAccount, List<AccountUsage> usage, Map<String, Set<LocalDate>> days) {
 		List<UsageCounts> members = usage.stream().map(AccountUsage::counts).toList();
 		Set<LocalDate> daysAnyMemberUsedTheApp = everyAccount.stream().flatMap(account -> days.getOrDefault(account.nameKey(), Set.of()).stream()).collect(Collectors.toSet());
 		return new UsageCounts(sum(members, UsageCounts::logins), sum(members, UsageCounts::pageLoads), sum(members, UsageCounts::logouts), daysAnyMemberUsedTheApp.size(),
-				members.stream().map(UsageCounts::latestUse).flatMap(Optional::stream).max(Comparator.naturalOrder()));
+				members.stream().map(UsageCounts::latestUse).flatMap(Optional::stream).max(Comparator.naturalOrder()),
+				UsageViews.sum(members.stream().map(UsageCounts::views).toList()));
 	}
 
 	private static int sum(List<UsageCounts> members, ToIntFunction<UsageCounts> figure) {
 		return members.stream().mapToInt(figure).sum();
 	}
 
-	private static UsageCounts countsOf(Map<String, Map<UsageKind, Integer>> counts, Map<String, Set<LocalDate>> days, Map<String, Instant> latest, String key) {
-		return countsOf(counts.getOrDefault(key, Map.of()), days.getOrDefault(key, Set.of()), Optional.ofNullable(latest.get(key)));
-	}
-
-	private static UsageCounts countsOf(Map<UsageKind, Integer> kinds, Set<LocalDate> days, Optional<Instant> latestUse) {
-		return new UsageCounts(kinds.getOrDefault(UsageKind.LOGIN, 0), kinds.getOrDefault(UsageKind.PAGE_LOAD, 0), kinds.getOrDefault(UsageKind.LOGOUT, 0), days.size(), latestUse);
+	private record WindowRecords(Map<String, Map<UsageKind, Integer>> counts, Map<String, List<UsageDetailCount>> details, Map<String, Set<LocalDate>> days,
+			Map<String, Instant> latest) {
+		UsageCounts countsOf(String key) {
+			Map<UsageKind, Integer> kinds = counts.getOrDefault(key, Map.of());
+			return new UsageCounts(kinds.getOrDefault(UsageKind.LOGIN, 0), kinds.getOrDefault(UsageKind.PAGE_LOAD, 0), kinds.getOrDefault(UsageKind.LOGOUT, 0),
+					days.getOrDefault(key, Set.of()).size(), Optional.ofNullable(latest.get(key)), UsageViews.of(key, details.getOrDefault(key, List.of())));
+		}
 	}
 }
