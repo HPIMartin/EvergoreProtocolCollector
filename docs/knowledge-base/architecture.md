@@ -502,6 +502,16 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     and a login of the admin key under `admin`;
   - `application/LogOut` records a logout under the folded name of the login's account, once per
     login;
+  - `application/UsageReports` takes what the page reports (`POST /api/v1/usage/events`, the
+    shapes: build-run-deploy.md, "HTTP endpoints") and records it under the folded name of the
+    login's account:
+    - the moment of the record is the service's clock;
+    - `businessLogic/usage/ReportedUse` reads the fields as a view or an option;
+    - `ReportedUse` refuses anything the page never sends;
+    - no text of a client's own reaches a record;
+    - for a ledger it keeps the avatar as the account spells it (`AccountRepository`);
+    - it keeps nothing of a name that names no account;
+    - the controller `UsageEventsController` answers 204 for a taken report and 400 otherwise;
   - `rest/filter/PageLoadRecordingFilter` records a page load under the folded name of the
     request's login once its answer is there:
     - a navigation (`SpaNavigations`) answered with 200, the SPA shell of an unknown path

@@ -42,6 +42,7 @@ import dev.schoenberg.evergore.protocolParser.application.UsageRecordQueue;
 import dev.schoenberg.evergore.protocolParser.application.UsageRecordReader;
 import dev.schoenberg.evergore.protocolParser.application.UsageRecordRepository;
 import dev.schoenberg.evergore.protocolParser.application.UsageRecording;
+import dev.schoenberg.evergore.protocolParser.application.UsageReports;
 import dev.schoenberg.evergore.protocolParser.application.UsageWriting;
 import dev.schoenberg.evergore.protocolParser.application.ValidLogins;
 import dev.schoenberg.evergore.protocolParser.businessLogic.Constants;
@@ -241,6 +242,11 @@ public class ApplicationFactory {
 	@Singleton
 	public UsageFigures usageFigures(AccountRepository accounts, UsageRecordReader records, LostUsageRecords lost, Clock clock) {
 		return new UsageFigures(accounts, records, lost, clock);
+	}
+
+	@Singleton
+	public UsageReports usageReports(AccountRepository accounts, UsageRecording usage, Clock clock) {
+		return new UsageReports(accounts, usage, clock);
 	}
 
 	@Singleton
