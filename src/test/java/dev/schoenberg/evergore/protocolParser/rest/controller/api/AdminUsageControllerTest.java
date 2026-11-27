@@ -91,6 +91,36 @@ class AdminUsageControllerTest {
 	}
 
 	@Test
+	void answersEachViewAndOptionOfAnAccountInItsCountsWithTheLedgersAsOwnOrOthers() {
+		Instant yesterday = Instant.now().minus(Duration.ofDays(1)).truncatedTo(ChronoUnit.SECONDS);
+		accounts.addIfAbsent(new Account("Seherin", HASH, PasswordState.CHOSEN, Role.MEMBER, Optional.empty()));
+		records
+				.addAll(List
+						.of(record("seherin", yesterday, UsageKind.VIEW_OVERVIEW), record("seherin", yesterday, UsageKind.VIEW_OVERVIEW),
+								detailed("seherin", yesterday, UsageKind.VIEW_BANK, "Seherin"), detailed("seherin", yesterday, UsageKind.VIEW_BANK, "Fremd"),
+								record("seherin", yesterday, UsageKind.VIEW_BANK), detailed("seherin", yesterday, UsageKind.VIEW_STORAGE, "Seherin"),
+								detailed("seherin", yesterday, UsageKind.VIEW_STORAGE, "Fremd"), record("seherin", yesterday, UsageKind.VIEW_EXPLANATION),
+								record("seherin", yesterday, UsageKind.VIEW_PASSWORD_CHANGE), record("seherin", yesterday, UsageKind.VIEW_ADMIN),
+								record("seherin", yesterday, UsageKind.VIEW_NONE), detailed("seherin", yesterday, UsageKind.LAST_COLUMN_SWITCH, "balance"),
+								detailed("seherin", yesterday, UsageKind.LAST_COLUMN_SWITCH, "contribution"),
+								detailed("seherin", yesterday, UsageKind.OVERVIEW_SORT, "avatar ascending"),
+								detailed("seherin", yesterday, UsageKind.LEDGER_SORT, "bank amount ascending"), detailed("seherin", yesterday, UsageKind.LEDGER_PAGE, "next")));
+
+		HttpResponse<String> response = Unirest.get("/api/v1/admin/usage").header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		JSONObject counts = accountNamed(new JSONObject(response.getBody()).getJSONObject("lastThirtyDays"), "Seherin").getJSONObject("counts");
+		assertThat(counts.keySet())
+				.containsExactlyInAnyOrder("logins", "pageLoads", "logouts", "daysUsed", "latestUse", "overview", "bankOwn", "bankOthers", "storageOwn", "storageOthers",
+						"explanation", "passwordChange", "admin", "noView", "beforeDeductions", "overviewSorted", "ledgerSorted", "ledgerPaged");
+		assertThat(List
+				.of(counts.getInt("overview"), counts.getInt("bankOwn"), counts.getInt("bankOthers"), counts.getInt("storageOwn"), counts.getInt("storageOthers"),
+						counts.getInt("explanation"), counts.getInt("passwordChange"), counts.getInt("admin"), counts.getInt("noView"), counts.getInt("beforeDeductions"),
+						counts.getInt("overviewSorted"), counts.getInt("ledgerSorted"), counts.getInt("ledgerPaged")))
+				.containsExactly(2, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1);
+	}
+
+	@Test
 	void answersAnAccountWithoutRecordsWithZerosAndNoLatestUse() {
 		accounts.addIfAbsent(new Account("Zaungast", HASH, PasswordState.CHOSEN, Role.MEMBER, Optional.empty()));
 
@@ -101,6 +131,10 @@ class AdminUsageControllerTest {
 		assertThat(countsOf(recent, "Zaungast")).isEqualTo(List.of(0, 0, 0, 0));
 		JSONObject counts = accountNamed(recent, "Zaungast").getJSONObject("counts");
 		assertThat(List.of(counts.has("latestUse"), counts.isNull("latestUse"))).isEqualTo(List.of(true, true));
+	}
+
+	private static UsageRecord detailed(String account, Instant at, UsageKind what, String detail) {
+		return new UsageRecord(account, at, what, Optional.of(detail));
 	}
 
 	private static UsageRecord record(String account, Instant at, UsageKind what) {

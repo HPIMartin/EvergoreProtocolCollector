@@ -7,6 +7,7 @@ import io.micronaut.http.annotation.Produces;
 import dev.schoenberg.evergore.protocolParser.application.UsageCounts;
 import dev.schoenberg.evergore.protocolParser.application.UsageFigures;
 import dev.schoenberg.evergore.protocolParser.application.UsageReport;
+import dev.schoenberg.evergore.protocolParser.application.UsageViews;
 import dev.schoenberg.evergore.protocolParser.application.UsageWindow;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.AccountUsageWire;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.UsageCountsWire;
@@ -38,6 +39,9 @@ public class AdminUsageController {
 	}
 
 	private static UsageCountsWire wireOf(UsageCounts counts) {
-		return new UsageCountsWire(counts.logins(), counts.pageLoads(), counts.logouts(), counts.daysUsed(), counts.latestUse().orElse(null));
+		UsageViews views = counts.views();
+		return new UsageCountsWire(counts.logins(), counts.pageLoads(), counts.logouts(), counts.daysUsed(), counts.latestUse().orElse(null), views.overview(), views.bankOwn(),
+				views.bankOthers(), views.storageOwn(), views.storageOthers(), views.explanation(), views.passwordChange(), views.admin(), views.noView(), views.beforeDeductions(),
+				views.overviewSorted(), views.ledgerSorted(), views.ledgerPaged());
 	}
 }
