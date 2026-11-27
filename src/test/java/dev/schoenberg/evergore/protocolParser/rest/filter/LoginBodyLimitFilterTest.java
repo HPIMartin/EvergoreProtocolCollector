@@ -136,6 +136,27 @@ class LoginBodyLimitFilterTest {
 		assertThat(answered).isEqualTo(413);
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = {"/api/v1/usage/events", "/api/v1//usage/events", "/api/v1/./usage/events"})
+	void limitsTheBodyOfAUsageReportAndOfItsSpellingsToo(String path) {
+		HttpRequest<?> request = HttpRequest.POST(path, "body").contentLength(FOUR_KIBIBYTES + 1);
+
+		int answered = statusOf(tested.doFilter(request, chain));
+
+		assertThat(answered).isEqualTo(413);
+		assertThat(chain.proceeded()).isNull();
+	}
+
+	@Test
+	void answers413ForAUsageReportWhoseLengthIsNotDeclared() {
+		HttpRequest<?> request = HttpRequest.POST("/api/v1/usage/events", "body");
+
+		int answered = statusOf(tested.doFilter(request, chain));
+
+		assertThat(answered).isEqualTo(413);
+		assertThat(chain.proceeded()).isNull();
+	}
+
 	@Test
 	void leavesTheBodiesOfEveryOtherPathAlone() {
 		HttpRequest<?> request = HttpRequest.POST("/api/v1/avatars", "body").contentLength(FOUR_KIBIBYTES + 1);

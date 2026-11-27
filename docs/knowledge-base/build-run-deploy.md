@@ -1336,7 +1336,7 @@ answered (measured on Micronaut 4.10.9).
 | `POST /api/v1/admin/collection` | Starts a collection by hand, behind a login with the admin role (no login is answered 401, a member's login 403), no body: **202** once it is accepted, the collection then runs in the background; **409** `{"refusal": "running"}` while a collection, daily or by hand, runs; **409** `{"refusal": "too-early"}` within the hour after the start of the last collection, daily or by hand (a rate limit stays 429) |
 | `POST /api/v1/admin/accounts/{name}/role` | Gives or takes the admin role of one account, behind a login with the admin role (a member's login is answered 403), body `{"role": "member"}` or `{"role": "admin"}`: **204** once the account holds that role, **400** `{"refusal": "unknown-role"}` for a body that names no role, a list, or a role other than `member` and `admin` (`Admin` is refused), **404** for a name without an account (the name `admin` has none; none is created), **403** `{"refusal": "own-admin-role"}` for a login that asks to set its own account to member. A change of the role ends every login of that account; the role the account already holds changes nothing and ends no login. |
 | `GET /api/v1/admin/usage` | JSON usage figures, behind a login with the admin role (a member's login is answered 403): `{lastThirtyDays, allTheTime, recordedSince, lostSinceStart}`; each window holds `accounts` (every account in German order of name, `{name, counts}`), `guild` and `adminKey`, each counts object `{logins, pageLoads, logouts, daysUsed, latestUse}`; the last 30 days start at the same Berlin time 30 calendar days back, `daysUsed` counts Berlin days, so up to 31 in that window, `latestUse` is over all the time or `null`; `recordedSince` is the Berlin day of the first record or `null`, `lostSinceStart` the records lost since the start. |
-| `POST /api/v1/usage/events` | One report of what a member did on the page, behind a login (**401** without one, the admin key's report is recorded under `admin`): a JSON object of exactly one of these shapes, a view `{"view":"overview"}`, `"explanation"`, `"admin"`, `"password"` or `"none"`, `{"view":"bank","avatar":"<name>"}` or `"storage"` (a name of 1 to 64 code points without a control character, U+2028, U+2029, `<` or `>`), or an option `{"option":"lastColumn","figure":"balance"\|"contribution"}`, `{"option":"overviewSort","column":"<a column of the overview>","direction":"ascending"\|"descending"}`, `{"option":"ledgerSort","ledger":"bank"\|"storage","column":"<a column of that ledger>","direction":…}`, `{"option":"ledgerPage","step":"next"\|"previous"}`. **204** once it is taken; **400** for anything else (a missing, an extra or a non-text field, any other value, a body that is no JSON object, an empty body), with nothing recorded; the record carries the service's clock, nothing of the client's. For a ledger the record keeps the avatar as its account spells it, and nothing of a name that names no account; whether it is the member's own is decided when the figures are read. |
+| `POST /api/v1/usage/events` | One report of what a member did on the page, behind a login (**401** without one, the admin key's report is recorded under `admin`): a JSON object of exactly one of these shapes, a view `{"view":"overview"}`, `"explanation"`, `"admin"`, `"password"` or `"none"`, `{"view":"bank","avatar":"<name>"}` or `"storage"` (a name of 1 to 64 code points without a control character, U+2028, U+2029, `<` or `>`), or an option `{"option":"lastColumn","figure":"balance"\|"contribution"}`, `{"option":"overviewSort","column":"<a column of the overview>","direction":"ascending"\|"descending"}`, `{"option":"ledgerSort","ledger":"bank"\|"storage","column":"<a column of that ledger>","direction":…}`, `{"option":"ledgerPage","step":"next"\|"previous"}`. **204** once it is taken; **413** above 4 KiB, with no declared length or under an encoding (the limit of the login, "The login API"); **400** for anything else (a missing, an extra or a non-text field, any other value, a body that is no JSON object, an empty body), with nothing recorded; the record carries the service's clock, nothing of the client's. For a ledger the record keeps the avatar as its account spells it, and nothing of a name that names no account; whether it is the member's own is decided when the figures are read. |
 | `POST /api/v1/login`, `POST /api/v1/login/new-password` | A login by name and password, and its second step after a reset: public, but rate-limited and logged (answers: "The login API" below). |
 | `GET /api/v1/me`, `POST /api/v1/logout`, `POST /api/v1/password` | Who is logged in, logging out, and changing the password: behind a login (answers: "The login API" below). |
 | `/swagger/**`, `/redoc/**`, `/rapidoc/**`, `/swagger-ui/**` | OpenAPI UIs: behind a login, rate-limited and logged. |
@@ -1427,7 +1427,10 @@ answered (measured on Micronaut 4.10.9).
   - a login made before the account came to rest stays valid until it ends;
 - a body over 4 KiB, one whose length is not declared and one under any `Transfer-Encoding` or
   `Content-Encoding` is answered **413** before anything reads it (`LoginBodyLimitFilter`, filter
-  order 6): the limit is the size of the decoded body, and nothing here decodes;
+  order 6):
+  - the paths it applies to are the login's, `/api/v1/password` and `/api/v1/usage/events`;
+  - the limit is the size of the decoded body;
+  - nothing here decodes;
 - every error answer is a status with no body, so a malformed body is a bare **400** and an
   unexpected failure a bare **500** (`BareErrorResponseProcessor`); the cause stays in the log;
 - the password check runs on the IO pool, like every controller.
@@ -1461,7 +1464,9 @@ under a login (`PasswordController`, the use case `ChangePassword`, [architectur
 "Changing the password"):
 
 - a missing field counts as empty;
-- the same 4 KiB limit holds as for the login (`LoginBodyLimitFilter`);
+- the same 4 KiB limit holds as for the login (`LoginBodyLimitFilter`):
+  - it holds for `POST /api/v1/usage/events` as well ("HTTP endpoints");
+  - a report over it is answered **413**;
 - the same IO pool holds as for the login.
 
 The checks run in this order:

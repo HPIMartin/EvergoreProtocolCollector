@@ -281,8 +281,9 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     read;
   - the filter `LoginReadingFilter` puts the valid login of the `epc_session` cookie on the request;
   - the filter `AccessFilter` lets a public path or a login through;
-  - the filter `LoginBodyLimitFilter` answers 413 to a body the login's paths do not take (what
-    it refuses: [build-run-deploy.md](build-run-deploy.md), "The login API");
+  - the filter `LoginBodyLimitFilter` answers 413 to a body the paths of the login, of the
+    password change and of the usage reports do not take (what it refuses:
+    [build-run-deploy.md](build-run-deploy.md), "The login API");
   - the filter `PageLoadRecordingFilter`, the innermost, records a page load from the answer
     (below, "Recording the usage");
   - `ApplicationExceptionHandler` dispatches via the `TransferType`/exception visitors, no
