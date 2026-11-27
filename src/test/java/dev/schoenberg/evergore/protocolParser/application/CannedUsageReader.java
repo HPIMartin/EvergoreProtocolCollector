@@ -20,6 +20,7 @@ class CannedUsageReader implements UsageRecordReader {
 	private final Map<Instant, Map<String, List<UsageDetailCount>>> details = new HashMap<>();
 	private final Map<Instant, Map<String, Set<LocalDate>>> days = new HashMap<>();
 	private final Map<String, Instant> latest = new HashMap<>();
+	private final Set<String> answered = new HashSet<>();
 	private Optional<Instant> first = Optional.empty();
 
 	void counts(Instant from, String account, UsageKind kind, int count) {
@@ -36,6 +37,10 @@ class CannedUsageReader implements UsageRecordReader {
 
 	void latest(String account, Instant at) {
 		latest.put(account, at);
+	}
+
+	void answered(String account) {
+		answered.add(account);
 	}
 
 	void first(Instant at) {
@@ -72,6 +77,6 @@ class CannedUsageReader implements UsageRecordReader {
 
 	@Override
 	public boolean hasAnsweredTheNotice(String accountKey) {
-		return false;
+		return answered.contains(accountKey);
 	}
 }

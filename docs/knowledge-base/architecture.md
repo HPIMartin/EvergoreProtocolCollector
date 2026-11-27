@@ -513,6 +513,18 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     - for a ledger it keeps the avatar as the account spells it (`AccountRepository`);
     - it keeps nothing of a name that names no account;
     - the controller `UsageEventsController` answers 204 for a taken report and 400 otherwise;
+  - `application/UsageNotice` keeps a member's answer to the notice about the records as a record of
+    kind `NOTICE_UNDERSTOOD` under the folded name of the login's account:
+    - it writes through `UsageRecordRepository` at once, in a short transaction, not through the
+      queue;
+    - an answer the member saw taken is never dropped for a full queue;
+    - an account that has one already (`UsageRecordReader.hasAnsweredTheNotice`) writes no second
+      record when it answers again;
+    - the answer of such an account is the same;
+    - two answers of one account at the same moment can write two records;
+    - every read treats two such records as one;
+    - the admin key has no account;
+    - the answer of the admin key is refused and writes nothing;
   - `rest/filter/PageLoadRecordingFilter` records a page load under the folded name of the
     request's login once its answer is there:
     - a navigation (`SpaNavigations`) answered with 200, the SPA shell of an unknown path
