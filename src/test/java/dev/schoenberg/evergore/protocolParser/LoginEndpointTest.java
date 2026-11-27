@@ -380,7 +380,7 @@ class LoginEndpointTest {
 		HttpResponse<String> response = Unirest.get("/api/v1/me").header("Cookie", "epc_session=" + login).asString();
 
 		assertThat(response.getStatus()).isEqualTo(OK.getCode());
-		assertThat(response.getBody()).isEqualTo("{\"name\":\"Aurora\",\"canChangePassword\":true}");
+		assertThat(response.getBody()).isEqualTo("{\"name\":\"Aurora\",\"canChangePassword\":true,\"notice\":true}");
 	}
 
 	@Test
@@ -389,7 +389,7 @@ class LoginEndpointTest {
 
 		HttpResponse<String> response = Unirest.get("/api/v1/me").header("Cookie", "epc_session=" + login).asString();
 
-		assertThat(response.getBody()).isEqualTo("{\"name\":\"admin\",\"canChangePassword\":false}");
+		assertThat(response.getBody()).isEqualTo("{\"name\":\"admin\",\"canChangePassword\":false,\"notice\":false}");
 	}
 
 	@Test

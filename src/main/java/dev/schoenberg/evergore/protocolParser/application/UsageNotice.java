@@ -21,14 +21,22 @@ public class UsageNotice {
 		this.clock = clock;
 	}
 
+	public boolean stands(Login login) {
+		return login.source() == LoginSource.ACCOUNT && !reader.hasAnsweredTheNotice(accountKeyOf(login));
+	}
+
 	public boolean answer(Login login) {
 		if (login.source() == LoginSource.ADMIN_KEY) {
 			return false;
 		}
-		String accountKey = new LoginName(login.accountName()).key();
+		String accountKey = accountKeyOf(login);
 		if (!reader.hasAnsweredTheNotice(accountKey)) {
 			repository.addAll(List.of(new UsageRecord(accountKey, clock.instant(), UsageKind.NOTICE_UNDERSTOOD, Optional.empty())));
 		}
 		return true;
+	}
+
+	private static String accountKeyOf(Login login) {
+		return new LoginName(login.accountName()).key();
 	}
 }

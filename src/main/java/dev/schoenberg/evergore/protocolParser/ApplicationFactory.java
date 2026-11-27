@@ -38,6 +38,7 @@ import dev.schoenberg.evergore.protocolParser.application.RestingAccounts;
 import dev.schoenberg.evergore.protocolParser.application.SignedLogins;
 import dev.schoenberg.evergore.protocolParser.application.ThreadEnd;
 import dev.schoenberg.evergore.protocolParser.application.UsageFigures;
+import dev.schoenberg.evergore.protocolParser.application.UsageNotice;
 import dev.schoenberg.evergore.protocolParser.application.UsageRecordQueue;
 import dev.schoenberg.evergore.protocolParser.application.UsageRecordReader;
 import dev.schoenberg.evergore.protocolParser.application.UsageRecordRepository;
@@ -247,6 +248,11 @@ public class ApplicationFactory {
 	@Singleton
 	public UsageReports usageReports(AccountRepository accounts, UsageRecording usage, Clock clock) {
 		return new UsageReports(accounts, usage, clock);
+	}
+
+	@Singleton
+	public UsageNotice usageNotice(UsageRecordReader reader, UsageRecordRepository repository, Clock clock) {
+		return new UsageNotice(reader, repository, clock);
 	}
 
 	@Singleton

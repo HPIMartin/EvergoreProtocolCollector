@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import dev.schoenberg.evergore.protocolParser.businessLogic.account.Login;
 import dev.schoenberg.evergore.protocolParser.businessLogic.account.LoginSource;
@@ -49,6 +51,18 @@ class UsageNoticeTest {
 
 		assertThat(kept).isFalse();
 		assertThat(repository.records()).isEmpty();
+	}
+
+	@ParameterizedTest
+	@CsvSource({"ACCOUNT,false,true", "ACCOUNT,true,false", "ADMIN_KEY,false,false"})
+	void standsForAnAccountThatHasNotAnsweredAndForNoOneElse(LoginSource source, boolean answered, boolean expected) {
+		if (answered) {
+			reader.answered("aurora");
+		}
+
+		boolean stands = tested.stands(new Login("Aurora", Role.MEMBER, 0, source, "id", NOW, NOW.plus(Login.LIFETIME)));
+
+		assertThat(stands).isEqualTo(expected);
 	}
 
 	private static Login memberLogin(String name) {

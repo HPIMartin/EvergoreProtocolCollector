@@ -8,6 +8,7 @@ import io.micronaut.http.annotation.Post;
 import io.micronaut.http.annotation.Produces;
 
 import dev.schoenberg.evergore.protocolParser.application.LogOut;
+import dev.schoenberg.evergore.protocolParser.application.UsageNotice;
 import dev.schoenberg.evergore.protocolParser.businessLogic.account.Login;
 import dev.schoenberg.evergore.protocolParser.businessLogic.account.LoginSource;
 import dev.schoenberg.evergore.protocolParser.exceptions.AccessNotAllowed;
@@ -21,9 +22,11 @@ public class SessionController {
 	public static final String PATH = "/api/v1";
 
 	private final LogOut logOut;
+	private final UsageNotice notice;
 
-	public SessionController(LogOut logOut) {
+	public SessionController(LogOut logOut, UsageNotice notice) {
 		this.logOut = logOut;
+		this.notice = notice;
 	}
 
 	@Get("/me")
@@ -31,7 +34,7 @@ public class SessionController {
 	public Me me(HttpRequest<?> request) {
 		Login login = loginOf(request);
 
-		return new Me(login.accountName(), login.source() == LoginSource.ACCOUNT);
+		return new Me(login.accountName(), login.source() == LoginSource.ACCOUNT, notice.stands(login));
 	}
 
 	@Post("/logout")
