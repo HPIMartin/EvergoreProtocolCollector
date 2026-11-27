@@ -13,6 +13,7 @@ import { LoginNavigation } from './LoginRequired.tsx'
 import { OverviewView } from './OverviewView.tsx'
 import { Redirect } from './Redirect.tsx'
 import { StorageLedgerView } from './StorageLedgerView.tsx'
+import { UsageNotice } from './UsageNotice.tsx'
 import type { Route, RouteVisitor } from './route.ts'
 import { bankPath, overviewPath, storagePath } from './route.ts'
 import { hrefOf } from './href.ts'
@@ -40,7 +41,11 @@ export function App({
 }: AppProps) {
   const { route, follow, replace } = useRouting()
   const api = httpProtocolApi(get, post)
-  const account = useAccount(session, navigate, follow)
+  const { account, noticeStands, onNoticeUnderstood } = useAccount(
+    session,
+    navigate,
+    follow,
+  )
 
   const view: RouteVisitor<ReactNode> = {
     overview: () => <OverviewView api={api} onFollow={follow} />,
@@ -90,6 +95,9 @@ export function App({
         account={account}
         onFollow={follow}
       >
+        {noticeStands ? (
+          <UsageNotice onFollow={follow} onUnderstood={onNoticeUnderstood} />
+        ) : null}
         {route.accept(view)}
       </PageFrame>
     </LoginNavigation>

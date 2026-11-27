@@ -10,42 +10,61 @@ import { useLoad } from './useLoad.ts'
 
 const LOGIN_PAGE = '/login'
 
+export interface AccountState {
+  readonly account: PageFrameAccount | undefined
+  readonly noticeStands: boolean
+  readonly onNoticeUnderstood: () => void
+}
+
 export function useAccount(
   session: SessionApi,
   navigate: (target: string) => void,
   follow: (href: string) => void,
-): PageFrameAccount | undefined {
+): AccountState {
   const load = useLoad(() => session.me(), 'me')
   const [logOutFailed, setLogOutFailed] = useState(false)
+  const [noticeUnderstood, setNoticeUnderstood] = useState(false)
+  const onNoticeUnderstood = () => {
+    setNoticeUnderstood(true)
+  }
+  const accountNotKnown: AccountState = {
+    account: undefined,
+    noticeStands: false,
+    onNoticeUnderstood,
+  }
 
-  return load.accept<PageFrameAccount | undefined>({
-    loading: () => undefined,
+  return load.accept<AccountState>({
+    loading: () => accountNotKnown,
     loaded: (me) => ({
-      name: me.name,
-      canChangePassword: me.canChangePassword,
-      logOutFailed,
-      onLogOut: () => {
-        setLogOutFailed(false)
-        session.logOut().then(
-          () => {
-            navigate(LOGIN_PAGE)
-          },
-          (failure: unknown) => {
-            if (failure instanceof Unauthorized) {
+      account: {
+        name: me.name,
+        canChangePassword: me.canChangePassword,
+        logOutFailed,
+        onLogOut: () => {
+          setLogOutFailed(false)
+          session.logOut().then(
+            () => {
               navigate(LOGIN_PAGE)
-            } else {
-              setLogOutFailed(true)
-            }
-          },
-        )
+            },
+            (failure: unknown) => {
+              if (failure instanceof Unauthorized) {
+                navigate(LOGIN_PAGE)
+              } else {
+                setLogOutFailed(true)
+              }
+            },
+          )
+        },
+        onChangePassword: () => {
+          follow(hrefOf(passwordPath()))
+        },
       },
-      onChangePassword: () => {
-        follow(hrefOf(passwordPath()))
-      },
+      noticeStands: me.notice && !noticeUnderstood,
+      onNoticeUnderstood,
     }),
-    unauthorized: () => undefined,
-    forbidden: () => undefined,
-    noSuchPage: () => undefined,
-    failed: () => undefined,
+    unauthorized: () => accountNotKnown,
+    forbidden: () => accountNotKnown,
+    noSuchPage: () => accountNotKnown,
+    failed: () => accountNotKnown,
   })
 }

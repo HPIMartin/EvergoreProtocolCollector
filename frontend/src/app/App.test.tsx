@@ -2927,3 +2927,134 @@ describe('App account area', () => {
     })
   })
 })
+
+const NOTICE_TEXT =
+  'Hinweis: Die App zeichnet auf, wann ihr euch anmeldet und welche Ansichten und Optionen ihr nutzt, damit wir sehen, was die Gilde braucht. IP-Adressen zeichnet sie dabei nicht auf. Mehr dazu auf der Seite „So entstehen eure Zahlen“.'
+
+describe('App notice about the usage records', () => {
+  afterEach(cleanup)
+
+  it('shows the notice with its words above the view while the account has not answered it', async () => {
+    const session = sessionOf({
+      name: 'Aurora',
+      canChangePassword: true,
+      notice: true,
+    })
+
+    await shellAt('/overview', alwaysServing(500, null), undefined, session)
+
+    expect(screen.getByTestId('usage-notice-text').textContent).toBe(
+      NOTICE_TEXT,
+    )
+  })
+
+  it('offers the button Verstanden in the notice', async () => {
+    const session = sessionOf({
+      name: 'Aurora',
+      canChangePassword: true,
+      notice: true,
+    })
+
+    await shellAt('/overview', alwaysServing(500, null), undefined, session)
+
+    const buttons = within(screen.getByTestId('usage-notice'))
+      .getAllByRole('button')
+      .map((button) => button.textContent)
+    expect(buttons).toEqual(['Verstanden'])
+  })
+
+  it.each([
+    '/overview',
+    '/avatars/Calix/bank',
+    '/avatars/Calix/storage',
+    '/explanation',
+    '/password',
+    '/admin',
+    '/gibt-es-nicht',
+  ])('shows the notice on the view at %s', async (address) => {
+    const session = sessionOf({
+      name: 'Aurora',
+      canChangePassword: true,
+      notice: true,
+    })
+
+    await shellAt(address, alwaysServing(500, null), undefined, session)
+
+    expect(screen.queryByTestId('usage-notice')).not.toBeNull()
+  })
+
+  it('shows no notice to an account that has answered it', async () => {
+    const session = sessionOf({
+      name: 'Aurora',
+      canChangePassword: true,
+      notice: false,
+    })
+
+    await shellAt('/overview', alwaysServing(500, null), undefined, session)
+
+    expect(screen.queryByTestId('usage-notice')).toBeNull()
+  })
+
+  it('shows no notice while it does not know who is logged in', async () => {
+    await shellAt('/overview', alwaysServing(500, null))
+
+    expect(screen.queryByTestId('usage-notice')).toBeNull()
+  })
+
+  it('shows no notice while the account cannot be read', async () => {
+    const session: SessionApi = {
+      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: true }),
+      me: () => Promise.reject(new Error('Failed to fetch')),
+    }
+
+    await shellAt('/overview', alwaysServing(500, null), undefined, session)
+
+    expect(screen.queryByTestId('usage-notice')).toBeNull()
+  })
+
+  it('leads in the page to the explanation page from the notice and keeps the notice standing', async () => {
+    const session = sessionOf({
+      name: 'Aurora',
+      canChangePassword: true,
+      notice: true,
+    })
+    await shellAt('/overview', alwaysServing(500, null), undefined, session)
+
+    fireEvent.click(
+      within(screen.getByTestId('usage-notice')).getByRole('link', {
+        name: 'So entstehen eure Zahlen',
+      }),
+    )
+    await act(async () => undefined)
+
+    expect({
+      title: screen.getByTestId('view-title').textContent,
+      path: window.location.pathname,
+      noticeStands: screen.queryByTestId('usage-notice') !== null,
+    }).toStrictEqual({
+      title: 'So entstehen eure Zahlen',
+      path: '/explanation',
+      noticeStands: true,
+    })
+  })
+
+  it('hides the notice when the member answers Verstanden, on this view and on the next', async () => {
+    const session = sessionOf({
+      name: 'Aurora',
+      canChangePassword: true,
+      notice: true,
+    })
+    await shellAt('/explanation', alwaysServing(500, null), undefined, session)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Verstanden' }))
+    await act(async () => undefined)
+    const hiddenHere = screen.queryByTestId('usage-notice') === null
+    fireEvent.click(screen.getByRole('link', { name: 'Übersicht' }))
+    await act(async () => undefined)
+
+    expect({
+      hiddenHere,
+      hiddenAfterwards: screen.queryByTestId('usage-notice') === null,
+    }).toStrictEqual({ hiddenHere: true, hiddenAfterwards: true })
+  })
+})

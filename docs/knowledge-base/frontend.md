@@ -454,6 +454,17 @@ Five top-level folders under `frontend/src/`:
     already (after a restart or the 7 days);
   - any other failure leaves the page where it is and shows „Die Abmeldung hat nicht geklappt.
     Bitte erneut versuchen.“ in the account area until the next click on „Abmelden“.
+- **The notice about the usage records stands above every view until the member answers it**
+  (`UsageNotice`, fed by `useAccount`):
+  - it stands where `me.notice` is true, on every view `App` shows;
+  - it stands on the page for an unknown path and on the explanation page too;
+  - it stands nowhere while `/api/v1/me` is loading or failed;
+  - it stands nowhere for the admin key, whose `notice` is false;
+  - its words are the notice's text in `UsageNotice.tsx`
+    (`the_notice_about_the_records.feature` names them);
+  - the page's title in those words is a `Link` to `/explanation` that the shell follows in the
+    page;
+  - the button „Verstanden“ hides it for as long as the page is open.
 - **Tests reach no network.** The faked seams are `HttpGet` and `HttpPost`, answering a real `Response`, so status
   handling and URL building are exercised for real. Asynchronous assertions flush microtasks with
   `act`; no test uses a timer, a `waitFor` poll or a wall-clock wait.

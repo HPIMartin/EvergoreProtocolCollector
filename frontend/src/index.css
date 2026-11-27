@@ -156,6 +156,34 @@ a:hover {
   padding-top: var(--space-5);
 }
 
+.usage-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
+  background-color: var(--color-surface-raised);
+  color: var(--color-text-muted);
+}
+
+.usage-notice p {
+  margin: 0;
+}
+
+.usage-notice button {
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background-color: var(--color-surface-raised);
+  color: var(--color-accent-strong);
+  font: inherit;
+  cursor: pointer;
+}
+
 .page-section {
   margin-bottom: var(--space-6);
 }
