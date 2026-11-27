@@ -134,6 +134,13 @@ public class UsageRecordDatabaseRepository implements UsageRecordRepository, Usa
 		return Optional.ofNullable(row[0]).map(millis -> Instant.ofEpochMilli(Long.parseLong(millis)));
 	}
 
+	@Override
+	public boolean hasAnsweredTheNotice(String accountKey) {
+		Dao<UsageRecordEntry, String> records = database.dao(UsageRecordEntry.class);
+		long answers = silentThrow(() -> records.queryBuilder().where().eq(ACCOUNT_COLUMN, accountKey).and().eq(WHAT_COLUMN, UsageKind.NOTICE_UNDERSTOOD).countOf());
+		return answers > 0;
+	}
+
 	private static UsageRecordEntry entryOf(UsageRecord record) {
 		return new UsageRecordEntry(record.accountKey(), record.at().toEpochMilli(), record.kind(), record.detail().orElse(null));
 	}

@@ -181,6 +181,22 @@ class UsageRecordDatabaseRepositoryTest {
 	}
 
 	@Test
+	void tellsOfEachAccountWhetherItHasAnsweredTheNotice() {
+		tested
+				.addAll(List
+						.of(record("aurora", LOGGED_IN, UsageKind.LOGIN), record("aurora", OPENED, UsageKind.NOTICE_UNDERSTOOD), record("boreas", OPENED, UsageKind.LOGIN),
+								detailed("boreas", OPENED, UsageKind.VIEW_BANK, "aurora")));
+
+		boolean auroraAnswered = tested.hasAnsweredTheNotice("aurora");
+		boolean boreasAnswered = tested.hasAnsweredTheNotice("boreas");
+		boolean strangerAnswered = tested.hasAnsweredTheNotice("fremder");
+
+		assertThat(auroraAnswered).isTrue();
+		assertThat(boreasAnswered).isFalse();
+		assertThat(strangerAnswered).isFalse();
+	}
+
+	@Test
 	void givesNoLatestUseAndNoFirstRecordWithoutRecords() {
 		Map<String, Instant> latest = tested.latestUses();
 		Optional<Instant> firstRecord = tested.firstRecord();

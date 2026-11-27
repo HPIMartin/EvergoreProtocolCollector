@@ -20,4 +20,6 @@ public interface UsageRecordReader {
 	Map<String, Instant> latestUses();
 
 	Optional<Instant> firstRecord();
+
+	boolean hasAnsweredTheNotice(String accountKey);
 }

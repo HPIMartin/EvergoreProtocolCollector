@@ -69,4 +69,9 @@ class CannedUsageReader implements UsageRecordReader {
 	public Optional<Instant> firstRecord() {
 		return first;
 	}
+
+	@Override
+	public boolean hasAnsweredTheNotice(String accountKey) {
+		return false;
+	}
 }
