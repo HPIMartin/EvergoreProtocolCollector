@@ -42,6 +42,11 @@ class CannedUsageReader implements UsageRecordReader {
 	}
 
 	@Override
+	public Map<String, List<UsageDetailCount>> detailedCountsSince(Instant from) {
+		return Map.of();
+	}
+
+	@Override
 	public Map<String, Set<LocalDate>> daysUsedSince(Instant from, ZoneId zone) {
 		if (!zone.equals(Constants.APP_ZONE)) {
 			throw new AssertionError("The days of use are asked in " + zone + ", not in " + Constants.APP_ZONE);

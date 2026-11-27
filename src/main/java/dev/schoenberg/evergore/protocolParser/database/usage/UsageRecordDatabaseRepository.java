@@ -3,6 +3,7 @@ package dev.schoenberg.evergore.protocolParser.database.usage;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -13,6 +14,7 @@ import java.util.Set;
 
 import com.j256.ormlite.dao.Dao;
 
+import dev.schoenberg.evergore.protocolParser.application.UsageDetailCount;
 import dev.schoenberg.evergore.protocolParser.application.UsageRecordReader;
 import dev.schoenberg.evergore.protocolParser.application.UsageRecordRepository;
 import dev.schoenberg.evergore.protocolParser.businessLogic.usage.UsageKind;
@@ -25,6 +27,7 @@ public class UsageRecordDatabaseRepository implements UsageRecordRepository, Usa
 	private static final String ACCOUNT_COLUMN = "account_key";
 	private static final String AT_COLUMN = "at_epoch_millis";
 	private static final String WHAT_COLUMN = "what";
+	private static final String DETAIL_COLUMN = "detail";
 	private static final long ZONE_OFFSET_STEP_MILLIS = 15 * 60 * 1000;
 
 	private final SqliteDatabase database;
@@ -59,6 +62,28 @@ public class UsageRecordDatabaseRepository implements UsageRecordRepository, Usa
 		Map<String, Map<UsageKind, Integer>> counts = new HashMap<>();
 		for (String[] row : rows) {
 			counts.computeIfAbsent(row[0], account -> new EnumMap<>(UsageKind.class)).put(UsageKind.valueOf(row[1]), Integer.parseInt(row[2]));
+		}
+		return counts;
+	}
+
+	@Override
+	public Map<String, List<UsageDetailCount>> detailedCountsSince(Instant from) {
+		Dao<UsageRecordEntry, String> records = database.dao(UsageRecordEntry.class);
+		List<String[]> rows = silentThrow(() -> records
+				.queryBuilder()
+				.selectRaw(ACCOUNT_COLUMN, WHAT_COLUMN, DETAIL_COLUMN, "count(*)")
+				.groupBy(ACCOUNT_COLUMN)
+				.groupBy(WHAT_COLUMN)
+				.groupBy(DETAIL_COLUMN)
+				.where()
+				.ge(AT_COLUMN, from.toEpochMilli())
+				.queryRaw()
+				.getResults());
+		Map<String, List<UsageDetailCount>> counts = new HashMap<>();
+		for (String[] row : rows) {
+			counts
+					.computeIfAbsent(row[0], account -> new ArrayList<>())
+					.add(new UsageDetailCount(UsageKind.valueOf(row[1]), Optional.ofNullable(row[2]), Integer.parseInt(row[3])));
 		}
 		return counts;
 	}

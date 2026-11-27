@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import dev.schoenberg.evergore.protocolParser.LoggerSpy;
+import dev.schoenberg.evergore.protocolParser.application.UsageDetailCount;
 import dev.schoenberg.evergore.protocolParser.businessLogic.usage.UsageKind;
 import dev.schoenberg.evergore.protocolParser.businessLogic.usage.UsageRecord;
 import dev.schoenberg.evergore.protocolParser.database.SqliteDatabase;
@@ -104,6 +105,25 @@ class UsageRecordDatabaseRepositoryTest {
 	}
 
 	@Test
+	void countsTheRecordsOfEachAccountKindAndDetailFromTheGivenMomentOn() {
+		Instant from = Instant.parse("2026-11-10T11:00:00Z");
+		tested
+				.addAll(List
+						.of(detailed("aurora", from.minusMillis(1), UsageKind.VIEW_BANK, "Boreas"), detailed("aurora", from, UsageKind.VIEW_BANK, "Boreas"),
+								detailed("aurora", from.plusSeconds(1), UsageKind.VIEW_BANK, "Boreas"), detailed("aurora", from.plusSeconds(2), UsageKind.VIEW_BANK, "Aurora"),
+								record("aurora", from.plusSeconds(3), UsageKind.VIEW_BANK), record("aurora", from.plusSeconds(4), UsageKind.VIEW_OVERVIEW),
+								detailed("boreas", from.plusSeconds(5), UsageKind.LEDGER_SORT, "bank amount ascending")));
+
+		Map<String, List<UsageDetailCount>> counts = tested.detailedCountsSince(from);
+
+		assertThat(counts.keySet()).containsExactlyInAnyOrder("aurora", "boreas");
+		assertThat(counts.get("aurora"))
+				.containsExactlyInAnyOrder(new UsageDetailCount(UsageKind.VIEW_BANK, Optional.of("Boreas"), 2), new UsageDetailCount(UsageKind.VIEW_BANK, Optional.of("Aurora"), 1),
+						new UsageDetailCount(UsageKind.VIEW_BANK, Optional.empty(), 1), new UsageDetailCount(UsageKind.VIEW_OVERVIEW, Optional.empty(), 1));
+		assertThat(counts.get("boreas")).containsExactly(new UsageDetailCount(UsageKind.LEDGER_SORT, Optional.of("bank amount ascending"), 1));
+	}
+
+	@Test
 	void countsTwoUsesOnEitherSideOfMidnightInBerlinAsTwoDaysFromTheGivenMomentOn() {
 		Instant from = Instant.parse("2026-01-09T12:00:00Z");
 		tested
@@ -167,6 +187,10 @@ class UsageRecordDatabaseRepositoryTest {
 
 		assertThat(latest).isEmpty();
 		assertThat(firstRecord).isEmpty();
+	}
+
+	private static UsageRecord detailed(String accountKey, Instant at, UsageKind kind, String detail) {
+		return new UsageRecord(accountKey, at, kind, Optional.of(detail));
 	}
 
 	private static UsageRecord record(String accountKey, Instant at, UsageKind kind) {
