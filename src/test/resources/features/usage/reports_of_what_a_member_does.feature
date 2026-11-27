@@ -1,4 +1,3 @@
-@wip
 Feature: Reports of what a member does on the page
   The member's page tells the service each view it shows and each option the member uses, as
   "What the guild uses" counts them. The service takes a report only with a login ("Who the

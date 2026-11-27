@@ -195,18 +195,24 @@ public class ClientRequestSteps {
 
 	@Then("the operator finds the request served")
 	public void theOperatorFindsTheRequestServed() {
-		assertThat(received.current().status()).isEqualTo(SERVED);
+		int expected = traffic.servedStatus();
+
+		assertThat(received.current().status()).isEqualTo(expected);
 	}
 
 	@Then("the operator finds the first of them served and the second turned away for sending too many requests")
 	public void theOperatorFindsTheFirstServedAndTheSecondTurnedAway() {
-		assertThat(traffic.statuses()).isEqualTo(servedThenTurnedAway(1));
+		List<Integer> expected = servedThenTurnedAway(1, traffic.servedStatus());
+
+		assertThat(traffic.statuses()).isEqualTo(expected);
 	}
 
 	@Then("the operator finds the first {int} of them served and the {word} turned away for sending too many requests")
 	public void theOperatorFindsTheFirstServedAndTheNextTurnedAway(int served, String ordinal) {
 		assertThat(ordinal).isEqualTo(ordinalOf(served + 1));
-		assertThat(traffic.statuses()).isEqualTo(servedThenTurnedAway(served));
+		List<Integer> expected = servedThenTurnedAway(served, traffic.servedStatus());
+
+		assertThat(traffic.statuses()).isEqualTo(expected);
 	}
 
 	@Then("the operator finds every one of its requests served")
@@ -232,8 +238,8 @@ public class ClientRequestSteps {
 		return LoginRequests.loginValueIn(logins.logIn(name, accounts.chosenBy(name)));
 	}
 
-	private static List<Integer> servedThenTurnedAway(int served) {
-		List<Integer> expected = new ArrayList<>(Collections.nCopies(served, SERVED));
+	private static List<Integer> servedThenTurnedAway(int served, int servedStatus) {
+		List<Integer> expected = new ArrayList<>(Collections.nCopies(served, servedStatus));
 		expected.add(TOO_MANY_REQUESTS);
 		return expected;
 	}

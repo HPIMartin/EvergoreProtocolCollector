@@ -22,6 +22,7 @@ public class LoginRequests {
 	private static final String NEW_PASSWORD = "/api/v1/login/new-password";
 	private static final String LOGOUT = "/api/v1/logout";
 	private static final String PASSWORD = "/api/v1/password";
+	private static final String USAGE_EVENTS = "/api/v1/usage/events";
 	private static final String ACCOUNTS = "/api/v1/admin/accounts";
 	private static final String SET_COOKIE = "Set-Cookie";
 	private static final String ADDRESS_PREFIX = "10.1.";
@@ -65,6 +66,10 @@ public class LoginRequests {
 
 	public Answer asking(Asking asking, String loginValue) {
 		return requests.ask(asking, withTheLogin(fromAFreshAddress(), loginValue));
+	}
+
+	public Answer report(String loginValue, String body) {
+		return requests.post(USAGE_EVENTS, body, withTheLogin(fromAFreshAddress(), loginValue));
 	}
 
 	public Answer listAccounts(String loginValue) {

@@ -23,6 +23,7 @@ import dev.schoenberg.evergore.protocolParser.acceptance.operator.LoginRequests;
 import dev.schoenberg.evergore.protocolParser.acceptance.operator.ServiceRequests;
 import dev.schoenberg.evergore.protocolParser.acceptance.service.RunningService;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.Accounts;
+import dev.schoenberg.evergore.protocolParser.acceptance.world.ClientLogin;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.CollectionRuns;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.HealthReport;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.OperatorSettings;
@@ -67,14 +68,15 @@ public class ClientLoginSteps {
 	private final ServiceLog log;
 	private final ScenarioTime time;
 	private final CollectionRuns runs;
+	private final ClientLogin clientLogin;
 	private Answer earlierLoginAnswer;
-	private String issuedLogin;
 	private String copiedLogin;
 	private String returnTarget;
 	private Instant clientLoggedInAt;
 
 	public ClientLoginSteps(LoginRequests logins, ServiceRequests requests, Accounts accounts, ClientAnswer received, OperatorSettings settings, RunningService service,
-			ScenarioTime time, HealthReport health, ServiceLog log, CollectionRuns runs) {
+			ScenarioTime time, HealthReport health, ServiceLog log, CollectionRuns runs, ClientLogin clientLogin) {
+		this.clientLogin = clientLogin;
 		this.log = log;
 		this.time = time;
 		this.runs = runs;
@@ -261,7 +263,7 @@ public class ClientLoginSteps {
 		Answer answer = logins.logIn(name, password);
 
 		assertThat(answer.status()).as("the login: " + answer.body()).isEqualTo(SERVED);
-		issuedLogin = LoginRequests.loginValueIn(answer);
+		clientLogin.remember(name, LoginRequests.loginValueIn(answer));
 		clientLoggedInAt = time.now();
 	}
 
@@ -291,12 +293,12 @@ public class ClientLoginSteps {
 	@Given("the client has asked for a collection with its login {int} minutes after the start of the daily collection")
 	public void theClientHasAskedForACollectionWithItsLoginAfterTheDailyCollection(int minutes) {
 		time.setTo(runs.dailyStart().plusMinutes(minutes));
-		received.remember(logins.asking(Asking.post(COLLECTION), issuedLogin));
+		received.remember(logins.asking(Asking.post(COLLECTION), clientLogin.value()));
 	}
 
 	@Given("the client has asked for a collection with its login while that collection was running")
 	public void theClientHasAskedForACollectionWithItsLoginWhileThatCollectionWasRunning() {
-		received.remember(logins.asking(Asking.post(COLLECTION), issuedLogin));
+		received.remember(logins.asking(Asking.post(COLLECTION), clientLogin.value()));
 	}
 
 	@Then("the operator finds the client's request accepted")
@@ -324,7 +326,7 @@ public class ClientLoginSteps {
 	@Given("a client logged in as {string} with the password {string} has asked for {askedFor} with its login")
 	public void aClientLoggedInHasAskedFor(String name, String password, List<Asking> askings) {
 		aClientHasLoggedIn(name, password);
-		received.remember(logins.asking(askings.getFirst(), issuedLogin));
+		received.remember(logins.asking(askings.getFirst(), clientLogin.value()));
 	}
 
 	@Given("{word}'s account has the role {string} and a client logged in as {string} with the password {string} has asked for {askedFor} with its login")
@@ -336,12 +338,12 @@ public class ClientLoginSteps {
 	@Given("the admin key's login has asked for {askedFor}")
 	public void theAdminKeysLoginHasAskedFor(List<Asking> askings) {
 		aClientHasLoggedInWithTheAdminKey(ADMIN);
-		received.remember(logins.asking(askings.getFirst(), issuedLogin));
+		received.remember(logins.asking(askings.getFirst(), clientLogin.value()));
 	}
 
 	@When("another client asks for {askedFor} with a login {alteredLogin}")
 	public void anotherClientAsksForWithAnAlteredLogin(List<Asking> askings, UnaryOperator<String> alteration) {
-		received.remember(logins.asking(askings.getFirst(), alteration.apply(issuedLogin)));
+		received.remember(logins.asking(askings.getFirst(), alteration.apply(clientLogin.value())));
 	}
 
 	@ParameterType("the current password \"[^\"]*\"|no current password|\"[^\"]*\"|the admin key")
@@ -357,12 +359,12 @@ public class ClientLoginSteps {
 
 	@When("a client sets {string} as {word}'s new password with her login, giving {givenCurrent}, skipping the page")
 	public void aClientSetsTheNewPasswordWithHerLogin(String newPassword, String avatar, Optional<String> current) {
-		received.remember(logins.changePassword(issuedLogin, current, newPassword));
+		received.remember(logins.changePassword(clientLogin.value(), current, newPassword));
 	}
 
 	@When("a client sets {string} as the new password with its login, giving {givenCurrent}, skipping the page")
 	public void aClientSetsTheNewPasswordWithItsLogin(String newPassword, Optional<String> current) {
-		received.remember(logins.changePassword(issuedLogin, current, newPassword));
+		received.remember(logins.changePassword(clientLogin.value(), current, newPassword));
 	}
 
 	@Then("the operator finds the request refused for a wrong current password")
@@ -390,7 +392,7 @@ public class ClientLoginSteps {
 
 	@Then("the operator finds the client's login still opening the admin's status figures")
 	public void theOperatorFindsTheClientsLoginStillOpeningTheAdminsStatusFigures() {
-		Answer figures = logins.asking(ADMINS_STATUS_FIGURES, issuedLogin);
+		Answer figures = logins.asking(ADMINS_STATUS_FIGURES, clientLogin.value());
 
 		assertThat(figures.status()).as("the admin's status figures: " + figures.body()).isEqualTo(SERVED);
 	}
@@ -431,19 +433,19 @@ public class ClientLoginSteps {
 
 	@Given("another client has taken a copy of that login")
 	public void anotherClientHasTakenACopyOfThatLogin() {
-		copiedLogin = issuedLogin;
+		copiedLogin = clientLogin.value();
 	}
 
 	@Given("the first client has logged out")
 	public void theFirstClientHasLoggedOut() {
-		Answer answer = logins.logOut(issuedLogin);
+		Answer answer = logins.logOut(clientLogin.value());
 
 		assertThat(answer.status()).as("the logout: " + answer.body()).isEqualTo(NO_CONTENT);
 	}
 
 	@When("the client logs out")
 	public void theClientLogsOut() {
-		received.remember(logins.logOut(issuedLogin));
+		received.remember(logins.logOut(clientLogin.value()));
 	}
 
 	@When("the other client asks for the overview's figures with the copied login")
@@ -495,12 +497,12 @@ public class ClientLoginSteps {
 
 	@When("the client asks for {askedFor} with its login")
 	public void theClientAsksForWithItsLogin(List<Asking> askings) {
-		received.remember(logins.asking(askings.getFirst(), issuedLogin));
+		received.remember(logins.asking(askings.getFirst(), clientLogin.value()));
 	}
 
 	@When("the client asks the service for its health with its login")
 	public void theClientAsksTheServiceForItsHealthWithItsLogin() {
-		health.askWithTheLogin(issuedLogin);
+		health.askWithTheLogin(clientLogin.value());
 	}
 
 	@Then("the operator finds the request refused for lacking the admin's role")
@@ -510,7 +512,7 @@ public class ClientLoginSteps {
 
 	@Then("the operator finds the login the service issued to Aurora opening the overview's figures")
 	public void theOperatorFindsTheLoginTheServiceIssuedOpeningTheOverviewsFigures() {
-		Answer figures = logins.asking(OVERVIEWS_FIGURES, issuedLogin);
+		Answer figures = logins.asking(OVERVIEWS_FIGURES, clientLogin.value());
 
 		assertThat(figures.status()).isEqualTo(SERVED);
 	}

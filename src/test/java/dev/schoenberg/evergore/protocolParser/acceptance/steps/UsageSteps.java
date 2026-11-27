@@ -42,6 +42,12 @@ public class UsageSteps {
 	private static final String NEVER = "noch nie";
 	private static final DateTimeFormatter BERLIN_MINUTE = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").withZone(APP_ZONE);
 	private static final ObjectMapper JSON = new ObjectMapper();
+	private static final Map<String, String> VIEWS_AND_OPTIONS = Map
+			.ofEntries(Map.entry("Übersicht", "overview"), Map.entry("Bank (eigene)", "bankOwn"), Map.entry("Bank (fremde)", "bankOthers"),
+					Map.entry("Lager (eigenes)", "storageOwn"), Map.entry("Lager (fremdes)", "storageOthers"), Map.entry("Erklärseite", "explanation"),
+					Map.entry("Passwort ändern", "passwordChange"), Map.entry("Admin-Seite", "admin"), Map.entry("Keine Ansicht", "noView"),
+					Map.entry("Vor Abzügen", "beforeDeductions"), Map.entry("Übersicht sortiert", "overviewSorted"), Map.entry("Vorgänge sortiert", "ledgerSorted"),
+					Map.entry("Vorgänge geblättert", "ledgerPaged"));
 	private static final Map<String, String> FIGURES = Map.of("Anmeldungen", "logins", "Seite geladen", "pageLoads", "Abgemeldet", "logouts", "Tage genutzt", "daysUsed");
 
 	private final AdminsBrowser admins;
@@ -228,12 +234,34 @@ public class UsageSteps {
 
 	@Then("the operator finds {string} as {word}'s {string} in the guild's usage figures, asked for with the admin key")
 	public void theOperatorFindsInTheGuildsUsageFigures(String expected, String name, String column) {
+		Answer figures = usageFigures();
+
+		String figure = figureOf(figures, name, column);
+
+		assertThat(figure).isEqualTo(expected);
+	}
+
+	@Then("the operator finds {string} as {word}'s {string} in the guild's usage figures, asked for with the admin key from another network address")
+	public void theOperatorFindsInTheGuildsUsageFiguresFromAnotherAddress(String expected, String name, String column) {
+		theOperatorFindsInTheGuildsUsageFigures(expected, name, column);
+	}
+
+	@Then("the operator finds no view or option counted for {word} in the guild's usage figures, asked for with the admin key")
+	public void theOperatorFindsNoViewOrOptionCountedFor(String name) {
+		Answer answer = usageFigures();
+
+		List<String> figures = VIEWS_AND_OPTIONS.keySet().stream().map(column -> figureOf(answer, name, column)).distinct().toList();
+
+		assertThat(figures).containsExactly("0");
+	}
+
+	private Answer usageFigures() {
 		String login = LoginRequests.loginValueIn(logins.logIn("admin", log.adminKeyNamed()));
 		service.awaitTheUsageWritten();
 		Answer answer = logins.asking(USAGE_FIGURES, login);
 
 		assertThat(answer.status()).as("the usage figures: " + answer.body()).isEqualTo(200);
-		assertThat(figureOf(answer, name, column)).isEqualTo(expected);
+		return answer;
 	}
 
 	private void openTheAdminPage() {
@@ -284,7 +312,7 @@ public class UsageSteps {
 				if (column.equals("Zuletzt")) {
 					return counts.path("latestUse").isNull() ? NEVER : BERLIN_MINUTE.format(Instant.parse(counts.path("latestUse").asText()));
 				}
-				return counts.path(FIGURES.get(column)).asText();
+				return counts.path(FIGURES.containsKey(column) ? FIGURES.get(column) : VIEWS_AND_OPTIONS.get(column)).asText();
 			}
 		}
 		throw new AssertionError("the usage figures hold no account " + name + ": " + answer.body());

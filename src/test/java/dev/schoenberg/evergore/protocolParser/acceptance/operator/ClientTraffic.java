@@ -16,6 +16,7 @@ public class ClientTraffic {
 	public static final String LOGIN_PAGE = "/login";
 	public static final String OVERVIEWS_FIGURES = "/api/v1/avatars";
 	public static final int SERVED = 200;
+	public static final int NO_CONTENT = 204;
 	public static final int TOO_MANY_REQUESTS = 429;
 
 	private static final String A_CLIENT = "198.51.100.1";
@@ -30,6 +31,7 @@ public class ClientTraffic {
 	private Instant firstRequest;
 	private Instant turnedAway;
 	private List<Integer> statuses = List.of();
+	private int servedStatus = SERVED;
 
 	public ClientTraffic(ServiceRequests requests, RunningService service, ScenarioTime time, ClientAnswer received) {
 		this.requests = requests;
@@ -77,6 +79,14 @@ public class ClientTraffic {
 		return firstRequest;
 	}
 
+	public void expectTheAnswerOfAUsageReport() {
+		servedStatus = NO_CONTENT;
+	}
+
+	public int servedStatus() {
+		return servedStatus;
+	}
+
 	public List<Integer> statuses() {
 		return statuses;
 	}
@@ -86,6 +96,7 @@ public class ClientTraffic {
 	}
 
 	public List<Integer> send(int count, String address, Map<String, String> headers) {
+		servedStatus = SERVED;
 		List<Integer> answered = new ArrayList<>();
 		for (int request = 0; request < count; request++) {
 			Answer answer = sendOne(address, headers);
@@ -96,9 +107,25 @@ public class ClientTraffic {
 		return answered;
 	}
 
+	public List<Integer> post(int count, String address, String jsonBody, Map<String, String> headers) {
+		expectTheAnswerOfAUsageReport();
+		List<Integer> answered = new ArrayList<>();
+		for (int request = 0; request < count; request++) {
+			Answer answer = requests.post(address, jsonBody, fromTheClient(headers));
+			received.remember(answer);
+			answered.add(answer.status());
+		}
+		statuses = answered;
+		return answered;
+	}
+
 	private Answer sendOne(String address, Map<String, String> headers) {
+		return requests.get(address, fromTheClient(headers));
+	}
+
+	private Map<String, String> fromTheClient(Map<String, String> headers) {
 		Map<String, String> fromTheClient = new HashMap<>(headers);
 		fromTheClient.put(AcceptanceClientIp.HEADER, client);
-		return requests.get(address, fromTheClient);
+		return fromTheClient;
 	}
 }
