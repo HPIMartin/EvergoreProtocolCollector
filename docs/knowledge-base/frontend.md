@@ -580,8 +580,9 @@ service's only read surface.
   in a total order whose last keys are the time and the row id
   ([architecture.md](architecture.md)), and item names in German order. An unknown column, a
   column of the other ledger, an unknown direction or any other spelling is a **400**, checked
-  before the avatar is looked up; `SortRequest` holds the only list of accepted names, so no name
-  from the request reaches the SQL. Deposits sort before withdrawals in ascending order.
+  before the avatar is looked up. `LedgerSortColumns` holds the only list of accepted names.
+  `SortRequest` and the usage report's `ReportedUse` both read it. No name from the request reaches
+  the SQL. Deposits sort before withdrawals in ascending order.
 - **The four sums are the sheet's columns 1 to 4, `net` its column 5, and all of them are whole gold**
   (decision 2026-09-02): serving the raw `double` would put every value from 10^7 upward,
   where the real sums sit, on the wire in exponential notation. `net` is **derived per request** and

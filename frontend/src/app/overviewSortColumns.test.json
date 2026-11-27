@@ -1,0 +1,10 @@
+[
+  "avatar",
+  "bankDeposited",
+  "bankWithdrawn",
+  "storageDeposited",
+  "storageWithdrawn",
+  "figure",
+  "lastStorageActivity",
+  "lastBankActivity"
+]
