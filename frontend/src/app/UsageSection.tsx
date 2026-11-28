@@ -1,7 +1,12 @@
 import { useState } from 'react'
 
 import type { ProtocolApi } from '../api'
-import type { UsageCounts, UsageWindow } from '../domain'
+import type {
+  MemberLedgers,
+  OpenedLedger,
+  UsageCounts,
+  UsageWindow,
+} from '../domain'
 import type { SwitchOption } from '../ui'
 import { formatCount, formatTimestamp, OptionSwitch } from '../ui'
 
@@ -49,6 +54,7 @@ export function UsageSection({ api }: UsageSectionProps) {
               selected={shown}
             />
             <UsageTable window={usage[shown]} />
+            <LedgersOfOthers members={usage[shown].ledgersOfOthers} />
           </>
         )}
       </LoadedView>
@@ -104,6 +110,32 @@ function UsageTable({ window }: UsageTableProps) {
       </tfoot>
     </table>
   )
+}
+
+interface LedgersOfOthersProps {
+  readonly members: readonly MemberLedgers[]
+}
+
+function LedgersOfOthers({ members }: LedgersOfOthersProps) {
+  if (members.length === 0) {
+    return null
+  }
+
+  return (
+    <ul data-testid="usage-ledgers">
+      {members.map((member) => (
+        <li data-testid="usage-ledgers-line" key={member.member}>
+          {`${member.member}: ${member.ledgers.map(openedLedgerText).join(', ')}`}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function openedLedgerText(opened: OpenedLedger): string {
+  const ledger = opened.ledger === 'bank' ? 'Bank' : 'Lager'
+
+  return `${ledger} von ${opened.avatar} ${formatCount(opened.count)}`
 }
 
 interface UsageRowProps {

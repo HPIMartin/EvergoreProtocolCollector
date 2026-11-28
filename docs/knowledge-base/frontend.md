@@ -309,6 +309,14 @@ Five top-level folders under `frontend/src/`:
     geblättert“.
   - Each row, the guild's and the admin key's included, shows its own count under each of those
     columns, from the window the switch has chosen.
+  - Below the table stands a list (`usage-ledgers`) with a line (`usage-ledgers-line`) for each
+    member who opened a ledger of another member, in the order the service sent:
+    - a line reads „<member>: Bank von <avatar> <n>, Lager von <avatar> <m>“, one entry for each
+      ledger the answer names;
+    - the counts come from the window chosen;
+    - no member who opened one leaves no list at all;
+    - it is a list, not a `p`;
+    - the reader of the status facts collects none of it.
   - The footer holds the row „Gilde“ and below it the row „admin“ of the admin key.
   - The switch „Zeitraum“ (`switch-usage-window`) starts on „Letzte 30 Tage“; „Alles“ shows the
     other window of the same answer, so switching asks nothing.

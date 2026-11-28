@@ -248,6 +248,69 @@ describe('the usage section', () => {
     expect(aurora?.[LOGIN_FIGURE_COLUMNS]).toBe('40')
   })
 
+  it('names below the table, in a line for each member, the ledgers of others the member opened and how often, in the order the service sent', async () => {
+    const opened: UsageWindow = {
+      ...LAST_THIRTY_DAYS,
+      ledgersOfOthers: [
+        {
+          member: 'Ärger',
+          ledgers: [{ ledger: 'bank', avatar: 'Aurora', count: 1 }],
+        },
+        {
+          member: 'Aurora',
+          ledgers: [
+            { ledger: 'storage', avatar: 'Ärger', count: 1 },
+            { ledger: 'bank', avatar: 'Boreas', count: 1 },
+            { ledger: 'storage', avatar: 'Boreas', count: 12 },
+          ],
+        },
+      ],
+    }
+    await usageSectionWith(apiAnswering({ ...USAGE, lastThirtyDays: opened }))
+
+    const lines = textsOf(screen.getAllByTestId('usage-ledgers-line'))
+
+    expect(lines).toStrictEqual([
+      'Ärger: Bank von Aurora 1',
+      'Aurora: Lager von Ärger 1, Bank von Boreas 1, Lager von Boreas 12',
+    ])
+  })
+
+  it('names no line while no member opened a ledger of another', async () => {
+    await usageSectionWith(apiAnswering(USAGE))
+
+    expect(screen.queryByTestId('usage-ledgers')).toBeNull()
+  })
+
+  it('names the lines of the window chosen, the other window with none included', async () => {
+    const allTheTime: UsageWindow = {
+      ...ALL_THE_TIME,
+      ledgersOfOthers: [
+        {
+          member: 'Aurora',
+          ledgers: [{ ledger: 'bank', avatar: 'Boreas', count: 1 }],
+        },
+      ],
+    }
+    await usageSectionWith(apiAnswering({ ...USAGE, allTheTime }))
+    const lastThirtyDays = screen.queryAllByTestId('usage-ledgers-line')
+
+    fireEvent.click(screen.getByLabelText('Alles'))
+    const lines = textsOf(screen.getAllByTestId('usage-ledgers-line'))
+    fireEvent.click(screen.getByLabelText('Letzte 30 Tage'))
+    const backAgain = screen.queryAllByTestId('usage-ledgers-line')
+
+    expect({
+      lastThirtyDays: lastThirtyDays.length,
+      lines,
+      backAgain: backAgain.length,
+    }).toStrictEqual({
+      lastThirtyDays: 0,
+      lines: ['Aurora: Bank von Boreas 1'],
+      backAgain: 0,
+    })
+  })
+
   it('keeps the order the service sent, where the browser would sort otherwise', async () => {
     const sent: UsageWindow = {
       ...LAST_THIRTY_DAYS,
