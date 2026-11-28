@@ -121,6 +121,26 @@ class AdminUsageControllerTest {
 	}
 
 	@Test
+	void answersForEachMemberTheLedgersOfOthersItOpenedInBothWindowsAndForNoAdminKey() {
+		Instant yesterday = Instant.now().minus(Duration.ofDays(1)).truncatedTo(ChronoUnit.SECONDS);
+		Instant twoMonthsAgo = yesterday.minus(Duration.ofDays(60));
+		accounts.addIfAbsent(new Account("Spaeherin", HASH, PasswordState.CHOSEN, Role.MEMBER, Optional.empty()));
+		records
+				.addAll(List
+						.of(detailed("spaeherin", yesterday, UsageKind.VIEW_STORAGE, "Fremd"), detailed("spaeherin", yesterday, UsageKind.VIEW_BANK, "Fremd"),
+								detailed("spaeherin", yesterday, UsageKind.VIEW_BANK, "Fremd"), detailed("spaeherin", yesterday, UsageKind.VIEW_BANK, "Spaeherin"),
+								detailed("spaeherin", twoMonthsAgo, UsageKind.VIEW_STORAGE, "Alt"), detailed("admin", yesterday, UsageKind.VIEW_BANK, "Spaeherin")));
+
+		HttpResponse<String> response = Unirest.get("/api/v1/admin/usage").header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		JSONObject usage = new JSONObject(response.getBody());
+		assertThat(ledgersOfOthersOf(usage.getJSONObject("lastThirtyDays"), "Spaeherin")).containsExactly("bank Fremd 2", "storage Fremd 1");
+		assertThat(ledgersOfOthersOf(usage.getJSONObject("allTheTime"), "Spaeherin")).containsExactly("storage Alt 1", "bank Fremd 2", "storage Fremd 1");
+		assertThat(ledgersOfOthersOf(usage.getJSONObject("lastThirtyDays"), "admin")).isEmpty();
+	}
+
+	@Test
 	void answersAnAccountWithoutRecordsWithZerosAndNoLatestUse() {
 		accounts.addIfAbsent(new Account("Zaungast", HASH, PasswordState.CHOSEN, Role.MEMBER, Optional.empty()));
 
@@ -144,6 +164,22 @@ class AdminUsageControllerTest {
 	private static List<Integer> countsOf(JSONObject window, String name) {
 		JSONObject counts = accountNamed(window, name).getJSONObject("counts");
 		return List.of(counts.getInt("logins"), counts.getInt("pageLoads"), counts.getInt("logouts"), counts.getInt("daysUsed"));
+	}
+
+	private static List<String> ledgersOfOthersOf(JSONObject window, String member) {
+		JSONArray listed = window.getJSONArray("ledgersOfOthers");
+		List<String> ledgers = new ArrayList<>();
+		for (int index = 0; index < listed.length(); index++) {
+			JSONObject entry = listed.getJSONObject(index);
+			if (entry.getString("member").equals(member)) {
+				JSONArray opened = entry.getJSONArray("ledgers");
+				for (int position = 0; position < opened.length(); position++) {
+					JSONObject ledger = opened.getJSONObject(position);
+					ledgers.add(ledger.getString("ledger") + " " + ledger.getString("avatar") + " " + ledger.getInt("count"));
+				}
+			}
+		}
+		return ledgers;
 	}
 
 	private static JSONObject accountNamed(JSONObject window, String name) {

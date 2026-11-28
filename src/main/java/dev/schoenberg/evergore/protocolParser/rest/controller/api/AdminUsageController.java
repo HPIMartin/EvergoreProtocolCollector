@@ -4,12 +4,16 @@ import io.micronaut.http.annotation.Controller;
 import io.micronaut.http.annotation.Get;
 import io.micronaut.http.annotation.Produces;
 
+import dev.schoenberg.evergore.protocolParser.application.MemberLedgers;
 import dev.schoenberg.evergore.protocolParser.application.UsageCounts;
 import dev.schoenberg.evergore.protocolParser.application.UsageFigures;
+import dev.schoenberg.evergore.protocolParser.application.UsageLedger;
 import dev.schoenberg.evergore.protocolParser.application.UsageReport;
 import dev.schoenberg.evergore.protocolParser.application.UsageViews;
 import dev.schoenberg.evergore.protocolParser.application.UsageWindow;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.AccountUsageWire;
+import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.MemberLedgersWire;
+import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.OpenedLedgerWire;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.UsageCountsWire;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.UsageWindowWire;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.UsageWire;
@@ -35,7 +39,19 @@ public class AdminUsageController {
 
 	private static UsageWindowWire wireOf(UsageWindow window) {
 		return new UsageWindowWire(window.accounts().stream().map(account -> new AccountUsageWire(account.name(), wireOf(account.counts()))).toList(), wireOf(window.guild()),
-				wireOf(window.adminKey()));
+				wireOf(window.adminKey()), window.ledgersOfOthers().stream().map(AdminUsageController::wireOf).toList());
+	}
+
+	private static MemberLedgersWire wireOf(MemberLedgers member) {
+		return new MemberLedgersWire(member.member(),
+				member.ledgers().stream().map(opened -> new OpenedLedgerWire(wireNameOf(opened.ledger()), opened.avatar(), opened.count())).toList());
+	}
+
+	private static String wireNameOf(UsageLedger ledger) {
+		return switch (ledger) {
+			case BANK -> "bank";
+			case STORAGE -> "storage";
+		};
 	}
 
 	private static UsageCountsWire wireOf(UsageCounts counts) {

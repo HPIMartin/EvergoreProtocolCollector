@@ -43,7 +43,7 @@ public class UsageFigures {
 		WindowRecords window = new WindowRecords(records.countsSince(start), records.detailedCountsSince(start), records.daysUsedSince(start, Constants.APP_ZONE),
 				records.latestUses());
 		List<AccountUsage> usage = everyAccount.stream().map(account -> new AccountUsage(account.avatar(), window.countsOf(account.nameKey()))).toList();
-		return new UsageWindow(usage, guildOf(everyAccount, usage, window.days()), window.countsOf(AdminKey.NAME));
+		return new UsageWindow(usage, guildOf(everyAccount, usage, window.days()), window.countsOf(AdminKey.NAME), LedgersOfOthers.of(everyAccount, window.details()));
 	}
 
 	private static UsageCounts guildOf(List<Account> everyAccount, List<AccountUsage> usage, Map<String, Set<LocalDate>> days) {

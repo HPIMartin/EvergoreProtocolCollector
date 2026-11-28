@@ -191,6 +191,65 @@ class UsageFiguresTest {
 	}
 
 	@Test
+	void namesForEachMemberTheLedgersOfOthersOpenedInGermanOrderWithTheBankBeforeTheStorageOfAnAvatar() {
+		accounts.hold(account("Aurora"));
+		accounts.hold(account("Boreas"));
+		accounts.hold(account("Ärger"));
+		accounts.hold(account("Zephyr"));
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.VIEW_STORAGE, "Boreas", 1);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.VIEW_BANK, "Boreas", 1);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.VIEW_STORAGE, "Ärger", 1);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "boreas", UsageKind.VIEW_BANK, "Ärger", 1);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "ärger", UsageKind.VIEW_BANK, "Aurora", 1);
+
+		UsageReport report = tested.report();
+
+		assertThat(report.lastThirtyDays().ledgersOfOthers())
+				.containsExactly(new MemberLedgers("Ärger", List.of(new OpenedLedger(UsageLedger.BANK, "Aurora", 1))),
+						new MemberLedgers("Aurora",
+								List
+										.of(new OpenedLedger(UsageLedger.STORAGE, "Ärger", 1), new OpenedLedger(UsageLedger.BANK, "Boreas", 1),
+												new OpenedLedger(UsageLedger.STORAGE, "Boreas", 1))),
+						new MemberLedgers("Boreas", List.of(new OpenedLedger(UsageLedger.BANK, "Ärger", 1))));
+	}
+
+	@Test
+	void addsUpTheRecordsOfOneLedgerOfAnotherMember() {
+		accounts.hold(account("Aurora"));
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.VIEW_STORAGE, "Boreas", 1);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.VIEW_STORAGE, "Boreas", 2);
+
+		UsageReport report = tested.report();
+
+		assertThat(report.lastThirtyDays().ledgersOfOthers()).containsExactly(new MemberLedgers("Aurora", List.of(new OpenedLedger(UsageLedger.STORAGE, "Boreas", 3))));
+	}
+
+	@Test
+	void namesNoOwnLedgerNoViewWithoutANameAndNoLedgerTheAdminKeyOpened() {
+		accounts.hold(account("Ärger"));
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "ärger", UsageKind.VIEW_BANK, "Ärger", 2);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "ärger", UsageKind.VIEW_STORAGE, " ÄRGER", 1);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "ärger", UsageKind.VIEW_BANK, null, 4);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "ärger", UsageKind.VIEW_OVERVIEW, null, 3);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, AdminKey.NAME, UsageKind.VIEW_BANK, "Ärger", 5);
+
+		UsageReport report = tested.report();
+
+		assertThat(report.lastThirtyDays().ledgersOfOthers()).isEmpty();
+	}
+
+	@Test
+	void namesTheLedgersOfOthersOfEachWindowFromItsOwnRecords() {
+		accounts.hold(account("Aurora"));
+		records.details(ALL_THE_TIME, "aurora", UsageKind.VIEW_BANK, "Boreas", 2);
+
+		UsageReport report = tested.report();
+
+		assertThat(List.of(report.lastThirtyDays().ledgersOfOthers(), report.allTheTime().ledgersOfOthers()))
+				.containsExactly(List.of(), List.of(new MemberLedgers("Aurora", List.of(new OpenedLedger(UsageLedger.BANK, "Boreas", 2)))));
+	}
+
+	@Test
 	void givesTheBerlinDayOfTheFirstRecordAndHowManyRecordsWereLostSinceTheStart() {
 		records.first(Instant.parse("2026-03-31T22:30:00Z"));
 

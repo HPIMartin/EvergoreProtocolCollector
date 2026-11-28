@@ -547,6 +547,17 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     - a bank or storage view is the member's own when its detail, folded, is the account's key,
       and another's otherwise;
     - a record without a detail (a name that named no account) counts as another's;
+  - each `UsageWindow` also names, per member, the ledgers of others the member opened
+    (`LedgersOfOthers`, from the same detailed counts; `MemberLedgers`, `OpenedLedger`):
+    - the members are in German order;
+    - only a member who opened one has an entry;
+    - a member's ledgers are by avatar in German order;
+    - the bank comes before the storage of an avatar;
+    - the records of one ledger of one avatar are added up;
+    - a ledger counts as another's by the rule above;
+    - the member's own ledgers are named nowhere;
+    - the records without a detail (a name that named no account) are named nowhere;
+    - the admin key is no member and has no entry;
   - the guild row adds up the accounts;
   - it counts the days any member used the app;
   - it names the latest use of the members;
