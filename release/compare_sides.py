@@ -4,11 +4,12 @@ import math
 import os
 import sys
 import urllib.error
-from collections import Counter
+from collections import Counter, namedtuple
 
 from candidate_rules import GUILD_FIGURES, guild_figures, member_figures
 from exact_sums import read_exact_sums, read_recompute_instants
 from process_group import is_alive, members_of, stop_group
+from release_step import NO_STEP, RELEASE_STEP, Addition
 from report import Report
 from side_access import SideAccess
 from side_fetch import PAGE_SIZE, LoginRefused, Pacer, fetch_side, wait_for_recompute
@@ -21,18 +22,20 @@ ADMIN_NAME_LISTS = ("unknownItemNames",)
 ADMIN_ENTRY_LISTS = ("roundTrips", "roundTripAbstentions")
 ADMIN_LISTS = ("unknownItemNames", "failedAvatarNames") + ADMIN_ENTRY_LISTS
 FIGURE_SCOPES = ("row", "totals")
+LEDGER_ENTRY = "ledger entry"
+FieldSets = namedtuple("FieldSets", "findings figures_missing added")
 
 
-def compare(running, candidate, started=None):
+def compare(running, candidate, started=None, step=NO_STEP):
+    step = _each_addition_once(step)
+    field_sets = _field_sets(running, candidate, step)
     non_finite = list(_non_finite_sums("running", running)) + list(_non_finite_sums("candidate", candidate))
     if non_finite:
-        return Report(non_finite)
-    findings = []
-    field_findings, figures_missing = _field_set_differences(running, candidate)
-    findings.extend(field_findings)
+        return Report(non_finite + field_sets.findings, step=step, expected=field_sets.added)
+    findings = list(field_sets.findings)
     row_gaps = list(_row_field_differences(running["overview"]["items"], candidate["overview"]["items"]))
-    if row_gaps or figures_missing:
-        return Report(findings + row_gaps)
+    if row_gaps or field_sets.figures_missing:
+        return Report(findings + row_gaps, step=step, expected=field_sets.added)
     findings.extend(_admin_list_findings(running["admin"], candidate["admin"]))
     findings.extend(_admin_differences(running["admin"], candidate["admin"]))
     findings.extend(_recompute_status_findings("running", running["admin"]))
@@ -51,8 +54,13 @@ def compare(running, candidate, started=None):
         findings.extend(_rounding_differences_of("running", running))
         findings.extend(_rounding_differences_of("candidate", candidate))
     findings.extend(text_of(difference) for difference in differences(running["overview"], candidate["overview"]))
-    findings.extend(_ledger_differences(running["ledgers"], candidate["ledgers"]))
-    return Report(findings)
+    added_to_entries = {addition.field for addition in field_sets.added if addition.scope == LEDGER_ENTRY}
+    findings.extend(_ledger_differences(running["ledgers"], candidate["ledgers"], added_to_entries))
+    return Report(findings, step=step, expected=field_sets.added)
+
+
+def _each_addition_once(step):
+    return step._replace(additions=tuple(dict.fromkeys(step.additions)))
 
 
 def _non_finite_sums(label, side):
@@ -68,17 +76,19 @@ def _exact_differences(differing):
             yield f"{member}: exact {key} differs, running {running!r}, candidate {candidate!r}"
 
 
-def _ledger_differences(running, candidate):
+def _ledger_differences(running, candidate, added_to_entries):
     for member in sorted(running.keys() & candidate.keys()):
         for ledger in LEDGERS:
             scope = f"{member} {ledger} ledger"
             yield from _total_count_differences(scope, running[member][ledger], candidate[member][ledger])
-            yield from _entry_differences(scope, running[member][ledger], candidate[member][ledger])
+            yield from _entry_differences(scope, running[member][ledger], candidate[member][ledger], added_to_entries)
 
 
-def _entry_differences(scope, running, candidate):
+def _entry_differences(scope, running, candidate, added_to_entries):
     running_entries = _entry_multiset(running["items"])
-    candidate_entries = _entry_multiset(candidate["items"])
+    candidate_entries = _entry_multiset(
+        {field: value for field, value in entry.items() if field not in added_to_entries} for entry in candidate["items"]
+    )
     for entry, count in sorted((running_entries - candidate_entries).items()):
         yield f"{scope}: {count} more of {entry} in the running side only"
     for entry, count in sorted((candidate_entries - running_entries).items()):
@@ -143,24 +153,68 @@ def _type_differences(running, candidate):
                 )
 
 
-def _field_set_differences(running, candidate):
-    shapes = (
-        ("row", lambda side: _fields_of(side["overview"]["items"])),
-        ("totals", lambda side: set(side["overview"]["totals"])),
-        ("admin", lambda side: set(side["admin"])),
-        ("ledger entry", lambda side: _fields_of(_all_entries(side))),
-    )
+FIELD_SHAPES = (
+    ("row", lambda side: _fields_of(side["overview"]["items"])),
+    ("totals", lambda side: set(side["overview"]["totals"])),
+    ("admin", lambda side: set(side["admin"])),
+    (LEDGER_ENTRY, lambda side: _fields_of(_all_entries(side))),
+)
+
+
+def _field_sets(running, candidate, step):
     findings = []
+    added = set()
     figures_missing = False
-    for scope, fields_of in shapes:
+    for scope, fields_of in FIELD_SHAPES:
         running_fields = fields_of(running)
         candidate_fields = fields_of(candidate)
-        figures_missing = figures_missing or (scope in FIGURE_SCOPES and running_fields != candidate_fields)
-        for field in sorted(running_fields - candidate_fields):
-            findings.append(f"{scope}: field {field} is served by the running side only")
-        for field in sorted(candidate_fields - running_fields):
-            findings.append(f"{scope}: field {field} is served by the candidate side only")
-    return findings, figures_missing
+        named = {addition.field for addition in step.additions if addition.scope == scope}
+        added_here = named & (candidate_fields - running_fields)
+        added.update(Addition(scope=scope, field=field) for field in added_here)
+        compared_fields = candidate_fields - added_here
+        figures_missing = figures_missing or (scope in FIGURE_SCOPES and running_fields != compared_fields)
+        findings.extend(_one_sided_fields(scope, running_fields, compared_fields))
+        findings.extend(_named_fields_not_added(step, scope, named, running_fields, candidate_fields))
+    findings.extend(_unread_scopes(step))
+    findings.extend(_entries_without_their_addition(candidate, step, added))
+    return FieldSets(findings, figures_missing, [addition for addition in step.additions if addition in added])
+
+
+def _one_sided_fields(scope, running_fields, candidate_fields):
+    for field in sorted(running_fields - candidate_fields):
+        yield f"{scope}: field {field} is served by the running side only"
+    for field in sorted(candidate_fields - running_fields):
+        yield f"{scope}: field {field} is served by the candidate side only"
+
+
+def _named_fields_not_added(step, scope, named, running_fields, candidate_fields):
+    for field in sorted(named - candidate_fields):
+        yield f"{scope}: field {field}, {_addition_of(step)}, is not served by the candidate side"
+    for field in sorted(named & candidate_fields & running_fields):
+        yield f"{scope}: field {field}, {_addition_of(step)}, is served by the running side too"
+
+
+def _unread_scopes(step):
+    read_scopes = {scope for scope, _ in FIELD_SHAPES}
+    for addition in step.additions:
+        if addition.scope not in read_scopes:
+            yield f"{addition.scope}: field {addition.field}, {_addition_of(step)}, names no scope the comparison reads"
+
+
+def _entries_without_their_addition(candidate, step, added):
+    entries = _all_entries(candidate)
+    for addition in step.additions:
+        if addition.scope == LEDGER_ENTRY and addition in added:
+            left_out = sum(1 for entry in entries if addition.field not in entry)
+            if left_out:
+                yield (
+                    f"{LEDGER_ENTRY}: field {addition.field}, {_addition_of(step)}, "
+                    f"is left out of {left_out} of {len(entries)} candidate entries"
+                )
+
+
+def _addition_of(step):
+    return f"an expected addition of the step from {step.name}"
 
 
 def _row_field_differences(running_rows, candidate_rows):
@@ -382,7 +436,7 @@ def _stop(arguments, environ, out):
 def _compare(arguments, environ, out):
     running = _side_from(arguments.running_wire, arguments.running_db)
     candidate = _side_from(arguments.candidate_wire, arguments.candidate_db)
-    report = compare(running, candidate, arguments.started_at_millis)
+    report = compare(running, candidate, started=arguments.started_at_millis, step=RELEASE_STEP)
     out.write(report.render())
     return report.exit_code
 

@@ -21,6 +21,10 @@ STORED = read_exact_sums("database/temp.sqlite")
 LOGS_IN = SIDE in os.environ.get("STUB_LOGIN_SIDES", "").split(",")
 ADMIN_KEY = secrets.token_urlsafe(32) if LOGS_IN else None
 SESSION = secrets.token_urlsafe(16)
+SERVES_ADDITIONS = SIDE in os.environ.get("STUB_ADDITIONS_SIDES", "candidate").split(",")
+EXTRA_SCOPE, _, EXTRA_FIELD = os.environ.get("STUB_EXTRA_FIELD", "").partition(":")
+if SIDE != "candidate":
+    EXTRA_SCOPE = EXTRA_FIELD = ""
 
 
 def recompute_shows():
@@ -34,6 +38,11 @@ def figures_of_side():
     tweak = os.environ.get("STUB_TWEAK")
     if SIDE == "candidate" and tweak and rows:
         rows[0][tweak] += 1
+    for member_row in rows:
+        if SERVES_ADDITIONS:
+            member_row["active"] = True
+        if EXTRA_SCOPE == "row":
+            member_row[EXTRA_FIELD] = 0
     return rows, guild
 
 
@@ -51,6 +60,10 @@ def admin_status():
         "roundTrips": [],
         "roundTripAbstentions": [],
     }
+    if SERVES_ADDITIONS:
+        status.update(collectionRunningSince=None, nextCollectionFrom="2026-10-10T09:00:00Z")
+    if EXTRA_SCOPE == "admin":
+        status[EXTRA_FIELD] = 0
     return status
 
 

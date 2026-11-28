@@ -34,11 +34,19 @@ def write_side(directory, name, side, stored_by_member):
     return wire_path, database
 
 
+def candidate_of(stored_by_member):
+    built = side_of(stored_by_member)
+    for served in built["overview"]["items"]:
+        served["active"] = True
+    built["admin"].update(collectionRunningSince=None, nextCollectionFrom=None)
+    return built
+
+
 def run_compare(test, running_stored, candidate_stored):
     directory = temp_directory(test)
     running_wire, running_db = write_side(directory, "running", side_of({"Älf B": running_stored}), {"Älf B": running_stored})
     candidate_wire, candidate_db = write_side(
-        directory, "candidate", side_of({"Älf B": candidate_stored}), {"Älf B": candidate_stored}
+        directory, "candidate", candidate_of({"Älf B": candidate_stored}), {"Älf B": candidate_stored}
     )
     out = io.StringIO()
     code = main(
