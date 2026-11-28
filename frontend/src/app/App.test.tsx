@@ -3154,3 +3154,180 @@ describe('App notice about the usage records', () => {
     expect(screen.queryByTestId('usage-notice')).not.toBeNull()
   })
 })
+
+interface ReportingServer extends FakeServer {
+  readonly reported: Record<string, unknown>[]
+}
+
+function reportingTo(base: FakeServer): ReportingServer {
+  const reported: Record<string, unknown>[] = []
+
+  return {
+    ...base,
+    reported,
+    post: (url, body) => {
+      if (url === '/api/v1/usage/events') {
+        reported.push(JSON.parse(body) as Record<string, unknown>)
+      }
+
+      return base.post(url, body)
+    },
+  }
+}
+
+function viewsReportedTo(server: ReportingServer): Record<string, unknown>[] {
+  return server.reported.filter((report) => 'view' in report)
+}
+
+describe('App usage reports of the views', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/')
+  })
+
+  afterEach(cleanup)
+
+  it.each([
+    ['/', { view: 'overview' }],
+    ['/overview', { view: 'overview' }],
+    ['/explanation', { view: 'explanation' }],
+    ['/admin', { view: 'admin' }],
+    ['/password', { view: 'password' }],
+    ['/avatars/Calix/bank', { view: 'bank', avatar: 'Calix' }],
+    ['/avatars/Calix/storage', { view: 'storage', avatar: 'Calix' }],
+    ['/avatars/%C3%84rger/bank', { view: 'bank', avatar: 'Ärger' }],
+    ['/gibt-es-nicht', { view: 'none' }],
+  ])(
+    'reports the view at %s once when the page loads at it',
+    async (address, expected) => {
+      const server = reportingTo(alwaysServing(500, null))
+
+      await shellAt(address, server)
+
+      const views = viewsReportedTo(server)
+
+      expect(views).toStrictEqual([expected])
+    },
+  )
+
+  it('reports each view the member comes to, and a view again when the member comes back to it', async () => {
+    const server = reportingTo(alwaysServing(200, OVERVIEW_BODY))
+    await shellAt('/overview', server)
+
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Wie entstehen diese Zahlen?' }),
+      )
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('link', { name: 'Übersicht' }))
+    })
+
+    const views = viewsReportedTo(server)
+
+    expect(views).toStrictEqual([
+      { view: 'overview' },
+      { view: 'explanation' },
+      { view: 'overview' },
+    ])
+  })
+
+  it('reports the view the browser moves back to in its history', async () => {
+    const server = reportingTo(
+      serving((path) =>
+        path === '/api/v1/avatars'
+          ? { status: 200, body: OVERVIEW_BODY }
+          : { status: 200, body: BANK_BODY },
+      ),
+    )
+    await shellAt('/overview', server)
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('link', { name: 'Calix' })[0])
+    })
+
+    await act(async () => {
+      window.history.pushState(null, '', '/overview')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+
+    const views = viewsReportedTo(server)
+
+    expect(views).toStrictEqual([
+      { view: 'overview' },
+      { view: 'bank', avatar: 'Calix' },
+      { view: 'overview' },
+    ])
+  })
+
+  it('reports the bank and the storage ledger of an avatar apart, and another avatar again', async () => {
+    const server = reportingTo(alwaysServing(200, BANK_BODY))
+    await shellAt('/avatars/Calix/bank', server)
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('link', { name: 'Lager' }))
+    })
+    await act(async () => {
+      window.history.pushState(null, '', '/avatars/Erde-Eibenlanze/storage')
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+
+    const views = viewsReportedTo(server)
+
+    expect(views).toStrictEqual([
+      { view: 'bank', avatar: 'Calix' },
+      { view: 'storage', avatar: 'Calix' },
+      { view: 'storage', avatar: 'Erde-Eibenlanze' },
+    ])
+  })
+
+  it('reports a ledger once however its page and its sort change', async () => {
+    const server = reportingTo(
+      servingByUrl(() => ({
+        status: 200,
+        body: JSON.stringify({
+          ...(JSON.parse(BANK_BODY) as object),
+          totalCount: 340,
+        }),
+      })),
+    )
+    await shellAt('/avatars/Calix/bank', server)
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('pagination-next'))
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Betrag/ }))
+    })
+
+    const views = viewsReportedTo(server)
+
+    expect(views).toStrictEqual([{ view: 'bank', avatar: 'Calix' }])
+  })
+
+  it('reports a view once even though StrictMode mounts the shell twice', async () => {
+    const server = reportingTo(alwaysServing(200, OVERVIEW_BODY))
+    window.history.replaceState(null, '', '/explanation')
+
+    render(
+      <StrictMode>
+        <App get={server.get} post={server.post} session={NO_SESSION} />
+      </StrictMode>,
+    )
+    await act(async () => undefined)
+
+    const views = viewsReportedTo(server)
+
+    expect(views).toStrictEqual([{ view: 'explanation' }])
+  })
+
+  it('reports a view again at the next loading of the page', async () => {
+    const server = reportingTo(alwaysServing(200, OVERVIEW_BODY))
+    await shellAt('/overview', server)
+    cleanup()
+
+    await shellAt('/overview', server)
+
+    const views = viewsReportedTo(server)
+
+    expect(views).toStrictEqual([{ view: 'overview' }, { view: 'overview' }])
+  })
+})

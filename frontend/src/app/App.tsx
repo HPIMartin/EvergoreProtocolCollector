@@ -19,6 +19,7 @@ import { bankPath, overviewPath, storagePath } from './route.ts'
 import { hrefOf } from './href.ts'
 import { useAccount } from './useAccount.ts'
 import { useRouting } from './useRouting.ts'
+import { useViewReport } from './useViewReport.ts'
 
 const BRAND = 'Evergore Protocol Collector'
 
@@ -46,6 +47,8 @@ export function App({
     navigate,
     follow,
   )
+
+  useViewReport(api, route)
 
   const view: RouteVisitor<ReactNode> = {
     overview: () => <OverviewView api={api} onFollow={follow} />,

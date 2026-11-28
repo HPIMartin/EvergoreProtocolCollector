@@ -454,6 +454,23 @@ Five top-level folders under `frontend/src/`:
     already (after a restart or the 7 days);
   - any other failure leaves the page where it is and shows „Die Abmeldung hat nicht geklappt.
     Bitte erneut versuchen.“ in the account area until the next click on „Abmelden“.
+- **The page reports each view it shows** (`useViewReport`, called by `App`; the report: the API's
+  `report`, `POST /api/v1/usage/events`):
+  - the view of the route is reported when the page loads and at every change of the view or of
+    the avatar of a ledger;
+  - a followed link, the browser going back and a link from elsewhere that opens the page each
+    trigger that report;
+  - a change of the page or of the sort of a ledger reports no view;
+  - the views are `overview` (the address `/` included), `explanation`, `admin`, `password`,
+    `bank` and `storage` with the avatar as the address names it, and `none` for a path the
+    dashboard has no view for;
+  - the last view reported is kept;
+  - a view the shell shows twice under React's strict mode is reported once;
+  - a view that comes again after another view is reported again;
+  - the report is sent whoever is logged in;
+  - the report is sent whatever the view then shows;
+  - an unknown avatar, a page of a ledger that does not exist and the admin page a member is told
+    is reserved for the admin are views too.
 - **The notice about the usage records stands above every view until the member answers it**
   (`UsageNotice`, fed by `useAccount`):
   - it stands where `me.notice` is true, on every view `App` shows;
