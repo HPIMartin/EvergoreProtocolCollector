@@ -66,8 +66,8 @@ its predecessor's landing; landings stay serialized)
        grid on the agent seat (**H14**);
      - then recurring round trips flagged (**E30**);
    - lane B:
-     - the comparison's report (**B43**) with the fields 0.5.0 adds (**F31**), and the deploy
-       self-test's gaps (**F28**, **F29**);
+     - the comparison's report (**B43**), and the deploy self-test's gaps (**F28**,
+       **F29**);
      - then the unreadable meta value (**B36**), the atomic ingest (**D24**) with the job after the
        context closes (**F10**), and the transaction statements (**F27**);
    - the way back to 0.4.0 stays open until the tag (roadmap M17);
@@ -199,7 +199,6 @@ SOLID / hexagonal §1–§3, TDD §4, BDD §5, Definition of Done §8); not rest
 | **F28** | **Pin the deploy self-test's last two refusal gaps** (seat: agent): `deploy/self-test` drives a failing `cp` and an unreadable size only through the deploy's backup; the rollback's restore goes through the same `copy_database`, and a mutation that drops the failed-cp refusal on the restore path alone passes every case, the size guard then stopping the run under another cause. The rollback's exact comparison of the version label is pinned against near misses, but not against a mutation that keeps only the label's first line or strips a leading space, under which a label `0.3.0` followed by a second line, or ` 0.3.0`, would pass | A rollback whose restore fails would name the wrong cause in the hour it is needed, and a loosened label check would start an image that is not the line the statement names | A self-test case makes the restore's `cp` fail and asserts the refusal names that copy; cases with a two-line and a leading-space label are refused | S |
 | **F29** | **Refuse an ssh port the deploy would ignore** (seat: agent) (author decision 2026-10-20): `EPC_DEPLOY_SSH_PORT` is read only by `deploy/ssh-with-password`; with `EPC_DEPLOY_SSH` unset, `deploy/epc-deploy` runs plain `ssh`, which goes to port 22 and ignores the configured port, as happened at the 0.4.0 deploy and again at the dry run of 2026-10-20 | A missing transport setting costs a failed connection and a search, and the script could name it before it reaches any machine | A run with `EPC_DEPLOY_SSH_PORT` set and `EPC_DEPLOY_SSH` unset stops before its first remote command and names both variables, pinned by a self-test case | S |
 | **F30** | **`deploy/self-test` exits with its failure count** (seat: agent): it ends with `exit "$failures"`, so exactly two failures exit 2, which the deploy leg of `hooks/self-test-legs` reads as a suite that cannot run here | A deploy self-test with two failing cases must stop the commit like one with any other count | `deploy/self-test` exits 1 on any failure, and a commit whose deploy self-test fails exactly two cases is refused | S |
-| **F31** | **A comparison of 0.4.0 against 0.5.0 stops at the fields 0.5.0 adds** (seat: agent): `release/compare` with the `v0.4.0` distribution against a 0.5.0 candidate, on a copy of `src/test/resources/testdata.sqlite`, ends `FAIL` on three findings: the row field `active` and the admin fields `collectionRunningSince` and `nextCollectionFrom`, each served by the candidate side only; a row field one side serves alone ends the comparison before any figure, member or ledger is compared, and no deviation is expected (decision 2026-10-14) | Without a rule for the fields a release adds, the comparison that decides the 0.5.0 release compares no figure | The author decides how the comparison treats a field only the candidate serves, and a run of `v0.4.0` against the 0.5.0 candidate compares every figure | S |
 
 ## Epic G: Documentation, standards & Claude-workflow showcase `P0→P1`
 

@@ -1,6 +1,7 @@
 import unittest
 
 from compare_sides import compare
+from release_step import Addition, ReleaseStep
 from sample_sides import admin, row, side, totals, without
 
 
@@ -124,6 +125,174 @@ class CandidateOnlyFields(unittest.TestCase):
                 "admin: field roundTripAbstentions is served by the candidate side only",
                 "admin: field roundTrips is served by the candidate side only",
             ],
+            tested.findings,
+        )
+
+
+ACTIVE_ROW = Addition(scope="row", field="active")
+NEXT_COLLECTION = Addition(scope="admin", field="nextCollectionFrom")
+
+
+def step_adding(*additions):
+    return ReleaseStep(name="1.0.0 to 1.1.0", additions=additions)
+
+
+STEP = step_adding(ACTIVE_ROW, NEXT_COLLECTION)
+
+
+def with_additions(rows, **figures):
+    return side(rows, admin=admin(nextCollectionFrom=None), **figures)
+
+
+class ExpectedAdditions(unittest.TestCase):
+    def test_a_row_field_the_step_adds_ends_nothing_and_every_figure_is_still_compared(self):
+        running = side([row("Alice")])
+        candidate = with_additions([row("Alice", active=True, bankDeposited=7)])
+
+        tested = compare(running, candidate, step=STEP)
+
+        self.assertEqual(["Alice: bankDeposited differs, running 0, candidate 7"], tested.findings)
+
+    def test_a_field_the_step_adds_is_no_finding_in_any_scope_the_comparison_reads(self):
+        for scope, running, candidate in (
+            ("row", side([row("Alice")]), side([row("Alice", rank=3)])),
+            ("totals", side(), side(overview_totals=totals(rank=3))),
+            ("admin", side(), side(admin=admin(rank=3))),
+            ("ledger entry", with_entries(entry()), with_entries(entry(rank=3))),
+        ):
+            with self.subTest(scope=scope):
+                tested = compare(running, candidate, step=step_adding(Addition(scope=scope, field="rank")))
+
+                self.assertEqual([], tested.findings)
+
+    def test_a_ledger_entry_that_differs_beside_the_field_the_step_adds_is_still_a_finding(self):
+        running = with_entries(entry())
+        candidate = with_entries(entry(rank=3, quantity=2))
+
+        tested = compare(running, candidate, step=step_adding(Addition(scope="ledger entry", field="rank")))
+
+        self.assertEqual(
+            [
+                'Alice storage ledger: 1 more of {"item": "Eisen", "quantity": 1} in the running side only',
+                'Alice storage ledger: 1 more of {"item": "Eisen", "quantity": 2} in the candidate side only',
+            ],
+            tested.findings,
+        )
+
+    def test_a_ledger_entry_field_the_step_adds_that_a_candidate_entry_leaves_out_is_a_finding(self):
+        running = with_entries(entry(), entry())
+        candidate = with_entries(entry(rank=1), entry())
+
+        tested = compare(running, candidate, step=step_adding(Addition(scope="ledger entry", field="rank")))
+
+        self.assertEqual(
+            ["ledger entry: field rank, an expected addition of the step from 1.0.0 to 1.1.0, is left out of 1 of 2 candidate entries"],
+            tested.findings,
+        )
+
+    def test_a_ledger_entry_field_the_step_adds_that_no_candidate_entry_serves_is_one_finding(self):
+        running = with_entries(entry())
+        candidate = with_entries(entry())
+
+        tested = compare(running, candidate, step=step_adding(Addition(scope="ledger entry", field="rank")))
+
+        self.assertEqual(
+            ["ledger entry: field rank, an expected addition of the step from 1.0.0 to 1.1.0, is not served by the candidate side"],
+            tested.findings,
+        )
+
+    def test_a_field_only_the_candidate_serves_that_the_step_does_not_name_still_ends_the_comparison(self):
+        running = side([row("Alice")])
+        candidate = with_additions([row("Alice", active=True, rank=3, bankDeposited=7)])
+
+        tested = compare(running, candidate, step=STEP)
+
+        self.assertEqual(["row: field rank is served by the candidate side only"], tested.findings)
+
+    def test_a_field_the_step_names_in_another_scope_is_no_expected_addition(self):
+        running = side([row("Alice")])
+        candidate = side([row("Alice", active=True, nextCollectionFrom=None)])
+
+        tested = compare(running, candidate, step=STEP)
+
+        self.assertCountEqual(
+            [
+                "row: field nextCollectionFrom is served by the candidate side only",
+                "admin: field nextCollectionFrom, an expected addition of the step from 1.0.0 to 1.1.0, is not served by the candidate side",
+            ],
+            tested.findings,
+        )
+
+    def test_an_addition_the_candidate_does_not_serve_is_a_finding(self):
+        running = side([row("Alice")])
+        candidate = with_additions([row("Alice")])
+
+        tested = compare(running, candidate, step=STEP)
+
+        self.assertEqual(
+            ["row: field active, an expected addition of the step from 1.0.0 to 1.1.0, is not served by the candidate side"],
+            tested.findings,
+        )
+
+    def test_an_addition_the_step_names_twice_counts_once(self):
+        running = side([row("Alice")])
+        candidate = side([row("Alice")])
+
+        tested = compare(running, candidate, step=step_adding(ACTIVE_ROW, ACTIVE_ROW))
+
+        self.assertEqual(
+            ["row: field active, an expected addition of the step from 1.0.0 to 1.1.0, is not served by the candidate side"],
+            tested.findings,
+        )
+
+    def test_a_named_field_only_the_running_side_serves_is_no_addition_and_ends_the_comparison(self):
+        running = side([row("Alice", active=True)])
+        candidate = with_additions([row("Alice", bankDeposited=7)])
+
+        tested = compare(running, candidate, step=STEP)
+
+        self.assertCountEqual(
+            [
+                "row: field active is served by the running side only",
+                "row: field active, an expected addition of the step from 1.0.0 to 1.1.0, is not served by the candidate side",
+            ],
+            tested.findings,
+        )
+
+    def test_a_named_field_both_sides_serve_is_a_finding_and_compared_like_any_other(self):
+        running = side([row("Alice", active=False)])
+        candidate = with_additions([row("Alice", active=True)])
+
+        tested = compare(running, candidate, step=STEP)
+
+        self.assertCountEqual(
+            [
+                "row: field active, an expected addition of the step from 1.0.0 to 1.1.0, is served by the running side too",
+                "Alice: active differs, running False, candidate True",
+            ],
+            tested.findings,
+        )
+
+    def test_an_addition_in_a_scope_the_comparison_does_not_read_is_a_finding(self):
+        running = side([row("Alice")])
+        candidate = side([row("Alice")])
+
+        tested = compare(running, candidate, step=step_adding(Addition(scope="rows", field="active")))
+
+        self.assertEqual(
+            ["rows: field active, an expected addition of the step from 1.0.0 to 1.1.0, names no scope the comparison reads"],
+            tested.findings,
+        )
+
+    def test_an_addition_in_an_unread_scope_that_the_step_names_twice_is_one_finding(self):
+        unread = Addition(scope="rows", field="active")
+        running = side([row("Alice")])
+        candidate = side([row("Alice")])
+
+        tested = compare(running, candidate, step=step_adding(unread, unread))
+
+        self.assertEqual(
+            ["rows: field active, an expected addition of the step from 1.0.0 to 1.1.0, names no scope the comparison reads"],
             tested.findings,
         )
 

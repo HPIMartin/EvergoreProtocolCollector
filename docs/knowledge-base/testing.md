@@ -794,7 +794,8 @@ The comparison is **scripted** (decision 2026-10-10) and **value-wise, not byte-
   - the field sets of rows, totals, admin status and ledger entries;
   - each row against the other rows of its side: a figure one row leaves out is a finding that
     ends the comparison there;
-  - a row or totals field only one side serves ends the comparison there too;
+  - a row or totals field only one side serves ends the comparison there too, unless it is an
+    expected addition of the release step (below);
   - `unknownItemNames` as a multiset;
   - the round trips and round-trip abstentions both sides serve, each as a multiset of whole entries;
   - `unknownItemNames`, `failedAvatarNames`, the round trips or the round-trip abstentions served
@@ -802,8 +803,24 @@ The comparison is **scripted** (decision 2026-10-10) and **value-wise, not byte-
   - every member `failedAvatarNames` names on either side is a finding, also where both name it;
   - the five run instants of the admin status differ by construction and are not compared (the
     report says so).
-- **Expected deviations:** none (decision 2026-10-14); every difference between the two sides is a
-  finding.
+- **Expected additions of the release step** (decision 2026-11-28):
+  - The step from `0.4.0` to `0.5.0` names three fields the candidate adds: the row field `active`
+    and the admin fields `collectionRunningSince` and `nextCollectionFrom` (`RELEASE_STEP` in
+    `release/release_step.py`).
+  - Each is named by its scope (row, totals, admin or ledger entry) and its field.
+  - A name the step lists twice counts once.
+  - Such a field, served by the candidate side only, is no finding.
+  - The comparison runs on over the fields both sides serve.
+  - A ledger entry is compared without the fields the step adds to entries.
+  - A ledger entry field the step adds that a candidate entry leaves out is a finding.
+  - An expected addition the candidate side does not serve is a finding.
+    - Why: otherwise the list rots unnoticed.
+  - So is an expected addition the running side serves too.
+    - Why: the list belongs to one step and is emptied for the next.
+  - So is an expected addition in a scope the comparison does not read.
+  - A field only the running side serves is never an expected addition.
+- **Expected deviations:** none beyond those additions (decision 2026-10-14).
+  - Every other difference between the two sides is a finding.
 - **Exit status:**
   - `0`: no finding.
   - `1`: at least one finding.
@@ -829,14 +846,23 @@ The comparison is **scripted** (decision 2026-10-10) and **value-wise, not byte-
   - The stub answers as a 0.5.0 side, with the key in its log and a login, where
     `STUB_LOGIN_SIDES` names it.
   - The stub answers as a 0.4.0 side, with the token, otherwise.
-  - It takes about a minute.
+  - The stub's candidate side serves the three fields the step adds.
+  - Its running side serves none of them.
+  - `STUB_ADDITIONS_SIDES` lists the sides that serve them instead (default `candidate`).
+  - `STUB_EXTRA_FIELD` (`row:<field>` or `admin:<field>`) has the candidate side serve one more
+    field.
+  - It takes about two minutes.
   - Interrupting it with INT, TERM or HUP, also twice, still stops every side its tests started.
   - It fails when it finds no test.
   - `pre-commit` runs it on the staged tree, through `hooks/self-test-legs`
     ([build-run-deploy.md](build-run-deploy.md), "Git hooks").
 - **The report:**
   - It lists every finding first.
-  - Then it says that no deviation is expected and that the run instants are not compared.
+  - Then it names the expected additions of the release step that the candidate side alone
+    served, or `none`.
+    - A step that names no addition says instead that no deviation is expected.
+  - Then it says that every other difference is a finding.
+  - Then it says that the run instants are not compared.
   - It ends on `PASS` or `FAIL`.
 
 ### Parity evidence on record
