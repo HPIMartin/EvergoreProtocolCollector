@@ -58,3 +58,37 @@ describe('Pagination', () => {
     expect(followed).toStrictEqual(['/avatars/Calix/bank?page=2'])
   })
 })
+
+describe('Pagination turn report', () => {
+  afterEach(cleanup)
+
+  it.each([
+    ['pagination-next', 'next', '/avatars/Calix/bank?page=2'],
+    ['pagination-previous', 'previous', '/avatars/Calix/bank'],
+  ])(
+    'tells the step of the link and follows it when %s is clicked',
+    (testId, step, href) => {
+      const followed: string[] = []
+      const turned: string[] = []
+      render(
+        <Pagination
+          previousHref="/avatars/Calix/bank"
+          nextHref="/avatars/Calix/bank?page=2"
+          onFollow={(target) => {
+            followed.push(target)
+          }}
+          onTurn={(turn) => {
+            turned.push(turn)
+          }}
+        />,
+      )
+
+      fireEvent.click(screen.getByTestId(testId))
+
+      expect({ turned, followed }).toStrictEqual({
+        turned: [step],
+        followed: [href],
+      })
+    },
+  )
+})

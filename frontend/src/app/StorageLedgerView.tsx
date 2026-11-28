@@ -73,12 +73,14 @@ export function StorageLedgerView({
   return (
     <LedgerView
       heading={`Lager von ${avatar}`}
+      ledger="storage"
       avatar={avatar}
       load={load}
       columns={columns}
       sort={sort}
       pathOf={storagePath}
       onFollow={onFollow}
+      onReport={api.report}
     />
   )
 }

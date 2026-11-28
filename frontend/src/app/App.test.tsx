@@ -3442,3 +3442,132 @@ describe('App usage reports of the options of the overview', () => {
     expect(options).toStrictEqual([])
   })
 })
+
+function pagedBankServing(): ReportingServer {
+  return reportingTo(
+    servingByUrl((url) => ({
+      status: 200,
+      body: JSON.stringify({
+        page: url.includes('page=1') ? 1 : 0,
+        size: 100,
+        totalCount: 340,
+        items: [
+          {
+            timestamp: '2026-08-05T10:15:00Z',
+            avatar: 'Calix',
+            amount: 500,
+            transferType: 'DEPOSIT',
+          },
+        ],
+      }),
+    })),
+  )
+}
+
+describe('App usage reports of the options of a ledger', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/')
+  })
+
+  afterEach(cleanup)
+
+  it('reports each sort of the bank ledger with the column and the direction it sorts by', async () => {
+    const server = reportingTo(alwaysServing(200, BANK_BODY))
+    await shellAt('/avatars/Calix/bank', server)
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Betrag/ }))
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Betrag/ }))
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Zeitpunkt/ }))
+    })
+    const options = optionsReportedTo(server)
+
+    expect(options).toStrictEqual([
+      {
+        option: 'ledgerSort',
+        ledger: 'bank',
+        column: 'amount',
+        direction: 'ascending',
+      },
+      {
+        option: 'ledgerSort',
+        ledger: 'bank',
+        column: 'amount',
+        direction: 'descending',
+      },
+      {
+        option: 'ledgerSort',
+        ledger: 'bank',
+        column: 'timestamp',
+        direction: 'ascending',
+      },
+    ])
+  })
+
+  it('reports a sort of the storage ledger as one of the storage ledger', async () => {
+    const server = reportingTo(alwaysServing(200, STORAGE_BODY))
+    await shellAt('/avatars/Calix/storage', server)
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Menge/ }))
+    })
+    const options = optionsReportedTo(server)
+
+    expect(options).toStrictEqual([
+      {
+        option: 'ledgerSort',
+        ledger: 'storage',
+        column: 'quantity',
+        direction: 'ascending',
+      },
+    ])
+  })
+
+  it('reports each page turned, forward and back', async () => {
+    const server = pagedBankServing()
+    await shellAt('/avatars/Calix/bank', server)
+
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('pagination-next'))
+    })
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('pagination-previous'))
+    })
+    const options = optionsReportedTo(server)
+
+    expect(options).toStrictEqual([
+      { option: 'ledgerPage', step: 'next' },
+      { option: 'ledgerPage', step: 'previous' },
+    ])
+  })
+
+  it('reports no option for a ledger opened at a page and a sort its address names', async () => {
+    const server = pagedBankServing()
+
+    await shellAt(
+      '/avatars/Calix/bank?page=1&sort=amount&direction=descending',
+      server,
+    )
+    const options = optionsReportedTo(server)
+
+    expect(options).toStrictEqual([])
+  })
+
+  it('reports a sort of a ledger and no page turned for it', async () => {
+    const server = pagedBankServing()
+    await shellAt('/avatars/Calix/bank?page=1', server)
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Betrag/ }))
+    })
+    const options = optionsReportedTo(server)
+
+    const kinds = options.map((option) => option['option'])
+
+    expect(kinds).toStrictEqual(['ledgerSort'])
+  })
+})

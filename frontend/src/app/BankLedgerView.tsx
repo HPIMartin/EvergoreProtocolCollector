@@ -60,12 +60,14 @@ export function BankLedgerView({
   return (
     <LedgerView
       heading={`Bank von ${avatar}`}
+      ledger="bank"
       avatar={avatar}
       load={load}
       columns={columns}
       sort={sort}
       pathOf={bankPath}
       onFollow={onFollow}
+      onReport={api.report}
     />
   )
 }

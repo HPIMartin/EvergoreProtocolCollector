@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import type { LedgerSort } from '../api'
-import type { Ledger, Page } from '../domain'
+import type { Ledger, Page, UsageReport } from '../domain'
 import type { Column, DeliveredOrder, Sort } from '../ui'
 import { Pagination, SortableTable, StatusPanel } from '../ui'
 
@@ -11,22 +11,26 @@ import type { Load } from './useLoad.ts'
 
 export interface LedgerViewProps<E> {
   readonly heading: string
+  readonly ledger: 'bank' | 'storage'
   readonly avatar: string
   readonly load: Load<Ledger<E>>
   readonly columns: readonly Column<E>[]
   readonly sort: LedgerSort | null
   readonly pathOf: (avatar: string) => string
   readonly onFollow: (href: string) => void
+  readonly onReport: (report: UsageReport) => void
 }
 
 export function LedgerView<E>({
   heading,
+  ledger,
   avatar,
   load,
   columns,
   sort,
   pathOf,
   onFollow,
+  onReport,
 }: LedgerViewProps<E>) {
   const linkTo = (page: number, pageSort: LedgerSort | null): string =>
     hrefOf(pathOf(avatar), page, pageSort)
@@ -35,10 +39,19 @@ export function LedgerView<E>({
     <section>
       <h2 data-testid="view-title">{heading}</h2>
       <LoadedView load={load}>
-        {(ledger) =>
-          ledger.accept<ReactNode>({
+        {(entries) =>
+          entries.accept<ReactNode>({
             entries: (page) =>
-              entryTable(page, columns, avatar, sort, linkTo, onFollow),
+              entryTable(
+                page,
+                columns,
+                avatar,
+                sort,
+                linkTo,
+                onFollow,
+                ledger,
+                onReport,
+              ),
             unknownAvatar: (name) => (
               <StatusPanel
                 variant="error"
@@ -59,10 +72,18 @@ function entryTable<E>(
   sort: LedgerSort | null,
   linkTo: (page: number, sort: LedgerSort | null) => string,
   onFollow: (href: string) => void,
+  ledger: 'bank' | 'storage',
+  onReport: (report: UsageReport) => void,
 ): ReactNode {
   const deliveredOrder: DeliveredOrder = {
     sort: tableSortOf(sort),
     choose: (next) => {
+      onReport({
+        option: 'ledgerSort',
+        ledger,
+        column: next.columnKey,
+        direction: next.direction,
+      })
       onFollow(linkTo(0, { column: next.columnKey, direction: next.direction }))
     },
   }
@@ -85,6 +106,9 @@ function entryTable<E>(
             : linkTo(page.page + 1, sort)
         }
         onFollow={onFollow}
+        onTurn={(step) => {
+          onReport({ option: 'ledgerPage', step })
+        }}
       />
     </>
   )

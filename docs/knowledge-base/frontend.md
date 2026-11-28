@@ -363,6 +363,15 @@ Five top-level folders under `frontend/src/`:
   SPA's ICU collation and the server's `GermanOrder` order punctuation differently (backlog F13).
   "Zurück" and "Weiter" carry the sort, so a page of a sorted ledger is a bookmark of that order.
   The "Bank" and "Lager" links in the frame carry none: the two ledgers sort by different columns.
+- **A ledger reports its two options** through the API's `report` (`POST /api/v1/usage/events`),
+  when the member follows the link in the page:
+  - every header click, the same column again included, reports `ledgerSort` with the ledger
+    (`bank` or `storage`), the column's key and `ascending` or `descending`, the order the click
+    chose;
+  - „Zurück“ and „Weiter“ report `ledgerPage` with `previous` or `next` (`Pagination` tells the
+    step of the link through its `onTurn`, beside its `onFollow`);
+  - opening a ledger at an address that names a page or a sort reports no option, only the view
+    ("The page reports each view it shows").
 - **The views own their columns, the primitives own the rendering.** A view declares its
   `Column` list and hands `SortableTable` the domain rows; timestamps go in as ISO strings, which is
   what the column kind reads, and `format.ts` is the one place that turns them into Berlin
