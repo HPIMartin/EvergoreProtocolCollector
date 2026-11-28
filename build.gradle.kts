@@ -109,6 +109,10 @@ tasks.withType<Test> {
 	useJUnitPlatform()
 	jvmArgs("--enable-native-access=ALL-UNNAMED")
 
+	val browserProfiles = layout.buildDirectory.dir("tmp/browsers")
+	environment("TMPDIR", browserProfiles.get().asFile.absolutePath)
+	doFirst { browserProfiles.get().asFile.mkdirs() }
+
 	// `ProductionSnapshotRecomputeCheck` is opt-in rather than disabled, so both properties have to
 	// reach the test JVM. The opt-in is always set - an absent one would leave the check unrunnable
 	// with no way to tell that from a passing run - while the snapshot path only overrides the
