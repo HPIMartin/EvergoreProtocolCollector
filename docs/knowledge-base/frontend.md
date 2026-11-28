@@ -109,6 +109,9 @@ Five top-level folders under `frontend/src/`:
   - A `timestamp` may carry an `href` and then links what it shows.
 - **A `deliveredOrder`** makes the table sort nothing itself: it hands the chosen sort to its
   source instead and marks the column the rows arrived sorted by.
+- **An `onSort`** tells the owner of a table that sorts itself the sort it just chose:
+  - it is called at every header click, the same column again included;
+  - a table with a `deliveredOrder` never calls it.
 - `format.ts` carries the German domain notation: gold with `de-DE` grouping, instants as Berlin
   wall-clock `dd.MM.yyyy HH:mm`. The zone is pinned to `Europe/Berlin` instead of taken from the
   runtime, so a browser in another zone still shows the time the game showed.
@@ -386,6 +389,12 @@ Five top-level folders under `frontend/src/`:
   - The two differ by that row's `donation - craftSubsidy`, give or take a gold, since each is
     rounded from its exact value.
   - The table keeps its eight columns and its density either way.
+  - The overview reports its two options through the API's `report` (`POST /api/v1/usage/events`):
+    - every switch, with the figure switched to (`lastColumn`: `balance` or `contribution`), the
+      switch back to „Nach Abzügen“ included;
+    - every header click of either roster table (`overviewSort`: the column's key, which for the
+      switched column stays `figure`, and `ascending` or `descending`), the same column again
+      included.
   - The sixth column keeps **one key** (`figure`), changing only its header and value, because the
     table remembers a sort by column key and would otherwise throw on a sort the switch renamed
     away.

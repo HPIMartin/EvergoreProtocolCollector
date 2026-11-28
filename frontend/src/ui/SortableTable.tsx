@@ -60,6 +60,7 @@ export type SortableTableProps<Row> = {
   readonly total?: Total<Row>
   readonly initialSort?: Sort
   readonly deliveredOrder?: DeliveredOrder
+  readonly onSort?: (sort: Sort) => void
   readonly onFollow?: (href: string) => void
   readonly mark?: (row: Row) => string | null
 }
@@ -255,6 +256,7 @@ export function SortableTable<Row>({
   total,
   initialSort,
   deliveredOrder,
+  onSort,
   onFollow,
   mark,
 }: SortableTableProps<Row>) {
@@ -287,7 +289,9 @@ export function SortableTable<Row>({
                 className="data-table__sort"
                 onClick={() => {
                   if (deliveredOrder === undefined) {
-                    setOwnSort((current) => nextSort(current, column.key))
+                    const chosen = nextSort(sort, column.key)
+                    setOwnSort(chosen)
+                    onSort?.(chosen)
                   } else {
                     deliveredOrder.choose(nextSort(sort, column.key))
                   }

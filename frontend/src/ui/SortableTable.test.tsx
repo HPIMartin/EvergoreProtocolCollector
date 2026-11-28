@@ -874,3 +874,26 @@ describe('SortableTable row marks', () => {
     expect(screen.queryByTestId('total-mark')).toBeNull()
   })
 })
+
+describe('SortableTable sort report', () => {
+  afterEach(cleanup)
+
+  it('tells the sort it chose at every choice, the same column again included', () => {
+    const chosen: Sort[] = []
+    renderTable({
+      onSort: (sort) => {
+        chosen.push(sort)
+      },
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: /Eingezahlt/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Eingezahlt/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Avatar/ }))
+
+    expect(chosen).toStrictEqual([
+      { columnKey: 'deposited', direction: 'ascending' },
+      { columnKey: 'deposited', direction: 'descending' },
+      { columnKey: 'name', direction: 'ascending' },
+    ])
+  })
+})

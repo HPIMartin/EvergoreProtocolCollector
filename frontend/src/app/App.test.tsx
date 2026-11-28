@@ -15,6 +15,7 @@ import type { Me } from '../domain'
 import { LOAD_FAILED_MESSAGE } from '../ui'
 
 import { App } from './App.tsx'
+import overviewSortColumns from './overviewSortColumns.test.json'
 
 const OVERVIEW_BODY = JSON.stringify({
   page: 0,
@@ -3329,5 +3330,115 @@ describe('App usage reports of the views', () => {
     const views = viewsReportedTo(server)
 
     expect(views).toStrictEqual([{ view: 'overview' }, { view: 'overview' }])
+  })
+})
+
+function optionsReportedTo(server: ReportingServer): Record<string, unknown>[] {
+  return server.reported.filter((report) => 'option' in report)
+}
+
+describe('App usage reports of the options of the overview', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/')
+  })
+
+  afterEach(cleanup)
+
+  it('reports each switch of the last column with the figure it switches to', async () => {
+    const server = reportingTo(alwaysServing(200, OVERVIEW_BODY))
+    await shellAt('/overview', server)
+
+    fireEvent.click(screen.getByLabelText('Vor Abzügen'))
+    fireEvent.click(screen.getByLabelText('Nach Abzügen'))
+    fireEvent.click(screen.getByLabelText('Vor Abzügen'))
+    const options = optionsReportedTo(server)
+
+    expect(options).toStrictEqual([
+      { option: 'lastColumn', figure: 'balance' },
+      { option: 'lastColumn', figure: 'contribution' },
+      { option: 'lastColumn', figure: 'balance' },
+    ])
+  })
+
+  it('reports every sort of the active table, the same column again included', async () => {
+    const server = reportingTo(alwaysServing(200, OVERVIEW_BODY))
+    await shellAt('/overview', server)
+
+    fireEvent.click(sortButtonIn('active-roster', /Einlagerung/))
+    fireEvent.click(sortButtonIn('active-roster', /Einlagerung/))
+    fireEvent.click(sortButtonIn('active-roster', /Bank-Einzahlung/))
+    const options = optionsReportedTo(server)
+
+    expect(options).toStrictEqual([
+      {
+        option: 'overviewSort',
+        column: 'storageDeposited',
+        direction: 'ascending',
+      },
+      {
+        option: 'overviewSort',
+        column: 'storageDeposited',
+        direction: 'descending',
+      },
+      {
+        option: 'overviewSort',
+        column: 'bankDeposited',
+        direction: 'ascending',
+      },
+    ])
+  })
+
+  it('reports a sort of the dormant table apart from the sort of the active one', async () => {
+    const server = reportingTo(alwaysServing(200, OVERVIEW_BODY))
+    await shellAt('/overview', server)
+    fireEvent.click(sortButtonIn('active-roster', /Avatar/))
+
+    fireEvent.click(sortButtonIn('dormant-roster', /Avatar/))
+    const options = optionsReportedTo(server)
+
+    expect(options).toStrictEqual([
+      { option: 'overviewSort', column: 'avatar', direction: 'ascending' },
+      { option: 'overviewSort', column: 'avatar', direction: 'ascending' },
+    ])
+  })
+
+  it('reports a sort of the switched column under the key of the column', async () => {
+    const server = reportingTo(alwaysServing(200, OVERVIEW_BODY))
+    await shellAt('/overview', server)
+    fireEvent.click(screen.getByLabelText('Vor Abzügen'))
+
+    fireEvent.click(sortButtonIn('active-roster', /Vor Abzügen/))
+    const options = optionsReportedTo(server)
+    const lastOption = options.at(-1)
+
+    expect(lastOption).toStrictEqual({
+      option: 'overviewSort',
+      column: 'figure',
+      direction: 'ascending',
+    })
+  })
+
+  it('reports a sort under every column key the service takes for the overview', async () => {
+    const server = reportingTo(alwaysServing(200, OVERVIEW_BODY))
+    await shellAt('/overview', server)
+
+    within(screen.getByTestId('active-roster'))
+      .getAllByRole('button')
+      .forEach((header) => fireEvent.click(header))
+    const columns = optionsReportedTo(server)
+      .map((option) => option.column)
+      .sort()
+    const taken = [...overviewSortColumns].sort()
+
+    expect(columns).toStrictEqual(taken)
+  })
+
+  it('reports no option for the view of the overview alone', async () => {
+    const server = reportingTo(alwaysServing(200, OVERVIEW_BODY))
+
+    await shellAt('/overview', server)
+    const options = optionsReportedTo(server)
+
+    expect(options).toStrictEqual([])
   })
 })

@@ -13,7 +13,7 @@ import {
   rosterSplitOf,
   staleSumsNoteOf,
 } from '../domain'
-import type { Column, Stat, SwitchOption, Total } from '../ui'
+import type { Column, Sort, Stat, SwitchOption, Total } from '../ui'
 import {
   Link,
   OptionSwitch,
@@ -48,6 +48,17 @@ export function OverviewView({ api, onFollow }: OverviewViewProps) {
     () => api.overview(FIRST_PAGE),
     requestKeyOf('overview', null),
   )
+  const chooseFigure = (chosen: Figure) => {
+    setFigure(chosen)
+    api.report({ option: 'lastColumn', figure: chosen })
+  }
+  const reportSort = (sort: Sort) => {
+    api.report({
+      option: 'overviewSort',
+      column: sort.columnKey,
+      direction: sort.direction,
+    })
+  }
 
   return (
     <section>
@@ -64,13 +75,14 @@ export function OverviewView({ api, onFollow }: OverviewViewProps) {
             <OptionSwitch
               legend="Letzte Spalte"
               name="figure"
-              onSelect={setFigure}
+              onSelect={chooseFigure}
               options={FIGURES}
               selected={figure}
             />
             <RosterTables
               columns={columnsLinkedWith(figure)}
               onFollow={onFollow}
+              onSort={reportSort}
               overview={overview}
             />
           </>
@@ -83,6 +95,7 @@ export function OverviewView({ api, onFollow }: OverviewViewProps) {
 interface RosterTablesProps {
   readonly columns: readonly Column<AvatarSummary>[]
   readonly onFollow: (href: string) => void
+  readonly onSort: (sort: Sort) => void
   readonly overview: Overview
 }
 
@@ -94,7 +107,12 @@ interface RosterTable {
   readonly total?: Total<AvatarSummary>
 }
 
-function RosterTables({ columns, onFollow, overview }: RosterTablesProps) {
+function RosterTables({
+  columns,
+  onFollow,
+  onSort,
+  overview,
+}: RosterTablesProps) {
   return (
     <>
       {rosterTablesOf(overview).map((table) => (
@@ -108,6 +126,7 @@ function RosterTables({ columns, onFollow, overview }: RosterTablesProps) {
             total={table.total}
             mark={markOf}
             onFollow={onFollow}
+            onSort={onSort}
           />
         </div>
       ))}
