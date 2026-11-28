@@ -2546,6 +2546,7 @@ describe('App', () => {
       ['Die Gilde', 7],
       ['Die Übersicht lesen', 5],
       ['Umstellen', 5],
+      ['Aufzeichnung', 2],
     ])
   })
 

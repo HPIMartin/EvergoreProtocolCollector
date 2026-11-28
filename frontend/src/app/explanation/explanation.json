@@ -1516,6 +1516,37 @@
           "why": "Warum? Euer Passwort ist euer Zugang; behaltet es für euch."
         }
       ]
+    },
+    {
+      "title": "Aufzeichnung",
+      "answers": [
+        {
+          "question": "Was zeichnet die App auf?",
+          "rule": "Die App zeichnet unter eurem Namen mit Datum und Uhrzeit auf, wann ihr euch anmeldet, die Seite ladet und euch abmeldet, welche Ansicht ihr öffnet, bei Bank und Lager auch wessen, und welche Option ihr nutzt: die letzte Spalte umschalten, die Übersicht sortieren, die Vorgänge in Bank und Lager sortieren und blättern, bei euren eigenen wie bei denen anderer. Eine IP-Adresse zeichnet sie dabei nicht auf. Die Aufzeichnung hat kein Ablaufdatum.",
+          "example": {
+            "intro": "Mira Mitglied meldet sich an, schaltet auf „Vor Abzügen“ und öffnet das Lager von Gero Gildenhändler. Aufgezeichnet sind unter ihrem Namen: die Anmeldung, das Laden der Seite, die Übersicht, „Vor Abzügen“ und „Lager von Gero Gildenhändler“.",
+            "ledger": {
+              "bank": [],
+              "storage": []
+            },
+            "lines": []
+          },
+          "why": "Warum? So sehen wir, welche Teile der App die Gilde nutzt, und bauen als Nächstes, was euch hilft."
+        },
+        {
+          "question": "Wer sieht die Aufzeichnung?",
+          "rule": "Auf der Admin-Seite sieht sie, wer die Rolle Admin hat: je Mitglied, wie oft es sich angemeldet hat, an wie vielen Tagen und wann zuletzt es die App genutzt hat und wie oft es jede Ansicht und Option genutzt hat, für die letzten 30 Tage oder für die ganze Zeit. Dazu steht dort, wessen Bank und wessen Lager wie oft geöffnet wurden. Lesen kann sie auch, wer den Server der App betreibt. Ihr selbst seht sie nicht.",
+          "example": {
+            "intro": "Nach Miras Besuch steht auf der Admin-Seite bei Mira Mitglied: 1 Anmeldung, 1 Tag, „Vor Abzügen“ 1-mal, ein fremdes Lager 1-mal.",
+            "ledger": {
+              "bank": [],
+              "storage": []
+            },
+            "lines": []
+          },
+          "why": "Warum? Die Aufzeichnung ist für die Planung der App da; dafür genügt es, dass die Admins sie sehen."
+        }
+      ]
     }
   ]
 }

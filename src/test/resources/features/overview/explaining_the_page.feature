@@ -1,18 +1,20 @@
 Feature: The explanation page
   The overview leads to a page, written by the guild leadership to the guild, that answers the
-  questions a member asks about the overview. It introduces its invented members, Mira Mitglied,
-  Hanna Handwerk and Gero Gildenhändler, and the Marktstand, the game's own trader, before its first
-  question. A group stands under its heading and a question under its own; the answer below a
-  question gives its rule, then one example, which opens with "Beispiel:" and names at least one of
-  the invented members, then a sentence on why. The page reads nothing of the guild: what it shows
-  is the same for every member, and it opens even when the figures cannot be loaded. The words of
-  the page are the ones the author approved, kept word for word by a test beside these scenarios;
-  every figure of its examples is recomputed through the guild's valuation by a test run with every
-  build.
+  questions a member asks about the overview and about what the app records of its use ("The
+  notice about the usage records" leads there too). It introduces its invented members, Mira
+  Mitglied, Hanna Handwerk and Gero Gildenhändler, and the Marktstand, the game's own trader, before
+  its first question. A group stands under its heading and a question under its own; the answer
+  below a question gives its rule, then one example, which opens with "Beispiel:" and names at
+  least one of the invented members, then a sentence on why. The page reads nothing of the guild:
+  what it shows below the notice is the same for every member, and it opens even when the figures
+  cannot be loaded.
+  The words of the page are the ones the author approved, kept word for word by a test beside these
+  scenarios; every figure of its examples is recomputed through the guild's valuation by a test run
+  with every build.
 
-  Rule: The page answers the questions a member asks, in five groups
+  Rule: The page answers the questions a member asks, in six groups
 
-    Scenario: The page asks exactly these questions in five groups, in this order
+    Scenario: The page asks exactly these questions in six groups, in this order
       When a member opens the explanation page
       Then the page asks exactly these questions, in this order, under these groups:
         | group               | question                                               |
@@ -39,6 +41,8 @@ Feature: The explanation page
         | Umstellen           | Wo finde ich meine eigenen Vorgänge?                   |
         | Umstellen           | Wie sortiere und blättere ich in meinen Vorgängen?     |
         | Umstellen           | Kann ich mir eine Seite merken?                        |
+        | Aufzeichnung        | Was zeichnet die App auf?                              |
+        | Aufzeichnung        | Wer sieht die Aufzeichnung?                            |
       And each group's title is a heading of the page, and each of its questions a heading one level below it
 
   Rule: The page introduces its invented members and the market stall
@@ -61,7 +65,7 @@ Feature: The explanation page
       When a member opens the explanation page
       Then the page is headed "So entstehen eure Zahlen"
       And the page does not say "Die Daten konnten nicht geladen werden"
-      And each of the 23 questions on the page has an answer whose rule stands before one example that opens with "Beispiel:" and names "Mira Mitglied", "Hanna Handwerk" or "Gero Gildenhändler"
+      And each of the 25 questions on the page has an answer whose rule stands before one example that opens with "Beispiel:" and names "Mira Mitglied", "Hanna Handwerk" or "Gero Gildenhändler"
 
       Examples:
         | figures                               | state                        |

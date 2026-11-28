@@ -173,7 +173,7 @@ Five top-level folders under `frontend/src/`:
 - **`/explanation` loads no data**: it stays behind a login because the server refuses a page
   without one, not because a request of its own would fail (decisions 2026-10-14 and 2026-10-21).
   - Its frame offers the overview only.
-  - Its content is one data file, `app/explanation/explanation.json`: the personas, the five
+  - Its content is one data file, `app/explanation/explanation.json`: the personas, the six
     groups and each answer's question, rule, points, example ledger, calculation lines and "why".
   - `domain/explanation.ts`'s `explanationFrom` reads that file, refusing what it cannot read, a
     figure whose operators do not join its terms and a term naming a calculation that does not
