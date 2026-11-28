@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { formatGold, formatTimestamp, instantOf } from './format.ts'
+import { inGermanOrder } from './germanOrder.ts'
 import { Link } from './Link.tsx'
 import { StatusPanel } from './StatusPanel.tsx'
 import type { Tone } from './tone.ts'
@@ -80,8 +81,6 @@ const shownMissingNote = <Row,>(
 const shownMark = (text: string | null | undefined): string | null =>
   text === null || text === undefined || text.trim() === '' ? null : text
 
-const collator = new Intl.Collator('de-DE')
-
 type SortKey = string | number | null
 
 const sortKeyOf = <Row,>(column: Column<Row>, row: Row): SortKey => {
@@ -101,7 +100,7 @@ const sortKeyOf = <Row,>(column: Column<Row>, row: Row): SortKey => {
 
 const compareKeys = (left: SortKey, right: SortKey): number => {
   if (typeof left === 'string' && typeof right === 'string') {
-    return collator.compare(left, right)
+    return inGermanOrder(left, right)
   }
   if (typeof left === 'number' && typeof right === 'number') {
     return left - right

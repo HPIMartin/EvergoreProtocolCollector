@@ -1,4 +1,5 @@
 export { formatCount, formatGold, formatTimestamp } from './format.ts'
+export { inGermanOrder } from './germanOrder.ts'
 export { roundTripDetail } from './roundTripText.ts'
 export { LOAD_FAILED_MESSAGE } from './loadFailedMessage.ts'
 export { LOG_OUT_FAILED_MESSAGE } from './logOutFailedMessage.ts'

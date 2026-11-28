@@ -317,6 +317,17 @@ Five top-level folders under `frontend/src/`:
     - no member who opened one leaves no list at all;
     - it is a list, not a `p`;
     - the reader of the status facts collects none of it.
+  - Below the list stands „Nie genutzt: <name>, <name>, …“ (`usage-never-used`):
+    - it is a `div`;
+    - the reader of the status facts, which collects every `p`, collects none of it;
+    - it names every view and option whose count in the **guild row** of the window chosen is 0
+      (`neverUsedIn` in `app/usageColumns.ts`);
+    - the server sends counts only;
+    - the guild row holds none of the admin key's use;
+    - the admin key's use leaves a name standing;
+    - the names stand in the page's German collation (`inGermanOrder` in `ui/germanOrder.ts`);
+    - the sortable tables share that collator, the browser's for `de-DE`;
+    - the line is absent while the members used every one.
   - The footer holds the row „Gilde“ and below it the row „admin“ of the admin key.
   - The switch „Zeitraum“ (`switch-usage-window`) starts on „Letzte 30 Tage“; „Alles“ shows the
     other window of the same answer, so switching asks nothing.

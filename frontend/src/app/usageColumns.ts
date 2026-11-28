@@ -1,8 +1,15 @@
 import type { UsageCounts } from '../domain'
+import { inGermanOrder } from '../ui'
 
 export interface UsageColumn {
   readonly header: string
   readonly count: (counts: UsageCounts) => number
+}
+
+export function neverUsedIn(guild: UsageCounts): readonly string[] {
+  return VIEW_AND_OPTION_COLUMNS.filter((column) => column.count(guild) === 0)
+    .map((column) => column.header)
+    .sort(inGermanOrder)
 }
 
 export const VIEW_AND_OPTION_COLUMNS: readonly UsageColumn[] = [

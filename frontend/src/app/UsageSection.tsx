@@ -12,7 +12,7 @@ import { formatCount, formatTimestamp, OptionSwitch } from '../ui'
 
 import { LoadedView } from './LoadedView.tsx'
 import { requestKeyOf } from './requestKey.ts'
-import { VIEW_AND_OPTION_COLUMNS } from './usageColumns.ts'
+import { neverUsedIn, VIEW_AND_OPTION_COLUMNS } from './usageColumns.ts'
 import { useLoad } from './useLoad.ts'
 
 export interface UsageSectionProps {
@@ -55,6 +55,7 @@ export function UsageSection({ api }: UsageSectionProps) {
             />
             <UsageTable window={usage[shown]} />
             <LedgersOfOthers members={usage[shown].ledgersOfOthers} />
+            <NeverUsed names={neverUsedIn(usage[shown].guild)} />
           </>
         )}
       </LoadedView>
@@ -109,6 +110,20 @@ function UsageTable({ window }: UsageTableProps) {
         />
       </tfoot>
     </table>
+  )
+}
+
+interface NeverUsedProps {
+  readonly names: readonly string[]
+}
+
+function NeverUsed({ names }: NeverUsedProps) {
+  if (names.length === 0) {
+    return null
+  }
+
+  return (
+    <div data-testid="usage-never-used">{`Nie genutzt: ${names.join(', ')}`}</div>
   )
 }
 

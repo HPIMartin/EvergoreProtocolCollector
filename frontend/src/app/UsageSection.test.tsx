@@ -50,6 +50,9 @@ const COUNTED_ONE_TO_THIRTEEN = {
   ledgerPaged: 13,
 }
 
+const NEVER_USED_AT_ALL =
+  'Nie genutzt: Admin-Seite, Bank (eigene), Bank (fremde), Erklärseite, Keine Ansicht, Lager (eigenes), Lager (fremdes), Passwort ändern, Übersicht, Übersicht sortiert, Vor Abzügen, Vorgänge geblättert, Vorgänge sortiert'
+
 const NONE: UsageCounts = {
   logins: 0,
   pageLoads: 0,
@@ -308,6 +311,70 @@ describe('the usage section', () => {
       lastThirtyDays: 0,
       lines: ['Aurora: Bank von Boreas 1'],
       backAgain: 0,
+    })
+  })
+
+  it('names under „Nie genutzt“ every view and option no member used, in the German order of the page and with the admin key left out', async () => {
+    const nothingUsed: UsageWindow = {
+      ...LAST_THIRTY_DAYS,
+      guild: NONE,
+      adminKey: { ...NONE, admin: 5, overview: 4 },
+    }
+    await usageSectionWith(
+      apiAnswering({ ...USAGE, lastThirtyDays: nothingUsed }),
+    )
+
+    const neverUsed = screen.getByTestId('usage-never-used').textContent
+
+    expect(neverUsed).toBe(NEVER_USED_AT_ALL)
+  })
+
+  it('leaves what a member used out of „Nie genutzt“', async () => {
+    const someUsed: UsageWindow = {
+      ...LAST_THIRTY_DAYS,
+      guild: { ...NONE, overview: 2, beforeDeductions: 1, ledgerPaged: 7 },
+    }
+    await usageSectionWith(apiAnswering({ ...USAGE, lastThirtyDays: someUsed }))
+
+    const neverUsed = screen.getByTestId('usage-never-used').textContent
+
+    expect(neverUsed).toBe(
+      'Nie genutzt: Admin-Seite, Bank (eigene), Bank (fremde), Erklärseite, Keine Ansicht, Lager (eigenes), Lager (fremdes), Passwort ändern, Übersicht sortiert, Vorgänge sortiert',
+    )
+  })
+
+  it('names no „Nie genutzt“ while the members used every view and option', async () => {
+    const everythingUsed: UsageWindow = {
+      ...LAST_THIRTY_DAYS,
+      guild: { ...NONE, ...COUNTED_ONE_TO_THIRTEEN },
+    }
+    await usageSectionWith(
+      apiAnswering({ ...USAGE, lastThirtyDays: everythingUsed }),
+    )
+
+    expect(screen.queryByTestId('usage-never-used')).toBeNull()
+  })
+
+  it('names „Nie genutzt“ over the window chosen', async () => {
+    const usedOnlyOverAllTheTime: UsageWindow = {
+      ...ALL_THE_TIME,
+      guild: { ...NONE, ...COUNTED_ONE_TO_THIRTEEN, explanation: 0 },
+    }
+    await usageSectionWith(
+      apiAnswering({
+        ...USAGE,
+        lastThirtyDays: { ...LAST_THIRTY_DAYS, guild: NONE },
+        allTheTime: usedOnlyOverAllTheTime,
+      }),
+    )
+    const recently = screen.getByTestId('usage-never-used').textContent
+
+    fireEvent.click(screen.getByLabelText('Alles'))
+    const overAllTheTime = screen.getByTestId('usage-never-used').textContent
+
+    expect({ recently, overAllTheTime }).toStrictEqual({
+      recently: NEVER_USED_AT_ALL,
+      overAllTheTime: 'Nie genutzt: Erklärseite',
     })
   })
 
