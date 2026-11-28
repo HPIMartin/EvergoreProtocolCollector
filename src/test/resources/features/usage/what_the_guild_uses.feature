@@ -1,4 +1,3 @@
-@wip
 Feature: What the guild uses
   Beside each account's logins and loaded pages ("Who uses the app, and when") the admin page
   shows how often the account opened each view of the dashboard and used each of the four options

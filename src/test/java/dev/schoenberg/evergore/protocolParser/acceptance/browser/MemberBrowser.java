@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.net.URLEncoder;
 import java.time.Duration;
+import java.util.List;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.openqa.selenium.By;
@@ -25,7 +26,13 @@ public final class MemberBrowser {
 			+ " if (document.querySelector('main.login-page [data-testid=view-title]') !== null) { return true }"
 			+ " return content !== null && content.children.length > 0 && document.querySelector('[data-testid=status-panel][data-variant=loading]') === null";
 	private static final int SHOWN_TEXT_REPORTED = 200;
-	private static final String ACCOUNT_SHOWN = "document.querySelector('main.login-page') !== null" + " || document.querySelector('[data-testid=logged-in-as]') !== null";
+	private static final int RESOURCE_TIMING_ENTRIES_KEPT = 100000;
+	private static final String REPORTS_DELIVERED = "(performance.setResourceTimingBufferSize(" + RESOURCE_TIMING_ENTRIES_KEPT
+			+ "), performance.getEntriesByType('resource').filter((entry) => entry.name.endsWith('/api/v1/usage/events')).length)";
+	private static final String DOCUMENT = "String(performance.timeOrigin)";
+	private static final String A_REPORT_SINCE = "(" + DOCUMENT + " !== arguments[0] ? " + REPORTS_DELIVERED + " >= 1 : " + REPORTS_DELIVERED + " > arguments[1])";
+	private static final String LOGIN_PAGE_SHOWN = "document.querySelector('main.login-page') !== null";
+	private static final String ACCOUNT_SHOWN = LOGIN_PAGE_SHOWN + " || document.querySelector('[data-testid=logged-in-as]') !== null";
 	private static final ObjectMapper JSON = new ObjectMapper();
 
 	private final RunningService service;
@@ -91,6 +98,7 @@ public final class MemberBrowser {
 	public void openHref(String href) {
 		driver().get(addressOf(href));
 		awaitSettled();
+		awaitTheLoadedPageReported();
 		shiftedClock.assertIsShown();
 		rememberTheReachedUrl();
 	}
@@ -102,18 +110,21 @@ public final class MemberBrowser {
 	public void reload() {
 		driver().navigate().refresh();
 		awaitSettled();
+		awaitTheLoadedPageReported();
 		rememberTheReachedUrl();
 	}
 
 	public void follow(String linkText) {
 		String before = driver().getCurrentUrl();
+		ReportsSeen reportsBefore = reportsSeen();
 		awaitTheAccountShown();
 		driver().findElement(By.linkText(linkText)).click();
-		awaitTheMoveFrom(before);
+		awaitTheMoveFrom(before, reportsBefore);
 	}
 
 	public void followTheLinkIn(String listHeading, String entryText) {
 		String before = driver().getCurrentUrl();
+		ReportsSeen reportsBefore = reportsSeen();
 		WebElement list = driver()
 				.findElements(By.cssSelector("p[data-testid]"))
 				.stream()
@@ -127,7 +138,7 @@ public final class MemberBrowser {
 				.findFirst()
 				.orElseThrow(() -> new AssertionError("The list " + listHeading + " has no entry " + entryText));
 		entry.findElement(By.tagName("a")).click();
-		awaitTheMoveFrom(before);
+		awaitTheMoveFrom(before, reportsBefore);
 	}
 
 	public void followALinkFromAnotherSite(String href) {
@@ -135,8 +146,9 @@ public final class MemberBrowser {
 		String anotherSite = "data:text/html;charset=utf-8," + URLEncoder.encode(page, UTF_8).replace("+", "%20");
 		driver().get(anotherSite);
 		String before = driver().getCurrentUrl();
+		ReportsSeen reportsBefore = reportsSeen();
 		driver().findElement(By.id("across")).click();
-		awaitTheMoveFrom(before);
+		awaitTheMoveFrom(before, reportsBefore);
 	}
 
 	public String lastReachedUrl() {
@@ -146,6 +158,7 @@ public final class MemberBrowser {
 	public void openExactly(String href) {
 		driver().get(href);
 		awaitSettled();
+		awaitTheLoadedPageReported();
 		shiftedClock.assertIsShown();
 		rememberTheReachedUrl();
 	}
@@ -160,12 +173,22 @@ public final class MemberBrowser {
 
 	public void clickTheLedgerColumnHeader(String header) {
 		String before = driver().getCurrentUrl();
+		ReportsSeen reportsBefore = reportsSeen();
 		clickTheColumnHeaderWithin("//table[contains(concat(' ', normalize-space(@class), ' '), ' data-table ')]", header);
-		awaitTheMoveFrom(before);
+		awaitTheMoveFrom(before, reportsBefore);
 	}
 
 	private void clickTheColumnHeaderWithin(String scopeXPath, String header) {
 		driver().findElement(By.xpath(scopeXPath + "//button[.//span[@data-testid='column-label'][normalize-space(text())='" + header + "']]")).click();
+	}
+
+	public ReportsSeen reportsSeen() {
+		List<?> seen = (List<?>) execute("return [" + DOCUMENT + ", " + REPORTS_DELIVERED + "]");
+		return new ReportsSeen((String) seen.get(0), ((Number) seen.get(1)).intValue());
+	}
+
+	public void awaitAReportSince(ReportsSeen before) {
+		awaitTheReport(LOGIN_PAGE_SHOWN + " || " + A_REPORT_SINCE, before.document(), before.reports());
 	}
 
 	public void awaitUntil(String condition, Object... arguments) {
@@ -314,14 +337,25 @@ public final class MemberBrowser {
 		return driver;
 	}
 
-	private void awaitTheMoveFrom(String before) {
+	private void awaitTheMoveFrom(String before, ReportsSeen reportsBefore) {
 		new WebDriverWait(driver(), HANG_GUARD).until(browser -> !before.equals(browser.getCurrentUrl()));
 		awaitSettled();
+		awaitAReportSince(reportsBefore);
 		rememberTheReachedUrl();
 	}
 
 	void rememberTheReachedUrl() {
 		lastReachedUrl = driver().getCurrentUrl();
+	}
+
+	void awaitTheLoadedPageReported() {
+		awaitTheReport(LOGIN_PAGE_SHOWN + " || " + REPORTS_DELIVERED + " >= 1");
+	}
+
+	private void awaitTheReport(String condition, Object... arguments) {
+		try {
+			awaitUntil(condition, arguments);
+		} catch (TimeoutException noReportCame) {}
 	}
 
 	void awaitSettled() {

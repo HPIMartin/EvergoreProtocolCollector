@@ -9,6 +9,7 @@ import dev.schoenberg.evergore.protocolParser.OrphanedBrowserSweep;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.Browsers;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.MemberBrowser;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.SecondBrowser;
+import dev.schoenberg.evergore.protocolParser.acceptance.browser.ThirdBrowser;
 import dev.schoenberg.evergore.protocolParser.acceptance.service.RunningService;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtocols;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.ScenarioDatabase;
@@ -17,14 +18,16 @@ public class ServiceHooks {
 	private final RunningService service;
 	private final MemberBrowser browser;
 	private final SecondBrowser secondBrowser;
+	private final ThirdBrowser thirdBrowser;
 	private final ScenarioDatabase database;
 	private final GameProtocols protocols;
 
-	public ServiceHooks(RunningService service, MemberBrowser browser, SecondBrowser secondBrowser, ScenarioDatabase database, GameProtocols protocols) {
+	public ServiceHooks(RunningService service, MemberBrowser browser, SecondBrowser secondBrowser, ThirdBrowser thirdBrowser, ScenarioDatabase database, GameProtocols protocols) {
 		this.protocols = protocols;
 		this.service = service;
 		this.browser = browser;
 		this.secondBrowser = secondBrowser;
+		this.thirdBrowser = thirdBrowser;
 		this.database = database;
 	}
 
@@ -46,7 +49,11 @@ public class ServiceHooks {
 				try {
 					browser.leave();
 				} finally {
-					secondBrowser.browser().leave();
+					try {
+						secondBrowser.browser().leave();
+					} finally {
+						thirdBrowser.browser().leave();
+					}
 				}
 			} finally {
 				protocols.release();

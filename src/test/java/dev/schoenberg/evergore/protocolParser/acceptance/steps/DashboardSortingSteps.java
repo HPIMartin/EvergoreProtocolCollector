@@ -9,6 +9,7 @@ import io.cucumber.java.en.When;
 
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.MemberBrowser;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.MemberLedger;
+import dev.schoenberg.evergore.protocolParser.acceptance.browser.ReportsSeen;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.RosterName;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.Sort;
 import dev.schoenberg.evergore.protocolParser.acceptance.service.RunningService;
@@ -63,6 +64,11 @@ public class DashboardSortingSteps {
 		browser.follow(link);
 	}
 
+	@Given("the member has sorted the ledger by {string} in {direction} order")
+	public void theMemberHasSortedTheLedgerBy(String header, String direction) {
+		sortLedgerBy(header, direction);
+	}
+
 	@When("the member sorts the ledger by {string} in {direction} order")
 	public void theMemberSortsTheLedgerBy(String header, String direction) {
 		sortLedgerBy(header, direction);
@@ -94,7 +100,13 @@ public class DashboardSortingSteps {
 	}
 
 	private void sortRosterBy(RosterName roster, String header, String direction) {
-		sortBy(() -> browser.clickTheColumnHeader(roster, header), () -> sortOf(roster), header, direction);
+		sortBy(() -> clickTheColumnHeaderAwaitingItsReport(roster, header), () -> sortOf(roster), header, direction);
+	}
+
+	private void clickTheColumnHeaderAwaitingItsReport(RosterName roster, String header) {
+		ReportsSeen before = browser.reportsSeen();
+		browser.clickTheColumnHeader(roster, header);
+		browser.awaitAReportSince(before);
 	}
 
 	private Sort sortOf(RosterName roster) {

@@ -27,6 +27,7 @@ import dev.schoenberg.evergore.protocolParser.acceptance.world.ScenarioTime;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.ServiceLog;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.UsageActors;
 
+import static dev.schoenberg.evergore.protocolParser.acceptance.browser.LedgerName.BANK;
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.EXPLANATION;
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.OVERVIEW;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.APP_ZONE;
@@ -215,6 +216,87 @@ public class UsageSteps {
 	@Then("the admin page lists the accounts under \"Nutzung\" in this order: {quotedNames}")
 	public void theAdminPageListsTheAccountsUnderNutzungInThisOrder(List<String> names) {
 		List<String> shown = usage().rows().stream().filter(row -> row.kind().equals(UsageTable.ACCOUNT)).map(row -> row.cells().getFirst()).toList();
+
+		assertThat(shown).isEqualTo(names);
+	}
+
+	@Then("the admin page shows these rows of {word}, {word} and the guild, among the others, {usageWindow}, in this order, in these columns:")
+	public void theAdminPageShowsTheseRowsOfTwoMembersAndTheGuild(String first, String second, String window, DataTable expected) {
+		UsageTable usage = usageOver(window);
+		List<String> columns = expected.row(0);
+		List<UsageTable.UsageTableRow> rows = List
+				.of(rowNamed(usage, UsageTable.ACCOUNT, first), rowNamed(usage, UsageTable.ACCOUNT, second), rowNamed(usage, UsageTable.GUILD, GUILD));
+		List<List<String>> shown = rows.stream().map(row -> usage.columnsOf(row.cells(), columns)).toList();
+
+		List<Integer> positions = rows.stream().map(row -> usage.rows().indexOf(row)).toList();
+
+		assertThat(positions).as("the rows stand in this order").isSorted();
+		assertThat(shown).isEqualTo(expected.cells().subList(1, expected.height()));
+	}
+
+	@Given("the admin has opened the bank ledger of {string}")
+	public void theAdminHasOpenedTheBankLedgerOf(String avatar) {
+		adminsBrowser().openHref(BANK.pathOf(avatar));
+	}
+
+	@When("the admin opens the admin page {usageAge} after {word} logged in and switches the usage to {string}")
+	public void theAdminOpensTheAdminPageAfterLoggedInAndSwitchesTheUsageTo(Duration age, String name, String window) {
+		theAdminOpensTheAdminPageAfterLoggedIn(age, name);
+		theAdminSwitchesTheUsageTo(window);
+	}
+
+	@Then("the admin page shows no line naming whose ledgers someone opened")
+	public void theAdminPageShowsNoLineNamingWhoseLedgersSomeoneOpened() {
+		List<String> lines = usage().ledgerLines();
+
+		assertThat(lines).isEmpty();
+	}
+
+	@Then("the admin page shows no line naming whose ledgers someone opened {usageWindow}")
+	public void theAdminPageShowsNoLineNamingWhoseLedgersSomeoneOpenedOver(String window) {
+		List<String> lines = usageOver(window).ledgerLines();
+
+		assertThat(lines).isEmpty();
+	}
+
+	@Then("the admin page names exactly these ledgers of others the members opened {usageWindow}, in this order:")
+	public void theAdminPageNamesExactlyTheseLedgersOfOthersInThisOrder(String window, DataTable expected) {
+		List<String> shown = usageOver(window).ledgerLines();
+
+		assertThat(shown).isEqualTo(expected.asList());
+	}
+
+	@Then("the admin page names exactly these ledgers of others the members opened {usageWindow}: {quotedNames}")
+	public void theAdminPageNamesExactlyTheseLedgersOfOthers(String window, List<String> lines) {
+		List<String> shown = usageOver(window).ledgerLines();
+
+		assertThat(shown).isEqualTo(lines);
+	}
+
+	@Then("the admin page names exactly these under \"Nie genutzt\" {usageWindow}, in any order: {quotedNames}")
+	public void theAdminPageNamesExactlyTheseUnderNieGenutzt(String window, List<String> names) {
+		List<String> shown = usageOver(window).neverUsed();
+
+		assertThat(shown).containsExactlyInAnyOrderElementsOf(names);
+	}
+
+	@Then("the admin page names {string} under \"Nie genutzt\" {usageWindow}")
+	public void theAdminPageNamesUnderNieGenutzt(String name, String window) {
+		List<String> shown = usageOver(window).neverUsed();
+
+		assertThat(shown).contains(name);
+	}
+
+	@Then("the admin page does not name {string} under \"Nie genutzt\" {usageWindow}")
+	public void theAdminPageDoesNotNameUnderNieGenutzt(String name, String window) {
+		List<String> shown = usageOver(window).neverUsed();
+
+		assertThat(shown).doesNotContain(name);
+	}
+
+	@Then("the admin page lists the views and options under \"Nie genutzt\" in this order: {quotedNames}")
+	public void theAdminPageListsTheViewsAndOptionsUnderNieGenutztInThisOrder(List<String> names) {
+		List<String> shown = usage().neverUsed();
 
 		assertThat(shown).isEqualTo(names);
 	}

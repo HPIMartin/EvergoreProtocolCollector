@@ -57,9 +57,10 @@ Feature: The health report: what the last recompute found
 
   Rule: Every name list on the admin page and in the health report is in German alphabetical order
     "Ärger" comes before "Zorn", as in the overview. The admin page's list of accounts ("The admin
-    page lists the accounts") and its usage rows ("Who uses the app, and when") follow the same
-    order; no member has used the app here, and the admin looks with the admin key, whose use is no
-    member's.
+    page lists the accounts"), its usage rows and "Nie genutzt" ("Who uses the app, and when", "What
+    the guild uses") follow the same order; no member has used the app here, and the admin looks
+    with the admin key, whose use is no member's. So do the lines naming the ledgers of others a
+    member opened, whose order "What the guild uses" shows, since they need a member's use.
     The admin page shows no list of items worth nothing.
 
     Scenario Outline: <surface> lists <list> in German alphabetical order
@@ -102,7 +103,6 @@ Feature: The health report: what the last recompute found
         | surface        | reading                        | list                         | order                                      |
         | the admin page | the admin opens the admin page | the accounts under "Nutzung" | "Ähre", "Ärger", "Boreas", "Zeder", "Zorn" |
 
-      @wip
       Examples: what no member used ("What the guild uses")
         | surface        | reading                        | list                                      | order                                                                                                                                                                                                         |
         | the admin page | the admin opens the admin page | the views and options under "Nie genutzt" | "Admin-Seite", "Bank (eigene)", "Bank (fremde)", "Erklärseite", "Keine Ansicht", "Lager (eigenes)", "Lager (fremdes)", "Passwort ändern", "Übersicht", "Übersicht sortiert", "Vor Abzügen", "Vorgänge geblättert", "Vorgänge sortiert" |

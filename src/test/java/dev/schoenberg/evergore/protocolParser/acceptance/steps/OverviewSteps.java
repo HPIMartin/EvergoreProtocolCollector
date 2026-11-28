@@ -14,6 +14,7 @@ import dev.schoenberg.evergore.protocolParser.acceptance.browser.Overview;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.Overview.Placed;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.Overview.Row;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.Overview.Stat;
+import dev.schoenberg.evergore.protocolParser.acceptance.browser.ReportsSeen;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.RosterName;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.Guild;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.ViewedBrowser;
@@ -237,8 +238,10 @@ public class OverviewSteps {
 	}
 
 	private void switchTheLastColumnTo(String figure) {
+		ReportsSeen before = browser.reportsSeen();
 		browser.choose(figure);
 		browser.awaitUntil(FIGURE_HEADER_READS, figure);
+		browser.awaitAReportSince(before);
 	}
 
 	private static void assertNoNote(Placed row, int column, Optional<String> shown) {

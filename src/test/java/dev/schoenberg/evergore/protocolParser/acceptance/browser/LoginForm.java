@@ -74,6 +74,7 @@ public final class LoginForm {
 		browser.driver().findElement(By.xpath("//button[normalize-space(.)='" + buttonLabel + "']")).click();
 		browser.awaitUntil(ANSWERED, urlBefore, titleBefore, messageBefore);
 		browser.awaitSettled();
+		browser.awaitTheLoadedPageReported();
 		browser.rememberTheReachedUrl();
 	}
 }

@@ -471,7 +471,10 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
   - `read-admin.js` also returns the reset question the page asks; reading waits until the usage
     section has its table or its outcome.
   - `read-usage.js` returns the usage table (`UsageTable`): the window chosen, the column heads, and
-    each row with its kind (account, guild, admin key) and cells.
+    each row with its kind (account, guild, admin key) and cells, the lines below the table that
+    name the ledgers of others the members opened (`usage-ledgers-line`) and the names under
+    "Nie genutzt" (`usage-never-used`).
+    - It returns none of those lines and names where the page draws none.
   - `read-notice.js` returns the notice about the usage records (`Notice`): its text, its buttons
     and every button of the page's content.
     - "The page says" reads the notice's text beside the status messages.
@@ -495,6 +498,31 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
     `awaitWritten`), so a slow write cannot turn a scenario red.
   - `UsageActors` keeps each actor's login moment and browser for the steps that act "N days
     after logging in"; a member who logs in "after the admin" does so on the second browser.
+  - A scenario with up to three members lets them log in on the three browsers of a scenario
+    (`MemberBrowser`, `SecondBrowser`, `ThirdBrowser`: "the member", "the other member", "the third
+    member").
+  - `ServiceHooks` leaves all three browsers.
+  - A member's page load and every move in the page wait for the page's report to reach the service:
+    - the wait makes what the member did count when the admin looks;
+    - the count is the resource timing entries of `/api/v1/usage/events` the page has completed;
+    - the count is kept per document (`ReportsSeen`: the document's `performance.timeOrigin` and
+      its count);
+    - a move that turns into a full navigation waits for the first report of the new document;
+    - a page load (`openHref`, `reload`, `openExactly`, the login form) waits for one report;
+    - a move (`follow`, `followTheLinkIn`, `followALinkFromAnotherSite`, a ledger's column header,
+      the switch of the last column, a sort of a roster table) waits for one more than before it
+      (`MemberBrowser.awaitAReportSince`);
+    - the login page counts as done;
+    - the login page reports nothing;
+    - a step that lands on the login page waits for no report;
+    - the buffer of resource timing entries is raised to 100000 at each reading;
+    - the count does not stop at the browser's default of 250.
+  - A wait for a report that runs out ends quietly:
+    - the hang guard never decides there (handbook §6);
+    - the step's own assertion or the admin's count decides.
+  - A move that sends two reports (`/password` redirected to `/overview` for an account that cannot
+    change its password) lets its second report satisfy the next step's wait early.
+  - No scenario moves so before it counts.
   - `read-admin.js` also returns each findings list (`ShownFindingList`: heading, text, every link,
     and its `[data-testid=finding]` entries as `ShownFinding` with their `ShownLink` text and
     `href`).

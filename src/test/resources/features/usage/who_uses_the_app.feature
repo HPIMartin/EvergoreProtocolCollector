@@ -11,8 +11,8 @@ Feature: Who uses the app, and when
   role open, shows under "Nutzung" one row per account, a resting one included, in the order "The
   health report: what the last recompute found" gives every name list there, with how often it
   logged in, loaded a page and logged out, on how many days it used the app, each of a login, a
-  loaded page and a logout alone making a day while nothing else does, and the moment it last did
-  so. Above the table it reads "Aufgezeichnet seit"
+  loaded page, a logout and a view or option of "What the guild uses" alone making a day while
+  nothing else does, and the moment it last did so. Above the table it reads "Aufgezeichnet seit"
   and the day of the oldest record it holds, the admin key's included. The days and the time the
   table covers are in "The time the usage covers". The guild row below the accounts adds up their
   counts, an account with the admin role like every other, counts the days on which any member
@@ -87,7 +87,6 @@ Feature: Who uses the app, and when
         | record | does     | done       |
         | logout | logs out | logged out |
 
-      @wip
       Examples: a view and an option the member's page reports ("What the guild uses")
         | record | does                                                  | done                                      |
         | view   | follows "Wie entstehen diese Zahlen?" on the overview | followed "Wie entstehen diese Zahlen?"    |
@@ -136,7 +135,6 @@ Feature: Who uses the app, and when
         | Anmeldungen  | 1     | 1     |
         | Tage genutzt | 2     | 1     |
 
-      @wip
       Examples: a view the page reports ("What the guild uses")
         | figure      | admin | guild |
         | Erklärseite | 1     | 0     |
@@ -166,7 +164,7 @@ Feature: Who uses the app, and when
         | opens a link from the guild's chat to a page the dashboard does not have | opened a link from the guild's chat to a page the dashboard does not have | 2     |
         | follows her own name in the overview                                     | followed the name of "Aurora" in the overview                             | 1     |
 
-    Scenario Outline: A request with a member's login for <what> counts as no loaded page
+    Scenario Outline: A request with a member's login for <what> is no use of the app
       A client logs in without a browser on 10.01. at 12:00, so its login lands on no page: the login
       counts, and no page is loaded until one is asked for. Its request a day later is no use of the
       app: it makes no day of use and moves no latest moment.

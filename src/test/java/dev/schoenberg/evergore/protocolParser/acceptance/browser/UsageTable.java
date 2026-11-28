@@ -2,7 +2,7 @@ package dev.schoenberg.evergore.protocolParser.acceptance.browser;
 
 import java.util.List;
 
-public record UsageTable(String window, List<String> headers, List<UsageTableRow> rows) {
+public record UsageTable(String window, List<String> headers, List<UsageTableRow> rows, List<String> ledgerLines, List<String> neverUsed) {
 	public static final String ACCOUNT = "usage-row";
 	public static final String GUILD = "usage-guild";
 	public static final String ADMIN_KEY = "usage-admin-key";
