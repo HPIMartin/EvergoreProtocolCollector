@@ -7,6 +7,7 @@ import { formatCount, formatTimestamp, OptionSwitch } from '../ui'
 
 import { LoadedView } from './LoadedView.tsx'
 import { requestKeyOf } from './requestKey.ts'
+import { VIEW_AND_OPTION_COLUMNS } from './usageColumns.ts'
 import { useLoad } from './useLoad.ts'
 
 export interface UsageSectionProps {
@@ -76,6 +77,11 @@ function UsageTable({ window }: UsageTableProps) {
           <th className="data-table__cell">Tage genutzt</th>
           <th className="data-table__cell">Zuletzt</th>
           <th className="data-table__cell">Abgemeldet</th>
+          {VIEW_AND_OPTION_COLUMNS.map((column) => (
+            <th className="data-table__cell" key={column.header}>
+              {column.header}
+            </th>
+          ))}
         </tr>
       </thead>
       <tbody>
@@ -119,6 +125,11 @@ function UsageRow({ testId, name, counts }: UsageRowProps) {
           : formatTimestamp(counts.latestUse.toISOString())}
       </td>
       <td className="data-table__cell">{formatCount(counts.logouts)}</td>
+      {VIEW_AND_OPTION_COLUMNS.map((column) => (
+        <td className="data-table__cell" key={column.header}>
+          {formatCount(column.count(counts))}
+        </td>
+      ))}
     </tr>
   )
 }

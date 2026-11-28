@@ -302,6 +302,13 @@ Five top-level folders under `frontend/src/`:
   the accounts once the status and the accounts have loaded):
   - Under „Nutzung“ a table with „Name“, „Anmeldungen“, „Seite geladen“, „Tage genutzt“,
     „Zuletzt“ and „Abgemeldet“ holds one row per account, in the order the service sent.
+  - After „Abgemeldet“ the table holds a column for each view and option the page reports
+    (`app/usageColumns.ts`, in this order): „Übersicht“, „Bank (eigene)“, „Bank (fremde)“,
+    „Lager (eigenes)“, „Lager (fremdes)“, „Erklärseite“, „Passwort ändern“, „Admin-Seite“,
+    „Keine Ansicht“, „Vor Abzügen“, „Übersicht sortiert“, „Vorgänge sortiert“ and „Vorgänge
+    geblättert“.
+  - Each row, the guild's and the admin key's included, shows its own count under each of those
+    columns, from the window the switch has chosen.
   - The footer holds the row „Gilde“ and below it the row „admin“ of the admin key.
   - The switch „Zeitraum“ (`switch-usage-window`) starts on „Letzte 30 Tage“; „Alles“ shows the
     other window of the same answer, so switching asks nothing.

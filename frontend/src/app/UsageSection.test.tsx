@@ -34,6 +34,22 @@ const NO_VIEWS = {
   ledgerPaged: 0,
 }
 
+const COUNTED_ONE_TO_THIRTEEN = {
+  overview: 1,
+  bankOwn: 2,
+  bankOthers: 3,
+  storageOwn: 4,
+  storageOthers: 5,
+  explanation: 6,
+  passwordChange: 7,
+  admin: 8,
+  noView: 9,
+  beforeDeductions: 10,
+  overviewSorted: 11,
+  ledgerSorted: 12,
+  ledgerPaged: 13,
+}
+
 const NONE: UsageCounts = {
   logins: 0,
   pageLoads: 0,
@@ -134,6 +150,17 @@ function shownTable(): { headers: string[]; rows: string[][] } {
   }
 }
 
+const LOGIN_FIGURE_COLUMNS = 6
+
+function shownLoginFigures(): { headers: string[]; rows: string[][] } {
+  const { headers, rows } = shownTable()
+
+  return {
+    headers: headers.slice(0, LOGIN_FIGURE_COLUMNS),
+    rows: rows.map((row) => row.slice(0, LOGIN_FIGURE_COLUMNS)),
+  }
+}
+
 function selectedWindow(): string {
   const selected = screen.getByRole('radio', { checked: true })
 
@@ -143,7 +170,7 @@ function selectedWindow(): string {
 describe('the usage section', () => {
   it('shows each account in the order given with its figures, then the guild and below it the admin key', async () => {
     await usageSectionWith(apiAnswering(USAGE))
-    const shown = shownTable()
+    const shown = shownLoginFigures()
 
     expect(shown).toStrictEqual({
       headers: [
@@ -161,6 +188,64 @@ describe('the usage section', () => {
         ['admin', '1', '2', '1', '31.12.2026 09:02', '0'],
       ],
     })
+  })
+
+  it('follows the login figures with a column for each view and option', async () => {
+    await usageSectionWith(apiAnswering(USAGE))
+
+    const { headers } = shownTable()
+    const viewHeaders = headers.slice(LOGIN_FIGURE_COLUMNS)
+
+    expect(viewHeaders).toStrictEqual([
+      'Übersicht',
+      'Bank (eigene)',
+      'Bank (fremde)',
+      'Lager (eigenes)',
+      'Lager (fremdes)',
+      'Erklärseite',
+      'Passwort ändern',
+      'Admin-Seite',
+      'Keine Ansicht',
+      'Vor Abzügen',
+      'Übersicht sortiert',
+      'Vorgänge sortiert',
+      'Vorgänge geblättert',
+    ])
+  })
+
+  it('gives each row its own count under each view and option, the guild row and the admin key row included', async () => {
+    const counted: UsageWindow = {
+      accounts: [
+        { name: 'Aurora', counts: { ...AURORA, ...COUNTED_ONE_TO_THIRTEEN } },
+        { name: 'Boreas', counts: NONE },
+      ],
+      guild: { ...AURORA, overview: 31, ledgerPaged: 32 },
+      adminKey: { ...NONE, overview: 21, bankOthers: 22 },
+      ledgersOfOthers: [],
+    }
+    await usageSectionWith(apiAnswering({ ...USAGE, lastThirtyDays: counted }))
+
+    const rows = shownTable().rows.map((row) => row.slice(LOGIN_FIGURE_COLUMNS))
+
+    expect(rows).toStrictEqual([
+      ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'],
+      ['0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0'],
+      ['31', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '32'],
+      ['21', '0', '22', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0'],
+    ])
+  })
+
+  it('shows the counts of the other window on the switch to all the time', async () => {
+    const allTheTime: UsageWindow = {
+      ...ALL_THE_TIME,
+      accounts: [{ name: 'Aurora', counts: { ...AURORA, overview: 40 } }],
+    }
+    await usageSectionWith(apiAnswering({ ...USAGE, allTheTime }))
+
+    fireEvent.click(screen.getByLabelText('Alles'))
+    const aurora = shownTable().rows[0]
+
+    expect(aurora?.[LOGIN_FIGURE_COLUMNS]).toBe('40')
   })
 
   it('keeps the order the service sent, where the browser would sort otherwise', async () => {
@@ -194,11 +279,11 @@ describe('the usage section', () => {
       apiAnswering({ ...USAGE, allTheTime: ALL_THE_TIME }, asked),
     )
     const selectedFirst = selectedWindow()
-    const auroraFirst = shownTable().rows[0]
+    const auroraFirst = shownLoginFigures().rows[0]
 
     fireEvent.click(screen.getByLabelText('Alles'))
     const selectedThen = selectedWindow()
-    const rowsThen = shownTable().rows
+    const rowsThen = shownLoginFigures().rows
 
     expect({
       selectedFirst,
