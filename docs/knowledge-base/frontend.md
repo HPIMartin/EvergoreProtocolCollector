@@ -317,6 +317,14 @@ Five top-level folders under `frontend/src/`:
   - `usageFrom` in `api/usageWire.ts` refuses an answer without either window, without a row
     or a field, with a count that is no whole number of at least 0, a first day that is no
     calendar day (`YYYY-MM-DD`), a name that is no string or a latest use that is no instant.
+    - The fields of a row are the four counts, the latest use and the thirteen counts of the
+      views and options (`UsageCounts`: `overview`, `bankOwn`, `bankOthers`, `storageOwn`,
+      `storageOthers`, `explanation`, `passwordChange`, `admin`, `noView`, `beforeDeductions`,
+      `overviewSorted`, `ledgerSorted`, `ledgerPaged`).
+    - Each window also holds `ledgersOfOthers` (`MemberLedgers`: a member and its
+      `OpenedLedger`s, each a `bank` or `storage` ledger of an avatar and a count).
+    - A member without a name, a ledger of any other kind or without an avatar, or a count that is
+      no whole number of at least 0 is refused like the rest.
   - Hooks: `usage-title`, `usage`, per row `usage-row`, `usage-guild` and `usage-admin-key`.
 - The avatar segment is percent-encoded when a link is built and decoded when a path is read;
   - a malformed escape shows the notice of an unknown path, not a crash.

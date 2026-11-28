@@ -3,6 +3,26 @@ import { describe, expect, it } from 'vitest'
 import { MalformedResponse } from './apiErrors.ts'
 import { usageFrom } from './usageWire.ts'
 
+const VIEW_AND_OPTION_COUNTS = [
+  'overview',
+  'bankOwn',
+  'bankOthers',
+  'storageOwn',
+  'storageOthers',
+  'explanation',
+  'passwordChange',
+  'admin',
+  'noView',
+  'beforeDeductions',
+  'overviewSorted',
+  'ledgerSorted',
+  'ledgerPaged',
+]
+
+function noViewsOrOptions(): Record<string, number> {
+  return Object.fromEntries(VIEW_AND_OPTION_COUNTS.map((field) => [field, 0]))
+}
+
 function countsBody(overrides: Record<string, unknown> = {}) {
   return {
     logins: 0,
@@ -10,6 +30,7 @@ function countsBody(overrides: Record<string, unknown> = {}) {
     logouts: 0,
     daysUsed: 0,
     latestUse: null,
+    ...noViewsOrOptions(),
     ...overrides,
   }
 }
@@ -19,6 +40,7 @@ function windowBody(overrides: Record<string, unknown> = {}) {
     accounts: [],
     guild: countsBody(),
     adminKey: countsBody(),
+    ledgersOfOthers: [],
     ...overrides,
   }
 }
@@ -77,67 +99,35 @@ describe('the usage wire shape', () => {
         accounts: [
           {
             name: 'Aurora',
-            counts: {
+            counts: countsBody({
               logins: 3,
               pageLoads: 7,
               logouts: 2,
               daysUsed: 2,
               latestUse: new Date('2026-01-09T20:14:00Z'),
-            },
+            }),
           },
-          {
-            name: 'Boreas',
-            counts: {
-              logins: 0,
-              pageLoads: 0,
-              logouts: 0,
-              daysUsed: 0,
-              latestUse: null,
-            },
-          },
+          { name: 'Boreas', counts: countsBody() },
         ],
-        guild: {
+        guild: countsBody({
           logins: 3,
           pageLoads: 7,
           logouts: 2,
           daysUsed: 2,
           latestUse: new Date('2026-01-09T20:14:00Z'),
-        },
-        adminKey: {
+        }),
+        adminKey: countsBody({
           logins: 1,
-          pageLoads: 0,
-          logouts: 0,
           daysUsed: 1,
           latestUse: new Date('2026-01-10T08:02:00Z'),
-        },
+        }),
+        ledgersOfOthers: [],
       },
       allTheTime: {
-        accounts: [
-          {
-            name: 'Aurora',
-            counts: {
-              logins: 5,
-              pageLoads: 0,
-              logouts: 0,
-              daysUsed: 0,
-              latestUse: null,
-            },
-          },
-        ],
-        guild: {
-          logins: 0,
-          pageLoads: 0,
-          logouts: 0,
-          daysUsed: 0,
-          latestUse: null,
-        },
-        adminKey: {
-          logins: 0,
-          pageLoads: 0,
-          logouts: 0,
-          daysUsed: 0,
-          latestUse: null,
-        },
+        accounts: [{ name: 'Aurora', counts: countsBody({ logins: 5 }) }],
+        guild: countsBody(),
+        adminKey: countsBody(),
+        ledgersOfOthers: [],
       },
       recordedSince: '2025-11-01',
       lostSinceStart: 4,
@@ -186,6 +176,130 @@ describe('the usage wire shape', () => {
       expect(reading).toThrow(MalformedResponse)
     },
   )
+
+  it('reads each count of a view or an option under its own name', () => {
+    const counted = Object.fromEntries(
+      VIEW_AND_OPTION_COUNTS.map((field, position) => [field, position + 1]),
+    )
+    const body = usageBody({
+      lastThirtyDays: windowBody({
+        accounts: [{ name: 'Aurora', counts: countsBody(counted) }],
+      }),
+    })
+
+    const usage = usageFrom(body)
+
+    expect(usage.lastThirtyDays.accounts[0]?.counts).toMatchObject(counted)
+  })
+
+  it.each(VIEW_AND_OPTION_COUNTS)(
+    'refuses a row without the count %s',
+    (field) => {
+      const body = usageBody({
+        lastThirtyDays: windowBody({
+          guild: countsBody({ [field]: undefined }),
+        }),
+      })
+      const reading = () => usageFrom(body)
+
+      expect(reading).toThrow(MalformedResponse)
+    },
+  )
+
+  it.each(VIEW_AND_OPTION_COUNTS)(
+    'refuses the count %s when it is no whole number of at least 0',
+    (field) => {
+      const body = usageBody({
+        allTheTime: windowBody({
+          adminKey: countsBody({ [field]: -1 }),
+        }),
+      })
+      const reading = () => usageFrom(body)
+
+      expect(reading).toThrow(MalformedResponse)
+    },
+  )
+
+  it('reads the ledgers of others each member opened, in the window that names them', () => {
+    const body = usageBody({
+      lastThirtyDays: windowBody({
+        ledgersOfOthers: [
+          {
+            member: 'Aurora',
+            ledgers: [
+              { ledger: 'bank', avatar: 'Boreas', count: 2 },
+              { ledger: 'storage', avatar: 'Boreas', count: 1 },
+            ],
+          },
+        ],
+      }),
+    })
+
+    const usage = usageFrom(body)
+
+    expect([
+      usage.lastThirtyDays.ledgersOfOthers,
+      usage.allTheTime.ledgersOfOthers,
+    ]).toStrictEqual([
+      [
+        {
+          member: 'Aurora',
+          ledgers: [
+            { ledger: 'bank', avatar: 'Boreas', count: 2 },
+            { ledger: 'storage', avatar: 'Boreas', count: 1 },
+          ],
+        },
+      ],
+      [],
+    ])
+  })
+
+  it('refuses a window without its ledgers of others', () => {
+    const body = usageBody({
+      allTheTime: windowBody({ ledgersOfOthers: undefined }),
+    })
+    const reading = () => usageFrom(body)
+
+    expect(reading).toThrow(MalformedResponse)
+  })
+
+  it.each([
+    ['without a member', { ledgers: [] }],
+    ['with a member that is no name', { member: 7, ledgers: [] }],
+    ['without its ledgers', { member: 'Aurora' }],
+    [
+      'with a ledger that is neither bank nor storage',
+      {
+        member: 'Aurora',
+        ledgers: [{ ledger: 'guild', avatar: 'Boreas', count: 1 }],
+      },
+    ],
+    [
+      'with a ledger without an avatar',
+      { member: 'Aurora', ledgers: [{ ledger: 'bank', count: 1 }] },
+    ],
+    [
+      'with a count of 1.5',
+      {
+        member: 'Aurora',
+        ledgers: [{ ledger: 'bank', avatar: 'Boreas', count: 1.5 }],
+      },
+    ],
+    [
+      'with a count of -1',
+      {
+        member: 'Aurora',
+        ledgers: [{ ledger: 'bank', avatar: 'Boreas', count: -1 }],
+      },
+    ],
+  ])('refuses a member of the ledgers of others %s', (_, member) => {
+    const body = usageBody({
+      lastThirtyDays: windowBody({ ledgersOfOthers: [member] }),
+    })
+    const reading = () => usageFrom(body)
+
+    expect(reading).toThrow(MalformedResponse)
+  })
 
   it.each(['recordedSince', 'lostSinceStart'])(
     'refuses a body without %s',

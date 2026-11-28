@@ -43,11 +43,34 @@ const NOTHING_USED: UsageCounts = {
   logouts: 0,
   daysUsed: 0,
   latestUse: null,
+  overview: 0,
+  bankOwn: 0,
+  bankOthers: 0,
+  storageOwn: 0,
+  storageOthers: 0,
+  explanation: 0,
+  passwordChange: 0,
+  admin: 0,
+  noView: 0,
+  beforeDeductions: 0,
+  overviewSorted: 0,
+  ledgerSorted: 0,
+  ledgerPaged: 0,
 }
 
 const NO_USAGE: Usage = {
-  lastThirtyDays: { accounts: [], guild: NOTHING_USED, adminKey: NOTHING_USED },
-  allTheTime: { accounts: [], guild: NOTHING_USED, adminKey: NOTHING_USED },
+  lastThirtyDays: {
+    accounts: [],
+    guild: NOTHING_USED,
+    adminKey: NOTHING_USED,
+    ledgersOfOthers: [],
+  },
+  allTheTime: {
+    accounts: [],
+    guild: NOTHING_USED,
+    adminKey: NOTHING_USED,
+    ledgersOfOthers: [],
+  },
   recordedSince: null,
   lostSinceStart: 0,
 }

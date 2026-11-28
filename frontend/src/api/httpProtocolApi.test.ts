@@ -123,11 +123,31 @@ const NO_USAGE = {
   logouts: 0,
   daysUsed: 0,
   latestUse: null,
+  overview: 0,
+  bankOwn: 0,
+  bankOthers: 0,
+  storageOwn: 0,
+  storageOthers: 0,
+  explanation: 0,
+  passwordChange: 0,
+  admin: 0,
+  noView: 0,
+  beforeDeductions: 0,
+  overviewSorted: 0,
+  ledgerSorted: 0,
+  ledgerPaged: 0,
+}
+
+const NO_USAGE_WINDOW = {
+  accounts: [],
+  guild: NO_USAGE,
+  adminKey: NO_USAGE,
+  ledgersOfOthers: [],
 }
 
 const USAGE_BODY = JSON.stringify({
-  lastThirtyDays: { accounts: [], guild: NO_USAGE, adminKey: NO_USAGE },
-  allTheTime: { accounts: [], guild: NO_USAGE, adminKey: NO_USAGE },
+  lastThirtyDays: NO_USAGE_WINDOW,
+  allTheTime: NO_USAGE_WINDOW,
   recordedSince: '2026-01-10',
   lostSinceStart: 2,
 })

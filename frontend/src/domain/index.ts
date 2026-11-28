@@ -22,7 +22,14 @@ export { rosterSplitOf } from './rosterSplit.ts'
 export { GUILD_STALE_SUMS_NOTE, staleSumsNoteOf } from './staleSums.ts'
 export type { StorageEntry } from './storageEntry.ts'
 export { germanTransferOfStorageEntry } from './storageEntry.ts'
-export type { AccountUsage, Usage, UsageCounts, UsageWindow } from './usage.ts'
+export type {
+  AccountUsage,
+  MemberLedgers,
+  OpenedLedger,
+  Usage,
+  UsageCounts,
+  UsageWindow,
+} from './usage.ts'
 export type { UsageReport } from './usageReport.ts'
 export type { TransferType } from './transferType.ts'
 export { DEPOSIT, WITHDRAWAL, isTransferType } from './transferType.ts'

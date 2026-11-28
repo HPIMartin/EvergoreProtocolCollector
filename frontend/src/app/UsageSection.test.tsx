@@ -18,12 +18,29 @@ import { UsageSection } from './UsageSection.tsx'
 
 afterEach(cleanup)
 
+const NO_VIEWS = {
+  overview: 0,
+  bankOwn: 0,
+  bankOthers: 0,
+  storageOwn: 0,
+  storageOthers: 0,
+  explanation: 0,
+  passwordChange: 0,
+  admin: 0,
+  noView: 0,
+  beforeDeductions: 0,
+  overviewSorted: 0,
+  ledgerSorted: 0,
+  ledgerPaged: 0,
+}
+
 const NONE: UsageCounts = {
   logins: 0,
   pageLoads: 0,
   logouts: 0,
   daysUsed: 0,
   latestUse: null,
+  ...NO_VIEWS,
 }
 
 const AURORA: UsageCounts = {
@@ -32,6 +49,7 @@ const AURORA: UsageCounts = {
   logouts: 1,
   daysUsed: 2,
   latestUse: new Date('2026-12-30T20:14:00Z'),
+  ...NO_VIEWS,
 }
 
 const LAST_THIRTY_DAYS: UsageWindow = {
@@ -46,7 +64,9 @@ const LAST_THIRTY_DAYS: UsageWindow = {
     logouts: 0,
     daysUsed: 1,
     latestUse: new Date('2026-12-31T08:02:00Z'),
+    ...NO_VIEWS,
   },
+  ledgersOfOthers: [],
 }
 
 const USAGE: Usage = {
@@ -63,6 +83,7 @@ const ALL_THE_TIME: UsageWindow = {
   ],
   guild: { ...AURORA, logins: 9, daysUsed: 5 },
   adminKey: NONE,
+  ledgersOfOthers: [],
 }
 
 const unused = (): Promise<never> => Promise.reject(new Error('unused'))
