@@ -667,4 +667,87 @@ describe('the HTTP protocol API', () => {
       await expect(starting).rejects.toBeInstanceOf(error)
     },
   )
+
+  it.each([
+    [{ view: 'overview' }, '{"view":"overview"}'],
+    [{ view: 'bank', avatar: 'Ärger' }, '{"view":"bank","avatar":"Ärger"}'],
+    [
+      { option: 'lastColumn', figure: 'balance' },
+      '{"option":"lastColumn","figure":"balance"}',
+    ],
+    [
+      {
+        option: 'ledgerSort',
+        ledger: 'bank',
+        column: 'amount',
+        direction: 'ascending',
+      },
+      '{"option":"ledgerSort","ledger":"bank","column":"amount","direction":"ascending"}',
+    ],
+  ] as const)(
+    'posts the usage report %j to the events route as the JSON object it is',
+    (report, sent) => {
+      const fetched = answering(204, null)
+      const tested = httpProtocolApi(fetched.get, fetched.post)
+
+      tested.report(report)
+
+      expect(fetched.posted).toStrictEqual([
+        { url: '/api/v1/usage/events', body: sent },
+      ])
+    },
+  )
+
+  it('hands the report on without waiting for the answer and without handing the answer back', () => {
+    const posted: string[] = []
+    const neverAnswering: HttpPost = (url) => {
+      posted.push(url)
+
+      return new Promise<Response>(() => undefined)
+    }
+    const tested = httpProtocolApi(
+      () => Promise.reject(new Error('unused')),
+      neverAnswering,
+    )
+
+    const returned: unknown = tested.report({ view: 'explanation' })
+
+    expect({ returned, posted }).toStrictEqual({
+      returned: undefined,
+      posted: ['/api/v1/usage/events'],
+    })
+  })
+
+  it('lets a report go on when the network gives no answer', async () => {
+    const unhandled: unknown[] = []
+    const noteUnhandled = (reason: unknown) => unhandled.push(reason)
+    process.on('unhandledRejection', noteUnhandled)
+    const failing: HttpPost = () => Promise.reject(new Error('Failed to fetch'))
+    const tested = httpProtocolApi(
+      () => Promise.reject(new Error('unused')),
+      failing,
+    )
+
+    tested.report({ view: 'admin' })
+    await new Promise((settled) => setTimeout(settled, 0))
+    process.off('unhandledRejection', noteUnhandled)
+
+    expect(unhandled).toStrictEqual([])
+  })
+
+  it('lets a report go on when the sending itself throws', () => {
+    const throwing: HttpPost = () => {
+      throw new Error('no fetch here')
+    }
+    const tested = httpProtocolApi(
+      () => Promise.reject(new Error('unused')),
+      throwing,
+    )
+
+    const reporting = () => {
+      tested.report({ view: 'password' })
+    }
+
+    expect(reporting).not.toThrow()
+  })
 })

@@ -7,6 +7,7 @@ import type {
   Role,
   StorageEntry,
   Usage,
+  UsageReport,
 } from '../domain'
 
 import type { LedgerSort } from './ledgerSort.ts'
@@ -20,6 +21,7 @@ export interface ProtocolApi {
   resetPassword: (name: string) => Promise<string>
   setRole: (name: string, role: Role) => Promise<void>
   startCollection: () => Promise<void>
+  report: (report: UsageReport) => void
   bankEntries: (
     avatar: string,
     window: PageWindow,

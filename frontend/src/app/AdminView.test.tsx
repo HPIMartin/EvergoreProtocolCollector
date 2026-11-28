@@ -63,6 +63,7 @@ function apiRefusingTheAdminStatus(reason: Error): ProtocolApi {
     resetPassword: refused,
     setRole: refused,
     startCollection: refused,
+    report: () => undefined,
     bankEntries: refused,
     storageEntries: refused,
   }
@@ -83,6 +84,7 @@ function apiListing(
     resetPassword,
     setRole,
     startCollection: unused,
+    report: () => undefined,
     bankEntries: unused,
     storageEntries: unused,
   }

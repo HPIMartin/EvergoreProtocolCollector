@@ -80,6 +80,7 @@ function apiAnswering(usage: Usage, asked: string[] = []): ProtocolApi {
     resetPassword: unused,
     setRole: unused,
     startCollection: unused,
+    report: () => undefined,
     bankEntries: unused,
     storageEntries: unused,
   }

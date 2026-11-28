@@ -32,11 +32,18 @@ const ADMIN_STATUS = '/api/v1/admin/status'
 const ADMIN_ACCOUNTS = '/api/v1/admin/accounts'
 const ADMIN_USAGE = '/api/v1/admin/usage'
 const ADMIN_COLLECTION = '/api/v1/admin/collection'
+const USAGE_EVENTS = '/api/v1/usage/events'
 const UNAUTHORIZED = 401
 const FORBIDDEN = 403
 const BAD_REQUEST = 400
 const NOT_FOUND = 404
 const CONFLICT = 409
+
+function sendWithoutWaiting(post: HttpPost, url: string, body: string): void {
+  new Promise<Response>((sent) => {
+    sent(post(url, body))
+  }).catch(() => undefined)
+}
 
 export function httpProtocolApi(get: HttpGet, post: HttpPost): ProtocolApi {
   function urlOf(
@@ -130,6 +137,9 @@ export function httpProtocolApi(get: HttpGet, post: HttpPost): ProtocolApi {
         )
       }
       refuseUnlessOk(response)
+    },
+    report: (report) => {
+      sendWithoutWaiting(post, USAGE_EVENTS, JSON.stringify(report))
     },
     bankEntries: (avatar, window, sort = null) =>
       ledgerOf('bank', avatar, window, sort, bankPageFrom),
