@@ -37,7 +37,8 @@ commits.
   (a WebDriver needs `quit()`), mutable shared state, deterministic tests (no sleeps/timeouts as
   correctness conditions; the hard rule in handbook §6).
   - A wait on real elapsed time that is no recorded wall-clock exception (handbook §6) is a
-    finding, and so is a hang guard outside one or a hang guard that decides the verdict.
+    finding, and so is a hang guard outside such an exception, or a hang guard that decides the
+    verdict.
   - A recorded exception is judged for its stated reason, not removed.
 - **Boundaries & hygiene:** `domain`, `businessLogic` and `application` must be framework-free, and
   `application` depends only inward, never on adapters/config (`HexagonalArchitectureTest` fails the
