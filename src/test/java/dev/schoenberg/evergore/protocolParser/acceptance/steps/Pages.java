@@ -6,6 +6,8 @@ final class Pages {
 	static final String OVERVIEW = "/overview";
 	static final String EXPLANATION = "/explanation";
 	static final String UNKNOWN = "/this-page-does-not-exist";
+	static final String OVERVIEW_HEADING = "Übersicht";
+	static final String LOGIN_HEADING = "Anmeldung";
 	static final Pattern NO_VIEW_FOR_THAT_LINK = Pattern.compile("Für .+ gibt es keine Ansicht\\.");
 
 	private Pages() {}

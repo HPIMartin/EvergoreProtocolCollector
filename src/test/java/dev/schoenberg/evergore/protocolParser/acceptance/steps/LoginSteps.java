@@ -15,7 +15,9 @@ import dev.schoenberg.evergore.protocolParser.acceptance.world.ScenarioTime;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.ServiceLog;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.UsageActors;
 
+import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.LOGIN_HEADING;
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.OVERVIEW;
+import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.OVERVIEW_HEADING;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class LoginSteps {
@@ -26,6 +28,8 @@ public class LoginSteps {
 	private static final String RESTING_MESSAGE = "Dein Konto ruht, bis das Protokoll wieder einen Vorgang von dir zeigt.";
 	private static final String LOGIN_PAGE = "/login";
 	private static final String REQUEST_LOGGED = "Client IP: ";
+	private static final String REFUSED_MESSAGE = "Name oder Passwort stimmt nicht.";
+	private static final String ASKED_TO_WAIT_MESSAGE = "Zu viele Versuche. Bitte warte einen Moment.";
 
 	private final MemberBrowser browser;
 	private final SecondBrowser secondBrowser;
@@ -104,9 +108,19 @@ public class LoginSteps {
 		logIn(name, password);
 	}
 
-	@Given("the member has tried to log in as {string} with the password {string}")
+	@Given("a/the member has tried to log in as {string} with the password {string}")
 	public void theMemberHasTriedToLogInWithThePassword(String name, String password) {
 		logIn(name, password);
+
+		assertThat(browser.overview().messages()).contains(REFUSED_MESSAGE);
+	}
+
+	@Given("the member's browser has spent the {int} requests without a login it may send at once, the login page among them, and the member has been asked to wait at a login as {string} with the password {string} {delay} after the first request")
+	public void theMemberHasBeenAskedToWaitAtALogin(int allowed, String name, String password, Duration delay) {
+		theMembersBrowserHasSpentTheRequestsItMaySendAtOnce(allowed);
+		theMemberLogsInAfterTheFirstRequest(name, password, delay);
+
+		assertThat(browser.overview().messages()).contains(ASKED_TO_WAIT_MESSAGE);
 	}
 
 	@Given("a/the member has logged in as {string} with the password {string}")
@@ -152,6 +166,24 @@ public class LoginSteps {
 		logIn(name, accounts.issuedTo(name));
 
 		assertThat(browser.ledger().heading()).isEqualTo(CHOOSING_ANEW_HEADING);
+	}
+
+	@Given("a member has entered the name {string} and the password the reset issued on the login page and chosen {string} as the new password")
+	public void aMemberHasChosenTheNewPassword(String name, String newPassword) {
+		aMemberHasEnteredTheNameAndTheIssuedPassword(name);
+		theMemberChoosesTheNewPassword(newPassword);
+
+		assertThat(browser.ledger().heading()).isEqualTo(OVERVIEW_HEADING);
+	}
+
+	@Given("a member has entered the name {string} and the password the reset issued on the login page, the admin has reset the password of {string} again, which ends the password the member entered, and the member has tried to choose {string} as the new password")
+	public void aMemberHasTriedToChooseAfterASecondReset(String name, String resetName, String newPassword) {
+		aMemberHasEnteredTheNameAndTheIssuedPassword(name);
+		accounts.reset(resetName);
+		theMemberChoosesTheNewPassword(newPassword);
+
+		assertThat(browser.ledger().heading()).isEqualTo(LOGIN_HEADING);
+		assertThat(browser.overview().messages()).contains(REFUSED_MESSAGE);
 	}
 
 	@Given("a member has tried to log in as {string} with a wrong password")

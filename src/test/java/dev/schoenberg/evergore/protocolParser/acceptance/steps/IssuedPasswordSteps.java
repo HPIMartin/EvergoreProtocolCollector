@@ -2,6 +2,8 @@ package dev.schoenberg.evergore.protocolParser.acceptance.steps;
 
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.regex.MatchResult;
+import java.util.regex.Pattern;
 
 import io.cucumber.java.ParameterType;
 import io.cucumber.java.en.Then;
@@ -18,6 +20,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class IssuedPasswordSteps {
 	private static final String ADMIN = "admin";
 	private static final int SERVED = 200;
+	private static final String PASSWORD = "the password (?:\"[^\"]*\"|the (?:first reset|reset) issued to \\w+)";
+	private static final String PASSWORDS = PASSWORD + "(?:(?:, | and )" + PASSWORD + ")*";
+	private static final Pattern NAMED_PASSWORD = Pattern.compile("the password (?:\"(?<quoted>[^\"]*)\"|the (?<order>first reset|reset) issued to (?<avatar>\\w+))");
 
 	private final LoginRequests logins;
 	private final ClientAnswer received;
@@ -49,11 +54,22 @@ public class IssuedPasswordSteps {
 		logRead = List.copyOf(log.lines());
 	}
 
-	@Then("the operator finds the password the reset issued to {word} nowhere in {whereLooked}")
-	public void theOperatorFindsThePasswordTheResetIssuedNowhereIn(String avatar, Supplier<List<String>> looked) {
-		String issued = accounts.issuedTo(avatar);
+	@ParameterType(PASSWORDS)
+	public List<String> passwords(String phrase) {
+		return NAMED_PASSWORD.matcher(phrase).results().map(this::passwordNamedBy).toList();
+	}
 
-		assertThat(looked.get()).isNotEmpty().noneMatch(text -> text.contains(issued));
+	@Then("the operator finds {passwords} nowhere in {whereLooked}")
+	public void theOperatorFindsThePasswordsNowhereIn(List<String> passwords, Supplier<List<String>> looked) {
+		assertThat(looked.get()).isNotEmpty().noneMatch(text -> passwords.stream().anyMatch(text::contains));
+	}
+
+	private String passwordNamedBy(MatchResult named) {
+		String quoted = named.group("quoted");
+		if (quoted != null) {
+			return quoted;
+		}
+		return ResetOrder.of(named.group("order")).issuedTo(accounts, named.group("avatar"));
 	}
 
 	private String bodyOfTheServedAnswer() {

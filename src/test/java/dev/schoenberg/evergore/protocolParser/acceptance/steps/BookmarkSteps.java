@@ -16,6 +16,7 @@ import dev.schoenberg.evergore.protocolParser.acceptance.browser.MemberBrowser;
 import static dev.schoenberg.evergore.protocolParser.acceptance.browser.LedgerName.BANK;
 import static dev.schoenberg.evergore.protocolParser.acceptance.browser.LedgerName.STORAGE;
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.EXPLANATION;
+import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.LOGIN_HEADING;
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.OVERVIEW;
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.UNKNOWN;
 import static dev.schoenberg.evergore.protocolParser.acceptance.world.OperatorSettings.GUILD_TOKEN;
@@ -27,7 +28,6 @@ public class BookmarkSteps {
 	private static final String ADMIN = "/admin";
 	private static final String PASSWORD = "/password";
 	private static final String LOGIN_PAGE = "/login";
-	private static final String LOGIN = "Anmeldung";
 	private static final Pattern BANK_LEDGER_OF = Pattern.compile("the bank ledger of \"([^\"]+)\"");
 	private static final Pattern STORAGE_LEDGER_OF = Pattern.compile("the storage ledger of \"([^\"]+)\"");
 	private static final Pattern SECOND_PAGE_OF_THE_BANK_LEDGER_OF = Pattern.compile("page 2 of the bank ledger of \"([^\"]+)\"");
@@ -99,7 +99,7 @@ public class BookmarkSteps {
 	public void aBookmarkOfTheOverviewOpenedAfterwardsShowsTheLoginPage() {
 		browser.openHref(OVERVIEW);
 
-		assertThat(browser.ledger().heading()).isEqualTo(LOGIN);
+		assertThat(browser.ledger().heading()).isEqualTo(LOGIN_HEADING);
 	}
 
 	@When("the member opens {bookmark}")
@@ -116,7 +116,7 @@ public class BookmarkSteps {
 	public void theMemberHasFollowedTheNameOfInTheOverviewToTheLoginPage(String member) {
 		browser.follow(member);
 
-		assertThat(browser.ledger().heading()).isEqualTo(LOGIN);
+		assertThat(browser.ledger().heading()).isEqualTo(LOGIN_HEADING);
 	}
 
 	@Then("every link on the page opens its page and none of them shows the login page")
@@ -128,7 +128,7 @@ public class BookmarkSteps {
 			browser.openHref(href);
 
 			assertThat(URI.create(browser.lastReachedUrl()).getRawPath()).as("the page the link " + href + " opened").isEqualTo(URI.create(href).getRawPath());
-			assertThat(browser.ledger().heading()).as("the heading of the page the link " + href + " opened").isNotEqualTo(LOGIN);
+			assertThat(browser.ledger().heading()).as("the heading of the page the link " + href + " opened").isNotEqualTo(LOGIN_HEADING);
 		}
 	}
 }

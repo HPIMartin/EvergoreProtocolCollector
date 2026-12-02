@@ -15,10 +15,12 @@ import dev.schoenberg.evergore.protocolParser.acceptance.world.UsageActors;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.ViewedBrowser;
 
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.OVERVIEW;
+import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.OVERVIEW_HEADING;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class PasswordChangeSteps {
 	private static final int SERVED = 200;
+	private static final String WRONG_CURRENT_MESSAGE = "Das bisherige Passwort stimmt nicht.";
 
 	private final MemberBrowser browser;
 	private final SecondBrowser secondBrowser;
@@ -58,6 +60,23 @@ public class PasswordChangeSteps {
 	@When("the member changes the password from {string} to {string} but repeats it as {string}")
 	public void theMemberChangesThePasswordButRepeatsIt(String current, String replacement, String repeated) {
 		browser.passwordChange().change(current, replacement, repeated);
+	}
+
+	@Given("a member has logged in as {string} with the password {string} and changed the password from {string} to {string}")
+	public void aMemberHasLoggedInAndChangedThePassword(String name, String password, String current, String replacement) {
+		browser.loginForm().logIn(name, password);
+		browser.passwordChange().change(current, replacement, replacement);
+		accounts.rememberTheChange(name, replacement);
+
+		assertThat(browser.ledger().heading()).isEqualTo(OVERVIEW_HEADING);
+	}
+
+	@Given("a member has logged in as {string} with the password {string} and tried to change the password from {string} to {string}")
+	public void aMemberHasLoggedInAndTriedToChangeThePassword(String name, String password, String current, String replacement) {
+		browser.loginForm().logIn(name, password);
+		browser.passwordChange().change(current, replacement, replacement);
+
+		assertThat(browser.overview().messages()).contains(WRONG_CURRENT_MESSAGE);
 	}
 
 	@Given("the first member has changed the password from {string} to {string}")

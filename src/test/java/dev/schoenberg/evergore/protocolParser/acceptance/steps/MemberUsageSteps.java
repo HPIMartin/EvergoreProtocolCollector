@@ -15,11 +15,11 @@ import dev.schoenberg.evergore.protocolParser.acceptance.world.UsageActors;
 
 import static dev.schoenberg.evergore.protocolParser.acceptance.browser.LedgerName.BANK;
 import static dev.schoenberg.evergore.protocolParser.acceptance.browser.LedgerName.STORAGE;
+import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.OVERVIEW_HEADING;
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.UNKNOWN;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class MemberUsageSteps {
-	private static final String OVERVIEW_HEADING = "Übersicht";
 	private static final String SECOND_PAGE = "?page=1";
 
 	private final MemberBrowser browser;
