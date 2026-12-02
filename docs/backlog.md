@@ -350,6 +350,10 @@ Wrong doc text a strand could not clear, one bullet per file, filed and cleared 
     facts: `ENV` cannot unset, and the guard reads empty as unset (DOC-1).
   - The `CLAUDE_CONFIG_DIR` sub-bullet under "What the blank label does not undo" holds four facts
     (DOC-1).
+- `docs/knowledge-base/architecture.md`
+  - "one of four write paths to the account table (with `CreateAccounts`, `LoginStart` and
+    `ChooseNewPassword`)" leaves out `ChangeRole`, whose role change the same doc says writes the
+    account table, so the table has five writers (DOC-6).
 - `docs/knowledge-base/build-run-deploy.md`
   - "The numbered steps below are its specification" in "Deploy to the home server" points at no
     numbered list; the "step N" references match neither the "Order" bullet nor the `step` calls of
