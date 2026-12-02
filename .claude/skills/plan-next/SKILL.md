@@ -114,8 +114,23 @@ checks, each of which has found something real in practice:
 
 Publish with the `Artifact` tool (load the `artifact-design` skill first). A difference list
 carrying measured figures is overview-able as a page and tiring as terminal scrollback, and the
-author starts the work from that page on whatever machine is to hand. So the page carries **both**
-halves, and an analysis without the second half is not a finished result:
+author starts the work from that page on whatever machine is to hand. So the page carries a tick
+list and **both** halves, and an analysis without the second half is not a finished result:
+
+**The tick list.** The page opens with it, so the author sees what is done and ticks what they
+hand over or finish:
+
+- one line per release condition, per strand that waits for the author and per step that is the
+  author's own;
+- each line carries a mark of what the session verified against `main` and `origin`, with its
+  date, and two boxes that are the author's to tick: one when the task is handed to a session,
+  one when it is done;
+- the ticks are kept where every device of the author reads them: the `db` capability of the
+  `artifact-capabilities` skill, one document per line;
+- after the publish the session ticks both boxes of what `main` proves, and nothing else;
+- an open line links to its prompt block;
+- a later status request updates the page and its marks under the same link, and the terminal
+  reply points there.
 
 **The plan.** The difference list with its measured figures, the proposed order, the decisions
 taken, and the questions still open.
@@ -157,6 +172,7 @@ session blocks gave start conditions the grid contradicted.
   next session's trigger is its predecessor's landing. Any visual keeps the invariant: *same row
   means one after the other, different rows mean at the same time*, and a dependency across rows
   is drawn or labelled, never left implicit.
+- **A box of a visual is a link** to the prompt block of its session, where the page holds one.
 - **The author's own steps are triggers, not a lane**: they head the wave they unblock.
 
 Then every constraint that survives the parallelism: one worktree per lane and never two Gradle
