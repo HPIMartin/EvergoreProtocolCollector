@@ -1663,7 +1663,12 @@ describe('App', () => {
       '/admin',
       server,
       (target) => navigated.push(target),
-      sessionOf({ name: 'Alrik', canChangePassword: true, notice: false }),
+      sessionOf({
+        name: 'Alrik',
+        canChangePassword: true,
+        notice: false,
+        role: 'member',
+      }),
     )
 
     fireEvent.click(screen.getByTestId('account-reset'))
@@ -2647,6 +2652,7 @@ describe('App account area', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: false,
+      role: 'member',
     })
 
     await shellAt(
@@ -2666,6 +2672,7 @@ describe('App account area', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: false,
+      role: 'member',
     })
 
     await shellAt(
@@ -2686,6 +2693,7 @@ describe('App account area', () => {
       name: 'admin',
       canChangePassword: false,
       notice: false,
+      role: 'admin',
     })
 
     await shellAt(
@@ -2710,7 +2718,12 @@ describe('App account area', () => {
   it('leads to the login page when the logout finds the login ended already', async () => {
     const navigatedTo: string[] = []
     const session: SessionApi = {
-      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: false }),
+      ...sessionOf({
+        name: 'Aurora',
+        canChangePassword: true,
+        notice: false,
+        role: 'member',
+      }),
       logOut: () => Promise.reject(new Unauthorized()),
     }
     await shellAt(
@@ -2729,7 +2742,12 @@ describe('App account area', () => {
   it('stays on the page and tells the member when the logout fails for any other reason', async () => {
     const navigatedTo: string[] = []
     const session: SessionApi = {
-      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: false }),
+      ...sessionOf({
+        name: 'Aurora',
+        canChangePassword: true,
+        notice: false,
+        role: 'member',
+      }),
       logOut: () => Promise.reject(new Error('Failed to fetch')),
     }
     await shellAt(
@@ -2756,6 +2774,7 @@ describe('App account area', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: false,
+      role: 'member',
     })
     await shellAt(
       '/overview',
@@ -2778,6 +2797,7 @@ describe('App account area', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: false,
+      role: 'member',
     })
     await shellAt(
       '/password',
@@ -2798,6 +2818,7 @@ describe('App account area', () => {
       name: 'admin',
       canChangePassword: false,
       notice: false,
+      role: 'admin',
     })
 
     await shellAt(
@@ -2815,6 +2836,7 @@ describe('App account area', () => {
       name: 'admin',
       canChangePassword: false,
       notice: false,
+      role: 'admin',
     })
     const entriesBefore = window.history.length
 
@@ -2863,7 +2885,12 @@ describe('App account area', () => {
 
   it('leads a login the service knows no account for to the overview with no failure text', async () => {
     const session: SessionApi = {
-      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: false }),
+      ...sessionOf({
+        name: 'Aurora',
+        canChangePassword: true,
+        notice: false,
+        role: 'member',
+      }),
       changePassword: () => Promise.resolve('no-account'),
     }
     await shellAt(
@@ -2890,7 +2917,12 @@ describe('App account area', () => {
   it('sends a change of the password the service answers with an ended login to the login page', async () => {
     const navigatedTo: string[] = []
     const session: SessionApi = {
-      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: false }),
+      ...sessionOf({
+        name: 'Aurora',
+        canChangePassword: true,
+        notice: false,
+        role: 'member',
+      }),
       changePassword: () => Promise.reject(new Unauthorized()),
     }
     await shellAt(
@@ -2911,7 +2943,12 @@ describe('App account area', () => {
     const loggedOut: number[] = []
     const navigatedTo: string[] = []
     const session = sessionOf(
-      { name: 'Aurora', canChangePassword: true, notice: false },
+      {
+        name: 'Aurora',
+        canChangePassword: true,
+        notice: false,
+        role: 'member',
+      },
       loggedOut,
     )
     await shellAt(
@@ -2942,6 +2979,7 @@ describe('App notice about the usage records', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: true,
+      role: 'member',
     })
 
     await shellAt('/overview', alwaysServing(500, null), undefined, session)
@@ -2956,6 +2994,7 @@ describe('App notice about the usage records', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: true,
+      role: 'member',
     })
 
     await shellAt('/overview', alwaysServing(500, null), undefined, session)
@@ -2979,6 +3018,7 @@ describe('App notice about the usage records', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: true,
+      role: 'member',
     })
 
     await shellAt(address, alwaysServing(500, null), undefined, session)
@@ -2991,6 +3031,7 @@ describe('App notice about the usage records', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: false,
+      role: 'member',
     })
 
     await shellAt('/overview', alwaysServing(500, null), undefined, session)
@@ -3006,7 +3047,12 @@ describe('App notice about the usage records', () => {
 
   it('shows no notice while the account cannot be read', async () => {
     const session: SessionApi = {
-      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: true }),
+      ...sessionOf({
+        name: 'Aurora',
+        canChangePassword: true,
+        notice: true,
+        role: 'member',
+      }),
       me: () => Promise.reject(new Error('Failed to fetch')),
     }
 
@@ -3020,6 +3066,7 @@ describe('App notice about the usage records', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: true,
+      role: 'member',
     })
     await shellAt('/overview', alwaysServing(500, null), undefined, session)
 
@@ -3046,6 +3093,7 @@ describe('App notice about the usage records', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: true,
+      role: 'member',
     })
     await shellAt('/explanation', alwaysServing(500, null), undefined, session)
 
@@ -3064,7 +3112,12 @@ describe('App notice about the usage records', () => {
   it('sends the answer to the service once when the member answers Verstanden', async () => {
     const answered: number[] = []
     const session: SessionApi = {
-      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: true }),
+      ...sessionOf({
+        name: 'Aurora',
+        canChangePassword: true,
+        notice: true,
+        role: 'member',
+      }),
       understandNotice: () => {
         answered.push(1)
 
@@ -3098,7 +3151,12 @@ describe('App notice about the usage records', () => {
     async (_, understandNotice) => {
       const navigatedTo: string[] = []
       const session: SessionApi = {
-        ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: true }),
+        ...sessionOf({
+          name: 'Aurora',
+          canChangePassword: true,
+          notice: true,
+          role: 'member',
+        }),
         understandNotice,
       }
       await shellAt(
@@ -3132,7 +3190,12 @@ describe('App notice about the usage records', () => {
 
   it('stands again at the next loading of the page when the service could not keep the answer', async () => {
     const session: SessionApi = {
-      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: true }),
+      ...sessionOf({
+        name: 'Aurora',
+        canChangePassword: true,
+        notice: true,
+        role: 'member',
+      }),
       understandNotice: () => Promise.reject(new RequestFailed(500)),
     }
     await shellAt(

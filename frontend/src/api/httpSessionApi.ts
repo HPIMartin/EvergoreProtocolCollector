@@ -1,4 +1,5 @@
 import type { ChangePasswordAnswer, Me, PasswordRefusal } from '../domain'
+import { UNKNOWN_ROLE, isRole } from '../domain'
 
 import { MalformedResponse, RequestFailed, Unauthorized } from './apiErrors.ts'
 import { fieldOf } from './fieldOf.ts'
@@ -106,15 +107,22 @@ function meFrom(body: unknown): Me {
   const name = fieldOf(body, 'name')
   const canChangePassword = fieldOf(body, 'canChangePassword')
   const notice = fieldOf(body, 'notice')
+  const role = fieldOf(body, 'role')
   if (
     typeof name !== 'string' ||
     typeof canChangePassword !== 'boolean' ||
-    typeof notice !== 'boolean'
+    typeof notice !== 'boolean' ||
+    typeof role !== 'string'
   ) {
-    throw new MalformedResponse('The API answered no name and no flags')
+    throw new MalformedResponse('The API answered no name, flags and role')
   }
 
-  return { name, canChangePassword, notice }
+  return {
+    name,
+    canChangePassword,
+    notice,
+    role: isRole(role) ? role : UNKNOWN_ROLE,
+  }
 }
 
 function refusalFrom(body: unknown): ChangePasswordAnswer {
