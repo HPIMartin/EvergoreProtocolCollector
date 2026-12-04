@@ -61,9 +61,16 @@ on its predecessor's landing; landings stay serialized)
 
 1. By 2026-12-06, on the PC, the hand-over of what lives only in the Claude account (**H29**).
 
+0.5.1, behind the admin link in the navigation (**E38**):
+
+- HTTPS through a reverse proxy (**C16**) with the unexplained 403 on a request with an `Origin`
+  header (**C22**);
+- its release (**F32**), after which the guild moves to the HTTPS address;
+- right after it, as one strand, the forged log lines (**C18**, **C20**, **C24**) and the NUL
+  character in a name (**C19**).
+
 0.6.0, once 0.5.0 is stable:
 
-- HTTPS through a reverse proxy (**C16**);
 - dropping the old timestamp columns (**D26**);
 - the exact fixed-point sums (**D25**) with the key rename (**D9**).
 
@@ -82,6 +89,7 @@ Since the 0.5.0 tag, in this order:
 - the small tooling rows: the SPA's scan and lint inputs (**H19**), the browser grid on the agent
   seat (**H14**), the comparison's report (**B43**), the deploy self-test's gaps (**F28**,
   **F29**, **F30**) and the usage records' small gaps (**B51**);
+- the role's type in the contract (**C21**) and the body limit filter's name (**C23**);
 - the opening balance (**E18**), which starts with where each member's opening figure comes from;
 - once the gate mechanics landed, CI with a named required check (**A4**).
 
@@ -143,7 +151,7 @@ SOLID / hexagonal §1–§3, TDD §4, BDD §5, Definition of Done §8); not rest
 | ID | Item | Why | Acceptance | Effort |
 |----|------|-----|------------|--------|
 | **C1** | Make `Configuration` real via `@ConfigurationProperties` bound from `application.yml`/env (browser, server, db path). The conformance audit also flagged the **public mutable field** `DATABASE_TEMP_SQLITE` and the Windows `c:\evergore` default path: fold these in (immutable record/port, no host paths) | Hard-coded fields defeat config & deployability; mutable public config breaks "prefer immutable records" | No domain settings hard-coded in `.java`; overridable by env; config is immutable | M |
-| **C16** | **HTTPS through a reverse proxy** (seat: PC) (author decision 2026-10-15, after 0.5.0): a reverse proxy on the home server terminates TLS; how it fits the FritzBox setup is the strand's first question | A password and a token over plain HTTP protect nothing, and 0.5.0 runs over HTTP by the author's decision | The app answers the guild only over HTTPS; the session cookie carries `Secure`; the risks.md row on clear text closes | M |
+| **C16** | **HTTPS through a reverse proxy, as the release 0.5.1** (seat: agent) (author decisions 2026-10-15 and 2026-12-04): a reverse proxy on the home server terminates TLS, set up in the author's administration context, and the service learns to run behind it. `ClientIp` reads the connection's address and nothing reads a forwarded header, so behind the proxy the rate limit and the request log would see one address for the whole guild; `SessionCookie` sets no `Secure`. The service believes a forwarded address and scheme only from the configured proxy, whose address reaches it as configuration and stands in no committed file; the guild moves once 0.5.1 is deployed (open-questions.md, HTTPS as the release 0.5.1) | A password and a login cookie over plain HTTP protect nothing, and 0.5.0 runs over HTTP by the author's decision | Scenarios first: behind the proxy two members from two network addresses are counted apart and the log names each member's address; an address a client claims for itself is not believed; a login over HTTPS gets a cookie with `Secure`, and a login over plain HTTP works until the move. The strand ends there: the author's move of the guild after the release (**F32**) is what makes the app answer only over HTTPS and closes the risks.md row on clear text | M |
 | **C18** | **A name's line break can forge a line in the log of account creation** (seat: agent): `CreateAccounts` writes the avatar name into its log lines unchanged, so a game character whose name holds a line break or another control character splits one line into two; the role change's log line already writes such characters as `\uXXXX` | The operator could read a forged line in the service's log | Account creation's log lines write a name's control characters escaped, pinned by a test with a line break in the name | S |
 | **C19** | **A name with a NUL character answers 500** (seat: agent): `AccountDatabaseRepository` builds its name lookups and updates as SQL text, and a NUL in the name cuts that text before its closing quote, so SQLite refuses the statement; the login (no login needed), the reset and the role change answer 500, and account creation skips such an avatar | Anyone can provoke a server error, and a scraped avatar with a NUL gets no account | A name with a NUL answers as an unknown name does (401 at the login, 404 on the admin routes), pinned by a test per route | S |
 | **C20** | **The role change's log line can be read two ways** (seat: agent): the names stand unquoted in "Role of <name> set to <role> by <name>.", a backslash stays as it is, so the six characters `\u000a` print like an escaped line break, and format characters such as U+202E pass through and can reorder the line in a terminal | The operator could misread who changed whose role for a crafted name | The line quotes both names and escapes a backslash and every format character, pinned by tests for each | S |
@@ -198,6 +206,7 @@ SOLID / hexagonal §1–§3, TDD §4, BDD §5, Definition of Done §8); not rest
 | **F28** | **Pin the deploy self-test's last refusal gaps** (seat: agent): `deploy/self-test` drives a failing `cp` and an unreadable size only through the deploy's backup; the rollback's restore goes through the same `copy_database`, and a mutation that drops the failed-cp refusal on the restore path alone passes every case, the size guard then stopping the run under another cause. The rollback's exact comparison of the version label is pinned against near misses, but not against a mutation that keeps only the label's first line or strips a leading space, under which a label of the rollback line followed by a second line, or that line after a leading space, would pass. Its four near-miss label cases assert the refusal but not its cause, so another early refusal would pass them too | A rollback whose restore fails would name the wrong cause in the hour it is needed, and a loosened label check would start an image that is not the line the statement names | A self-test case makes the restore's `cp` fail and asserts the refusal names that copy; cases with a two-line and a leading-space label are refused; each near-miss label case asserts the label check's own message | S |
 | **F29** | **Refuse an ssh port the deploy would ignore** (seat: agent) (author decision 2026-10-20): `EPC_DEPLOY_SSH_PORT` is read only by `deploy/ssh-with-password`; with `EPC_DEPLOY_SSH` unset, `deploy/epc-deploy` runs plain `ssh`, which goes to port 22 and ignores the configured port, as happened at the 0.4.0 deploy and again at the dry run of 2026-10-20 | A missing transport setting costs a failed connection and a search, and the script could name it before it reaches any machine | A run with `EPC_DEPLOY_SSH_PORT` set and `EPC_DEPLOY_SSH` unset stops before its first remote command and names both variables, pinned by a self-test case | S |
 | **F30** | **`deploy/self-test` exits with its failure count** (seat: agent): it ends with `exit "$failures"`, so exactly two failures exit 2, which the deploy leg of `hooks/self-test-legs` reads as a suite that cannot run here | A deploy self-test with two failing cases must stop the commit like one with any other count | `deploy/self-test` exits 1 on any failure, and a commit whose deploy self-test fails exactly two cases is refused | S |
+| **F32** | **Release 0.5.1** (seat: PC), the author's with a session: the service that runs behind the reverse proxy reaches the home server, and the guild moves to the HTTPS address after it (**C16**) | The move waits for a service that reads the forwarded address, and deploy and tag are the author's | The comparison against `v0.5.0` reports no finding in the figures; 0.5.1 brings no migration, so the way back to 0.4.0 stays open; the author deploys and tags | S |
 
 ## Epic G: Documentation, standards & Claude-workflow showcase `P0→P1`
 
