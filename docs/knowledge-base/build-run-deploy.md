@@ -971,15 +971,19 @@ CLI targets that same daemon; on the agent seat against its own daemon (above). 
    - **A rollback moves two things back, and they are separate decisions.**
      - The *image* going back is safe on the database this release ran on (see "Schema migrations"
        below).
-     - The *database* going back puts the schema to what the backup holds: for the copy the `0.4.0`
-       deploy took, still `V3`, since `0.4.0` adds no migration.
-     - It discards every row written since the copy was taken.
-     - A later deploy of this release runs no migration over the restored file.
-     - The script prints both halves for the step from `0.4.0` to `0.3.0`.
-     - That text holds for the rollback onto the `pre-0.4.0` tag only, the one step proven
-       (decision 2026-10-11).
+     - The *database* going back puts the schema to what the backup holds: for the copy the `0.5.0`
+       deploy took, `V3`, the schema `0.4.0` ran on.
+     - It discards every row written since the copy was taken, the accounts and usage records
+       included.
+       - So every member needs a new password from the admin's reset after a later deploy.
+     - A later deploy of this release runs `V4`, `V5` and `V6` again over the restored file.
+     - A later deploy without the restore runs no migration.
+       - It fills the instants `0.4.0` left empty ("Schema migrations (Flyway)" below).
+     - The script prints both halves for the step from `0.5.0` to `0.4.0`.
+     - That text holds for the step from `0.5.0` to `0.4.0` only, the one step proven (decision
+       2026-10-11).
      - So the script reads the `org.opencontainers.image.version` label of the image `--image`
-       names and refuses, before anything is stopped, one that is not exactly `0.3.0`.
+       names and refuses, before anything is stopped, one that is not exactly `0.4.0`.
      - `rollback_line` in `cmd_rollback` holds that line and is set with the text at each release.
      - A rollback to any other line, or onto an image without labels, follows the commands above
        by hand.
@@ -1091,12 +1095,26 @@ What this means for a deploy:
   - The comparison found nothing.
   - `flyway_schema_history` kept its four rows.
   - Both indexes stayed.
-- Rolling back to `0.4.0` over a database at `V4` is safe, and so is starting a release at `V4`
-  again after it:
-  - `0.4.0` ignores `V4` as a newer migration;
+- Rolling back to `0.4.0` over a database at `V6` is safe, and so is starting `0.5.0` again after
+  it:
+  - `0.4.0` ignores `V4` to `V6` as newer migrations;
+    - it logs `Schema "main" has a version (6) that is newer than the latest available migration
+      (3) !`;
+  - it leaves the `account` and `usage_record` tables unread;
   - it writes ledger rows without their instant and updates `last_updated` but not
     `last_updated_at`;
-  - the next start of a release at `V4` fills those instants and `last_updated_at`.
+  - the next start of `0.5.0` runs no migration;
+  - that start fills those instants and `last_updated_at`.
+  - Proven on a copy of the 15.10.2026 snapshot, one side after another on the same copy:
+    - `0.5.0` applied `V4` to `V6`, without the game login, so it collected nothing;
+    - `0.4.0`, with the login, collected 124 bank and 4,553 storage rows, each without its
+      instant;
+    - `0.5.0`, with the login, filled all 4,677, each the instant its text names;
+    - no snapshot row was lost;
+    - the old timestamp columns stand;
+    - `release/compare` of `v0.4.0` against `0.5.0` over the copy found nothing.
+  - A second run, with the login on all three starts (`0.5.0`, `0.4.0`, `0.5.0`), found the same.
+    - There `0.4.0`, three minutes after `0.5.0`, had nothing new to collect.
 - The first boot migrates from whichever thread gets there first, the scheduled collector or an
   early request; `migrate()` serializes them, so the rebuild runs once and the other threads wait.
 - If `V2` does refuse, the log names the column. Find the rows on the backup with

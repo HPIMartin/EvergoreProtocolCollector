@@ -540,19 +540,22 @@ cmd_rollback() {
 	plain --backup "$backup_name"
 	segment --backup "$backup_name"
 	backup_path="$database_dir/$backup_name"
-	rollback_line=0.3.0
+	rollback_line=0.4.0
 	cat <<STATEMENT
 
 Rollback moves two things back, and they are not the same decision.
 
   The image: going back to $image, the $rollback_line line, is safe:
   it starts on the database this release ran on.
-  This release added no migration, so the schema stays at V3, the newest migration the $rollback_line
-  line carries, and both lines write the same tables.
+  This release added V4, V5 and V6, which only add: an instant column beside each ledger's
+  timestamp, the account table and the usage_record table.
+  The $rollback_line line leaves what they added unread and writes its own tables as before.
 
   The database: if $backup_name is the copy this release's deploy took, restoring it
-  leaves the schema at V3, and it discards every row written since that copy was taken.
-  Deploying this release again afterwards runs no migration.
+  leaves the schema at V3, and it discards every row written since that copy was taken,
+  the accounts and usage records included, so every member needs a new password from a reset.
+  Deploying this release again afterwards runs V4, V5 and V6 again.
+  Deploying it again without the restore runs no migration and fills the instants the $rollback_line line left empty.
 
 The restored state is observable for about 30 seconds; the collector then writes it forward.
 STATEMENT

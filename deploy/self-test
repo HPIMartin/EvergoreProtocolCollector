@@ -366,7 +366,7 @@ new_case() {
 	EPC_STUB_NO_CURL=
 	EPC_STUB_SUDO_REFUSAL=
 	EPC_STUB_STOP_CREATES=
-	EPC_STUB_ROLLBACK_VERSION=0.3.0
+	EPC_STUB_ROLLBACK_VERSION=0.4.0
 	EPC_STUB_ROLLBACK_LABELS_MISSING=
 	export EPC_STUB_SSH_REFUSAL EPC_STUB_NO_CURL EPC_STUB_SUDO_REFUSAL EPC_STUB_STOP_CREATES EPC_STUB_ROLLBACK_VERSION EPC_STUB_ROLLBACK_LABELS_MISSING
 	export EPC_STUB_REVISION EPC_STUB_LOCAL_LAYERS EPC_STUB_REMOTE_LAYERS EPC_STUB_LOCAL_LABELS \
@@ -929,7 +929,7 @@ check "a rollback over a connection ssh refuses names ssh's own reason" "$r"
 
 new_case
 printf 'an older snapshot worth restoring\n' > "$backup_path"
-statement_reference=evergore-protocol-collector:pre-0.4.0
+statement_reference=evergore-protocol-collector:pre-0.5.0
 run_epc rollback --host "$host_name" --ssh-user "$ssh_account" --container "$container_name" \
 	--database-dir "$database_dir" --image "$statement_reference" --backup "$(basename "$backup_path")"
 if [ "$status" -ne 0 ] && nothing_destructive; then r=0; else r=1; fi
@@ -938,22 +938,30 @@ if printf '%s' "$output" | grep -qF 'Rollback moves two things back, and they ar
 check "and it says the image and the database are two decisions" "$r"
 if printf '%s' "$output" | grep -qF 'it starts on the database this release ran on.'; then r=0; else r=1; fi
 check "and it says the older image starts on the database this release ran on" "$r"
-if printf '%s' "$output" | grep -qF 'This release added no migration, so the schema stays at V3'; then r=0; else r=1; fi
-check "and it says the older image starts on a schema this release left unchanged" "$r"
-if printf '%s' "$output" | grep -qF 'both lines write the same tables'; then r=0; else r=1; fi
-check "and it says both lines write the same tables" "$r"
+if printf '%s' "$output" | grep -qF 'This release added V4, V5 and V6, which only add'; then r=0; else r=1; fi
+check "and it says the migrations of this release only add" "$r"
+if printf '%s' "$output" | grep -qF 'line leaves what they added unread and writes its own tables as before'; then r=0; else r=1; fi
+check "and it says the older line leaves the additions unread and writes its own tables" "$r"
 if printf '%s' "$output" | grep -qF "is the copy this release's deploy took"; then r=0; else r=1; fi
 check "and it says which backup its schema claim holds for" "$r"
 if printf '%s' "$output" | grep -qF 'leaves the schema at V3'; then r=0; else r=1; fi
 check "and it says restoring the backup leaves the schema at V3" "$r"
 if printf '%s' "$output" | grep -qF 'discards every row written since that copy was taken'; then r=0; else r=1; fi
 check "and it says restoring the backup discards every row written since" "$r"
-if printf '%s' "$output" | grep -qF 'Deploying this release again afterwards runs no migration'; then r=0; else r=1; fi
-check "and it says deploying this release again after the restore migrates nothing" "$r"
+if printf '%s' "$output" | grep -qF 'the accounts and usage records included, so every member needs a new password from a reset'; then r=0; else r=1; fi
+check "and it says restoring the backup discards the accounts, so every member needs a reset" "$r"
+if printf '%s' "$output" | grep -qF 'Deploying this release again afterwards runs V4, V5 and V6 again'; then r=0; else r=1; fi
+check "and it says deploying this release again after the restore runs its migrations again" "$r"
+if printf '%s' "$output" | grep -qF 'without the restore runs no migration and fills the instants the 0.4.0 line left empty'; then r=0; else r=1; fi
+check "and it says deploying this release again without the restore fills the instants the older line left" "$r"
 if printf '%s' "$output" | grep -qF 'The restored state is observable for about 30 seconds'; then r=0; else r=1; fi
 check "and it says how long the restored state is observable" "$r"
-if printf '%s' "$output" | grep -qF "going back to $statement_reference, the 0.3.0 line, is safe:"; then r=0; else r=1; fi
-check "and it names the image it rolls back to as the 0.3.0 line, the one step proven" "$r"
+if printf '%s' "$output" | grep -qF "going back to $statement_reference, the 0.4.0 line, is safe:"; then r=0; else r=1; fi
+check "and it names the image it rolls back to as the 0.4.0 line, the one step proven" "$r"
+if printf '%s' "$output" | grep -qF 'added no migration'; then r=1; else r=0; fi
+check "and it no longer says this release added no migration" "$r"
+if printf '%s' "$output" | grep -qF '0.3.0'; then r=1; else r=0; fi
+check "and it no longer names the 0.3.0 line of the step before" "$r"
 if printf '%s' "$output" | grep -qF 'V2'; then r=1; else r=0; fi
 check "and it no longer names the V2 schema of the step before" "$r"
 if printf '%s' "$output" | grep -qF '0.2.0'; then r=1; else r=0; fi
@@ -995,9 +1003,9 @@ new_case
 printf 'an older snapshot worth restoring\n' > "$backup_path"
 EPC_STUB_ROLLBACK_TAG_ID=sha256:old
 EPC_STUB_STARTED_IMAGE=sha256:old
-EPC_STUB_ROLLBACK_VERSION=0.2.0
+EPC_STUB_ROLLBACK_VERSION=0.3.0
 run_rollback --backup "$(basename "$backup_path")" --yes
-if [ "$status" -ne 0 ] && nothing_destructive && database_intact && printf '%s' "$output" | grep -qF "'0.2.0'"; then r=0; else r=1; printf '%s\n' "$output"; fi
+if [ "$status" -ne 0 ] && nothing_destructive && database_intact && printf '%s' "$output" | grep -qF "'0.3.0'"; then r=0; else r=1; printf '%s\n' "$output"; fi
 check "a rollback onto an image labelled another line than its statement names stops before the stop" "$r"
 
 new_case
@@ -1015,7 +1023,7 @@ new_case
 printf 'an older snapshot worth restoring\n' > "$backup_path"
 EPC_STUB_ROLLBACK_TAG_ID=sha256:old
 EPC_STUB_STARTED_IMAGE=sha256:old
-EPC_STUB_ROLLBACK_VERSION=0.3.0-rc1
+EPC_STUB_ROLLBACK_VERSION=0.4.0-rc1
 run_rollback --backup "$(basename "$backup_path")" --yes
 if [ "$status" -ne 0 ] && nothing_destructive && database_intact; then r=0; else r=1; printf '%s\n' "$output"; fi
 check "a label with a suffix after the line is refused" "$r"
@@ -1024,7 +1032,7 @@ new_case
 printf 'an older snapshot worth restoring\n' > "$backup_path"
 EPC_STUB_ROLLBACK_TAG_ID=sha256:old
 EPC_STUB_STARTED_IMAGE=sha256:old
-EPC_STUB_ROLLBACK_VERSION=0.3.01
+EPC_STUB_ROLLBACK_VERSION=0.4.01
 run_rollback --backup "$(basename "$backup_path")" --yes
 if [ "$status" -ne 0 ] && nothing_destructive && database_intact; then r=0; else r=1; printf '%s\n' "$output"; fi
 check "a label with one more digit than the line is refused" "$r"
@@ -1033,7 +1041,7 @@ new_case
 printf 'an older snapshot worth restoring\n' > "$backup_path"
 EPC_STUB_ROLLBACK_TAG_ID=sha256:old
 EPC_STUB_STARTED_IMAGE=sha256:old
-EPC_STUB_ROLLBACK_VERSION='0.3.0 '
+EPC_STUB_ROLLBACK_VERSION='0.4.0 '
 run_rollback --backup "$(basename "$backup_path")" --yes
 if [ "$status" -ne 0 ] && nothing_destructive && database_intact; then r=0; else r=1; printf '%s\n' "$output"; fi
 check "a label with a trailing space after the line is refused" "$r"
@@ -1042,7 +1050,7 @@ new_case
 printf 'an older snapshot worth restoring\n' > "$backup_path"
 EPC_STUB_ROLLBACK_TAG_ID=sha256:old
 EPC_STUB_STARTED_IMAGE=sha256:old
-EPC_STUB_ROLLBACK_VERSION='0.3.0|forged'
+EPC_STUB_ROLLBACK_VERSION='0.4.0|forged'
 run_rollback --backup "$(basename "$backup_path")" --yes
 if [ "$status" -ne 0 ] && nothing_destructive && database_intact; then r=0; else r=1; printf '%s\n' "$output"; fi
 check "a version label holding the separator is refused" "$r"
