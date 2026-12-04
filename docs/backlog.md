@@ -56,32 +56,50 @@ what a decision needs in [open-questions.md](open-questions.md).
   ([frontend.md](knowledge-base/frontend.md)).
 - Everything else about the built state: the [knowledge base](knowledge-base/README.md).
 
-**Next, in order** (decided 2026-11-27: two lanes on the agent seat, each next session starting
-on its predecessor's landing; landings stay serialized)
+**Next, in order** (decided 2026-12-04: both lanes of the agent seat start at once, each next
+session starting on its predecessor's landing; landings stay serialized)
 
-1. By 2026-12-06, on the PC, the hand-over of what lives only in the Claude account (**H29**).
+Beside both lanes, by 2026-12-06, on the PC: the hand-over of what lives only in the Claude account
+(**H29**).
 
-0.5.1, behind the admin link in the navigation (**E38**):
+Lane A:
 
-- HTTPS through a reverse proxy (**C16**) with the unexplained 403 on a request with an `Origin`
-  header (**C22**);
-- its release (**F32**), after which the guild moves to the HTTPS address;
-- right after it, as one strand, the forged log lines (**C18**, **C20**, **C24**) and the NUL
-  character in a name (**C19**).
+1. the admin link in the navigation (**E38**);
+2. 0.5.1: HTTPS through a reverse proxy (**C16**) with the unexplained 403 on a request with an
+   `Origin` header (**C22**), then its release (**F32**), after which the guild moves to the HTTPS
+   address;
+3. as one strand, the forged log lines (**C18**, **C20**, **C24**) and the NUL character in a name
+   (**C19**);
+4. the nightly stock reading (**E39**), whose look at the game the author takes on the PC while
+   0.5.1 is built;
+5. the stock page with restock warnings and the trader role (**E40**).
 
-0.6.0, once 0.5.0 is stable:
+Lane B, items 2 to 4 each landing only while lane A has nothing in its gate:
+
+1. the doc cut (**G115**), which opens with a question to the author;
+2. the rest of the gate mechanics (**G51** with **G40**);
+3. the test JVM's heap (**B49**), which a lane takes at once when its walk fails on it a second
+   time;
+4. the dependency bot's minor and patch updates (**H27**), then TypeScript 7 (**H28**).
+
+0.6.0, once 14 days have passed without a rollback since the guild's move:
 
 - dropping the old timestamp columns (**D26**);
 - the exact fixed-point sums (**D25**) with the key rename (**D9**).
 
-Since the 0.5.0 tag, in this order:
+After these, in this order:
 
-- the admin link in the navigation (**E38**);
-- the doc cut (**G115**), which opens with a question to the author;
-- the rest of the gate mechanics (**G51** with **G40**);
-- the test JVM's heap (**B49**), which a lane takes at once when its walk fails on it a second
-  time;
-- the dependency bot's minor and patch updates (**H27**), then TypeScript 7 (**H28**);
+- the nightly backup (**F33**), the collection history on the admin page (**F35**) and the alert on
+  a silent collection (**F34**);
+- the opening balance (**E18**), which follows the stock reading and starts with where each
+  member's opening figure comes from;
+- the slow-read warning (**F19**);
+- the SQL pre-grouping (**D18**), then the time filter (**E12**);
+- the hunt-loot estimate (**E3**), once its display formula is decided (open question D-4);
+- the chosen ideas (**E41** to **E47**).
+
+A gap takes, in this order:
+
 - the reader's place (**E37**) with the `useLoad` guard (**B48**);
 - recurring round trips flagged (**E30**);
 - the unreadable meta value (**B36**), the atomic ingest (**D24**) with the job after the context
@@ -90,13 +108,10 @@ Since the 0.5.0 tag, in this order:
   seat (**H14**), the comparison's report (**B43**), the deploy self-test's gaps (**F28**,
   **F29**, **F30**) and the usage records' small gaps (**B51**);
 - the role's type in the contract (**C21**) and the body limit filter's name (**C23**);
-- the opening balance (**E18**), which starts with where each member's opening figure comes from;
 - once the gate mechanics landed, CI with a named required check (**A4**).
 
 Later:
 
-- the slow-read warning (**F19**);
-- the SQL pre-grouping (**D18**), then the time filter (**E12**);
 - the unreadable-head test (**B47**).
 
 The Micronaut 5 jump (**H9**) proves 1:1 through the scripted release comparison; the remote
