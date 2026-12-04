@@ -941,6 +941,16 @@ candidate = the released tip `4231502a`. **No finding.**
 - Compared: 42 members, 7,870 bank and 250,150 storage entries, every row and guild figure.
 - Also compared: 104 round trips, 39 round-trip abstentions and 14 unknown item names.
 
+**Scripted, the `0.5.0` release against `0.4.0` (2026-12-04).** Both sides on copies of the
+15.10.2026 snapshot (`V3` in `flyway_schema_history`); running = `v0.4.0`, candidate = a build of
+the release strand whose `src/`, `frontend/`, `release/` and `build.gradle.kts` are the released
+tip `bf67da5f`'s. **No finding.**
+
+- Compared: 7,870 bank and 250,150 storage entries, every row and guild figure.
+- Expected on the candidate side only: the overview rows' `active` field and the admin status's
+  `collectionRunningSince` and `nextCollectionFrom`.
+- Not compared: the admin status's five run instants, which differ by construction.
+
 **Rounding alone, the 03.09.2026 snapshot (2026-10-10).** Running = `v0.2.0`, candidate = `main`
 as it stood on 2026-09-30, which rounds every figure once and predates the full ammunition credit.
 **No finding.**
