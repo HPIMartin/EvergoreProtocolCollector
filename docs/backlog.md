@@ -375,6 +375,12 @@ Wrong doc text a strand could not clear, one bullet per file, filed and cleared 
     a directory that was not empty; only S10 shows that case, S9 shows both modes (DOC-2).
   - "Autonomous cleanup" restates that the managed policy denies `rmdir`, which "Managed
     settings" holds (DOC-4).
+- `docs/open-questions.md`
+  - The amendment of 2026-12-03 in the 2026-10-11 row on the rollback statement holds three
+    facts: the step it prints, that the release of 0.5.0 proves it, and where the proof stands
+    (DOC-1).
+  - The rows of 2026-08-04, 2026-09-02, 2026-09-04 and 2026-09-27 point at the milestones M2,
+    M4, M6 and M13, which neither the roadmap nor the backlog holds any more (DOC-8).
 
 ---
 
