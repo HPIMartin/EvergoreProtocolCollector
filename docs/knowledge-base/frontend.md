@@ -210,9 +210,8 @@ Five top-level folders under `frontend/src/`:
   - 401 and 403 replace the page as for the accounts;
   - any other failure shows `LOAD_FAILED_MESSAGE` in the notice and keeps the button;
   - the page does not poll (decision 2026-10-31).
-  It states facts only; the UP/DOWN verdict over them stays `/health`'s job.
-  Deliberately not in `navigationOf`'s link set, so a guild member never sees it; reachable only by
-  its direct URL. The page and the endpoint it reads need a login.
+  It states facts only; the UP/DOWN verdict over them stays `/health`'s job. The page and the
+  endpoint it reads need a login.
   - The member's name in each entry of the three member lists ("Verdacht auf Warenkreislauf",
     "Nicht beurteilbar (Rezept ungelesen)", "Nicht aktualisierte Avatare") is a `Link` to that
     member's storage ledger (decision 2026-10-31).
@@ -491,11 +490,18 @@ Five top-level folders under `frontend/src/`:
     which a member would take to mean 30 days from today and which is false on exactly the stale
     data the cut exists for.
 - **Navigation lives in the frame, in the overview's own cells and in its link to the explanation
-  page.** `PageFrame` carries "Übersicht" plus, on a ledger, that avatar's "Bank" and "Lager". In
+  page.** `PageFrame` carries "Übersicht", then on a ledger that avatar's "Bank" and "Lager". In
   the overview the avatar cell links into the bank, and the two activity cells link into the ledger
   each of them reports on, so every column head sorts something real instead of offering a sort on a
   column of identical words. A cell without a timestamp links nowhere: nothing happened there to
   open. All of it goes through `Link`, so the shell is never reloaded.
+  - „Admin“, which leads to the admin page, stands right after „Übersicht“, on a ledger before
+    that avatar's "Bank" and "Lager" (`navigationOf`).
+  - It is offered only to a login whose `role` from `/me` is `"admin"`, the console admin key's
+    included.
+  - It is marked as current on the admin route.
+  - It is absent while `/me` is loading or failed.
+  - The link is a hint; the guard on the admin paths stays on the service.
 - **The account area is fed by the session** (`useAccount`, `App`'s `session` prop, built by
   `httpSessionApi`):
   - it reads `GET /api/v1/me`, whose `notice` the SPA keeps in `Me`;

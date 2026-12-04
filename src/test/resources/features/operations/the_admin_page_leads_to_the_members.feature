@@ -5,8 +5,8 @@ Feature: The admin page leads to the members it names
   (Rezept ungelesen)") and a member whose figures could not be refreshed ("Nicht aktualisierte
   Avatare"). The member's name in each entry is the link, also where one member has several
   entries; the rest of an entry, and an unknown item ("Unbekannte Items"), lead nowhere. The
-  ledger's frame is the one "Finding one's way through the dashboard" describes, with no way back
-  to the admin page; the admin opens the admin page directly.
+  ledger's frame is the one "Finding one's way through the dashboard" describes, whose "Admin"
+  leads the admin back to the admin page.
 
   Background:
     Hans Meyer withdrew "Federn" and deposited them again within 48 hours, and Ärger did the same

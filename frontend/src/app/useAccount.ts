@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import type { SessionApi } from '../api'
 import { Unauthorized } from '../api'
+import type { LoginRole } from '../domain'
 import type { PageFrameAccount } from '../ui'
 
 import { hrefOf } from './href.ts'
@@ -12,6 +13,7 @@ const LOGIN_PAGE = '/login'
 
 export interface AccountState {
   readonly account: PageFrameAccount | undefined
+  readonly role: LoginRole | undefined
   readonly noticeStands: boolean
   readonly onNoticeUnderstood: () => void
 }
@@ -30,6 +32,7 @@ export function useAccount(
   }
   const accountNotKnown: AccountState = {
     account: undefined,
+    role: undefined,
     noticeStands: false,
     onNoticeUnderstood,
   }
@@ -37,6 +40,7 @@ export function useAccount(
   return load.accept<AccountState>({
     loading: () => accountNotKnown,
     loaded: (me) => ({
+      role: me.role,
       account: {
         name: me.name,
         canChangePassword: me.canChangePassword,

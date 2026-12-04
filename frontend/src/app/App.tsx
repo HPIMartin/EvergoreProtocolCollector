@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 
 import type { HttpGet, HttpPost, SessionApi } from '../api'
 import { httpProtocolApi } from '../api'
+import type { LoginRole } from '../domain'
+import { ADMIN } from '../domain'
 import type { NavigationLink } from '../ui'
 import { PageFrame, StatusPanel } from '../ui'
 
@@ -15,7 +17,7 @@ import { Redirect } from './Redirect.tsx'
 import { StorageLedgerView } from './StorageLedgerView.tsx'
 import { UsageNotice } from './UsageNotice.tsx'
 import type { Route, RouteVisitor } from './route.ts'
-import { bankPath, overviewPath, storagePath } from './route.ts'
+import { adminPath, bankPath, overviewPath, storagePath } from './route.ts'
 import { hrefOf } from './href.ts'
 import { useAccount } from './useAccount.ts'
 import { useRouting } from './useRouting.ts'
@@ -42,7 +44,7 @@ export function App({
 }: AppProps) {
   const { route, follow, replace } = useRouting()
   const api = httpProtocolApi(get, post)
-  const { account, noticeStands, onNoticeUnderstood } = useAccount(
+  const { account, role, noticeStands, onNoticeUnderstood } = useAccount(
     session,
     navigate,
     follow,
@@ -94,7 +96,7 @@ export function App({
     <LoginNavigation value={navigate}>
       <PageFrame
         brand={BRAND}
-        navigation={navigationOf(route)}
+        navigation={navigationOf(route, role)}
         account={account}
         onFollow={follow}
       >
@@ -107,21 +109,36 @@ export function App({
   )
 }
 
-function navigationOf(route: Route): readonly NavigationLink[] {
+function navigationOf(
+  route: Route,
+  role: LoginRole | undefined,
+): readonly NavigationLink[] {
   const overview: NavigationLink = {
     label: 'Übersicht',
     href: hrefOf(overviewPath()),
     current: false,
   }
+  const adminLinks = (current: boolean): readonly NavigationLink[] =>
+    role === ADMIN
+      ? [{ label: 'Admin', href: hrefOf(adminPath()), current }]
+      : []
 
   return route.accept<readonly NavigationLink[]>({
-    overview: () => [{ ...overview, current: true }],
-    admin: () => [overview],
-    explanation: () => [overview],
-    password: () => [overview],
-    bank: (avatar) => [overview, ...ledgersOf(avatar, 'bank')],
-    storage: (avatar) => [overview, ...ledgersOf(avatar, 'storage')],
-    unknownPath: () => [overview],
+    overview: () => [{ ...overview, current: true }, ...adminLinks(false)],
+    admin: () => [overview, ...adminLinks(true)],
+    explanation: () => [overview, ...adminLinks(false)],
+    password: () => [overview, ...adminLinks(false)],
+    bank: (avatar) => [
+      overview,
+      ...adminLinks(false),
+      ...ledgersOf(avatar, 'bank'),
+    ],
+    storage: (avatar) => [
+      overview,
+      ...adminLinks(false),
+      ...ledgersOf(avatar, 'storage'),
+    ],
+    unknownPath: () => [overview, ...adminLinks(false)],
   })
 }
 

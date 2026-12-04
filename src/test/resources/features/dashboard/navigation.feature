@@ -4,8 +4,9 @@ Feature: Finding one's way through the dashboard
   is logged in as, the button for changing the password, except under the admin key, and the logout
   button; a page's own content can hold further links. Every page can be bookmarked. The overview's
   content links, under the guild's four figures, to the explanation page, and from a member's name
-  and last-activity dates to the ledgers behind them. No page of the dashboard links to the admin
-  page; the admin opens it directly.
+  and last-activity dates to the ledgers behind them. To a login that holds the admin role, the admin
+  key's included, the frame also offers "Admin", which leads to the admin page; a member's login sees
+  no link to the admin page anywhere.
 
   Background:
     Given the guild bank ledger holds:
@@ -76,22 +77,14 @@ Feature: Finding one's way through the dashboard
       | the explanation page | no      |
       | the admin page       | no      |
 
-  Scenario: The frame of the admin page offers the overview as its only link
-    Today the admin's frame offers "Übersicht" alone; under the rule below it gains "Admin".
-
-    When the admin opens the admin page
-    Then the page's frame offers exactly the links:
-      | link      | leads to     | marked as current |
-      | Übersicht | the overview | no                |
-
   @wip
   Rule: The frame offers "Admin" beside "Übersicht" to a login that holds the admin role, and to no other
     The admin key's login holds the admin role as an account with the admin role does. The link is a
     way to the page, not its lock: the service still tells a member's login on the admin page that
     it is reserved for the admin, as "Accounts for the members, and the admin" says. A member's frame
-    stays without "Admin", as "A member's frame on <page> offers the overview as its only link, and
-    no link on the page leads to the admin page" says. On a ledger "Admin" stands right after
-    "Übersicht", before that member's "Bank" and "Lager".
+    stays without "Admin", as the member's scenario above this rule says. On a ledger "Admin" stands
+    right after "Übersicht", before that member's "Bank" and "Lager". What a page loaded before shows
+    once the role is taken is not pinned; following „Admin“ then meets the admin page's own guard.
 
     Scenario Outline: The frame of <login> on <page> offers "Admin" beside "Übersicht"
       Given <logging in>
