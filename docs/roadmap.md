@@ -31,12 +31,23 @@
 | M18 | 0.6.0, once 0.5.0 is stable | dropping the old timestamp columns (D26), exact fixed-point sums (D25) with the naming follow-ups (D9) | The three migrations close the way back to 0.4.0, so they wait for the tag (author answer 1a, 2026-10-25); 0.5.0 counts as stable once 14 days have passed without a rollback since the guild moved to the HTTPS address (author answers 2026-12-04) |
 | M19 | What 0.5.0 left | the admin link in the navigation (E38); the doc cut (G115); the test JVM's heap (B49); the dependency bot's minor and patch updates (H27), then TypeScript 7 (H28); the reader's place (E37), the `useLoad` guard (B48), recurring round trips flagged (E30), the unreadable meta value (B36), the atomic ingest (D24), the job after the closed context (F10), the transaction statements (F27), the SPA's scan and lint inputs (H19), the browser grid on the agent seat (H14), the comparison's report (B43), the deploy self-test's gaps (F28, F29, F30), the usage records' small gaps (B51); their order: backlog "Next, in order" | **After the 0.5.0 tag** (author answers 1a, 3a, 4a and 5a, 2026-11-27): none of them is a condition of the release, and a landing with code costs every strand in its gate a walk; a plan review after the tag orders them against 0.6.0 |
 | M21 | The guild's stock | reading the stock every night (E39) → the stock page with restock warnings and the trader role (E40) | **First feature block after 0.5.1** (author answer 2026-12-04): a night that was not read cannot be read later |
+| M22 | Safe operation | the nightly backup (F33); the alert on a silent collection (F34) | **Conditions of 1.0** (author answer 2026-12-04): the database is the only history and the game serves about 30 days |
 | M8 | The numbers hold up | the opening balance (E18); the consent text in the ledger (F8) | The header named the figures, which is what makes what they omit a defect; the opening balance updates the explanation page in the same commit as its rule |
 | M9 | Clear the last bottleneck | the slow-read warning (F19) | The bound of 1 s on the home server rests on an estimate, so a ledger page that crosses it should show in the log |
 | M10 | What the bottlenecks release | the aggregation in SQL (D18) | Measured request-path cost |
 | M11 | Product build-out | the time filter (E12) → the member of the month (E13); the estimated hunt deposits (E3); failure pages with a picture (E27); the collation of punctuation (F13) | The time filter inherits the SQL aggregation's query shape, so it follows it |
 | M12 | Ops, security & environment | removing the bundled webdrivers (F1); Dependabot for docker and gradle (H11); a real `Configuration` (C1); vulnScan at zero (C8); CI on every pull request (A4); a Selenium Firefox service (H2); Micronaut 5.0 (H9) | Removing the webdrivers before the author's history rewrite; Micronaut 5.0 last, on the nets built above |
-| M14 | The guild's skills | reading the ranking (E31) → skill levels every 7 days (E32) → a skills page (E33); skill progress marked (E34) | **After 1.0** (author decision 2026-09-30; where 1.0 is cut is open (D-16)). The ranking is read before anything is built on it; the progress mark waits on about six months of readings |
+| M14 | The guild's skills | reading the ranking (E31) → skill levels every 7 days (E32) → a skills page (E33); skill progress marked (E34) | **After 1.0** (author decision 2026-09-30; "Where 1.0 is cut" below). The ranking is read before anything is built on it; the progress mark waits on about six months of readings |
+
+## Where 1.0 is cut
+
+1.0 is the day the sheet can go and the service runs safely (author answer 2026-12-04):
+
+- the sheet's parity: the opening balance (E18), the time filter (E12) and the hunt-loot estimate
+  (E3);
+- safe operation: HTTPS (C16), the nightly backup (F33) and the alert on a silent collection (F34);
+- the failure pictures (E27) come before it, as their row says;
+- the guild's skills (M14) follow it.
 
 ## M17: 0.5.0, members log in
 
@@ -122,6 +133,14 @@ restocking.
       E40).
 - [ ] A trader sets the thresholds and what the page shows, and an admin holds the trader's rights
       (backlog E40).
+
+## M22: Safe operation
+
+Slice: a lost database costs one night, and a collection that falls silent is noticed.
+
+- [ ] The database is copied every night without anyone's act, and a restore from a copy is tried
+      once (backlog F33).
+- [ ] A failed or missed collection raises an alert (backlog F34).
 
 ## M8: The numbers hold up
 
