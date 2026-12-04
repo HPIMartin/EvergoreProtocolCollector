@@ -708,8 +708,9 @@ The comparison is **scripted** (decision 2026-10-10) and **value-wise, not byte-
 - **Run it:**
   - `release/compare RUNNING_DIST CANDIDATE_DIST SNAPSHOT`, where a distribution is a directory
     holding `bin/protocolParser`.
-  - The running release, `0.4.0`, is built in its own worktree, detached on its tag `v0.4.0`, by
-    that worktree's own `./verify all`; its `./verify stop` stops the daemon.
+  - The running release (build-run-deploy.md, "Which stand is running?") is built in its own
+    worktree, detached on its release tag, by that worktree's own `./verify all`; its
+    `./verify stop` stops the daemon.
   - The candidate is built from the strand.
   - A distribution is the unpacked `build/distributions/*.tar` that `./verify all` leaves behind.
   - Snapshot copies live only under `<worktree>/build/release-comparison/`.

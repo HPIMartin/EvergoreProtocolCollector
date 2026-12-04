@@ -557,8 +557,9 @@ docker inspect --type container -f '{{index .Config.Labels "org.opencontainers.i
 docker images evergore-protocol-collector    # which tags are available to roll back to
 ```
 
-- **The home server runs `0.4.0`** since 2026-10-15 13:26 UTC (image revision `4231502`).
-  - `pre-0.4.0`, the `0.3.0` image, is the rollback target.
+- **The home server runs `0.5.0`** since 2026-12-04, its deploy finished at 12:19 UTC (image
+  revision `bf67da5`).
+  - `pre-0.5.0`, the `0.4.0` image, is the rollback target.
 - The container runs under the fixed name **`epc`** on the home server (see the deploy steps), so
   every command here and in the rollback needs no container id. The image keeps the long name; only
   the container is short.
