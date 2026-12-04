@@ -74,13 +74,12 @@ Lane A:
    0.5.1 is built;
 5. the stock page with restock warnings and the trader role (**E40**).
 
-Lane B, items 2 to 4 each landing only while lane A has nothing in its gate:
+Lane B, each item landing only while lane A has nothing in its gate:
 
-1. the doc cut (**G115**), which opens with a question to the author;
-2. the rest of the gate mechanics (**G51** with **G40**);
-3. the test JVM's heap (**B49**), which a lane takes at once when its walk fails on it a second
+1. the rest of the gate mechanics (**G51** with **G40**);
+2. the test JVM's heap (**B49**), which a lane takes at once when its walk fails on it a second
    time;
-4. the dependency bot's minor and patch updates (**H27**), then TypeScript 7 (**H28**).
+3. the dependency bot's minor and patch updates (**H27**), then TypeScript 7 (**H28**).
 
 0.6.0, once 14 days have passed without a rollback since the guild's move:
 
@@ -271,7 +270,6 @@ The project doubles as an example of clean, AI-assisted development, so the "how
 | **G104** | **The example managed policy repeats deny rules of the committed settings** (seat: agent): the example in working-with-ai-agents.md, "Managed settings", lists deny entries that `.claude/settings.json` holds too | A second home of a rule drifts when the first changes | The author settles whether the example keeps its list, as the template ships it, or names only what differs from the committed one | S |
 | **G106** | **The lows of the template upgrade's closing review** (seat: agent): the case `frontendtoken` of `hooks/self-test` calls `refuses` without a refusal text, so it passes on any refusal; the upgrade's commit of the agent tools also rewrote the permission rules of `.claude/settings.json` under a subject that names the tools alone | A case that passes on any refusal can hide a broken scan; a subject that names the tools alone hides a policy change from the log's reader | The case asserts the token refusal's text; process-learnings.md holds a row on a permission-rule change behind a tools subject | S |
 | **G114** | **The lows of the release step's closing review** (seat: agent): the 2026-11-28 row of `docs/process-learnings.md` on the `addition in added` clause holds several facts in its "What slipped" cell (DOC-1); the clause "the round-2 reviewer did not raise it as severe" repeats what its "Rule" cell says | A cell with several facts reads slower and drifts apart from the cell that says the same | The row's "What slipped" cell drops that clause | S |
-| **G115** | **Cut the docs a session reads at its start** (seat: agent): the start set (`CLAUDE.md`, the KB README, `backlog.md`, `open-questions.md`, `process-learnings.md`) stands at more than four times `/plan-next`'s threshold. The strand opens with a question to the author: whether the two dated logs are cut by year or by release, their older rows moving to an archive file no session reads at its start (open-questions.md, the doc cut after the 0.5.0 tag) | A start set that far over its threshold makes every session read by section, and the two dated logs grow with every strand | The start set is under its threshold and no KB doc is over its own, or the author has changed the thresholds by decision; every pointer to a moved row still leads to it | M |
 | **G116** | **The lows of the plan strand's closing review** (seat: agent): in section 3 of `.claude/skills/plan-next/SKILL.md` the tick list's bullet on a line's mark holds the mark, its date and the two boxes, and its last bullet holds the page's update and the terminal reply (DOC-1); the 2026-12-02 row of `docs/process-learnings.md` on the decision row committed apart from its change holds two facts in its "What slipped" cell (DOC-1) | A bullet or a cell with several facts is read past | Each of the two bullets and the cell holds one fact | S |
 | **G117** | **The dossier check reads the decisions archive too** (seat: agent): a `rejected` finding of a failing report names the date of an author row, and `gate/dossier-check` looks for that row in `docs/open-questions.md` alone, so a row a release's cut moved into `docs/open-questions-archive.md` does not count | A finding rejected on an older author decision sends its report back for a re-run that the decision already settles | The check finds the author row in either file, pinned by a case of `gate/self-test` | S |
 
