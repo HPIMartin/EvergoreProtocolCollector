@@ -77,7 +77,6 @@ Feature: Finding one's way through the dashboard
       | the explanation page | no      |
       | the admin page       | no      |
 
-  @wip
   Rule: The frame offers "Admin" beside "Übersicht" to a login that holds the admin role, and to no other
     The admin key's login holds the admin role as an account with the admin role does. The link is a
     way to the page, not its lock: the service still tells a member's login on the admin page that
@@ -86,8 +85,8 @@ Feature: Finding one's way through the dashboard
     right after "Übersicht", before that member's "Bank" and "Lager". What a page loaded before shows
     once the role is taken is not pinned; following „Admin“ then meets the admin page's own guard.
 
-    Scenario Outline: The frame of <login> on <page> offers "Admin" beside "Übersicht"
-      Given <logging in>
+    Scenario Outline: The frame of the admin key's login on <page> offers "Admin" beside "Übersicht"
+      Given the admin has logged in as "admin" with the admin key the service's log names
       When the admin opens <page>
       Then the page's frame offers exactly these links, in this order:
         | link      | marked as current   |
@@ -95,11 +94,19 @@ Feature: Finding one's way through the dashboard
         | Admin     | <Admin current>     |
 
       Examples:
-        | login                          | logging in                                                                                                     | page                 | Übersicht current | Admin current |
-        | the admin key's login          | the admin has logged in as "admin" with the admin key the service's log names                                  | the overview         | yes               | no            |
-        | the admin key's login          | the admin has logged in as "admin" with the admin key the service's log names                                  | the admin page       | no                | yes           |
-        | the admin key's login          | the admin has logged in as "admin" with the admin key the service's log names                                  | the explanation page | no                | no            |
-        | an account with the admin role | Aurora's account has the role "admin" and the admin has logged in as "Aurora" with the password "Sommer-2026!" | the overview         | yes               | no            |
+        | page                 | Übersicht current | Admin current |
+        | the overview         | yes               | no            |
+        | the admin page       | no                | yes           |
+        | the explanation page | no                | no            |
+
+    Scenario: The frame of an account with the admin role on the overview offers "Admin" beside "Übersicht"
+      Given Aurora's account has the role "admin"
+      And the admin has logged in as "Aurora" with the password "Sommer-2026!"
+      When the admin opens the overview
+      Then the page's frame offers exactly these links, in this order:
+        | link      | marked as current |
+        | Übersicht | yes               |
+        | Admin     | no                |
 
     Scenario: On a ledger the admin's frame offers "Admin" between "Übersicht" and that member's ledgers
       Given the admin has logged in as "admin" with the admin key the service's log names
@@ -111,13 +118,15 @@ Feature: Finding one's way through the dashboard
         | Bank      | no                |
         | Lager     | yes               |
 
-    Scenario Outline: With <login> the admin reaches the admin page through "Admin"
-      Given <logging in>
+    Scenario: With the admin key's login the admin reaches the admin page through "Admin"
+      Given the admin has logged in as "admin" with the admin key the service's log names
       And the admin has stayed on the overview after logging in
       When the admin follows "Admin"
       Then the admin page reads "Stand: 05.01.2026 05:00"
 
-      Examples:
-        | login                          | logging in                                                                                                     |
-        | the admin key's login          | the admin has logged in as "admin" with the admin key the service's log names                                  |
-        | an account with the admin role | Aurora's account has the role "admin" and the admin has logged in as "Aurora" with the password "Sommer-2026!" |
+    Scenario: With an account with the admin role the admin reaches the admin page through "Admin"
+      Given Aurora's account has the role "admin"
+      And the admin has logged in as "Aurora" with the password "Sommer-2026!"
+      And the admin has stayed on the overview after logging in
+      When the admin follows "Admin"
+      Then the admin page reads "Stand: 05.01.2026 05:00"

@@ -95,7 +95,6 @@ Feature: What the guild uses
         | by opening it | a member, whom the page tells it is reserved for the admin | member | opened the admin page |
         | by opening it | an account with the admin role                             | admin  | opened the admin page |
 
-      @wip
       Examples: through "Admin" in the page's frame
         Boreas's admin role is what offers him "Admin" in the frame; a member's frame has none.
 

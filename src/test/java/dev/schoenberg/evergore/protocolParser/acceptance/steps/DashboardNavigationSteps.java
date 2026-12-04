@@ -20,6 +20,8 @@ import static dev.schoenberg.evergore.protocolParser.acceptance.browser.LedgerNa
 import static dev.schoenberg.evergore.protocolParser.acceptance.browser.MemberLedger.AMOUNT_COLUMN;
 import static dev.schoenberg.evergore.protocolParser.acceptance.browser.MemberLedger.ITEM_COLUMN;
 import static dev.schoenberg.evergore.protocolParser.acceptance.browser.MemberLedger.QUANTITY_COLUMN;
+import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.ADMIN_PAGE;
+import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.EXPLANATION;
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.NO_VIEW_FOR_THAT_LINK;
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.OVERVIEW;
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.UNKNOWN;
@@ -100,16 +102,42 @@ public class DashboardNavigationSteps {
 
 	@Then("the page's frame offers exactly the links:")
 	public void thePagesFrameOffersExactlyTheLinks(DataTable expected) {
+		browser.awaitTheAccountShown();
 		List<List<String>> shown = navigation().frame().stream().map(DashboardNavigationSteps::rowOf).toList();
 		List<List<String>> wanted = expected.cells().subList(1, expected.height()).stream().map(row -> List.of(row.get(0), pathOf(row.get(1)), row.get(2))).toList();
 
 		assertThat(shown).isEqualTo(wanted);
 	}
 
+	@Then("the page's frame offers exactly these links, in this order:")
+	public void thePagesFrameOffersExactlyTheseLinksInThisOrder(DataTable expected) {
+		browser.awaitTheAccountShown();
+		List<List<String>> shown = navigation().frame().stream().map(link -> List.of(link.label(), link.current() ? YES : NO)).toList();
+		List<List<String>> wanted = expected.cells().subList(1, expected.height());
+
+		assertThat(shown).isEqualTo(wanted);
+	}
+
+	@When("the admin opens the explanation page")
+	public void theAdminOpensTheExplanationPage() {
+		browser.opening().open(EXPLANATION);
+	}
+
+	@When("the admin opens the storage ledger of {string}")
+	public void theAdminOpensTheStorageLedgerOf(String avatar) {
+		browser.opening().open(STORAGE.pathOf(avatar));
+	}
+
+	@When("the admin follows {string}")
+	public void theAdminFollows(String linkText) {
+		browser.followInTheFrame(linkText);
+	}
+
 	@Then("no link on the page leads to the admin page")
 	public void noLinkOnThePageLeadsToTheAdminPage() {
+		browser.awaitTheAccountShown();
 		Navigation navigation = navigation();
-		assertThat(navigation.allHrefs()).noneMatch(href -> pathOnly(href).equals("/admin"));
+		assertThat(navigation.allHrefs()).noneMatch(href -> pathOnly(href).equals(ADMIN_PAGE));
 	}
 
 	private Navigation navigation() {
@@ -144,6 +172,9 @@ public class DashboardNavigationSteps {
 		}
 		if (leadsTo.equals("the overview")) {
 			return OVERVIEW;
+		}
+		if (leadsTo.equals("the admin page")) {
+			return ADMIN_PAGE;
 		}
 		throw new IllegalArgumentException("Unknown link target: " + leadsTo);
 	}
