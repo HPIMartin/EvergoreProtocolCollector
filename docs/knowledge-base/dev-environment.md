@@ -440,7 +440,7 @@ home.
   path inside the agent container, and a published port answers on its `localhost` (measured by the
   author: `selenium/standalone-firefox` with `-p 4444:4444` ready on `localhost:4444`).
 - **What runs there:** the release gate's image build, the deploy rehearsal with throwaway
-  credentials ([build-run-deploy.md](build-run-deploy.md), "Deploy to the home server") and a
+  credentials ([deploy-home-server.md](deploy-home-server.md)) and a
   Selenium service, `docker run -d -p 4444:4444 --shm-size 2g
   selenium/standalone-firefox:<pinned tag>`, reached on `localhost:4444`.
 - **What does not run there:**
@@ -734,7 +734,7 @@ The Java version stands in places that must stay in sync:
   `Browser.DOCKER` drives as a local headless `FirefoxDriver` (`browser=docker`), with no code
   change and no service.
 - **Selenium Manager fetches the matching geckodriver** into `~/.cache/selenium` itself.
-- `DockerBrowserSmokeTest` pins the path ([testing.md](testing.md)).
+- `DockerBrowserSmokeTest` pins the path ([testing-integration-tests.md](testing-integration-tests.md)).
 - **A remote Selenium service is to replace it** and drop `firefox-esr` from the image
   (backlog H2).
 

@@ -14,7 +14,8 @@ reviewer with no stake in the implementation.
 ## Before anything
 Read `docs/knowledge-base/engineering-handbook.md` §1 to §3,
 `docs/knowledge-base/build-run-deploy.md` ("HTTP endpoints", "The login API", "Runtime
-configuration & secrets", "Rehearsing on the work machine"), the feature's `.feature`, the spec you
+configuration & secrets"), `docs/knowledge-base/deploy-home-server.md` ("Rehearsing on the work
+machine"), the feature's `.feature`, the spec you
 were given and the "Already decided, out of scope" list in your brief. Inspect the changed files and
 commits, then the code each attack class below reaches, before you send a single request.
 
@@ -75,7 +76,7 @@ never use a real credential.
 - Build the image from your worktree: `docker build -t evergore-protocol-collector:security-<short
   sha> <abs worktree>`.
 - Run it on a free port with throwaway secrets, as the deploy rehearsal does
-  (`docs/knowledge-base/build-run-deploy.md`, "Rehearsing on the work machine"), and a named
+  (`docs/knowledge-base/deploy-home-server.md`, "Rehearsing on the work machine"), and a named
   volume of its own for `/database`:
   `docker run -d --rm --name epc-security-<short sha> -p <free port>:8080 --env-file <throwaway
   secrets file under /tmp/claude-<uid>> -v epc-security-<short sha>:/database

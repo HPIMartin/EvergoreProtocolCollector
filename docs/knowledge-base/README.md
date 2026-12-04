@@ -45,6 +45,9 @@ contribution metrics, automating a hand-maintained Google Sheet.
 | 13 | [agent-entry-template.md](agent-entry-template.md) | Per-tool session-bootstrap template: SHARED rules + PROJECT CHOICES + TOOL-SPECIFIC skeleton + template version |
 | 14 | [frontend.md](frontend.md) | The React/TypeScript SPA and the JSON API it reads: stack, module structure & dependency rule, the wire contract, TDD conventions, Gradle/Docker/vulnScan wiring |
 | 15 | [permission-probe-record.md](permission-probe-record.md) | What the permission rules did on the build in use: the headless rule and workflow probes, a dated table per command of refused, prompted, blocked or ran, and the normal workflow's steps in auto mode. Re-run on this project's own settings; its dated sections are this project's own and follow with the first run (probe the upgraded permission rules, G94) |
+| 16 | [deploy-home-server.md](deploy-home-server.md) | The deploy to the home server: `deploy/epc-deploy`, its rehearsal on the work machine, its steps and the rollback |
+| 17 | [testing-unit-tests.md](testing-unit-tests.md) | The test inventory's unit tests, one row per test class |
+| 18 | [testing-integration-tests.md](testing-integration-tests.md) | The test inventory's integration, adapter, architecture-guard and on-demand tests |
 
 ## Living documents (outside this folder)
 

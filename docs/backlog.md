@@ -388,7 +388,7 @@ Wrong doc text a strand could not clear, one bullet per file, filed and cleared 
   - "one of four write paths to the account table (with `CreateAccounts`, `LoginStart` and
     `ChooseNewPassword`)" leaves out `ChangeRole`, whose role change the same doc says writes the
     account table, so the table has five writers (DOC-6).
-- `docs/knowledge-base/build-run-deploy.md`
+- `docs/knowledge-base/deploy-home-server.md`
   - "The numbered steps below are its specification" in "Deploy to the home server" points at no
     numbered list; the "step N" references match neither the "Order" bullet nor the `step` calls of
     `deploy/epc-deploy` (DOC-6).
@@ -397,6 +397,7 @@ Wrong doc text a strand could not clear, one bullet per file, filed and cleared 
 - `docs/knowledge-base/testing.md`
   - "The stub answers as a 0.5.0 side, with the key in its log and a login, where
     `STUB_LOGIN_SIDES` names it." holds two facts (DOC-1).
+- `docs/knowledge-base/testing-integration-tests.md`
   - The `BrowserProfileLocationTest` row of the inventory holds about seven facts in one cell
     (DOC-1).
 - `docs/knowledge-base/permission-probe-record.md`:
