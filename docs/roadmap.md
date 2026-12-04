@@ -30,6 +30,7 @@
 | M20 | 0.5.1: the login is safe on the wire | HTTPS through a reverse proxy (C16) with the unexplained 403 on a request with an `Origin` header (C22), then its release (F32); right after it the forged log lines (C18, C20, C24) and the NUL character in a name (C19) | **Ahead of 0.6.0** (author answer 2026-12-04): HTTPS brings no migration, so it does not wait for a stable 0.5.0, and the author expects no member on the site before the proxy stands |
 | M18 | 0.6.0, once 0.5.0 is stable | dropping the old timestamp columns (D26), exact fixed-point sums (D25) with the naming follow-ups (D9) | The three migrations close the way back to 0.4.0, so they wait for the tag (author answer 1a, 2026-10-25); 0.5.0 counts as stable once 14 days have passed without a rollback since the guild moved to the HTTPS address (author answers 2026-12-04) |
 | M19 | What 0.5.0 left | the admin link in the navigation (E38); the doc cut (G115); the test JVM's heap (B49); the dependency bot's minor and patch updates (H27), then TypeScript 7 (H28); the reader's place (E37), the `useLoad` guard (B48), recurring round trips flagged (E30), the unreadable meta value (B36), the atomic ingest (D24), the job after the closed context (F10), the transaction statements (F27), the SPA's scan and lint inputs (H19), the browser grid on the agent seat (H14), the comparison's report (B43), the deploy self-test's gaps (F28, F29, F30), the usage records' small gaps (B51); their order: backlog "Next, in order" | **After the 0.5.0 tag** (author answers 1a, 3a, 4a and 5a, 2026-11-27): none of them is a condition of the release, and a landing with code costs every strand in its gate a walk; a plan review after the tag orders them against 0.6.0 |
+| M21 | The guild's stock | reading the stock every night (E39) → the stock page with restock warnings and the trader role (E40) | **First feature block after 0.5.1** (author answer 2026-12-04): a night that was not read cannot be read later |
 | M8 | The numbers hold up | the opening balance (E18); the consent text in the ledger (F8) | The header named the figures, which is what makes what they omit a defect; the opening balance updates the explanation page in the same commit as its rule |
 | M9 | Clear the last bottleneck | the slow-read warning (F19) | The bound of 1 s on the home server rests on an estimate, so a ledger page that crosses it should show in the log |
 | M10 | What the bottlenecks release | the aggregation in SQL (D18) | Measured request-path cost |
@@ -107,6 +108,20 @@ the dependency bot's open updates.
 - [ ] An ssh port the deploy would ignore is refused (backlog F29).
 - [ ] `deploy/self-test` exits 1 on any failure (backlog F30).
 - [ ] The usage records' small gaps are closed (backlog B51).
+
+## M21: The guild's stock
+
+Slice: the service reads every night what the guild holds, and every member sees it with what needs
+restocking.
+
+- [ ] What the game's storage and bank pages show is read once and written down, before the reading
+      is built on it (backlog E39).
+- [ ] Every nightly collection keeps a reading of the storage's stock and the bank's balance with
+      its instant (backlog E39).
+- [ ] Every member sees the newest stock and a warning on each item under its threshold (backlog
+      E40).
+- [ ] A trader sets the thresholds and what the page shows, and an admin holds the trader's rights
+      (backlog E40).
 
 ## M8: The numbers hold up
 
