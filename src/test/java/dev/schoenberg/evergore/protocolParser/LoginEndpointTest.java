@@ -380,7 +380,7 @@ class LoginEndpointTest {
 		HttpResponse<String> response = Unirest.get("/api/v1/me").header("Cookie", "epc_session=" + login).asString();
 
 		assertThat(response.getStatus()).isEqualTo(OK.getCode());
-		assertThat(response.getBody()).isEqualTo("{\"name\":\"Aurora\",\"canChangePassword\":true,\"notice\":true}");
+		assertThat(response.getBody()).isEqualTo("{\"name\":\"Aurora\",\"canChangePassword\":true,\"notice\":true,\"role\":\"member\"}");
 	}
 
 	@Test
@@ -389,7 +389,34 @@ class LoginEndpointTest {
 
 		HttpResponse<String> response = Unirest.get("/api/v1/me").header("Cookie", "epc_session=" + login).asString();
 
-		assertThat(response.getBody()).isEqualTo("{\"name\":\"admin\",\"canChangePassword\":false,\"notice\":false}");
+		assertThat(response.getBody()).isEqualTo("{\"name\":\"admin\",\"canChangePassword\":false,\"notice\":false,\"role\":\"admin\"}");
+	}
+
+	@Test
+	void namesTheMemberRoleOfAnAccountWithIt() {
+		String login = valueOf(logIn("aurora", CHOSEN_PASSWORD).getHeaders().getFirst(SET_COOKIE));
+
+		HttpResponse<String> response = Unirest.get("/api/v1/me").header("Cookie", "epc_session=" + login).asString();
+
+		assertThat(new JSONObject(response.getBody()).get("role")).isEqualTo("member");
+	}
+
+	@Test
+	void namesTheAdminRoleOfAnAccountWithIt() {
+		String login = valueOf(logIn("calix", CHOSEN_PASSWORD).getHeaders().getFirst(SET_COOKIE));
+
+		HttpResponse<String> response = Unirest.get("/api/v1/me").header("Cookie", "epc_session=" + login).asString();
+
+		assertThat(new JSONObject(response.getBody()).get("role")).isEqualTo("admin");
+	}
+
+	@Test
+	void namesTheAdminRoleOfTheAdminKeysLogin() {
+		String login = valueOf(logIn("ADMIN", FixedRandom.ADMIN_KEY_OF_ONES).getHeaders().getFirst(SET_COOKIE));
+
+		HttpResponse<String> response = Unirest.get("/api/v1/me").header("Cookie", "epc_session=" + login).asString();
+
+		assertThat(new JSONObject(response.getBody()).get("role")).isEqualTo("admin");
 	}
 
 	@Test
