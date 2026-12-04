@@ -28,7 +28,7 @@
 |---|-----------|-------|-------------------|
 | M17 | 0.5.0: members log in | the login, the admin page's user management, member links and manual scrape trigger, the usage records and the release tooling are on `main`; the typed password is kept out of the log; then the release; beside it, and no condition of it, the hand-over of what lives only in the Claude account (H29); their order: backlog "Next, in order" | **After 0.4.0** (author decisions 2026-10-14 and 2026-10-15): auth is the feature 0.5.0 carries. The release waits for these conditions and for no other row (author answer 1a, 2026-11-27), and it keeps the way back to 0.4.0 open (author answer 1a, 2026-10-25) |
 | M18 | 0.6.0, once 0.5.0 is stable | HTTPS through a reverse proxy (C16), dropping the old timestamp columns (D26), exact fixed-point sums (D25) with the naming follow-ups (D9) | HTTPS follows the login over plain HTTP (author decision 2026-10-15); the three migrations close the way back to 0.4.0, so they wait for the tag (author answer 1a, 2026-10-25) |
-| M19 | What 0.5.0 left | the doc cut (G115); the test JVM's heap (B49); the dependency bot's minor and patch updates (H27), then TypeScript 7 (H28); recurring round trips flagged (E30), the reader's place (E37), the `useLoad` guard (B48), the unreadable meta value (B36), the atomic ingest (D24), the job after the closed context (F10), the transaction statements (F27), the SPA's scan and lint inputs (H19), the browser grid on the agent seat (H14), the comparison's report (B43), the deploy self-test's gaps (F28, F29, F30), the usage records' small gaps (B51); their order: backlog "Next, in order" | **After the 0.5.0 tag** (author answers 1a, 3a, 4a and 5a, 2026-11-27): none of them is a condition of the release, and a landing with code costs every strand in its gate a walk; a plan review after the tag orders them against 0.6.0 |
+| M19 | What 0.5.0 left | the admin link in the navigation (E38); the doc cut (G115); the test JVM's heap (B49); the dependency bot's minor and patch updates (H27), then TypeScript 7 (H28); recurring round trips flagged (E30), the reader's place (E37), the `useLoad` guard (B48), the unreadable meta value (B36), the atomic ingest (D24), the job after the closed context (F10), the transaction statements (F27), the SPA's scan and lint inputs (H19), the browser grid on the agent seat (H14), the comparison's report (B43), the deploy self-test's gaps (F28, F29, F30), the usage records' small gaps (B51); their order: backlog "Next, in order" | **After the 0.5.0 tag** (author answers 1a, 3a, 4a and 5a, 2026-11-27): none of them is a condition of the release, and a landing with code costs every strand in its gate a walk; a plan review after the tag orders them against 0.6.0 |
 | M8 | The numbers hold up | the opening balance (E18); the consent text in the ledger (F8) | The header named the figures, which is what makes what they omit a defect; the opening balance updates the explanation page in the same commit as its rule |
 | M9 | Clear the last bottleneck | the slow-read warning (F19) | The bound of 1 s on the home server rests on an estimate, so a ledger page that crosses it should show in the log |
 | M10 | What the bottlenecks release | the aggregation in SQL (D18) | Measured request-path cost |
@@ -62,8 +62,10 @@ Slice: the login is safe on the wire, and the migrations that close the way back
 
 ## M19: What 0.5.0 left
 
-Slice: the rows the release did not wait for, the doc cut and the dependency bot's open updates.
+Slice: the admin link in the navigation, the rows the release did not wait for, the doc cut and
+the dependency bot's open updates.
 
+- [ ] The navigation offers „Admin“ to an admin's login and not to a member's (backlog E38).
 - [ ] A session's start set is under its size threshold and no KB doc is over its own, or the
       thresholds are changed by decision (backlog G115).
 - [ ] Ten cold `./verify all` runs in a row pass (backlog B49).
