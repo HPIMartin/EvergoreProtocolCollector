@@ -44,13 +44,16 @@ what earlier items mean, or a release approaches.
     (KB README, DOC-5), which the page lists as strands this seat can pick up from `main`
   <!-- /MODULE agent-seat -->
 - `docs/open-questions.md`, newest decisions first, plus the newest rows of `docs/process-learnings.md`
+  - their archives, `docs/open-questions-archive.md` and `docs/process-learnings-archive.md`, only
+    for an older row a pointer names (the intro of each log says which rows they hold)
 - `docs/roadmap.md` and `docs/risks.md`
 - the `.feature` files under `src/test/resources/features/`: they are the executable specification
   (handbook §5)
 - the backlog's row count, which the page reports with its growth:
   - the rows of the backlog's item tables;
   - growth against the "after" count of the newest harvest decision row (section 6), else against
-    the count at the commit of the last ordering decision.
+    the count at the commit of the last ordering decision;
+  - a harvest row older than the newest release's tag may stand in `docs/open-questions-archive.md`.
 - the docs' size, which the page reports beside its thresholds:
   - the session-start read set, in all:
     `wc -lc CLAUDE.md docs/knowledge-base/README.md docs/backlog.md docs/open-questions.md
@@ -58,13 +61,17 @@ what earlier items mean, or a release approaches.
   - each KB doc and the KB in all: `wc -lc docs/knowledge-base/*.md`;
   - the growth of the read set and of the KB in all since the last ordering decision: `<rev>` is
     the commit that added its row
-    (`git log -1 --format=%h -S'<its bold text>' -- docs/open-questions.md`), and
+    (`git log --format=%h -S'<its bold text>' -- docs/open-questions.md | tail -n 1`), and
     `git show <rev>:<path> | wc -c` gives a file's size there;
+    - why the oldest commit: a release's cut moves rows, and the commit of the move changes the
+      count `-S` looks for too;
   - each figure over its threshold is a finding of the difference list, named with its doc.
 - the thresholds, in bytes:
-  - the read set: 200,000;
-    - why: it keeps a session's first reads to about a quarter of a context window of 200,000
-      tokens, at some four bytes a token;
+  - the read set: 300,000 (author decision 2026-12-04);
+    - why: `CLAUDE.md`, the KB README and the backlog hold only live work and alone come near
+      200,000, so the two logs, cut at each release, need the room;
+    - it keeps a session's first reads under two fifths of a context window of 200,000 tokens, at
+      some four bytes a token;
   - one KB doc: 120,000;
   - the growth of the read set or of the KB in all since the last ordering decision: 5 per cent.
 

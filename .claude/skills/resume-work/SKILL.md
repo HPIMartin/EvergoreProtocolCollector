@@ -25,6 +25,8 @@ You are resuming work on the Evergore Protocol Collector in a fresh context.
    - `docs/backlog.md`, especially the "▶ Current status / next action" section
    - `docs/open-questions.md` (decisions + open questions)
    - `docs/process-learnings.md` (working-with-ai-agents.md, "Context & token hygiene")
+   - their archives, `docs/open-questions-archive.md` and `docs/process-learnings-archive.md`,
+     only for an older row a pointer names (the intro of each log says which rows they hold)
    - the docs' size against their thresholds, measured as `/plan-next`, section 1, says
      (`.claude/skills/plan-next/SKILL.md`, "the docs' size" and its thresholds)
 

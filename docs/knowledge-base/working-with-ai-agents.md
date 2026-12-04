@@ -95,7 +95,7 @@ to the prompt cache; minimize context size × session length:
   a session reads:
   - the rows of the last seven days;
   - every row whose Rule column names a handbook § or rule the work touches, found by `grep` for
-    it (`§7`, `DOC-5`).
+    it (`§7`, `DOC-5`) in the file and in its archive, `docs/process-learnings-archive.md`.
   - Why: rows stay once their remedy lands, so the table only grows.
 - **Never re-read a file already in context** unless it changed on disk; each re-read injects the
   full file again.

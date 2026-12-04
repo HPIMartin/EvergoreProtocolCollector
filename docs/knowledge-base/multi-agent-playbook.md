@@ -847,6 +847,9 @@ authentication surface ("Cadence").
     - The other way is that report's re-run with the rejection in its brief.
     - A named limit: the check holds the date and the origin, not what the row decides, which
       the reviewer reads.
+    - A named limit: the check reads `docs/open-questions.md` alone, so a row a release's cut
+      moved into `docs/open-questions-archive.md` counts for no rejection (the decisions archive
+      in the dossier check, **G117**).
   - a finding of a split round 1's part has no top-level report, so neither rule is held to it;
   - a rejection that names a test file names its line.
 - **`bdd.log` and `wip.expected`** (the `@wip` leg, mechanical for Cucumber-JVM under Gradle), for

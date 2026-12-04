@@ -61,7 +61,13 @@ contribution metrics, automating a hand-maintained Google Sheet.
   - The items themselves stay in the backlog.
 - [../risks.md](../risks.md): risk register with countermeasures.
 - [../open-questions.md](../open-questions.md): open questions & decisions log.
+  - Its older rows: [../open-questions-archive.md](../open-questions-archive.md), which no
+    session reads at its start; which rows stay: its intro.
 - [../process-learnings.md](../process-learnings.md): where the process slipped & how we prevent it.
+  - Its older rows: [../process-learnings-archive.md](../process-learnings-archive.md), which no
+    session reads at its start.
+- [../recorded-mutations.md](../recorded-mutations.md): the mutations a later gate re-runs where a
+  deliverable has no test harness.
 
 ## Doc conventions (the checklist; the `doc-reviewer` agent enforces it)
 
@@ -111,6 +117,7 @@ contribution metrics, automating a hand-maintained Google Sheet.
   - No dated review reference, and a probe reference only under the second exception below.
   - The two dated logs, open-questions.md and process-learnings.md, record events by date; DOC-3
     does not apply to their rows (decision 2026-10-14, [open-questions.md](../open-questions.md)).
+    - Nor to the rows of their archives, which are the same rows moved.
     - The dated probe record ([permission-probe-record.md](permission-probe-record.md)) records
       events by date too, and DOC-3 does not apply to its rows.
   - Second exception: a measurement bound to a version may stand in any doc, either with the version

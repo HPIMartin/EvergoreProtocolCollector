@@ -78,7 +78,7 @@ names separated by blanks; `none`, or no such line (a project from before 5), is
 - **The module question's preconditions first.** Establish `/adopt` step 1's facts on the host and
   on `python3` and step 2's rows on a UI surface, an authentication surface, the remote and the
   host, and ask `/adopt` questions 5 and 12 where no decision row of `docs/open-questions.md`
-  holds them; step 4 does not ask them again.
+  or of its archive `docs/open-questions-archive.md` holds them; step 4 does not ask them again.
   <!-- MODULE agent-seat -->
   - Where agent-seat would be newly taken, also `/adopt` step 1's agent-seat tools and the
     agent-seat preconditions of question 13, each checked as those steps say.
@@ -173,7 +173,7 @@ against the project's files in `<wt>`.
         Windows path and matches nothing.
     - A line the incoming payload holds at the same path (`<filtered>/incoming/<path>`) stays
       as written, and so does a dated row (`docs/open-questions.md`,
-      `docs/process-learnings.md`, the dated sections of the probe record).
+      `docs/process-learnings.md`, their archives, the dated sections of the probe record).
     - Show each other line to the author with a proposed change.
     - Named limit: a mention by the bare name, such as a settings rule `Skill(continue)` or
       "the continue skill" in prose, is not found; read the project's own skills, agents and
@@ -224,7 +224,8 @@ under `<filtered>`, the project's is `<wt>/<path>`:
 - The project-specific docs never merge as content:
   - the filled skeleton KB docs (overview, domain model, architecture, build/run/deploy, testing,
     glossary);
-  - `backlog.md`, `open-questions.md` and `process-learnings.md`;
+  - `backlog.md`, `open-questions.md` and `process-learnings.md`, their archives and
+    `recorded-mutations.md`;
   - `roadmap.md` and `risks.md` where the project keeps them;
   - `docs/knowledge-base/frontend.md` where the project has a UI surface;
   - `docs/knowledge-base/permission-probe-record.md`, whose "Method" section alone merges; its
@@ -252,7 +253,7 @@ under `<filtered>`, the project's is `<wt>/<path>`:
   - Stage `100755` what `/adopt` step 10 makes executable, one `git -C <wt> update-index
     --chmod=+x <file>` call per file.
 - **Interview delta.** Compare the questions of `/adopt` step 3 with the decision rows of
-  `docs/open-questions.md` and ask each one they lack, as `/adopt` asks it. Ask none of these:
+  `docs/open-questions.md` and of its archive and ask each one they lack, as `/adopt` asks it. Ask none of these:
   question 1, whose name the project's copies show (step 3 above) and whose one-liner `CLAUDE.md`
   holds,
   unless the copies show more than one name or one with a blank; questions 5, 12 and 13 and the

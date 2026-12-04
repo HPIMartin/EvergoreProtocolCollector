@@ -230,7 +230,7 @@ means, the TDD cycles drive them green, step definitions included.
   - Where a harness exists, this and the adapted test are the only substitutes for a red run.
 - Where a deliverable genuinely has no test harness the stack supports (the deploy shell script),
   the substitution is **mutation testing** and it is *declared*: name it and every mutation in
-  [`open-questions.md`](../open-questions.md), "Recorded mutations", in the same change, so a later
+  [`recorded-mutations.md`](../recorded-mutations.md) in the same change, so a later
   gate re-runs them instead of taking a claim on trust. A mutation that lives only in a conversation
   is not a proof.
   - The commit that replaces the code a recorded mutation pins re-proves the mutation on the new

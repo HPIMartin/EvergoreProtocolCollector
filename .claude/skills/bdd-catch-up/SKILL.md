@@ -28,7 +28,8 @@ that predates its scenarios.
 **Rules for this run**
 
 - Converse in the language this skill was invoked in; the `.feature` files are English unless the
-  project decided otherwise at adoption (open-questions.md), and every repo doc stays English.
+  project decided otherwise at adoption (open-questions.md or its archive,
+  open-questions-archive.md), and every repo doc stays English.
 - Scenarios follow handbook §5 in full: product language, declarative steps, "Reading as the
   stakeholder", "Points in time", one acceptance runner, the runner's file location.
 - **Fix the scenario, never the code.** A run writes scenario text only: no step definitions and no

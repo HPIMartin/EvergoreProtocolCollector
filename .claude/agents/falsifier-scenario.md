@@ -59,7 +59,8 @@ refutation does not answer (handbook §9).
 - **Determinism honesty:** would every scenario pass unchanged on any hardware, locale and
   platform (handbook §6)? Wall-clock, ordering or precision assumptions are findings.
 - **Scenario independence:** no scenario may depend on another having run first.
-- **Language:** English unless the project decided otherwise in `docs/open-questions.md`.
+- **Language:** English unless the project decided otherwise in `docs/open-questions.md` or its
+  archive `docs/open-questions-archive.md`.
 
 ## Environment
 - **Run everything inside the devcontainer / via Docker, never natively on the host.**

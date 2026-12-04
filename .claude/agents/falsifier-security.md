@@ -171,7 +171,8 @@ earlier findings:
 - your brief carries a list under that heading;
 - raise nothing it holds again;
 - unless the delta changed the code an entry names: then name the entry and the change.
-- whatever your brief says, these author decisions stand for 0.5.0 (`docs/open-questions.md`) and
+- whatever your brief says, these author decisions stand for 0.5.0 (`docs/open-questions.md`, the
+  older rows in `docs/open-questions-archive.md`) and
   are never findings:
   - 0.5.0 runs over plain HTTP, and the cookie carries no `Secure` flag (2026-10-15);
   - the login page tells a resting member that the account rests, its own message (2026-10-15);

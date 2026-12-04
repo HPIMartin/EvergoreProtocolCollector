@@ -527,6 +527,10 @@ server" below.
 7. Verify ("Deploy to the home server", step 6).
 8. Tag, the author's act ("Versioning & release tags").
 9. The running state recorded in a trailing `[doc]` commit ("Which stand is running?").
+10. The cut of the two dated logs, in the release's trailing `[doc]` strand (author decision
+    2026-12-04): the rows the intros of [open-questions.md](../open-questions.md) and
+    [process-learnings.md](../process-learnings.md) let go move verbatim into their archives.
+    - Why: the logs grow with every strand, and every session reads them at its start.
 
 **Delivering without CI**
 
