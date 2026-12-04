@@ -414,6 +414,16 @@ Wrong doc text a strand could not clear, one bullet per file, filed and cleared 
     (DOC-1).
   - The rows of 2026-08-04, 2026-09-02, 2026-09-04 and 2026-09-27 point at the milestones M2,
     M4, M6 and M13, which neither the roadmap nor the backlog holds any more (DOC-8).
+  - The row of 2026-12-04 on the order after the plan names neither the slow-read warning nor the
+    SQL pre-grouping, which the backlog's "Next, in order" places ahead of the time filter (DOC-7).
+- `docs/backlog.md`
+  - "Next, in order" places the failure pictures nowhere, though their row and the roadmap keep
+    them before 1.0, ahead of the chosen ideas (DOC-6).
+  - The acceptance of the release 0.5.1 ends at deploy and tag and does not hold the guild's move
+    to HTTPS, for which the HTTPS row and the roadmap's box on 0.5.1 point at it (DOC-6).
+  - The hand-over row to the next account cites only the author's statement on the account move
+    for "one still in its gate has an open pull request", which the order of 2026-12-04 brought
+    (DOC-7).
 
 ---
 
