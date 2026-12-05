@@ -36,11 +36,17 @@ public class MemberUsageSteps {
 		this.time = time;
 	}
 
-	@Given("the member has stayed on the overview after logging in")
+	@Given("the member/admin has stayed on the overview after logging in")
 	public void theMemberHasStayedOnTheOverviewAfterLoggingIn() {
 		String heading = browser.ledger().heading();
 
 		assertThat(heading).isEqualTo(OVERVIEW_HEADING);
+	}
+
+	@Given("the member has stayed on the overview after logging in and followed {string}")
+	public void theMemberHasStayedOnTheOverviewAfterLoggingInAndFollowed(String link) {
+		theMemberHasStayedOnTheOverviewAfterLoggingIn();
+		browser.followInTheFrame(link);
 	}
 
 	@Given("the member has opened a link to a page the dashboard does not have")

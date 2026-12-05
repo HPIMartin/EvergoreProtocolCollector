@@ -213,6 +213,14 @@ public class UsageSteps {
 		assertThat(shown).isEqualTo(expected.cells().subList(1, expected.height()));
 	}
 
+	@Then("the admin page shows this row of {word}, among the others, {usageWindow}, in these columns:")
+	public void theAdminPageShowsThisRowAmongTheOthers(String name, String window, DataTable expected) {
+		UsageTable usage = usageOver(window);
+		List<String> columns = expected.row(0);
+
+		assertThat(usage.columnsOf(usage.rowOf(UsageTable.ACCOUNT, name), columns)).isEqualTo(expected.row(1));
+	}
+
 	@Then("the admin page lists the accounts under \"Nutzung\" in this order: {quotedNames}")
 	public void theAdminPageListsTheAccountsUnderNutzungInThisOrder(List<String> names) {
 		List<String> shown = usage().rows().stream().filter(row -> row.kind().equals(UsageTable.ACCOUNT)).map(row -> row.cells().getFirst()).toList();

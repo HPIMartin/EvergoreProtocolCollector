@@ -77,19 +77,29 @@ Feature: What the guild uses
       When the admin opens the admin page
       Then the admin page gives "1" as Aurora's "Bank (eigene)" over the last 30 days
 
-    Scenario Outline: Opening the admin page counts as "Admin-Seite" for <who>
-      Boreas opens the admin page himself before the admin looks with the admin key.
+    Scenario Outline: Reaching the admin page <how> counts one "Admin-Seite" beside the one "Übersicht", for <who>
+      Boreas lands on the overview after logging in, his one "Übersicht", and reaches the admin page
+      himself before the admin looks with the admin key. A login to an account is written "a member",
+      whatever its role. Opening the admin page by a bookmark or by its address counts as "by opening it".
 
       Given Boreas's account has the role "<role>"
       And a member has logged in as "Boreas" with the password "Winter-2026!"
-      And the member has opened the admin page
+      And the member has <reached>
       When the admin opens the admin page
-      Then the admin page gives "1" as Boreas's "Admin-Seite" over the last 30 days
+      Then the admin page shows this row of Boreas, among the others, over the last 30 days, in these columns:
+        | Name   | Übersicht | Bank (eigene) | Bank (fremde) | Lager (eigenes) | Lager (fremdes) | Erklärseite | Passwort ändern | Admin-Seite | Keine Ansicht |
+        | Boreas | 1         | 0             | 0             | 0               | 0               | 0           | 0               | 1           | 0             |
 
       Examples:
-        | who                                                        | role   |
-        | a member, whom the page tells it is reserved for the admin | member |
-        | an account with the admin role                             | admin  |
+        | how           | who                                                        | role   | reached               |
+        | by opening it | a member, whom the page tells it is reserved for the admin | member | opened the admin page |
+        | by opening it | an account with the admin role                             | admin  | opened the admin page |
+
+      Examples: through "Admin" in the page's frame
+        Boreas's admin role is what offers him "Admin" in the frame; a member's frame has none.
+
+        | how             | who                            | role  | reached                                                      |
+        | through "Admin" | an account with the admin role | admin | stayed on the overview after logging in and followed "Admin" |
 
     Scenario: A ledger of a name that has no account counts as another's, and the admin page names no ledger of it
       The page tells Aurora that there is no avatar named Zephyr.

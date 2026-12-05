@@ -1084,12 +1084,13 @@ The checks run in this order:
 
 **Who is logged in, and logging out** (`SessionController`, both behind a login, else **401**):
 
-- `GET /api/v1/me` answers `{"name":"Aurora","canChangePassword":true,"notice":true}`: the account's
-  name as the login names it, whether it can change a password, and whether the notice about the
-  usage records stands for it:
+- `GET /api/v1/me` answers `{"name":"Aurora","canChangePassword":true,"notice":true,"role":"member"}`: the
+  account's name as the login names it, whether it can change a password, whether the notice about
+  the usage records stands for it, and the login's role under the wire names of the admin page's
+  accounts list (`RoleWireNames`: `"member"`, `"admin"`):
   - `notice` is true while the account has no record of kind `NOTICE_UNDERSTOOD` (`UsageNotice`);
   - the console admin key's login has no account, cannot change a password and sees no notice
-    (`{"name":"admin","canChangePassword":false,"notice":false}`);
+    (`{"name":"admin","canChangePassword":false,"notice":false,"role":"admin"}`);
 - `POST /api/v1/logout` answers **204**:
   - the cookie is cleared, `epc_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`;
   - that login ends at once: the service remembers its `jti` in memory until its expiry

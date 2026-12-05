@@ -41,7 +41,7 @@ describe('the HTTP session API', () => {
     const tested = httpSessionApi(
       answeringGet(
         200,
-        '{"name":"Aurora","canChangePassword":true,"notice":true}',
+        '{"name":"Aurora","canChangePassword":true,"notice":true,"role":"member"}',
       ),
       NEVER_POSTED,
     )
@@ -52,14 +52,29 @@ describe('the HTTP session API', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: true,
+      role: 'member',
     })
+  })
+
+  it('reads the admin role of a login that holds it', async () => {
+    const tested = httpSessionApi(
+      answeringGet(
+        200,
+        '{"name":"Calix","canChangePassword":true,"notice":false,"role":"admin"}',
+      ),
+      NEVER_POSTED,
+    )
+
+    const me = await tested.me()
+
+    expect(me.role).toBe('admin')
   })
 
   it('reads that the notice stands no more', async () => {
     const tested = httpSessionApi(
       answeringGet(
         200,
-        '{"name":"admin","canChangePassword":false,"notice":false}',
+        '{"name":"admin","canChangePassword":false,"notice":false,"role":"admin"}',
       ),
       NEVER_POSTED,
     )
@@ -70,6 +85,7 @@ describe('the HTTP session API', () => {
       name: 'admin',
       canChangePassword: false,
       notice: false,
+      role: 'admin',
     })
   })
 
@@ -91,16 +107,24 @@ describe('the HTTP session API', () => {
 
   it.each([
     ['no JSON', 'not json'],
-    ['no name', '{"canChangePassword":true,"notice":true}'],
-    ['no flag', '{"name":"Aurora","notice":true}'],
+    ['no name', '{"canChangePassword":true,"notice":true,"role":"member"}'],
+    ['no flag', '{"name":"Aurora","notice":true,"role":"member"}'],
     [
       'a name that is no text',
-      '{"name":1,"canChangePassword":true,"notice":true}',
+      '{"name":1,"canChangePassword":true,"notice":true,"role":"member"}',
     ],
-    ['no notice flag', '{"name":"Aurora","canChangePassword":true}'],
+    [
+      'no notice flag',
+      '{"name":"Aurora","canChangePassword":true,"role":"member"}',
+    ],
     [
       'a notice flag that is no flag',
-      '{"name":"Aurora","canChangePassword":true,"notice":"yes"}',
+      '{"name":"Aurora","canChangePassword":true,"notice":"yes","role":"member"}',
+    ],
+    ['no role', '{"name":"Aurora","canChangePassword":true,"notice":true}'],
+    [
+      'a role that is no text',
+      '{"name":"Aurora","canChangePassword":true,"notice":true,"role":1}',
     ],
   ])('rejects an answer with %s', async (_, body) => {
     const tested = httpSessionApi(answeringGet(200, body), NEVER_POSTED)
@@ -108,6 +132,25 @@ describe('the HTTP session API', () => {
     const reading = tested.me()
 
     await expect(reading).rejects.toBeInstanceOf(MalformedResponse)
+  })
+
+  it('reads a role the page does not know as no known role, keeping the rest', async () => {
+    const tested = httpSessionApi(
+      answeringGet(
+        200,
+        '{"name":"Aurora","canChangePassword":true,"notice":true,"role":"trader"}',
+      ),
+      NEVER_POSTED,
+    )
+
+    const me = await tested.me()
+
+    expect(me).toEqual({
+      name: 'Aurora',
+      canChangePassword: true,
+      notice: true,
+      role: 'unknown',
+    })
   })
 
   it('posts the logout without a body', async () => {

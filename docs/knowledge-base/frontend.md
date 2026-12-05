@@ -210,9 +210,8 @@ Five top-level folders under `frontend/src/`:
   - 401 and 403 replace the page as for the accounts;
   - any other failure shows `LOAD_FAILED_MESSAGE` in the notice and keeps the button;
   - the page does not poll (decision 2026-10-31).
-  It states facts only; the UP/DOWN verdict over them stays `/health`'s job.
-  Deliberately not in `navigationOf`'s link set, so a guild member never sees it; reachable only by
-  its direct URL. The page and the endpoint it reads need a login.
+  It states facts only; the UP/DOWN verdict over them stays `/health`'s job. The page and the
+  endpoint it reads need a login.
   - The member's name in each entry of the three member lists ("Verdacht auf Warenkreislauf",
     "Nicht beurteilbar (Rezept ungelesen)", "Nicht aktualisierte Avatare") is a `Link` to that
     member's storage ledger (decision 2026-10-31).
@@ -491,11 +490,18 @@ Five top-level folders under `frontend/src/`:
     which a member would take to mean 30 days from today and which is false on exactly the stale
     data the cut exists for.
 - **Navigation lives in the frame, in the overview's own cells and in its link to the explanation
-  page.** `PageFrame` carries "Übersicht" plus, on a ledger, that avatar's "Bank" and "Lager". In
+  page.** `PageFrame` carries "Übersicht", then on a ledger that avatar's "Bank" and "Lager". In
   the overview the avatar cell links into the bank, and the two activity cells link into the ledger
   each of them reports on, so every column head sorts something real instead of offering a sort on a
   column of identical words. A cell without a timestamp links nowhere: nothing happened there to
   open. All of it goes through `Link`, so the shell is never reloaded.
+  - „Admin“, which leads to the admin page, stands right after „Übersicht“, on a ledger before
+    that avatar's "Bank" and "Lager" (`navigationOf`).
+  - It is offered only to a login whose `role` from `/me` is `"admin"`, the console admin key's
+    included.
+  - It is marked as current on the admin route.
+  - It is absent while `/me` is loading or failed.
+  - The link is a hint; the guard on the admin paths stays on the service.
 - **The account area is fed by the session** (`useAccount`, `App`'s `session` prop, built by
   `httpSessionApi`):
   - it reads `GET /api/v1/me`, whose `notice` the SPA keeps in `Me`;
@@ -635,7 +641,7 @@ service's only read surface.
 | `GET /api/v1/avatars` | Overview: one `AvatarSummary` (`avatar`, the four ledger sums `bankWithdrawn`, `bankDeposited`, `storageWithdrawn`, `storageDeposited`, the derived `net`, the two flows `donation` and `craftSubsidy`, `balance` (the figure before the guild's share), plus `lastBankActivity`, `lastStorageActivity`, `staleSumsFrom` and the boolean `active`) per avatar **known to either ledger** (`KnownAvatars`, so a member who only ever moved items is listed too, with zero gold), sorted by **German collation** (`Ärger` before `Zorn`, the order the SPA's own text sorting uses); `totalCount` counts that union. |
 | `GET /api/v1/avatars/{avatar}/bank` | That avatar's bank entries, newest first unless `sort` names another order. |
 | `GET /api/v1/avatars/{avatar}/storage` | That avatar's storage entries, newest first unless `sort` names another order. |
-| `GET /api/v1/me` | Behind a login: `name`, the boolean `canChangePassword` and the boolean `notice`, whether the notice about the usage records still stands for the account (shape: build-run-deploy.md, "The login API"). `httpSessionApi` reads all three and refuses an answer where one is missing or of another type as a malformed answer. |
+| `GET /api/v1/me` | Behind a login: `name`, the boolean `canChangePassword`, the boolean `notice`, whether the notice about the usage records still stands for the account, and `role`, `"member"` or `"admin"` (shape: build-run-deploy.md, "The login API"). `httpSessionApi` reads all four into `Me` and refuses an answer where one is missing or of another type, `role` that is no text included, as a malformed answer; a role name the SPA does not know is read as `unknown`, that is as not admin, with the name, the flags, the account area and the notice kept. |
 | `POST /api/v1/usage/notice` | The member's answer to the notice, without a body, behind a login: **204** once kept (shape: build-run-deploy.md, "HTTP endpoints"). `httpSessionApi.understandNotice` posts it and rejects with the ended-login error on a 401 and with the failed-request error on any other failure; the page ignores both. |
 | `POST /api/v1/usage/events` | One report of a view or an option, one JSON object, behind a login (shapes: build-run-deploy.md, "HTTP endpoints"). The API's `report` takes a `UsageReport` of `domain/usageReport.ts`, posts it as it is and returns at once, waiting for no answer: a status the service answers, a failure of the network and a throw of the sending itself change nothing on the page and are told to nobody. |
 | `GET /api/v1/admin/accounts` | Behind the admin role like the status; its shape is in build-run-deploy.md, "HTTP endpoints" (`accountsFrom` reads it; the page is under the views above). |

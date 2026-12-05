@@ -13,6 +13,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.account.Login;
 import dev.schoenberg.evergore.protocolParser.businessLogic.account.LoginSource;
 import dev.schoenberg.evergore.protocolParser.exceptions.AccessNotAllowed;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.Me;
+import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.RoleWireNames;
 import dev.schoenberg.evergore.protocolParser.rest.filter.LoginAttribute;
 
 import static io.micronaut.http.MediaType.APPLICATION_JSON;
@@ -34,7 +35,7 @@ public class SessionController {
 	public Me me(HttpRequest<?> request) {
 		Login login = loginOf(request);
 
-		return new Me(login.accountName(), login.source() == LoginSource.ACCOUNT, notice.stands(login));
+		return new Me(login.accountName(), login.source() == LoginSource.ACCOUNT, notice.stands(login), RoleWireNames.of(login.role()));
 	}
 
 	@Post("/logout")

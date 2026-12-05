@@ -6,10 +6,12 @@ import java.io.UncheckedIOException;
 import java.net.URLEncoder;
 import java.time.Duration;
 import java.util.List;
+import java.util.function.Function;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.SearchContext;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -115,11 +117,27 @@ public final class MemberBrowser {
 	}
 
 	public void follow(String linkText) {
+		followWithin(browser -> browser, linkText);
+	}
+
+	public void followInTheFrame(String linkText) {
+		followWithin(MemberBrowser::theFrameOf, linkText);
+	}
+
+	private void followWithin(Function<WebDriver, SearchContext> searched, String linkText) {
 		String before = driver().getCurrentUrl();
 		ReportsSeen reportsBefore = reportsSeen();
 		awaitTheAccountShown();
-		driver().findElement(By.linkText(linkText)).click();
+		searched.apply(driver()).findElement(By.linkText(linkText)).click();
 		awaitTheMoveFrom(before, reportsBefore);
+	}
+
+	private static SearchContext theFrameOf(WebDriver browser) {
+		List<WebElement> frames = browser.findElements(By.cssSelector("nav[aria-label=Hauptnavigation]"));
+		if (frames.isEmpty()) {
+			throw new AssertionError("The page at " + browser.getCurrentUrl() + " has no frame to follow a link in");
+		}
+		return frames.get(0);
 	}
 
 	public void followTheLinkIn(String listHeading, String entryText) {

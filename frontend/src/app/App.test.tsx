@@ -10,7 +10,13 @@ import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { HttpGet, HttpPost, SessionApi } from '../api'
-import { httpSessionApi, RequestFailed, Unauthorized } from '../api'
+import {
+  Forbidden,
+  httpSessionApi,
+  NoSuchPage,
+  RequestFailed,
+  Unauthorized,
+} from '../api'
 import type { Me } from '../domain'
 import { LOAD_FAILED_MESSAGE } from '../ui'
 
@@ -1663,7 +1669,12 @@ describe('App', () => {
       '/admin',
       server,
       (target) => navigated.push(target),
-      sessionOf({ name: 'Alrik', canChangePassword: true, notice: false }),
+      sessionOf({
+        name: 'Alrik',
+        canChangePassword: true,
+        notice: false,
+        role: 'member',
+      }),
     )
 
     fireEvent.click(screen.getByTestId('account-reset'))
@@ -2639,6 +2650,248 @@ describe('App', () => {
   })
 })
 
+const ADMIN_LOGIN: Me = {
+  name: 'Calix',
+  canChangePassword: true,
+  notice: false,
+  role: 'admin',
+}
+
+const MEMBER_LOGIN: Me = {
+  name: 'Aurora',
+  canChangePassword: true,
+  notice: false,
+  role: 'member',
+}
+
+function frameLinks(): string[] {
+  const frame = screen.getByRole('navigation', { name: 'Hauptnavigation' })
+
+  return [...frame.querySelectorAll('a')].map(
+    (link) =>
+      `${link.textContent} ${link.getAttribute('href') ?? ''} ${link.getAttribute('aria-current') ?? 'not current'}`,
+  )
+}
+
+describe('App admin link in the frame', () => {
+  afterEach(cleanup)
+
+  it('offers "Admin" right after the overview to a login that holds the admin role', async () => {
+    await shellAt(
+      '/explanation',
+      alwaysServing(200, '{}'),
+      undefined,
+      sessionOf(ADMIN_LOGIN),
+    )
+
+    const offered = frameLinks()
+
+    expect(offered).toStrictEqual([
+      'Übersicht /overview not current',
+      'Admin /admin not current',
+    ])
+  })
+
+  it('puts "Admin" between the overview and the ledgers of the avatar on a ledger', async () => {
+    await shellAt(
+      '/avatars/Calix/storage',
+      alwaysServing(200, STORAGE_BODY),
+      undefined,
+      sessionOf(ADMIN_LOGIN),
+    )
+
+    const offered = frameLinks()
+
+    expect(offered).toStrictEqual([
+      'Übersicht /overview not current',
+      'Admin /admin not current',
+      'Bank /avatars/Calix/bank not current',
+      'Lager /avatars/Calix/storage page',
+    ])
+  })
+
+  it('marks "Admin" as the current page on the admin page', async () => {
+    await shellAt(
+      '/admin',
+      adminServing(NEVER_COLLECTED_ADMIN_STATUS_BODY),
+      undefined,
+      sessionOf(ADMIN_LOGIN),
+    )
+
+    const offered = frameLinks()
+
+    expect(offered).toStrictEqual([
+      'Übersicht /overview not current',
+      'Admin /admin page',
+    ])
+  })
+
+  it('offers no "Admin" to a login that holds the member role', async () => {
+    await shellAt(
+      '/overview',
+      alwaysServing(200, OVERVIEW_BODY),
+      undefined,
+      sessionOf(MEMBER_LOGIN),
+    )
+
+    const offered = frameLinks()
+
+    expect(offered).toStrictEqual(['Übersicht /overview page'])
+  })
+
+  it('offers no "Admin" while the login is still being read', async () => {
+    await shellAt('/overview', alwaysServing(200, OVERVIEW_BODY))
+
+    const offered = frameLinks()
+
+    expect(offered).toStrictEqual(['Übersicht /overview page'])
+  })
+
+  it('offers no "Admin" where the login could not be read', async () => {
+    const failing: SessionApi = {
+      ...sessionOf(ADMIN_LOGIN),
+      me: () => Promise.reject(new RequestFailed(500)),
+    }
+    await shellAt(
+      '/overview',
+      alwaysServing(200, OVERVIEW_BODY),
+      undefined,
+      failing,
+    )
+
+    const offered = frameLinks()
+
+    expect(offered).toStrictEqual(['Übersicht /overview page'])
+  })
+
+  it('reports the admin view once when "Admin" is followed', async () => {
+    const server = reportingTo(adminServing(NEVER_COLLECTED_ADMIN_STATUS_BODY))
+    await shellAt('/explanation', server, undefined, sessionOf(ADMIN_LOGIN))
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('link', { name: 'Admin' }))
+    })
+
+    const views = viewsReportedTo(server)
+
+    expect(views).toStrictEqual([{ view: 'explanation' }, { view: 'admin' }])
+  })
+
+  it('reports no second admin view when "Admin" is followed on the admin page', async () => {
+    const server = reportingTo(adminServing(NEVER_COLLECTED_ADMIN_STATUS_BODY))
+    await shellAt('/admin', server, undefined, sessionOf(ADMIN_LOGIN))
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('link', { name: 'Admin' }))
+    })
+
+    const views = viewsReportedTo(server)
+
+    expect(views).toStrictEqual([{ view: 'admin' }])
+  })
+
+  it.each([
+    [
+      '/password',
+      alwaysServing(200, '{}'),
+      ['Übersicht /overview not current', 'Admin /admin not current'],
+    ],
+    [
+      '/avatars/Calix/bank',
+      alwaysServing(200, BANK_BODY),
+      [
+        'Übersicht /overview not current',
+        'Admin /admin not current',
+        'Bank /avatars/Calix/bank page',
+        'Lager /avatars/Calix/storage not current',
+      ],
+    ],
+    [
+      '/gibt-es-nicht',
+      alwaysServing(200, '{}'),
+      ['Übersicht /overview not current', 'Admin /admin not current'],
+    ],
+  ])(
+    'offers "Admin" at %s to a login that holds the admin role',
+    async (address, server, expected) => {
+      await shellAt(address, server, undefined, sessionOf(ADMIN_LOGIN))
+
+      const offered = frameLinks()
+
+      expect(offered).toStrictEqual(expected)
+    },
+  )
+
+  it('offers "Admin" once the login is read after the page content has loaded', async () => {
+    let answerTheLogin: (me: Me) => void = () => undefined
+    const late: SessionApi = {
+      ...sessionOf(ADMIN_LOGIN),
+      me: () =>
+        new Promise<Me>((resolve) => {
+          answerTheLogin = resolve
+        }),
+    }
+    await shellAt(
+      '/overview',
+      alwaysServing(200, OVERVIEW_BODY),
+      undefined,
+      late,
+    )
+    const before = frameLinks()
+
+    await act(async () => {
+      answerTheLogin(ADMIN_LOGIN)
+    })
+    const after = frameLinks()
+
+    expect({ before, after }).toStrictEqual({
+      before: ['Übersicht /overview page'],
+      after: ['Übersicht /overview page', 'Admin /admin not current'],
+    })
+  })
+
+  it.each([
+    ['a login that ended', new Unauthorized()],
+    ['a refused role', new Forbidden()],
+    ['a refused page', new NoSuchPage()],
+  ])('offers no "Admin" where the login is read as %s', async (_, failure) => {
+    const failing: SessionApi = {
+      ...sessionOf(ADMIN_LOGIN),
+      me: () => Promise.reject(failure),
+    }
+    await shellAt(
+      '/overview',
+      alwaysServing(200, OVERVIEW_BODY),
+      undefined,
+      failing,
+    )
+
+    const offered = frameLinks()
+
+    expect(offered).toStrictEqual(['Übersicht /overview page'])
+  })
+
+  it('shows the account area and no "Admin" to a login whose role the page does not know', async () => {
+    const unknownRole: Me = { ...ADMIN_LOGIN, role: 'unknown' }
+    await shellAt(
+      '/overview',
+      alwaysServing(200, OVERVIEW_BODY),
+      undefined,
+      sessionOf(unknownRole),
+    )
+
+    const shown = {
+      account: screen.queryByTestId('logged-in-as')?.textContent,
+      offered: frameLinks(),
+    }
+
+    expect(shown).toStrictEqual({
+      account: 'Angemeldet als Calix',
+      offered: ['Übersicht /overview page'],
+    })
+  })
+})
+
 describe('App account area', () => {
   afterEach(cleanup)
 
@@ -2647,6 +2900,7 @@ describe('App account area', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: false,
+      role: 'member',
     })
 
     await shellAt(
@@ -2666,6 +2920,7 @@ describe('App account area', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: false,
+      role: 'member',
     })
 
     await shellAt(
@@ -2686,6 +2941,7 @@ describe('App account area', () => {
       name: 'admin',
       canChangePassword: false,
       notice: false,
+      role: 'admin',
     })
 
     await shellAt(
@@ -2710,7 +2966,12 @@ describe('App account area', () => {
   it('leads to the login page when the logout finds the login ended already', async () => {
     const navigatedTo: string[] = []
     const session: SessionApi = {
-      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: false }),
+      ...sessionOf({
+        name: 'Aurora',
+        canChangePassword: true,
+        notice: false,
+        role: 'member',
+      }),
       logOut: () => Promise.reject(new Unauthorized()),
     }
     await shellAt(
@@ -2729,7 +2990,12 @@ describe('App account area', () => {
   it('stays on the page and tells the member when the logout fails for any other reason', async () => {
     const navigatedTo: string[] = []
     const session: SessionApi = {
-      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: false }),
+      ...sessionOf({
+        name: 'Aurora',
+        canChangePassword: true,
+        notice: false,
+        role: 'member',
+      }),
       logOut: () => Promise.reject(new Error('Failed to fetch')),
     }
     await shellAt(
@@ -2756,6 +3022,7 @@ describe('App account area', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: false,
+      role: 'member',
     })
     await shellAt(
       '/overview',
@@ -2778,6 +3045,7 @@ describe('App account area', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: false,
+      role: 'member',
     })
     await shellAt(
       '/password',
@@ -2798,6 +3066,7 @@ describe('App account area', () => {
       name: 'admin',
       canChangePassword: false,
       notice: false,
+      role: 'admin',
     })
 
     await shellAt(
@@ -2815,6 +3084,7 @@ describe('App account area', () => {
       name: 'admin',
       canChangePassword: false,
       notice: false,
+      role: 'admin',
     })
     const entriesBefore = window.history.length
 
@@ -2863,7 +3133,12 @@ describe('App account area', () => {
 
   it('leads a login the service knows no account for to the overview with no failure text', async () => {
     const session: SessionApi = {
-      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: false }),
+      ...sessionOf({
+        name: 'Aurora',
+        canChangePassword: true,
+        notice: false,
+        role: 'member',
+      }),
       changePassword: () => Promise.resolve('no-account'),
     }
     await shellAt(
@@ -2890,7 +3165,12 @@ describe('App account area', () => {
   it('sends a change of the password the service answers with an ended login to the login page', async () => {
     const navigatedTo: string[] = []
     const session: SessionApi = {
-      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: false }),
+      ...sessionOf({
+        name: 'Aurora',
+        canChangePassword: true,
+        notice: false,
+        role: 'member',
+      }),
       changePassword: () => Promise.reject(new Unauthorized()),
     }
     await shellAt(
@@ -2911,7 +3191,12 @@ describe('App account area', () => {
     const loggedOut: number[] = []
     const navigatedTo: string[] = []
     const session = sessionOf(
-      { name: 'Aurora', canChangePassword: true, notice: false },
+      {
+        name: 'Aurora',
+        canChangePassword: true,
+        notice: false,
+        role: 'member',
+      },
       loggedOut,
     )
     await shellAt(
@@ -2942,6 +3227,7 @@ describe('App notice about the usage records', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: true,
+      role: 'member',
     })
 
     await shellAt('/overview', alwaysServing(500, null), undefined, session)
@@ -2956,6 +3242,7 @@ describe('App notice about the usage records', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: true,
+      role: 'member',
     })
 
     await shellAt('/overview', alwaysServing(500, null), undefined, session)
@@ -2979,6 +3266,7 @@ describe('App notice about the usage records', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: true,
+      role: 'member',
     })
 
     await shellAt(address, alwaysServing(500, null), undefined, session)
@@ -2991,6 +3279,7 @@ describe('App notice about the usage records', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: false,
+      role: 'member',
     })
 
     await shellAt('/overview', alwaysServing(500, null), undefined, session)
@@ -3006,7 +3295,12 @@ describe('App notice about the usage records', () => {
 
   it('shows no notice while the account cannot be read', async () => {
     const session: SessionApi = {
-      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: true }),
+      ...sessionOf({
+        name: 'Aurora',
+        canChangePassword: true,
+        notice: true,
+        role: 'member',
+      }),
       me: () => Promise.reject(new Error('Failed to fetch')),
     }
 
@@ -3020,6 +3314,7 @@ describe('App notice about the usage records', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: true,
+      role: 'member',
     })
     await shellAt('/overview', alwaysServing(500, null), undefined, session)
 
@@ -3046,6 +3341,7 @@ describe('App notice about the usage records', () => {
       name: 'Aurora',
       canChangePassword: true,
       notice: true,
+      role: 'member',
     })
     await shellAt('/explanation', alwaysServing(500, null), undefined, session)
 
@@ -3064,7 +3360,12 @@ describe('App notice about the usage records', () => {
   it('sends the answer to the service once when the member answers Verstanden', async () => {
     const answered: number[] = []
     const session: SessionApi = {
-      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: true }),
+      ...sessionOf({
+        name: 'Aurora',
+        canChangePassword: true,
+        notice: true,
+        role: 'member',
+      }),
       understandNotice: () => {
         answered.push(1)
 
@@ -3098,7 +3399,12 @@ describe('App notice about the usage records', () => {
     async (_, understandNotice) => {
       const navigatedTo: string[] = []
       const session: SessionApi = {
-        ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: true }),
+        ...sessionOf({
+          name: 'Aurora',
+          canChangePassword: true,
+          notice: true,
+          role: 'member',
+        }),
         understandNotice,
       }
       await shellAt(
@@ -3132,7 +3438,12 @@ describe('App notice about the usage records', () => {
 
   it('stands again at the next loading of the page when the service could not keep the answer', async () => {
     const session: SessionApi = {
-      ...sessionOf({ name: 'Aurora', canChangePassword: true, notice: true }),
+      ...sessionOf({
+        name: 'Aurora',
+        canChangePassword: true,
+        notice: true,
+        role: 'member',
+      }),
       understandNotice: () => Promise.reject(new RequestFailed(500)),
     }
     await shellAt(
