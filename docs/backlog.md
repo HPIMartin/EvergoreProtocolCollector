@@ -425,6 +425,17 @@ Wrong doc text a strand could not clear, one bullet per file, filed and cleared 
   - The hand-over row to the next account cites only the author's statement on the account move
     for "one still in its gate has an open pull request", which the order of 2026-12-04 brought
     (DOC-7).
+- `docs/knowledge-base/build-run-deploy.md`
+  - The bullet on `GET /api/v1/me` in "The login API" holds four facts: the name, whether a
+    password can change, whether the notice stands, and the login's role (DOC-1).
+- `docs/knowledge-base/frontend.md`
+  - The `GET /api/v1/me` cell of "The JSON API the SPA reads" holds the fields, the malformed
+    answer and the unknown role in one cell (DOC-1).
+- `src/test/resources/features/dashboard/navigation.feature`
+  - The description of the admin link's Rule holds five facts in prose (DOC-1).
+- `src/test/resources/features/usage/what_the_guild_uses.feature`
+  - The description of the outline "Reaching the admin page `<how>` …" joins its facts in prose
+    (DOC-1).
 
 ---
 
