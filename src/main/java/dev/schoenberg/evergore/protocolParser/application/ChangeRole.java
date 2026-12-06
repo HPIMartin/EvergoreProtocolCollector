@@ -3,6 +3,7 @@ package dev.schoenberg.evergore.protocolParser.application;
 import java.util.Locale;
 import java.util.Optional;
 
+import dev.schoenberg.evergore.protocolParser.LogText;
 import dev.schoenberg.evergore.protocolParser.Logger;
 import dev.schoenberg.evergore.protocolParser.businessLogic.account.Account;
 import dev.schoenberg.evergore.protocolParser.businessLogic.account.Login;
@@ -37,23 +38,6 @@ public class ChangeRole {
 	}
 
 	private static String lineOf(Account account, Role role, Login by) {
-		return "Role of " + printable(account.avatar()) + " set to " + role.name().toLowerCase(Locale.ROOT) + " by " + printable(by.accountName()) + ".";
-	}
-
-	private static String printable(String name) {
-		StringBuilder printable = new StringBuilder();
-		name.codePoints().forEach(codePoint -> {
-			if (isControlOrLineSeparator(codePoint)) {
-				printable.append(String.format("\\u%04x", codePoint));
-			} else {
-				printable.appendCodePoint(codePoint);
-			}
-		});
-		return printable.toString();
-	}
-
-	private static boolean isControlOrLineSeparator(int codePoint) {
-		int type = Character.getType(codePoint);
-		return Character.isISOControl(codePoint) || type == Character.LINE_SEPARATOR || type == Character.PARAGRAPH_SEPARATOR;
+		return "Role of " + LogText.quoted(account.avatar()) + " set to " + role.name().toLowerCase(Locale.ROOT) + " by " + LogText.quoted(by.accountName()) + ".";
 	}
 }

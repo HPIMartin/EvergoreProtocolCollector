@@ -6,7 +6,8 @@ Feature: Giving and taking the admin role on the admin page
   nothing. An admin cannot take their own admin role: beside their own account the page shows the
   role without a choice, and the service refuses such a change. Should no account hold the admin
   role any more, the admin key, which is no account, still logs in as the admin and gives it again.
-  The service's log names each change and who made it; a refused change changes
+  The service's log names each change and who made it, each name in double quotes, so a line it
+  writes stands below in single quotes; a refused change changes
   nothing and is not logged. On the admin page only the admin role changes a role ("Accounts for the
   members, and the admin"), and only to "member" or "admin"; the operator may still change it by
   hand. A role asked for a name without an account is refused as a reset is ("Resetting a password
@@ -114,7 +115,6 @@ Feature: Giving and taking the admin role on the admin page
       When the admin opens the admin page on that browser
       Then the admin page shows "Admin" without a choice beside "Boreas"
 
-    @wip
     Scenario: An admin's login that asks to take its own admin role, skipping the page, is refused and keeps its login
       Given Boreas's account has the role "admin"
       And a client has logged in as "Boreas" with the password "Winter-2026!"
@@ -124,7 +124,6 @@ Feature: Giving and taking the admin role on the admin page
 
   Rule: A refused change of role, or one to the role the account holds, changes nothing and is not logged
 
-    @wip
     Scenario Outline: A role asked for <how> leaves the role as it was and writes no line about a change of role in the service's log
       Given Aurora has chosen the password "Sommer-2026!"
       And <asking>
@@ -141,7 +140,6 @@ Feature: Giving and taking the admin role on the admin page
         | by an admin taking their own admin role     | Boreas's account has the role "admin" and a client logged in as "Boreas" with the password "Winter-2026!" has asked for the role "member" for "Boreas" with its login | Boreas | admin  |
         | as "superuser", not "member" or "admin"     | the admin key's login has asked for the role "superuser" for "Aurora"                                                                            | Aurora | member |
 
-    @wip
     Scenario: A role other than "member" or "admin" is refused
       Given a client has logged in as "admin" with the admin key the service's log names
       When the client asks for the role "superuser" for "Aurora" with its login
@@ -149,7 +147,6 @@ Feature: Giving and taking the admin role on the admin page
 
   Rule: The service's log names each change of role and who made it
 
-    @wip
     Scenario Outline: A change of role made by <who> is logged with its maker's name
       Given <change>
       When the operator reads the service's log

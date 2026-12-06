@@ -470,10 +470,10 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   - the role an account holds already changes nothing (`Unchanged`);
     - it ends no login;
     - it writes no log line.
-  - a change writes one line, `Role of <Avatar> set to <member|admin> by <name of the login>.`, at
-    info;
-  - both names are written with each control character and line separator as `\uXXXX`, so a name
-    never breaks the line;
+  - a change writes one line, `Role of "<Avatar>" set to <member|admin> by "<name of the login>".`,
+    at info;
+  - both names go through `LogText.quoted`, so a name never breaks the line, is never read as an
+    escape and never turns the text around;
   - `LoginGenerations.bumpIf` runs a change and raises the account's generation only when that
     change happened;
     - the logins of that account end and the logins of another account stand;
