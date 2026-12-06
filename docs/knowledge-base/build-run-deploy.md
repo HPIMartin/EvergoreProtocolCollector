@@ -1018,11 +1018,17 @@ answered (measured on Micronaut 4.10.9).
     missing `next`, give `/`;
 - a right chosen password answers **200** `{"step":"logged-in","next":"<target>"}` and sets the
   session cookie
-  `epc_session=<login>; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax`:
+  `epc_session=<login>; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax`, followed by `; Secure`
+  where the request came over HTTPS through the reverse proxy:
   - the value is the signed login, which ends exactly 7 days after it was made;
   - `Max-Age` is relative, so no `Expires` is sent and the browser keeps the cookie whatever the
     service's clock reads;
-  - no `Secure` flag, since the service runs over plain HTTP ([risks.md](../risks.md));
+  - `Secure` stands exactly when `ClientScheme` says the request came over HTTPS through the named
+    reverse proxy ([architecture.md](architecture.md), "Layers & responsibilities (condensed)");
+  - the same rule holds for every cookie the service sets: the login, the admin key's login, the
+    new password after a reset, the password change and the logout;
+  - a request over plain HTTP gets the cookie without `Secure`, so a login over plain HTTP still
+    works ([risks.md](../risks.md));
 - a right password the service issued answers **200** `{"step":"choose-new-password"}` and sets no
   cookie: a login is issued only together with a new password;
 - an unknown name and a wrong password both answer **401** `{"refusal":"wrong-name-or-password"}`:
@@ -1106,7 +1112,10 @@ The checks run in this order:
   - the console admin key's login has no account, cannot change a password and sees no notice
     (`{"name":"admin","canChangePassword":false,"notice":false,"role":"admin"}`);
 - `POST /api/v1/logout` answers **204**:
-  - the cookie is cleared, `epc_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`;
+  - the cookie is cleared, `epc_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`, followed by
+    `; Secure` where the logout request came over HTTPS through the reverse proxy;
+  - the clearing line follows the logout request's own way: the service does not note which way a
+    login came (author decision 2026-12-06, [open-questions.md](../open-questions.md));
   - that login ends at once: the service remembers its `jti` in memory until its expiry
     (`LogOut`);
   - so a copy of it opens nothing;

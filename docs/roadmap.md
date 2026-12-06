@@ -72,7 +72,7 @@ over HTTPS.
 
 - [x] Behind the proxy the service counts and logs each member's network address, and believes a
       forwarded address only from the configured proxy.
-- [ ] A login over HTTPS gets a session cookie with `Secure` (backlog C16).
+- [x] A login over HTTPS gets a session cookie with `Secure`.
 - [ ] What answers 403 to a request with an `Origin` header is named and pinned by a test (backlog
       C22).
 - [ ] 0.5.1 is deployed and tagged (backlog F32).

@@ -14,6 +14,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.account.LoginSource;
 import dev.schoenberg.evergore.protocolParser.exceptions.AccessNotAllowed;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.Me;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.RoleWireNames;
+import dev.schoenberg.evergore.protocolParser.rest.filter.ClientScheme;
 import dev.schoenberg.evergore.protocolParser.rest.filter.LoginAttribute;
 
 import static io.micronaut.http.MediaType.APPLICATION_JSON;
@@ -24,10 +25,12 @@ public class SessionController {
 
 	private final LogOut logOut;
 	private final UsageNotice notice;
+	private final ClientScheme clientScheme;
 
-	public SessionController(LogOut logOut, UsageNotice notice) {
+	public SessionController(LogOut logOut, UsageNotice notice, ClientScheme clientScheme) {
 		this.logOut = logOut;
 		this.notice = notice;
+		this.clientScheme = clientScheme;
 	}
 
 	@Get("/me")
@@ -42,7 +45,7 @@ public class SessionController {
 	public HttpResponse<?> logOut(HttpRequest<?> request) {
 		logOut.of(loginOf(request));
 
-		return HttpResponse.noContent().header(SessionCookie.HEADER, SessionCookie.cleared());
+		return HttpResponse.noContent().header(SessionCookie.HEADER, SessionCookie.cleared(clientScheme.isHttps(request)));
 	}
 
 	private static Login loginOf(HttpRequest<?> request) {

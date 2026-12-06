@@ -2,6 +2,7 @@ package dev.schoenberg.evergore.protocolParser.rest.controller.api;
 
 import java.util.Objects;
 
+import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpStatus;
 import io.micronaut.http.annotation.Body;
@@ -18,6 +19,7 @@ import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.LoginRequ
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.LoginStep;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.NewPasswordRequest;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.Refusal;
+import dev.schoenberg.evergore.protocolParser.rest.filter.ClientScheme;
 
 import static io.micronaut.http.MediaType.APPLICATION_JSON;
 
@@ -28,28 +30,30 @@ public class LoginController {
 
 	private final LogIn logIn;
 	private final ChooseNewPassword chooseNewPassword;
+	private final ClientScheme clientScheme;
 
-	public LoginController(LogIn logIn, ChooseNewPassword chooseNewPassword) {
+	public LoginController(LogIn logIn, ChooseNewPassword chooseNewPassword, ClientScheme clientScheme) {
 		this.logIn = logIn;
 		this.chooseNewPassword = chooseNewPassword;
+		this.clientScheme = clientScheme;
 	}
 
 	@Post
 	@Consumes(APPLICATION_JSON)
 	@Produces(APPLICATION_JSON)
-	public HttpResponse<?> logIn(@Body LoginRequest request) {
-		LogInOutcome outcome = logIn.with(textOf(request.name()), textOf(request.password()));
+	public HttpResponse<?> logIn(HttpRequest<?> request, @Body LoginRequest body) {
+		LogInOutcome outcome = logIn.with(textOf(body.name()), textOf(body.password()));
 
-		return outcome.accept(new Answer(ReturnTarget.of(request.next())));
+		return outcome.accept(new Answer(ReturnTarget.of(body.next()), clientScheme.isHttps(request)));
 	}
 
 	@Post(NEW_PASSWORD_PATH)
 	@Consumes(APPLICATION_JSON)
 	@Produces(APPLICATION_JSON)
-	public HttpResponse<?> chooseNewPassword(@Body NewPasswordRequest request) {
-		LogInOutcome outcome = chooseNewPassword.with(textOf(request.name()), textOf(request.issuedPassword()), textOf(request.newPassword()));
+	public HttpResponse<?> chooseNewPassword(HttpRequest<?> request, @Body NewPasswordRequest body) {
+		LogInOutcome outcome = chooseNewPassword.with(textOf(body.name()), textOf(body.issuedPassword()), textOf(body.newPassword()));
 
-		return outcome.accept(new Answer(ReturnTarget.of(request.next())));
+		return outcome.accept(new Answer(ReturnTarget.of(body.next()), clientScheme.isHttps(request)));
 	}
 
 	private static String textOf(String field) {
@@ -58,14 +62,16 @@ public class LoginController {
 
 	private static final class Answer implements LogInOutcome.Visitor<HttpResponse<?>> {
 		private final String next;
+		private final boolean secure;
 
-		Answer(String next) {
+		Answer(String next, boolean secure) {
 			this.next = next;
+			this.secure = secure;
 		}
 
 		@Override
 		public HttpResponse<?> onLoggedIn(String loginValue) {
-			return HttpResponse.ok(LoginStep.loggedInTo(next)).header(SessionCookie.HEADER, SessionCookie.holding(loginValue));
+			return HttpResponse.ok(LoginStep.loggedInTo(next)).header(SessionCookie.HEADER, SessionCookie.holding(loginValue, secure));
 		}
 
 		@Override
