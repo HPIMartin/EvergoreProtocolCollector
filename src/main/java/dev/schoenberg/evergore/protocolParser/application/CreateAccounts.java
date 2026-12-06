@@ -2,6 +2,7 @@ package dev.schoenberg.evergore.protocolParser.application;
 
 import java.util.Optional;
 
+import dev.schoenberg.evergore.protocolParser.LogText;
 import dev.schoenberg.evergore.protocolParser.Logger;
 import dev.schoenberg.evergore.protocolParser.businessLogic.KnownAvatars;
 import dev.schoenberg.evergore.protocolParser.businessLogic.account.Account;
@@ -32,14 +33,14 @@ public class CreateAccounts {
 		try {
 			createAccountFor(avatar);
 		} catch (RuntimeException e) {
-			logger.error("The account of the avatar " + avatar + " could not be created; the other avatars still get theirs.", e);
+			logger.error("The account of the avatar " + LogText.quoted(avatar) + " could not be created; the other avatars still get theirs.", e);
 		}
 	}
 
 	private void createAccountFor(String avatar) {
 		String nameKey = new LoginName(avatar).key();
 		if (nameKey.equals(AdminKey.NAME)) {
-			logger.info("No account for the avatar " + avatar + ": the name admin logs in with the admin key.");
+			logger.info("No account for the avatar " + LogText.quoted(avatar) + ": the name admin logs in with the admin key.");
 			return;
 		}
 		if (accounts.findByNameKey(nameKey).isPresent()) {

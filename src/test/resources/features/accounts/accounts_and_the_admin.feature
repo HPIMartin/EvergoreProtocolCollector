@@ -3,7 +3,9 @@ Feature: Accounts for the members, and the admin
   it; the account begins with a random password no one is shown, so its first password to log
   in with comes from the admin's reset ("Resetting a password on the admin page"), and later
   collections leave the account as it is. An avatar named "admin", in any mix of capital and
-  small letters, gets no account, since that name logs in with the admin key ("The admin key").
+  small letters, gets no account, since that name logs in with the admin key ("The admin key"); the
+  service's log says so and writes the avatar's name in double quotes, so the line stands below in
+  single quotes.
   Every account has the role "member" until the admin gives it the admin role on the admin page
   ("Giving and taking the admin role on the admin page") or the operator by hand; a role given or
   taken takes effect at the member's next login, and a restart ends every login. A member
@@ -69,7 +71,6 @@ Feature: Accounts for the members, and the admin
         | the password its reset issued | Aurora's account still holds the password the reset issued | the password the reset issued                    | Neues Passwort wählen |
         | the password the member chose | Aurora has chosen the password "Sommer-2026!"              | the password "Sommer-2026!"                      | Übersicht             |
 
-    @wip
     Scenario Outline: An avatar named "<avatar>" gets no account, and the name stays the admin key's
       Given the guild bank ledger holds:
         | Zeitpunkt        | Avatar   | Betrag | Vorgang    |

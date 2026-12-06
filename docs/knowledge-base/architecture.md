@@ -387,9 +387,10 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   - an avatar that already has an account, whatever the capitals, is left as it is and gets no new
     password;
   - an avatar whose folded name is `admin` gets none, and the service logs
-    `No account for the avatar <Avatar>: the name admin logs in with the admin key.`;
+    `No account for the avatar "<Avatar>": the name admin logs in with the admin key.`;
   - an avatar whose hash or insert throws is logged with its name at error and the other avatars
-    still get their accounts.
+    still get their accounts;
+  - both lines write the name through `LogText.quoted`.
 - **Signed logins:** the port `application/SignedLogins` (`issue(name, role, generation)` for an
   account, `issueForTheAdminKey(name)` for the admin key, `read(value)` answering an
   `Optional<Login>`) with the adapter `helper/security/JwtLogins` (Auth0 java-jwt):

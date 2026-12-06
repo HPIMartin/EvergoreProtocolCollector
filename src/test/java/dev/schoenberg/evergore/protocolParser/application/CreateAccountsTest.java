@@ -23,6 +23,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageRepos
 import static org.assertj.core.api.Assertions.assertThat;
 
 class CreateAccountsTest {
+	private static final String RIGHT_TO_LEFT_OVERRIDE = String.valueOf((char) 0x202e);
 	private final BankRepositoryStub bankRepo = new BankRepositoryStub();
 	private final StorageRepositoryStub storageRepo = new StorageRepositoryStub();
 	private final FakeAccounts accounts = new FakeAccounts();
@@ -144,7 +145,17 @@ class CreateAccountsTest {
 
 		tested.forEveryKnownAvatar();
 
-		assertThat(logger.infoMessages()).containsExactly("No account for the avatar " + avatar + ": the name admin logs in with the admin key.");
+		assertThat(logger.infoMessages()).containsExactly("No account for the avatar \"" + avatar + "\": the name admin logs in with the admin key.");
+	}
+
+	@Test
+	void writesAnAvatarThatTrimsToAdminWithItsLineBreakEscapedIntoTheLine() {
+		bankRepo.seedAvatars(List.of("\nAdmin\n"));
+
+		tested.forEveryKnownAvatar();
+
+		List<String> logged = logger.infoMessages();
+		assertThat(logged).containsExactly("No account for the avatar \"\\u000aAdmin\\u000a\": the name admin logs in with the admin key.");
 	}
 
 	@Test
@@ -173,8 +184,19 @@ class CreateAccountsTest {
 		tested.forEveryKnownAvatar();
 
 		assertThat(accounts.all()).extracting(Account::avatar).containsExactly("Boreas");
-		assertThat(logger.errorMessages()).containsExactly("The account of the avatar Aurora could not be created; the other avatars still get theirs.");
+		assertThat(logger.errorMessages()).containsExactly("The account of the avatar \"Aurora\" could not be created; the other avatars still get theirs.");
 		assertThat(logger.errorThrowables()).hasSize(1);
+	}
+
+	@Test
+	void writesAnAvatarWithALineBreakABackslashAndATurnedAroundTextEscapedIntoTheErrorLine() {
+		bankRepo.seedAvatars(List.of("Eve\nINFO forged\\" + RIGHT_TO_LEFT_OVERRIDE + "line"));
+		hasher.failFor("Generated-1!");
+
+		tested.forEveryKnownAvatar();
+
+		List<String> logged = logger.errorMessages();
+		assertThat(logged).containsExactly("The account of the avatar \"Eve\\u000aINFO forged\\\\\\u202eline\" could not be created; the other avatars still get theirs.");
 	}
 
 	@Test
@@ -185,7 +207,7 @@ class CreateAccountsTest {
 		tested.forEveryKnownAvatar();
 
 		assertThat(accounts.all()).extracting(Account::avatar).containsExactly("Boreas");
-		assertThat(logger.errorMessages()).containsExactly("The account of the avatar Aurora could not be created; the other avatars still get theirs.");
+		assertThat(logger.errorMessages()).containsExactly("The account of the avatar \"Aurora\" could not be created; the other avatars still get theirs.");
 		List<String> stored = accounts.all().stream().map(Account::passwordHash).toList();
 		assertThat(stored).containsExactly("hashed:Generated-2!");
 	}
