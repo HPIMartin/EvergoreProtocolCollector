@@ -951,6 +951,7 @@ authentication surface ("Cadence").
     - An ID or an em dash that a changed line keeps from the lines its hunk removes is older text.
   - It checks only `*.md` files outside the path prefixes of its ADAPT block's `not_checked`:
     `docs/open-questions-archive.md`, `docs/process-learnings-archive.md` and `.template/`.
+  - It reads a moved doc against the file it came from, as git's rename detection pairs them.
   - It reads a root commit against the empty tree.
   - It reads a doc git takes for binary as text.
   - It prints one line per finding, `doc-rules: <short sha> <path>:<line>: DOC-<n>: <what>`, then
