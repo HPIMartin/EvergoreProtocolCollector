@@ -107,6 +107,11 @@ while read commit; do
 				if (substr(s, i + RLENGTH, 1) ~ /[A-Za-z_]/) return ""
 				return kind " " substr(s, i, RLENGTH)
 			}
+			# What the removed lines of hunk h held, each from its leading -: each ID and each em dash, counted.
+			function kept_from(s, h,    i, t) {
+				for (i = 1; i <= length(s); i++) if ((t = id_at(s, i)) != "") kept[h, t]++
+				kept_dashes[h] += gsub(ENVIRON["dash"], "", s)
+			}
 			BEGIN {
 				id = "^(" ENVIRON["id"] ")"
 				question = "^(" ENVIRON["question"] ")"
@@ -116,7 +121,9 @@ while read commit; do
 					if (s ~ /^@@ /) {
 						split(s, field, " ")
 						at = substr(field[3], 2)
-					} else if (substr(s, 1, 1) == "+") added[at++] = 1
+						h++
+					} else if (substr(s, 1, 1) == "-") kept_from(s, h)
+					else if (substr(s, 1, 1) == "+") added[at++] = h
 				}
 			}
 			{ lines[NR] = $0 }
@@ -137,6 +144,8 @@ while read commit; do
 					for (i = 1; i <= length(s); i++) {
 						if ((k, i) in paired) depth += substr(s, i, 1) == "(" ? 1 : -1
 						if (!(k in added) || (t = id_at(s, i)) == "") continue
+						# A token a changed line keeps from the line it replaces, in its hunk, is older text.
+						if (kept[added[k], t] > 0) { kept[added[k], t]--; continue }
 						split(t, part, " ")
 						if (part[1] == "backlog" && !depth && ENVIRON["bare"] == "yes")
 							found(k, "DOC-8: the backlog ID " part[2] " stands bare: word the item first and carry its ID once in parentheses")
@@ -145,7 +154,9 @@ while read commit; do
 						if (part[1] == "question" && !(t in held))
 							found(k, "DOC-8: the open question " part[2] " names no open question of " ENVIRON["questions_file"] " at this commit")
 					}
-					if ((k in added) && index(s, ENVIRON["dash"])) found(k, "DOC-9: an em dash: restructure the sentence")
+					if (!(k in added)) continue
+					kept_dashes[added[k]] -= gsub(ENVIRON["dash"], "", s)
+					if (kept_dashes[added[k]] < 0) { found(k, "DOC-9: an em dash: restructure the sentence"); kept_dashes[added[k]] = 0 }
 				}
 			}
 		' "$scratch/doc" >> "$scratch/found"
