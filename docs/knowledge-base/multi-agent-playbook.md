@@ -536,8 +536,8 @@ authentication surface ("Cadence").
     new-test legs over `base..HEAD` alone.
 - **The PASS line** names every leg that is off: the security leg while neither the base nor the
   tip holds `gate/authentication-surface`, or when the strand removes the list its base holds (as
-  off after the strand where the base's list still calls for the report), and a walk, docs-guard
-  or `@wip` leg its ADAPT value switches off.
+  off after the strand where the base's list still calls for the report), and a walk, docs-guard,
+  `@wip` or call-error leg its ADAPT value switches off.
   - It names every top-level report whose own verdict is `FAIL` or `robust: no`, as
     `reports that do not pass: <file> (<field>: <value>)`.
     - Why: such a report passes the check where each of its findings is traced, as after the
@@ -695,8 +695,19 @@ authentication surface ("Cadence").
     - A self-test's failing line is `FAIL <name>`, and it may end in one bracket that names the
       case (`[<label>]`, `[case <name>]`).
   - A test file whose reader is off adds no new test.
-  - The check proves that such a line exists, not that the test fails for the right reason; that
-    judgement stays the reviewer's (handbook §4).
+  - A failing line counts only where its failure is no error of the call (author answer 4a,
+    2026-12-04).
+    - An error of the call is one the block's `call_error_re` names: a method or a name the test
+      calls that does not exist, an unexpected argument and the like.
+    - The check reads it in the text after ` - ` on the failing line and in the lines below it.
+    - A test whose failing lines all show one is refused as `red`, naming the error.
+    - Why: a test red only because its call fails never shows that its assertion can fail.
+    - An empty `call_error_re` switches that reading off.
+    - The PASS line then names the leg off.
+    - A `call_error_re` the reading cannot compile is refused as `new-test`.
+  - The check proves that such a line exists and fails through no error of the call, not that the
+    assertion fails for the right reason.
+    - That judgement stays the reviewer's (handbook §4).
   - A named limit: a test a reader does not see adds no new test either, so no red run is asked of
     it.
     - The `sh` reader sees only literal `check "<name>"` lines, not a case declared through a

@@ -197,6 +197,9 @@ means, the TDD cycles drive them green, step definitions included.
     the production edit.
   - `gate/dossier-check --phase <worktree>` then takes the place of the name compare: the
     implementer runs it before handing back a phase or a fold, the orchestrator after each phase.
+  - The check refuses a red that only an error of the call shows, such as a missing method or an
+    unexpected argument ([multi-agent-playbook.md](multi-agent-playbook.md), "The gate dossier").
+    - Such a test runs over a stub that takes the call, so its own assertion fails.
   <!-- /MODULE gate -->
   - Why: a missing red run then stops the phase instead of being made up for at the gate.
 - **A production line written before the red test that needs it is a FAIL of the round**

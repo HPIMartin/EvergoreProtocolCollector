@@ -18,12 +18,15 @@ set -eu
 # > `docs_guard_test` is also the name gate/tip-evidence finds the test by: the one file
 # > `<docs_guard_test>.<ext>` in any directory outside `.template/`. The helpers here read `base_ref`,
 # > `features_dir`, the walk and docs guard values, `bdd_leg` and `backlog_row` from here through
-# > `--value`, and judge a walk log through `--walk-green`.
+# > `--value`, and judge a walk log through `--walk-green`. `call_error_re` names the errors that
+# > show a failure is an error of the call rather than a failed assertion (a missing method, an
+# > unexpected argument); an empty value switches that reading off.
 base_ref='refs/heads/main'
 features_dir='src/test/resources/features'
 test_readers='junit vitest sh unittest'
 test_path_re='(^|/)src/test/|(^|/)tests?/|\.(test|spec)\.[cm]?[jt]sx?$|(^|/)self-test$|^release/test_[^/]*\.py$'
 failure_marker='FAILED|FAIL |×|✗|AssertionError|AssertionFailedError|^(FAIL|ERROR): [^ (]+ \([^ ().]+(\.[^ ().]+)+\)'
+call_error_re='TypeError|ReferenceError|SyntaxError|NameError|AttributeError|ImportError|ModuleNotFoundError|NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError|ClassNotFoundException|AbstractMethodError|IllegalAccessError'
 frontend_root='frontend'
 needs_domain='^src/'
 needs_frontend='^frontend/'
@@ -307,6 +310,7 @@ leg_off() { legs_off="${legs_off:+$legs_off; }$1"; }
 [ -n "$walk_success_re" ] || leg_off 'walk (no walk_success_re)'
 [ -n "$docs_guard_test" ] || leg_off 'docs guard (no docs_guard_test)'
 [ "$bdd_leg" = on ] || leg_off 'bdd (bdd_leg off)'
+[ -n "$call_error_re" ] || leg_off 'call errors (no call_error_re)'
 
 refuse() {
 	printf 'refused [%s]: %s\n' "$1" "$2"
@@ -1419,7 +1423,11 @@ fi
 # A failing line shows a test only from a record the red or mutation leg proved, and only for the
 # test files its blob lines name, each followed through a later move to its path at the tip; each
 # line of the list is that path, then the failing line.
+# A failing line whose failure is an error of the call shows no assertion that can fail, so it goes
+# to a list of its own, each line the path, the error and the failing line: its failure is the text
+# after ' - ' on the line, or a line below it, that call_error_re matches.
 : > "$scratch/failing"
+: > "$scratch/failing.call"
 while IFS="$tab" read -r held record; do
 	[ -n "$held" ] || continue
 	in_worktree diff -M --name-status -z "$held" "$tip" > "$scratch/moves.z" || {
@@ -1427,12 +1435,31 @@ while IFS="$tab" read -r held record; do
 		continue
 	}
 	sed -n 's/^blob: [^ ]* //p' "$record" | tr -d '\r' > "$scratch/named"
-	tr -d '\r' < "$record" | grep -v '^commit: ' | grep -E -- "$failure_marker" > "$scratch/lines" || true
-	tr '\000' '\n' < "$scratch/moves.z" | awk -v tab="$tab" -v named="$scratch/named" -v lines="$scratch/lines" '
+	tr -d '\r' < "$record" | grep -v '^commit: ' | marker="$failure_marker" call="$call_error_re" \
+		awk -v tab="$tab" -v lines="$scratch/lines" -v calls="$scratch/calls" '
+		# The error of the call a text names, or "": an empty call_error_re matches only an empty text.
+		function called(s) { return match(s, call) ? substr(s, RSTART, RLENGTH) : "" }
+		BEGIN { marker = ENVIRON["marker"]; call = ENVIRON["call"]; printf "" > lines; printf "" > calls }
+		{ line[NR] = $0 }
+		END {
+			for (i = 1; i <= NR; i++) {
+				if (line[i] !~ marker) continue
+				why = called(substr(line[i], index(line[i], " - ") + 3))
+				for (j = i + 1; j <= NR && why == ""; j++) why = called(line[j])
+				if (why == "") print line[i] > lines
+				else print why tab line[i] > calls
+			}
+		}
+	' || refuse new-test "the check could not read the failing lines of ${record#"$dossier"/} (playbook, The gate dossier)"
+	tr '\000' '\n' < "$scratch/moves.z" | awk -v tab="$tab" -v named="$scratch/named" -v lines="$scratch/lines" \
+		-v calls="$scratch/calls" -v called="$scratch/failing.call" '
 		BEGIN { while ((getline path < named) > 0) at[path] = path }
 		need == 0 { status = $0; need = (status ~ /^[RC]/) ? 2 : 1; got = 0; next }
 		{ got++; if (got == 1) first = $0; if (got == need) { if (status ~ /^R/ && (first in at)) at[first] = $0; need = 0 } }
-		END { while ((getline line < lines) > 0) for (path in at) print at[path] tab line }
+		END {
+			while ((getline line < lines) > 0) for (path in at) print at[path] tab line
+			while ((getline line < calls) > 0) for (path in at) print at[path] tab line >> called
+		}
 	' >> "$scratch/failing" || refuse new-test "the check could not read the moves of $held..$tip, so the failing lines of ${record#"$dossier"/} cannot be tied to their test files (playbook, The gate dossier)"
 done < "$scratch/proven"
 
@@ -1466,9 +1493,21 @@ while IFS="$tab" read -r file name shown; do
 			continue
 			;;
 	esac
+	pattern=$(failing_line_pattern "$file" "$name" "$shown")
 	awk -F "$tab" -v file="$file" '$1 == file { print substr($0, length($1) + 2) }' "$scratch/failing" \
-		| grep -Eq -- "$(failing_line_pattern "$file" "$name" "$shown")" \
-		|| refuse new-test "the new test '$name' of $file is never seen red: no failing line shows it in a red/ record whose blob lines name $file, or in such a mutation/ record that claims older behaviour (handbook §4)"
+		| grep -Eq -- "$pattern" && continue
+	why=$(awk -F "$tab" -v file="$file" '$1 == file { print substr($0, length($1) + 2) }' "$scratch/failing.call" \
+		| while IFS="$tab" read -r failure line; do
+			if printf '%s\n' "$line" | grep -Eq -- "$pattern"; then
+				printf '%s\n' "$failure"
+				break
+			fi
+		done)
+	if [ -n "$why" ]; then
+		refuse red "the new test '$name' of $file is red only through an error of the call, $why, not a failed assertion: run it over a stub that takes the call, so its own assertion fails (handbook §4)"
+	else
+		refuse new-test "the new test '$name' of $file is never seen red: no failing line shows it in a red/ record whose blob lines name $file, or in such a mutation/ record that claims older behaviour (handbook §4)"
+	fi
 done <<NEW_TESTS
 $new_tests
 NEW_TESTS
