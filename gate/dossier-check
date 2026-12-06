@@ -17,8 +17,8 @@ set -eu
 # > stack of a composed project, which gate/walk keeps beside its log; empty keeps none.
 # > `docs_guard_test` is also the name gate/tip-evidence finds the test by: the one file
 # > `<docs_guard_test>.<ext>` in any directory outside `.template/`. The helpers here read `base_ref`,
-# > `features_dir`, the walk and docs guard values and `bdd_leg` from here through `--value`, and
-# > judge a walk log through `--walk-green`.
+# > `features_dir`, the walk and docs guard values, `bdd_leg` and `backlog_row` from here through
+# > `--value`, and judge a walk log through `--walk-green`.
 base_ref='refs/heads/main'
 features_dir='src/test/resources/features'
 test_readers='junit vitest sh unittest'
@@ -255,6 +255,7 @@ case "${1:-}" in
 			docs_guard_test) printf '%s\n' "$docs_guard_test" ;;
 			docs_guard_ran_re) printf '%s\n' "$docs_guard_ran_re" ;;
 			bdd_leg) printf '%s\n' "$bdd_leg" ;;
+			backlog_row) printf '%s\n' "$backlog_row" ;;
 			*) usage ;;
 		esac
 		exit 0

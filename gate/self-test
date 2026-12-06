@@ -7534,6 +7534,84 @@ if new_case doc_rules_not_ids; then
 	check "the doc rules read no ID inside a word" "$r"
 fi
 
+if new_case doc_rules_later_row; then
+	doc_repo
+	append_doc docs/guide.md 'The next item (**G100**) follows.'
+	commit_all 'Name the next item'
+	named_at=$(git rev-parse --short HEAD)
+	append_doc docs/backlog.md '| **G100** | The next item |'
+	commit_all 'File the next item'
+	if doc_rules_find "^doc-rules: $named_at docs/guide.md:8: DOC-8: the backlog ID G100 names no row of docs/backlog.md at this commit$" \
+		&& [ "$(grep -c 'G100' "$work/out")" -eq 1 ]; then r=0; else r=1; fi
+	check "the doc rules find a backlog ID at the commit that names it before a later commit files its row" "$r"
+fi
+
+if new_case doc_rules_gone_row; then
+	doc_repo
+	write_file docs/backlog.md '| ID | Item |' '|---|---|'
+	append_doc docs/guide.md 'The done item (**G99**) is done.'
+	commit_all 'Complete the live item'
+	if doc_rules_find 'docs/guide.md:8: DOC-8: the backlog ID G99 names no row of docs/backlog.md at this commit'; then r=0; else r=1; fi
+	check "the doc rules find a backlog ID whose row the same commit removes" "$r"
+fi
+
+if new_case doc_rules_no_question; then
+	doc_repo
+	append_doc docs/open-questions.md '- **D-24 (A new question):** open?'
+	append_doc docs/guide.md 'Asks: D-21, D-22 and D-24 wait.'
+	commit_all 'Name an open question and one nobody asked'
+	if doc_rules_find 'docs/guide.md:8: DOC-8: the open question D-22 names no open question of docs/open-questions.md at this commit$' \
+		&& printed 'FAIL, 1 finding(s)' && ! printed 'D-21' && ! printed 'D-24' && ! printed 'backlog ID D'; then r=0; else r=1; fi
+	check "the doc rules find an open question the commit does not hold, and let the ones it holds stand bare" "$r"
+fi
+
+if new_case doc_rules_answered; then
+	doc_repo
+	write_file docs/open-questions.md '## Detail questions' ''
+	append_doc docs/guide.md 'The answers to D-21 and D-23 are yes.'
+	commit_all 'Answer the open question'
+	if doc_rules_find 'docs/guide.md:8: DOC-8: the open question D-23 names no open question' && ! printed 'D-21'; then r=0; else r=1; fi
+	check "the doc rules let the commit that answers an open question name it, and no question its parent lacks" "$r"
+fi
+
+if new_case doc_rules_question_shape; then
+	doc_repo
+	append_doc docs/open-questions.md 'See D-23 - **the closed one** for its answer.'
+	append_doc docs/guide.md 'The closed question (D-23) stays closed.'
+	commit_all 'Name a question only a line inside the questions names'
+	if doc_rules_find 'docs/guide.md:8: DOC-8: the open question D-23 names no open question'; then r=0; else r=1; fi
+	check "the doc rules hold only a question whose line opens with its shape" "$r"
+fi
+
+if new_case doc_rules_row_shape; then
+	doc_repo
+	write_file docs/backlog.md '| ID | Item |' '|---|---|' '| G99 | A live item |'
+	append_doc docs/guide.md 'The live item (G99) holds, the next one (G98) not.'
+	commit_all 'Name the live item of a plain row'
+	configured plain_rows "backlog_row='| %s |'"
+	rules_copy="$gate_copy/doc-rules"
+	if doc_rules_find 'DOC-8: the backlog ID G98 names no row' && ! printed 'G99'; then r=0; else r=1; fi
+	check "the doc rules read the shape of a backlog row from the ADAPT block of the check beside them" "$r"
+fi
+
+if new_case doc_rules_no_check; then
+	doc_repo
+	step mkdir -p "$work/lone"
+	step cp "$work/fixture/doc-rules" "$work/lone/doc-rules"
+	rules_copy="$work/lone/doc-rules"
+	if [ "$(doc_rules_status)" -eq 2 ] && printed '^doc-rules: the ADAPT block of .*/lone/dossier-check names no backlog_row, so nothing was checked$' \
+		&& [ "$(wc -l < "$work/out")" -eq 1 ]; then r=0; else r=1; fi
+	check "the doc rules without the check beside them exit 2, never a pass" "$r"
+fi
+
+if new_case doc_rules_row_placeholder; then
+	doc_repo
+	configured row_placeholder "backlog_row='| ID |'"
+	rules_copy="$gate_copy/doc-rules"
+	if [ "$(doc_rules_status)" -eq 2 ] && printed "backlog_row '| ID |' of .*/dossier-check holds no %s, so nothing was checked"; then r=0; else r=1; fi
+	check "the doc rules refuse a backlog row shape that holds no %s with exit 2" "$r"
+fi
+
 if [ -n "$filters" ] && [ "$matched" -eq 0 ]; then
 	printf 'gate self-test: no case matches %s, so nothing was checked\n' "$filters"
 	exit 2

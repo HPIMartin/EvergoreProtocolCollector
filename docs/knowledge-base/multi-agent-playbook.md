@@ -928,6 +928,17 @@ authentication surface ("Cadence").
     - each cell of a table row is a block of its own;
     - so a parenthesis that a wrapped line opened holds the ID;
     - a parenthesis that never closes holds nothing;
+  - a backlog ID that no row of `docs/backlog.md` holds at that commit (DOC-8);
+    - so an ID that a later commit files is a finding at the commit that names it;
+    - it reads the shape of a backlog row from `backlog_row` of `gate/dossier-check` beside it,
+      through `--value`;
+    - it exits 2 where that check names none or the shape holds no `%s`;
+  - an open question that `docs/open-questions.md` holds neither at that commit nor at its parent
+    (DOC-8);
+    - an open question is `D-` and digits;
+    - `docs/open-questions.md` holds it on a line that opens with `- **D-21 ` for `D-21`;
+    - Why the parent: the decision row that answers a question lands in the commit that removes it
+      (DOC-7).
   - an em dash (DOC-9).
   - Only what a commit adds counts.
     - Why: older text would otherwise turn every strand red that touches a long doc.
