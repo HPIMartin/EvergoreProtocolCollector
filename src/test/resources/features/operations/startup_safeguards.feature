@@ -78,3 +78,34 @@ Feature: The service refuses to start on a setting that would break it silently
         | setting                   | value |
         | anonymous-burst           | 1     |
         | anonymous-refill-interval | 1s    |
+
+  @wip
+  Rule: The reverse proxy's network address is one network address or nothing
+
+    Scenario Outline: A reverse proxy address that is <kind> is refused
+      Given EVERGORE_REVERSE_PROXY_ADDRESS is "<value>"
+      When the operator starts the service
+      Then the service does not start
+      And the service's log says "Configuration property 'evergore.reverse-proxy.address' must be one network address, or unset or blank to believe no reverse proxy."
+
+      Examples:
+        | kind          | value                  |
+        | a host name   | proxy.example          |
+        | a network     | 192.0.2.0/24           |
+        | two addresses | 192.0.2.10, 192.0.2.11 |
+        | a word        | not-an-address         |
+        | a short form  | 192.0.2                |
+        | out of range  | 256.0.2.10             |
+        | with a port   | 192.0.2.10:8080        |
+
+    Scenario Outline: A reverse proxy address that is <kind> lets the service start
+      Given EVERGORE_REVERSE_PROXY_ADDRESS is <state>
+      When the operator starts the service
+      Then the service starts
+
+      Examples:
+        | kind            | state          |
+        | an IPv4 address | "192.0.2.10"   |
+        | an IPv6 address | "2001:db8::10" |
+        | unset           | unset          |
+        | blank           | blank          |
