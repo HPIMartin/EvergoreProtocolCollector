@@ -942,6 +942,7 @@ authentication surface ("Cadence").
   - an em dash (DOC-9).
   - Only what a commit adds counts.
     - Why: older text would otherwise turn every strand red that touches a long doc.
+    - An ID or an em dash that a changed line keeps from the lines its hunk removes is older text.
   - It checks only `*.md` files outside the path prefixes of its ADAPT block's `not_checked`:
     `docs/open-questions-archive.md`, `docs/process-learnings-archive.md` and `.template/`.
   - It reads a root commit against the empty tree.

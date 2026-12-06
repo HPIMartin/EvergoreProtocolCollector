@@ -7612,6 +7612,46 @@ if new_case doc_rules_row_placeholder; then
 	check "the doc rules refuse a backlog row shape that holds no %s with exit 2" "$r"
 fi
 
+if new_case doc_rules_kept; then
+	doc_repo
+	edit_file 's/^Older text/Older, amended text/' docs/guide.md
+	commit_all 'Amend the older text'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules leave an em dash and a bare backlog ID a changed line keeps from the line it replaces" "$r"
+fi
+
+if new_case doc_rules_kept_gone; then
+	doc_repo
+	write_file docs/old.md "An older aside $em_dash at the head." 'Second.' 'An older pointer (G98) to a done item.'
+	commit_all 'Point to a done item'
+	doc_base=$(tip)
+	edit_file 's/^An older pointer/An older, amended pointer/' docs/old.md
+	commit_all 'Amend the older pointer'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules leave a backlog ID that names no row where a changed line keeps it, and the older lines above it" "$r"
+fi
+
+if new_case doc_rules_kept_once; then
+	doc_repo
+	edit_file "s/^Older text.*/Older text $em_dash with G99 bare, and G99 $em_dash once more./" docs/guide.md
+	append_doc docs/guide.md 'A plain line after it.'
+	commit_all 'Amend the older text twice'
+	if doc_rules_find "docs/guide.md:7: $bare_g99" && printed 'docs/guide.md:7: DOC-9: an em dash' \
+		&& printed 'FAIL, 2 finding(s)'; then r=0; else r=1; fi
+	check "the doc rules find a second bare backlog ID and a second em dash a changed line adds, once each" "$r"
+fi
+
+if new_case doc_rules_kept_hunk; then
+	doc_repo
+	edit_file 's/^Older text/Older, amended text/' docs/guide.md
+	edit_file "1a\\
+A new aside $em_dash with **G99** bare." docs/guide.md
+	commit_all 'Amend the older text and add an aside above'
+	if doc_rules_find "docs/guide.md:2: $bare_g99" && printed 'docs/guide.md:2: DOC-9: an em dash' \
+		&& printed 'FAIL, 2 finding(s)'; then r=0; else r=1; fi
+	check "the doc rules let a token one hunk removes excuse nothing another hunk adds" "$r"
+fi
+
 if [ -n "$filters" ] && [ "$matched" -eq 0 ]; then
 	printf 'gate self-test: no case matches %s, so nothing was checked\n' "$filters"
 	exit 2
