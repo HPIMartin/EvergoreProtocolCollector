@@ -7768,6 +7768,71 @@ if new_case doc_rules_moved; then
 	check "the doc rules read a moved doc against the file it came from" "$r"
 fi
 
+# A red that only an error of the call shows: these cases read the live block's call_error_re.
+missing_method_red() {
+	complete_dossier
+	red_record feature 'Add the feature' src/test/FeatureTest.java 'FeatureTest > featureWorks() FAILED' \
+		'    java.lang.NoSuchMethodError at FeatureTest.java:4' '' 'FeatureTest > featureWorks() FAILED' \
+		'    java.lang.NoSuchMethodError at FeatureTest.java:4'
+}
+
+if new_strand call_junit; then
+	missing_method_red
+	if refuses_for red && printed "the new test 'featureWorks' of src/test/FeatureTest.java is red only through an error of the call, NoSuchMethodError, not a failed assertion: run it over a stub that takes the call, so its own assertion fails (handbook §4)$"; then
+		r=0
+	else
+		r=1
+	fi
+	check "a new Java test red only through a missing method is refused as an error of the call" "$r"
+fi
+
+if new_strand call_unittest; then
+	write_file tests/test_sides.py "$(py_test)"
+	commit_all 'Compare the sides'
+	complete_dossier
+	red_record added 'Compare the sides' tests/test_sides.py \
+		'======================================================================' "ERROR: $side_test" \
+		'----------------------------------------------------------------------' 'Traceback (most recent call last):' \
+		'  File "tests/test_sides.py", line 6, in test_a_side_is_compared' \
+		"TypeError: compare() got an unexpected keyword argument 'step'" '' \
+		'----------------------------------------------------------------------' 'Ran 1 test in 0.001s' '' 'FAILED (errors=1)'
+	if refuses_for red && printed 'an error of the call, TypeError,'; then r=0; else r=1; fi
+	check "a new unittest test red only through an unexpected keyword argument in its traceback is refused" "$r"
+fi
+
+if new_strand call_pytest; then
+	py_case "FAILED tests/test_sides.py::test_sides_match - TypeError: compare() got an unexpected keyword argument 'step'" "$(pt_module)"
+	pytest_case
+	if refuses_for red && printed 'an error of the call, TypeError,'; then r=0; else r=1; fi
+	check "a new pytest test whose summary line names a TypeError after its dash is refused as an error of the call" "$r"
+fi
+
+call_errors='TypeError ReferenceError SyntaxError NameError AttributeError ImportError ModuleNotFoundError NoSuchMethodError
+NoSuchFieldError NoClassDefFoundError ClassNotFoundException AbstractMethodError IllegalAccessError'
+if new_strand call_members; then
+	r=0
+	for member in $call_errors; do
+		complete_dossier
+		red_record feature 'Add the feature' src/test/FeatureTest.java 'FeatureTest > featureWorks() FAILED' "$member: boom"
+		refuses_for red && printed "an error of the call, $member," || r=1
+	done
+	check "a new test red only through any error of the call the live block names is refused, each named" "$r"
+fi
+
+if new_strand call_unreadable; then
+	missing_method_red
+	configured call_unreadable "call_error_re='('"
+	if refuses_for new-test && printed 'the check could not read the failing lines of red/feature.txt'; then r=0; else r=1; fi
+	check "a call_error_re the reading cannot compile is a refusal, not an assertion red" "$r"
+fi
+
+if new_strand call_off; then
+	missing_method_red
+	configured call_off "call_error_re=''"
+	if accepts && printed '; call errors (no call_error_re)'; then r=0; else r=1; fi
+	check "a block with no call_error_re reads no error of the call and names that leg off" "$r"
+fi
+
 if [ -n "$filters" ] && [ "$matched" -eq 0 ]; then
 	printf 'gate self-test: no case matches %s, so nothing was checked\n' "$filters"
 	exit 2
