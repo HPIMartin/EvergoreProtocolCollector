@@ -18,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RequestAuditLogFilterTest {
 	private static final String CLIENT_IP = "10.0.0.7";
 	private static final String USER_AGENT = "Firefox/141.0";
+	private static final String RIGHT_TO_LEFT_OVERRIDE = String.valueOf((char) 0x202e);
 
 	private final LoggerSpy logger = new LoggerSpy();
 	private final RequestAuditLogFilter tested = new RequestAuditLogFilter(
@@ -30,7 +31,25 @@ class RequestAuditLogFilterTest {
 
 		tested.doFilter(request, chain);
 
-		assertThat(logger.infoMessages()).containsExactly("Client IP: " + CLIENT_IP + " Agent: " + USER_AGENT);
+		assertThat(logger.infoMessages()).containsExactly("Client IP: " + CLIENT_IP + " Agent: \"" + USER_AGENT + "\"");
+	}
+
+	@Test
+	void writesABrowserWithABackslashAQuoteAndATurnedAroundTextEscapedIntoTheLine() {
+		HttpRequest<?> request = HttpRequest.GET("http://" + CLIENT_IP + ":8080/").header("user-agent", "Evil\\line" + RIGHT_TO_LEFT_OVERRIDE + "\"");
+
+		tested.doFilter(request, chain);
+
+		assertThat(logger.infoMessages()).containsExactly("Client IP: " + CLIENT_IP + " Agent: \"Evil\\\\line\\u202e\\\"\"");
+	}
+
+	@Test
+	void writesARequestWithoutABrowserAsTheBareWordNull() {
+		HttpRequest<?> request = HttpRequest.GET("http://" + CLIENT_IP + ":8080/");
+
+		tested.doFilter(request, chain);
+
+		assertThat(logger.infoMessages()).containsExactly("Client IP: " + CLIENT_IP + " Agent: null");
 	}
 
 	@Test
@@ -39,7 +58,7 @@ class RequestAuditLogFilterTest {
 
 		tested.doFilter(request, chain);
 
-		assertThat(logger.infoMessages()).containsExactly("Client IP: " + CLIENT_IP + " Agent: " + USER_AGENT);
+		assertThat(logger.infoMessages()).containsExactly("Client IP: " + CLIENT_IP + " Agent: \"" + USER_AGENT + "\"");
 	}
 
 	@Test
@@ -48,7 +67,7 @@ class RequestAuditLogFilterTest {
 
 		tested.doFilter(request, chain);
 
-		assertThat(logger.infoMessages()).containsExactly("Client IP: " + CLIENT_IP + " Agent: " + USER_AGENT);
+		assertThat(logger.infoMessages()).containsExactly("Client IP: " + CLIENT_IP + " Agent: \"" + USER_AGENT + "\"");
 	}
 
 	@Test

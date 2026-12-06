@@ -274,7 +274,10 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   - `SpaNavigations` tells whether a request is a navigation (a `GET` that wants HTML of a path
     `SpaNavigationPaths` gives the SPA), for this fallback, the access check's redirect and the
     page load;
-  - the filter `RequestAuditLogFilter` writes one `info` line per request;
+  - the filter `RequestAuditLogFilter` writes one `info` line per request:
+    - its form is `Client IP: <address> Agent: "<browser>"`;
+    - the browser goes through `LogText.quoted`;
+    - a request without a browser gives the bare word `null`;
   - the filter `RateLimitFilter` throttles: a request with a login in the pots of IPs and accounts
     `LoginPots` holds, any other request per IP in the buckets `AnonymousBuckets` holds;
   - the filter `UnreadableRequestFilter` answers the stand-in request of a head the server cannot

@@ -9,6 +9,7 @@ import io.micronaut.http.filter.HttpServerFilter;
 import io.micronaut.http.filter.ServerFilterChain;
 import org.reactivestreams.Publisher;
 
+import dev.schoenberg.evergore.protocolParser.LogText;
 import dev.schoenberg.evergore.protocolParser.Logger;
 
 @Singleton
@@ -31,7 +32,7 @@ public class RequestAuditLogFilter implements HttpServerFilter {
 
 	@Override
 	public Publisher<MutableHttpResponse<?>> doFilter(HttpRequest<?> request, ServerFilterChain chain) {
-		logger.info("Client IP: " + clientIp.of(request) + " Agent: " + request.getHeaders().get(USER_AGENT_HEADER));
+		logger.info("Client IP: " + clientIp.of(request) + " Agent: " + LogText.quoted(request.getHeaders().get(USER_AGENT_HEADER)));
 
 		return chain.proceed(request);
 	}

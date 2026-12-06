@@ -82,7 +82,7 @@ class UnreadableHeadServerTest {
 
 		assertThat(answer).startsWith("HTTP/1.1 " + REQUEST_ENTITY_TOO_LARGE.getCode());
 		assertThat(STATUS_LINE.matcher(answer).results()).hasSize(1);
-		assertThat(auditLines()).containsExactly(AUDIT_LINE_START + "127.0.0.1 Agent: " + BROWSER);
+		assertThat(auditLines()).containsExactly(AUDIT_LINE_START + "127.0.0.1 Agent: \"" + BROWSER + "\"");
 	}
 
 	@Test
@@ -119,7 +119,7 @@ class UnreadableHeadServerTest {
 		int status = rawClient.statusOfRequestSentInPieces(browserHead, FRAME_SIZE);
 
 		assertThat(status).isEqualTo(REQUEST_ENTITY_TOO_LARGE.getCode());
-		assertThat(auditLines()).containsExactly(AUDIT_LINE_START + "127.0.0.1 Agent: " + BROWSER);
+		assertThat(auditLines()).containsExactly(AUDIT_LINE_START + "127.0.0.1 Agent: \"" + BROWSER + "\"");
 		assertThat(Stream.of(logger.infoMessages(), logger.warnMessages(), logger.errorMessages()).flatMap(List::stream)).noneMatch(line -> line.contains("token="));
 	}
 
