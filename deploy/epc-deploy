@@ -140,7 +140,7 @@ mutate() {
 	remote "$1"
 }
 
-inspect_format='{{.Id}}|{{.Config.Image}}|{{.Image}}|{{.HostConfig.RestartPolicy.Name}}|{{.HostConfig.RestartPolicy.MaximumRetryCount}}|{{range $p, $c := .HostConfig.PortBindings}}{{$p}}={{(index $c 0).HostPort}},{{end}}|{{range .Mounts}}{{if eq .Destination "/database"}}{{.Source}}{{end}}{{end}}'
+inspect_format='{{.Id}}|{{.Config.Image}}|{{.Image}}|{{.HostConfig.RestartPolicy.Name}}|{{.HostConfig.RestartPolicy.MaximumRetryCount}}|{{range $p, $c := .HostConfig.PortBindings}}{{$p}}={{(index $c 0).HostPort}},{{end}}|{{range .Mounts}}{{if eq .Destination "/database"}}{{.Source}}{{end}}{{end}}|{{range $p, $c := .HostConfig.PortBindings}}{{if eq $p "8080/tcp"}}{{range $c}}{{.HostIp}},{{end}}{{end}}{{end}}'
 
 field() { printf '%s' "$1" | cut -d'|' -f"$2"; }
 
@@ -156,6 +156,7 @@ read_running_container() {
 	policy_retries=$(field "$container_line" 5)
 	port_bindings=$(field "$container_line" 6)
 	bind_source=$(field "$container_line" 7)
+	host_addresses=$(field "$container_line" 8)
 
 	case $current_id in
 		sha256:*) fail "docker answered about an image, not a container: a container id is bare hex" ;;
@@ -174,6 +175,18 @@ read_running_container() {
 	esac
 	remaining_bindings=$(printf '%s' "$port_bindings" | sed 's#8080/tcp=[^,]*,##')
 	[ -z "$remaining_bindings" ] || fail "the running container publishes more than 8080/tcp ($port_bindings); resolve that by hand"
+	case $host_addresses in
+		*,*,*) fail "the running container publishes 8080/tcp on more than one host address ($host_addresses); resolve that by hand" ;;
+		*,) host_address=${host_addresses%,} ;;
+		*) fail "unreadable host address of the 8080/tcp binding in '$host_addresses'" ;;
+	esac
+	case $host_address in
+		'') port_binding="$host_port:8080" ;;
+		0.0.0.0|127.0.0.1) port_binding="$host_address:$host_port:8080" ;;
+		::|::1) port_binding="[$host_address]:$host_port:8080" ;;
+		*[!0-9a-fA-F.:]*) fail "unreadable host address '$host_address' of the 8080/tcp binding" ;;
+		*) fail "the running container publishes 8080/tcp on $host_address alone, which the health check at localhost cannot reach; resolve that by hand" ;;
+	esac
 
 	case $policy_name in
 		''|no) restart_flag="--restart no" ;;
@@ -187,7 +200,7 @@ read_running_container() {
 
 	note "image reference  $current_config_image"
 	note "image id         $current_image_id"
-	note "published port   $host_port, mapped onto the container's 8080"
+	note "port binding     $port_binding, kept as the running container has it"
 	note "restart policy   ${policy_name:-no}"
 	note "database mount   $bind_source"
 }
@@ -368,18 +381,18 @@ start_container() {
 	start_image=$1
 	expected_image_id=$2
 	if [ "$dry_run" -eq 1 ]; then
-		printf '   would run  %s run -d --name %s -p %s:8080 %s --env-file <0600 file holding the three secrets and TZ=UTC> -v %s:/database %s\n' \
-			"$docker_remote" "$container" "$host_port" "$restart_flag" "$database_dir" "$start_image"
+		printf '   would run  %s run -d --name %s -p %s %s --env-file <0600 file holding the three secrets and TZ=UTC> -v %s:/database %s\n' \
+			"$docker_remote" "$container" "$port_binding" "$restart_flag" "$database_dir" "$start_image"
 		return 0
 	fi
 	write_environment_file
 	trap remove_environment_file EXIT INT TERM
-	remote "$docker_remote run -d --name '$container' -p $host_port:8080 $restart_flag --env-file '$remote_env_file' -v '$database_dir:/database' '$start_image'" >/dev/null
+	remote "$docker_remote run -d --name '$container' -p '$port_binding' $restart_flag --env-file '$remote_env_file' -v '$database_dir:/database' '$start_image'" >/dev/null
 	remove_environment_file
 	trap - EXIT INT TERM
 	started_image=$(remote "$docker_remote inspect --type container -f '{{.Image}}' '$container' 2>/dev/null") || fail_after_replacement "$container did not come up as a container"
 	[ "$started_image" = "$expected_image_id" ] || fail_after_replacement "$container runs image $started_image, not the intended $expected_image_id"
-	note "started on port $host_port with ${restart_flag#--restart }"
+	note "started on $port_binding with ${restart_flag#--restart }"
 }
 
 replace_container() {

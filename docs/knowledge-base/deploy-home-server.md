@@ -48,8 +48,8 @@ EVERGORE_CREDENTIALS_USERNAME=… EVERGORE_CREDENTIALS_PASSWORD=… \
   outside the mount over the live database.
 - **The secrets never enter a command line** on either machine: they travel over the ssh channel
   into a 0600 file on the host and are removed again once the container is up (step 5).
-- **`--dry-run` is a rehearsal, not a print-out.** Every read really runs: container, port, policy,
-  mount, and the write probe, which appends nothing. Every mutation is printed with its resolved
+- **`--dry-run` is a rehearsal, not a print-out.** Every read really runs: container, port binding,
+  policy, mount, and the write probe, which appends nothing. Every mutation is printed with its resolved
   arguments and skipped. The probe uses the image already on the host, since the release image has
   not been transferred.
 - **Order:** build with the labels → read the running container → check the ssh user's access to
@@ -61,6 +61,9 @@ EVERGORE_CREDENTIALS_USERNAME=… EVERGORE_CREDENTIALS_PASSWORD=… \
   each of its two halves means (step 7) and refuses without `--yes`.
 - **The verification runs over ssh against `localhost:<published port>`**, so it does not depend on
   the work machine reaching the service. It does not prove the externally forwarded path.
+  - A port bound to `127.0.0.1` alone keeps that check valid, since `localhost` reaches it.
+  - A port bound to another single address is refused before anything changes, since
+    `localhost` cannot reach it (step 5).
 - **`deploy/self-test` proves the checks still bite.** `docker`, `curl` and `ssh` are stubs and a
   real file stands in for the database; each check gets a good state that passes and a faked bad
   state that fails the run before it can do damage. Assertions read the journal of commands that
@@ -310,6 +313,17 @@ CLI targets that same daemon; on the agent seat against its own daemon (above). 
      not set: the home server runs with **`unless-stopped`** (read off the container 2026-09-21),
      so the service comes back after a host reboot and stays down only after an explicit stop. The
      script copies whatever policy it reads.
+   - **The script keeps the binding's host address too:**
+     - it reads the host address of the `8080/tcp` binding with its port and passes the binding on
+       unchanged;
+     - `-p 127.0.0.1:<port>:8080` stays loopback-only;
+     - an IPv6 host address is carried in brackets;
+     - `8080` published on two host addresses, or a host address it cannot read, is refused before
+       anything changes;
+     - a host address other than loopback (`127.0.0.1`, `::1`) or every address (`0.0.0.0`, `::`)
+       is refused before anything changes, since the check at `localhost` cannot reach it;
+     - at the guild's move to the HTTPS address the binding becomes `127.0.0.1:8080:8080`, the
+       author's step.
    - **Timeline** (measured 2026-08-16 on both machines): the server answers after ~1 s, the first
      collection starts 30 s after startup (`getCollectorInitialDelaySeconds`), and extraction plus
      evaluation together took **16 s** on the work machine and **42 s** on the home server. So

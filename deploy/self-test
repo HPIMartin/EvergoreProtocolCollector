@@ -322,7 +322,7 @@ new_case() {
 	EPC_STUB_JOURNAL=$journal
 	EPC_STUB_STATE=$state_dir
 	EPC_STUB_EXPECT_TARGET="$ssh_account@$host_name"
-	EPC_STUB_CONTAINER="abc123def456|evergore_protocol_collector|sha256:old|unless-stopped|0|8080/tcp=80,|$database_dir"
+	EPC_STUB_CONTAINER="abc123def456|evergore_protocol_collector|sha256:old|unless-stopped|0|8080/tcp=80,|$database_dir|,"
 	EPC_STUB_LOCAL_IMAGE_ID=sha256:new
 	EPC_STUB_REMOTE_IMAGE_ID=sha256:new
 	EPC_STUB_STARTED_IMAGE=
@@ -416,7 +416,7 @@ new_case
 run_deploy
 if [ "$status" -eq 0 ]; then r=0; else r=1; printf '%s\n' "$output"; fi
 check "a deploy against a healthy home server runs to the end" "$r"
-if journal_has "docker run -d --name '$container_name' -p 80:8080 --restart unless-stopped"; then r=0; else r=1; fi
+if journal_has "docker run -d --name '$container_name' -p '80:8080' --restart unless-stopped"; then r=0; else r=1; fi
 check "the replacement carries the port and the policy read off the old container" "$r"
 if [ -f "$backup_path" ] && [ "$(cat "$backup_path")" = "$seed_text" ]; then r=0; else r=1; fi
 check "the backup holds what the database held" "$r"
@@ -579,19 +579,63 @@ if [ "$status" -ne 0 ] && nothing_destructive; then r=0; else r=1; fi
 check "an image-shaped answer is refused even when the inspect was pinned" "$r"
 
 new_case
-EPC_STUB_CONTAINER="abc|evergore_protocol_collector|sha256:old|no|0|8080/tcp=8080,|$database_dir"
+EPC_STUB_CONTAINER="abc|evergore_protocol_collector|sha256:old|no|0|8080/tcp=8080,|$database_dir|,"
 run_deploy
-if journal_has "-p 8080:8080 --restart no"; then r=0; else r=1; fi
+if journal_has "-p '8080:8080' --restart no"; then r=0; else r=1; fi
 check "a home server publishing 8080 gets 8080, so the port is read and not a constant" "$r"
 
 new_case
-EPC_STUB_CONTAINER="abc|evergore_protocol_collector|sha256:old|unless-stopped|0||$database_dir"
+EPC_STUB_CONTAINER="abc|evergore_protocol_collector|sha256:old|unless-stopped|0|8080/tcp=8080,|$database_dir|127.0.0.1,"
+run_deploy
+if [ "$status" -eq 0 ] && journal_has "-p '127.0.0.1:8080:8080' --restart unless-stopped"; then r=0; else r=1; printf '%s\n' "$output"; fi
+check "a port bound to one host address keeps that address, so a loopback-only port stays loopback-only" "$r"
+if journal_has "http://localhost:8080/health"; then r=0; else r=1; fi
+check "the health check still reaches a loopback-only port at localhost" "$r"
+
+new_case
+EPC_STUB_CONTAINER="abc|evergore_protocol_collector|sha256:old|unless-stopped|0|8080/tcp=8080,|$database_dir|127.0.0.1,"
+run_deploy --dry-run
+if [ "$status" -eq 0 ] && printf '%s' "$output" | grep -qF "would run  docker run -d --name $container_name -p 127.0.0.1:8080:8080 --restart unless-stopped"; then r=0; else r=1; fi
+check "the dry run prints the host address of the port binding it would keep" "$r"
+
+new_case
+EPC_STUB_CONTAINER="abc|evergore_protocol_collector|sha256:old|unless-stopped|0|8080/tcp=8080,|$database_dir|::1,"
+run_deploy
+if [ "$status" -eq 0 ] && journal_has "-p '[::1]:8080:8080' --restart unless-stopped"; then r=0; else r=1; printf '%s\n' "$output"; fi
+check "an IPv6 host address of the port binding is carried on in brackets" "$r"
+
+new_case
+EPC_STUB_CONTAINER="abc|evergore_protocol_collector|sha256:old|unless-stopped|0|8080/tcp=8080,|$database_dir|127.0.0.1,::1,"
+run_deploy
+if [ "$status" -ne 0 ] && nothing_destructive; then r=0; else r=1; fi
+check "8080 published on two host addresses is refused rather than narrowed to one" "$r"
+
+new_case
+EPC_STUB_CONTAINER="abc|evergore_protocol_collector|sha256:old|unless-stopped|0|8080/tcp=8080,|$database_dir|127.0.0.1 x,"
+run_deploy
+if [ "$status" -ne 0 ] && nothing_destructive; then r=0; else r=1; fi
+check "a host address that is not an address is refused before anything changes" "$r"
+
+new_case
+EPC_STUB_CONTAINER="abc|evergore_protocol_collector|sha256:old|unless-stopped|0|8080/tcp=8080,|$database_dir|198.51.100.5,"
+run_deploy
+if [ "$status" -ne 0 ] && nothing_destructive && printf '%s' "$output" | grep -qF 'the health check at localhost cannot reach'; then r=0; else r=1; fi
+check "a port bound to one address that is not loopback is refused before anything changes, since the health check at localhost cannot reach it" "$r"
+
+new_case
+EPC_STUB_CONTAINER="abc|evergore_protocol_collector|sha256:old|unless-stopped|0|8080/tcp=8080,|$database_dir|0.0.0.0,"
+run_deploy
+if [ "$status" -eq 0 ] && journal_has "-p '0.0.0.0:8080:8080' --restart unless-stopped"; then r=0; else r=1; printf '%s\n' "$output"; fi
+check "a port bound to every IPv4 address by name keeps that binding" "$r"
+
+new_case
+EPC_STUB_CONTAINER="abc|evergore_protocol_collector|sha256:old|unless-stopped|0||$database_dir|,"
 run_deploy
 if [ "$status" -ne 0 ] && nothing_destructive; then r=0; else r=1; fi
 check "a container publishing nothing does not get an invented port" "$r"
 
 new_case
-EPC_STUB_CONTAINER="abc|evergore_protocol_collector|sha256:old|unless-stopped|0|8080/tcp=80,|$database_dir/elsewhere"
+EPC_STUB_CONTAINER="abc|evergore_protocol_collector|sha256:old|unless-stopped|0|8080/tcp=80,|$database_dir/elsewhere|,"
 run_deploy
 if [ "$status" -ne 0 ] && nothing_destructive; then r=0; else r=1; fi
 check "a mount the running container does not use is refused" "$r"
@@ -841,31 +885,31 @@ if printf '%s' "$output" | grep -qF -e "$EVERGORE_SECURITY_API_TOKEN" -e "$EVERG
 check "the dry run prints no secret" "$r"
 
 new_case
-EPC_STUB_CONTAINER="abc123def456|evergore-protocol-collector:0.2.0|sha256:old|unless-stopped|0|8080/tcp=80,|$database_dir"
+EPC_STUB_CONTAINER="abc123def456|evergore-protocol-collector:0.2.0|sha256:old|unless-stopped|0|8080/tcp=80,|$database_dir|,"
 run_deploy
 if [ "$status" -eq 0 ] && journal_has "docker tag 'sha256:old' 'evergore-protocol-collector:pre-0.2.0'"; then r=0; else r=1; fi
 check "a container started from a tagged image gets its rollback tag in place of that tag" "$r"
 
 new_case
-EPC_STUB_CONTAINER="abc123def456|registry.example:5000/evergore-protocol-collector:0.2.0|sha256:old|unless-stopped|0|8080/tcp=80,|$database_dir"
+EPC_STUB_CONTAINER="abc123def456|registry.example:5000/evergore-protocol-collector:0.2.0|sha256:old|unless-stopped|0|8080/tcp=80,|$database_dir|,"
 run_deploy
 if [ "$status" -eq 0 ] && journal_has "docker tag 'sha256:old' 'registry.example:5000/evergore-protocol-collector:pre-0.2.0'"; then r=0; else r=1; fi
 check "a tagged image behind a registry port loses its tag and keeps its port" "$r"
 
 new_case
-EPC_STUB_CONTAINER="abc123def456|sha256:old|sha256:old|unless-stopped|0|8080/tcp=80,|$database_dir"
+EPC_STUB_CONTAINER="abc123def456|sha256:old|sha256:old|unless-stopped|0|8080/tcp=80,|$database_dir|,"
 run_deploy
 if [ "$status" -eq 0 ] && journal_has "docker tag 'sha256:old' 'evergore-protocol-collector:pre-0.2.0'"; then r=0; else r=1; fi
 check "a container started from an image id gets its rollback tag in the release repository" "$r"
 
 new_case
-EPC_STUB_CONTAINER="abc123def456|evergore-protocol-collector@sha256:old|sha256:old|unless-stopped|0|8080/tcp=80,|$database_dir"
+EPC_STUB_CONTAINER="abc123def456|evergore-protocol-collector@sha256:old|sha256:old|unless-stopped|0|8080/tcp=80,|$database_dir|,"
 run_deploy
 if [ "$status" -eq 0 ] && journal_has "docker tag 'sha256:old' 'evergore-protocol-collector:pre-0.2.0'"; then r=0; else r=1; fi
 check "a container started from a digest gets its rollback tag in the release repository" "$r"
 
 new_case
-EPC_STUB_CONTAINER="abc123def456|registry.example:5000/evergore-protocol-collector|sha256:old|unless-stopped|0|8080/tcp=80,|$database_dir"
+EPC_STUB_CONTAINER="abc123def456|registry.example:5000/evergore-protocol-collector|sha256:old|unless-stopped|0|8080/tcp=80,|$database_dir|,"
 run_deploy
 if [ "$status" -eq 0 ] && journal_has "docker tag 'sha256:old' 'registry.example:5000/evergore-protocol-collector:pre-0.2.0'"; then r=0; else r=1; fi
 check "an untagged image behind a registry port keeps its whole repository in the rollback tag" "$r"
@@ -1088,7 +1132,7 @@ if [ "$status" -ne 0 ] && [ ! -s "$journal" ]; then r=0; else r=1; fi
 check "a --database-file value climbing out of --database-dir is refused too" "$r"
 
 new_case
-EPC_STUB_CONTAINER="abc|evergore_protocol_collector|sha256:old|on-reboot|0|8080/tcp=80,|$database_dir"
+EPC_STUB_CONTAINER="abc|evergore_protocol_collector|sha256:old|on-reboot|0|8080/tcp=80,|$database_dir|,"
 run_deploy
 if [ "$status" -ne 0 ] && nothing_destructive; then r=0; else r=1; fi
 check "a restart policy the script cannot reproduce stops it rather than dropping the policy" "$r"
