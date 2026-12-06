@@ -3029,7 +3029,6 @@ if new_strand ph_merge; then
 	check "the phase check refuses a merge commit in the phase" "$r"
 fi
 
-
 add_test() {
 	added_path=$1
 	added_subject=$2
@@ -7469,6 +7468,70 @@ if new_case doc_rules_unpaired; then
 	commit_all 'Name the live item after a parenthesis that never closes'
 	if doc_rules_find "docs/guide.md:8: $bare_g99"; then r=0; else r=1; fi
 	check "the doc rules let a parenthesis that never closes hide no backlog ID" "$r"
+fi
+
+if new_case doc_rules_parenthesis; then
+	doc_repo
+	append_doc docs/guide.md 'The live item (**G99**) holds.'
+	commit_all 'Name the live item'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules pass a doc line that names a backlog item in parentheses" "$r"
+fi
+
+if new_case doc_rules_wrapped; then
+	doc_repo
+	append_doc docs/guide.md '- The live item (the one that' '  stays, **G99**) holds.'
+	commit_all 'Name the live item across a wrap'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules read the ID inside a parenthesis its bullet opened a line before" "$r"
+fi
+
+if new_case doc_rules_cell_escaped; then
+	doc_repo
+	append_doc docs/guide.md '' '| Item | Note |' '|------|------|' '| the live item (one \| two **G99**) | note |'
+	commit_all 'Name the live item beside an escaped pipe'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules read an escaped pipe inside a cell as no cell border" "$r"
+fi
+
+if new_case doc_rules_prose_pipe; then
+	doc_repo
+	append_doc docs/guide.md 'The live item (one | two, **G99**) holds.'
+	commit_all 'Name the live item beside a pipe outside a table'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules read a pipe outside a table row as no border" "$r"
+fi
+
+if new_case doc_rules_pair_closes; then
+	doc_repo
+	append_doc docs/guide.md 'The live item (**G99**) holds, then **G99** stands bare.'
+	commit_all 'Name the live item in parentheses and after them'
+	if doc_rules_find "docs/guide.md:8: $bare_g99" && [ "$(grep -c 'stands bare' "$work/out")" -eq 1 ]; then r=0; else r=1; fi
+	check "the doc rules find a backlog ID after a closed parenthesis bare, and the one inside it not" "$r"
+fi
+
+if new_case doc_rules_unpaired_close; then
+	doc_repo
+	append_doc docs/guide.md 'One) two (**G99**) three.'
+	commit_all 'Name the live item after a parenthesis that never opened'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules let a parenthesis that never opened close nothing" "$r"
+fi
+
+if new_case doc_rules_backlog; then
+	doc_repo
+	append_doc docs/backlog.md '' 'Next: **G99** first.'
+	commit_all 'Order the live item'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules let a backlog ID stand bare in the backlog" "$r"
+fi
+
+if new_case doc_rules_not_ids; then
+	doc_repo
+	append_doc docs/guide.md 'Words like xG98, XG93, 1G97, _G96, G95a, G94_ and E2E name no item.'
+	commit_all 'Write words that look like IDs'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules read no ID inside a word" "$r"
 fi
 
 if [ -n "$filters" ] && [ "$matched" -eq 0 ]; then

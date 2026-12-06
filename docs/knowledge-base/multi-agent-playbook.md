@@ -921,6 +921,13 @@ authentication surface ("Cadence").
   - a backlog ID that stands bare (DOC-8);
     - a backlog ID is a capital A to H and digits;
     - its ADAPT block's `backlog_id_re` holds that form;
+    - one inside a word, such as `E2E`, is none;
+    - it stands bare outside `docs/backlog.md` where no pair of parentheses of its block holds it;
+    - a block opens at a blank line;
+    - a block opens at a bullet;
+    - each cell of a table row is a block of its own;
+    - so a parenthesis that a wrapped line opened holds the ID;
+    - a parenthesis that never closes holds nothing;
   - an em dash (DOC-9).
   - Only what a commit adds counts.
     - Why: older text would otherwise turn every strand red that touches a long doc.
@@ -935,6 +942,7 @@ authentication surface ("Cadence").
   - Any other exit means it could not check.
     - It exits 2 and names the cause where `awk`, `git` or `mktemp` is missing, where git cannot
       list the range and where a commit adds a path that holds a newline.
+  - A named limit: a parenthesis inside a code span counts like any other.
 - **The helpers** `gate/walk`, `gate/tip-evidence` and `gate/scenario-check` read their values from
   the same block through `gate/dossier-check --value`, so one edit changes the check and the helpers
   together, and each refuses with a named message where `awk`, `git` or `mktemp` is missing.
