@@ -7833,6 +7833,34 @@ if new_strand call_off; then
 	check "a block with no call_error_re reads no error of the call and names that leg off" "$r"
 fi
 
+if new_strand call_named_in_assertion; then
+	write_file tests/test_sides.py "$(py_test)"
+	commit_all 'Compare the sides'
+	complete_dossier
+	red_record added 'Compare the sides' tests/test_sides.py \
+		'======================================================================' "FAIL: $side_test" \
+		'----------------------------------------------------------------------' 'Traceback (most recent call last):' \
+		'  File "tests/test_sides.py", line 6, in test_a_side_is_compared' '    self.assertRaises(TypeError, f)' \
+		'    self.assertEqual(kind, "TypeError: none")' 'NameErrors counted: none' 'AssertionError: TypeError not raised'
+	if accepts; then r=0; else r=1; fi
+	check "a unittest red whose traceback names an error of the call only inside a line is an assertion red" "$r"
+fi
+
+if new_strand call_assertion_after_dash; then
+	py_case 'FAILED tests/test_sides.py::test_sides_match - AssertionError: assert isinstance(e, TypeError)' "$(pt_module)"
+	pytest_case
+	if accepts; then r=0; else r=1; fi
+	check "a pytest summary line whose dash opens an assertion that names an error of the call is an assertion red" "$r"
+fi
+
+if new_strand call_after_assertion; then
+	complete_dossier
+	red_record feature 'Add the feature' src/test/FeatureTest.java 'FeatureTest > featureWorks() FAILED' \
+		'    org.opentest4j.AssertionFailedError at FeatureTest.java:4' '' '    java.lang.NoSuchMethodError at Other.java:9'
+	if accepts; then r=0; else r=1; fi
+	check "an error of the call below the next failing line belongs to no failing line above it" "$r"
+fi
+
 if [ -n "$filters" ] && [ "$matched" -eq 0 ]; then
 	printf 'gate self-test: no case matches %s, so nothing was checked\n' "$filters"
 	exit 2

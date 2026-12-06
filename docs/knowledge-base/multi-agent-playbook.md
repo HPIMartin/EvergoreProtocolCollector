@@ -699,7 +699,10 @@ authentication surface ("Cadence").
     2026-12-04).
     - An error of the call is one the block's `call_error_re` names: a method or a name the test
       calls that does not exist, an unexpected argument and the like.
-    - The check reads it in the text after ` - ` on the failing line and in the lines below it.
+    - The check reads it where a text opens with its name, behind blanks and a package, and a
+      colon or ` at ` follows the name.
+    - That text is the one after ` - ` on the failing line, or a line below it up to the next
+      failing line.
     - A test whose failing lines all show one is refused as `red`, naming the error.
     - Why: a test red only because its call fails never shows that its assertion can fail.
     - An empty `call_error_re` switches that reading off.
