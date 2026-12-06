@@ -915,6 +915,17 @@ authentication surface ("Cadence").
       - That listing exits 2 and names the file where a feature cannot be shown or is written in
         a language the reader does not read.
       - `gate/tip-evidence` then refuses and leaves `wip.expected` as it is.
+- **`gate/doc-rules`:** `<abs worktree>/gate/doc-rules <repository> <base> <tip>` checks each commit
+  of `base..tip`, oldest first, against the DOC rules a grep can decide, in the lines that commit
+  adds:
+  - an em dash (DOC-9).
+  - Only what a commit adds counts.
+    - Why: older text would otherwise turn every strand red that touches a long doc.
+  - It prints one line per finding, `doc-rules: <short sha> <path>:<line>: DOC-<n>: <what>`, then
+    a `PASS` or a `FAIL` line.
+  - It exits 0 without a finding.
+  - It exits 1 with one.
+  - Any other exit means it could not check.
 - **The helpers** `gate/walk`, `gate/tip-evidence` and `gate/scenario-check` read their values from
   the same block through `gate/dossier-check --value`, so one edit changes the check and the helpers
   together, and each refuses with a named message where `awk`, `git` or `mktemp` is missing.

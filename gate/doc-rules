@@ -1,0 +1,62 @@
+#!/bin/sh
+# Checks the lines each commit of a range adds against the DOC rules a grep can decide
+# (docs/knowledge-base/README.md, "Doc conventions"): an em dash (DOC-9).
+# Only what a commit adds counts, so older text never turns a strand red.
+# Prints one line per finding and a closing PASS or FAIL line; exits 0 on none, 1 on findings and
+# any other status where it could not check.
+set -eu
+
+usage() {
+	printf 'usage: gate/doc-rules <repository> <base> <tip>\n' >&2
+	exit 2
+}
+
+cannot() {
+	printf 'doc-rules: %s, so nothing was checked\n' "$1" >&2
+	exit 2
+}
+
+[ $# -eq 3 ] || usage
+repo=$1
+base=$2
+tip=$3
+
+in_repo() { git -C "$repo" "$@"; }
+
+scratch=$(mktemp -d)
+
+in_repo rev-list --reverse "$base..$tip" > "$scratch/commits" || cannot "git could not list $base..$tip"
+
+: > "$scratch/found"
+while read commit; do
+	parent=$(in_repo rev-parse "$commit^1")
+	in_repo diff-tree -r --name-only "$parent" "$commit" > "$scratch/paths"
+	short=$(in_repo rev-parse --short "$commit")
+	while read path; do
+		in_repo cat-file blob "$commit:$path" > "$scratch/doc"
+		in_repo diff-tree -r -U0 "$parent" "$commit" -- "$path" > "$scratch/hunks"
+		path="$path" short="$short" hunks="$scratch/hunks" dash="$(printf '\342\200\224')" awk '
+			BEGIN {
+				while ((getline s < ENVIRON["hunks"]) > 0) {
+					if (s ~ /^@@ /) {
+						split(s, field, " ")
+						at = substr(field[3], 2)
+					} else if (substr(s, 1, 1) == "+") added[at++] = 1
+				}
+			}
+			(NR in added) && index($0, ENVIRON["dash"]) {
+				printf "%s %s:%d: DOC-9: an em dash: restructure the sentence\n", ENVIRON["short"], ENVIRON["path"], NR
+			}
+		' "$scratch/doc" >> "$scratch/found"
+	done < "$scratch/paths"
+done < "$scratch/commits"
+
+findings=$(wc -l < "$scratch/found" | tr -d ' ')
+commits=$(wc -l < "$scratch/commits" | tr -d ' ')
+if [ "$findings" -eq 0 ]; then
+	printf 'doc-rules: PASS %s over %s, %s commit(s)\n' "$tip" "$base" "$commits"
+	exit 0
+fi
+sed 's/^/doc-rules: /' "$scratch/found"
+printf 'doc-rules: FAIL, %s finding(s) in %s..%s\n' "$findings" "$base" "$tip"
+exit 1
