@@ -628,10 +628,12 @@ fi
 
 # A copy of the fixture check beside a breach guard stub of its own, which prints the given line
 # on stderr and exits with the given status; without arguments the copy has no guard beside it.
+# The copy keeps gate/doc-rules beside it, which a case may replace.
 breach_guarded() {
 	dir="$work/breach-$case_name"
 	step mkdir -p "$dir/gate" "$dir/hooks"
 	step cp "$dossier_check" "$dir/gate/dossier-check"
+	step cp "$work/fixture/doc-rules" "$dir/gate/doc-rules"
 	checker="$dir/gate/dossier-check"
 	[ $# -eq 0 ] || printf '#!/bin/sh\nprintf "%%s\\n" "%s" "a second line" >&2\nexit %s\n' "$2" "$1" > "$dir/hooks/breach-guard"
 }
@@ -679,6 +681,51 @@ if new_strand br_missing; then
 	breach_guarded
 	if refuses_for breach && printed 'no breach guard'; then r=0; else r=1; fi
 	check "a check with no breach guard beside it refuses, not skips the question" "$r"
+fi
+
+bare_doc_line() {
+	write_file docs/guide.md '# Guide' '' 'The live item **G99** holds.'
+	commit_all '[doc] Name the live item bare'
+	complete_dossier
+}
+
+if new_strand rules_refused; then
+	bare_doc_line
+	if refuses_for doc-rules && printed '^refused \[doc-rules\]: [0-9a-f]* docs/guide.md:3: DOC-8: the backlog ID G99 stands bare: word the item first and carry its ID once in parentheses (KB README, Doc conventions)$' \
+		&& [ "$(grep -c '^refused \[doc-rules\]' "$work/out")" -eq 1 ]; then
+		r=0
+	else
+		r=1
+	fi
+	check "a strand whose added doc lines break a DOC rule a grep decides is refused with the finding of gate/doc-rules" "$r"
+fi
+
+if new_strand rules_phase; then
+	bare_doc_line
+	if phase_refuses_for doc-rules && printed 'docs/guide.md:3: DOC-8: the backlog ID G99 stands bare'; then r=0; else r=1; fi
+	check "the phase check refuses a strand whose added doc lines break a DOC rule a grep decides" "$r"
+fi
+
+if new_strand rules_missing; then
+	breach_guarded 0 'no recorded commit'
+	step rm -f "$dir/gate/doc-rules"
+	if refuses_for doc-rules && printed "no gate/doc-rules at $dir/gate/doc-rules"; then r=0; else r=1; fi
+	check "a check with no gate/doc-rules beside it refuses, not skips the doc rules" "$r"
+fi
+
+if new_strand rules_broken; then
+	breach_guarded 0 'no recorded commit'
+	printf '#!/bin/sh\nprintf "doc-rules: git could not list the range, so nothing was checked\\n" >&2\nexit 2\n' > "$dir/gate/doc-rules"
+	if refuses_for doc-rules && printed "gate/doc-rules exited 2 with 'doc-rules: git could not list the range" \
+		&& [ "$(grep -c '^refused \[doc-rules\]' "$work/out")" -eq 1 ]; then r=0; else r=1; fi
+	check "a gate/doc-rules run that could not check is a refusal naming its status and first line, not a pass" "$r"
+fi
+
+if new_strand rules_silent; then
+	breach_guarded 0 'no recorded commit'
+	printf '#!/bin/sh\nexit 1\n' > "$dir/gate/doc-rules"
+	if refuses_for doc-rules && printed 'gate/doc-rules exited 1 with no finding line'; then r=0; else r=1; fi
+	check "a gate/doc-rules run that exits 1 without a finding line is a refusal, not a pass" "$r"
 fi
 
 if new_strand br_merge; then
