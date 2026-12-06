@@ -30,7 +30,7 @@ import dev.schoenberg.evergore.protocolParser.acceptance.world.OperatorSettings;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.ScenarioTime;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.ServiceLog;
 import dev.schoenberg.evergore.protocolParser.businessLogic.account.Login;
-import dev.schoenberg.evergore.protocolParser.rest.filter.AcceptanceClientIp;
+import dev.schoenberg.evergore.protocolParser.rest.filter.AcceptanceConnectionAddress;
 
 import static dev.schoenberg.evergore.protocolParser.acceptance.browser.LedgerName.BANK;
 import static dev.schoenberg.evergore.protocolParser.acceptance.world.OperatorSettings.GUILD_TOKEN;
@@ -163,7 +163,7 @@ public class ClientLoginSteps {
 
 	@Given("a client has asked for the login page with the request to return to another site {awayTarget}")
 	public void aClientHasAskedForTheLoginPageWithTheRequestToReturnToAnotherSite(String target) {
-		Answer page = requests.get("/login?next=" + encoded(target), Map.of(AcceptanceClientIp.HEADER, A_CLIENT));
+		Answer page = requests.get("/login?next=" + encoded(target), Map.of(AcceptanceConnectionAddress.HEADER, A_CLIENT));
 
 		assertThat(page.status()).as("the login page asked for with a return target").isEqualTo(SERVED);
 		returnTarget = target;
@@ -184,7 +184,7 @@ public class ClientLoginSteps {
 	public void aClientWithoutALoginAsksFor(List<Asking> askings) {
 		Answer first = null;
 		for (Asking asking : askings) {
-			Answer answer = requests.ask(asking, Map.of(AcceptanceClientIp.HEADER, A_CLIENT));
+			Answer answer = requests.ask(asking, Map.of(AcceptanceConnectionAddress.HEADER, A_CLIENT));
 			first = first == null || answer.status() != UNAUTHORIZED ? answer : first;
 		}
 		received.remember(first);
@@ -192,7 +192,7 @@ public class ClientLoginSteps {
 
 	@When("a client without a login asks for the bank ledger of {string}")
 	public void aClientWithoutALoginAsksForTheBankLedgerOf(String avatar) {
-		received.remember(requests.get(BANK.pathOf(avatar), Map.of(AcceptanceClientIp.HEADER, A_CLIENT, "Accept", "text/html")));
+		received.remember(requests.get(BANK.pathOf(avatar), Map.of(AcceptanceConnectionAddress.HEADER, A_CLIENT, "Accept", "text/html")));
 	}
 
 	@When("a client gives the name {string} and the password the reset issued and asks for the overview's figures, skipping the login page")
@@ -289,7 +289,7 @@ public class ClientLoginSteps {
 	@Given("a client without a login has asked for a collection {int} minutes after the start of the daily collection")
 	public void aClientWithoutALoginHasAskedForACollectionAfterTheDailyCollection(int minutes) {
 		time.setTo(runs.dailyStart().plusMinutes(minutes));
-		received.remember(requests.ask(Asking.post(COLLECTION), Map.of(AcceptanceClientIp.HEADER, A_CLIENT)));
+		received.remember(requests.ask(Asking.post(COLLECTION), Map.of(AcceptanceConnectionAddress.HEADER, A_CLIENT)));
 	}
 
 	@Given("the client has asked for a collection with its login {int} minutes after the start of the daily collection")
@@ -322,7 +322,7 @@ public class ClientLoginSteps {
 
 	@Given("a client without a login has asked for {askedFor}")
 	public void aClientWithoutALoginHasAskedFor(List<Asking> askings) {
-		received.remember(requests.ask(askings.getFirst(), Map.of(AcceptanceClientIp.HEADER, A_CLIENT)));
+		received.remember(requests.ask(askings.getFirst(), Map.of(AcceptanceConnectionAddress.HEADER, A_CLIENT)));
 	}
 
 	@Given("a client logged in as {string} with the password {string} has asked for {askedFor} with its login")
@@ -423,7 +423,7 @@ public class ClientLoginSteps {
 		Answer chosen = logins.chooseNewPassword(name, accounts.issuedTo(name), newPassword);
 		Answer figures = chosen.header("Set-Cookie").isPresent()
 				? logins.asking(OVERVIEWS_FIGURES, LoginRequests.loginValueIn(chosen))
-				: requests.get(OVERVIEWS_FIGURES, Map.of(AcceptanceClientIp.HEADER, A_CLIENT));
+				: requests.get(OVERVIEWS_FIGURES, Map.of(AcceptanceConnectionAddress.HEADER, A_CLIENT));
 
 		received.remember(figures);
 	}
@@ -549,7 +549,7 @@ public class ClientLoginSteps {
 		Map<String, String> inTheAddress = new LinkedHashMap<>(parameters);
 		String query = inTheAddress.entrySet().stream().map(parameter -> parameter.getKey() + "=" + encoded(parameter.getValue())).collect(joining("&"));
 
-		received.remember(requests.get(OVERVIEWS_FIGURES + "?" + query, Map.of(AcceptanceClientIp.HEADER, A_CLIENT)));
+		received.remember(requests.get(OVERVIEWS_FIGURES + "?" + query, Map.of(AcceptanceConnectionAddress.HEADER, A_CLIENT)));
 	}
 
 	private static String encoded(String text) {

@@ -10,7 +10,7 @@ import java.util.Optional;
 
 import dev.schoenberg.evergore.protocolParser.acceptance.service.RunningService;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.ScenarioTime;
-import dev.schoenberg.evergore.protocolParser.rest.filter.AcceptanceClientIp;
+import dev.schoenberg.evergore.protocolParser.rest.filter.AcceptanceConnectionAddress;
 
 public class ClientTraffic {
 	public static final String LOGIN_PAGE = "/login";
@@ -125,7 +125,7 @@ public class ClientTraffic {
 
 	private Map<String, String> fromTheClient(Map<String, String> headers) {
 		Map<String, String> fromTheClient = new HashMap<>(headers);
-		fromTheClient.put(AcceptanceClientIp.HEADER, client);
+		fromTheClient.put(AcceptanceConnectionAddress.HEADER, client);
 		return fromTheClient;
 	}
 }

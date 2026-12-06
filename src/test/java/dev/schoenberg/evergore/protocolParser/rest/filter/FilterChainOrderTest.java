@@ -25,7 +25,7 @@ class FilterChainOrderTest {
 	private static final int ONE_CLIENT = 1;
 	private static final int ONE_REQUEST_AT_ONCE = 1;
 
-	private final ClientIp clientIp = new ClientIp();
+	private final ClientIp clientIp = new ClientIp(new ConnectionAddress());
 	private final LoggerSpy logger = new LoggerSpy();
 	private final PathCanonicalizer canonicalizer = new PathCanonicalizer();
 

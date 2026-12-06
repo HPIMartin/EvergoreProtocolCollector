@@ -6,7 +6,13 @@ import io.micronaut.http.HttpRequest;
 
 @Singleton
 class ClientIp {
+	private final ConnectionAddress connectionAddress;
+
+	ClientIp(ConnectionAddress connectionAddress) {
+		this.connectionAddress = connectionAddress;
+	}
+
 	String of(HttpRequest<?> request) {
-		return request.getRemoteAddress().getAddress().getHostAddress();
+		return connectionAddress.of(request);
 	}
 }

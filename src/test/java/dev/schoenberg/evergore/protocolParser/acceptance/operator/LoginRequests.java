@@ -11,7 +11,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import dev.schoenberg.evergore.protocolParser.rest.filter.AcceptanceClientIp;
+import dev.schoenberg.evergore.protocolParser.rest.filter.AcceptanceConnectionAddress;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
@@ -57,7 +57,7 @@ public class LoginRequests {
 	}
 
 	public Answer logInFrom(String client, String name, String password) {
-		return requests.post(LOGIN, json(Map.of("name", name, "password", password)), Map.of(AcceptanceClientIp.HEADER, client));
+		return requests.post(LOGIN, json(Map.of("name", name, "password", password)), Map.of(AcceptanceConnectionAddress.HEADER, client));
 	}
 
 	public Answer asking(String address, String loginValue) {
@@ -150,7 +150,7 @@ public class LoginRequests {
 
 	private Map<String, String> fromAFreshAddress() {
 		int used = addressesUsed++;
-		return Map.of(AcceptanceClientIp.HEADER, ADDRESS_PREFIX + used / ADDRESSES_PER_BLOCK + "." + (used % ADDRESSES_PER_BLOCK + 1));
+		return Map.of(AcceptanceConnectionAddress.HEADER, ADDRESS_PREFIX + used / ADDRESSES_PER_BLOCK + "." + (used % ADDRESSES_PER_BLOCK + 1));
 	}
 
 	private static String json(Map<String, String> fields) {

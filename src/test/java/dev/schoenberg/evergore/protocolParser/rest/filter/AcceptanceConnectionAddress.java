@@ -9,9 +9,9 @@ import io.micronaut.http.HttpRequest;
 import dev.schoenberg.evergore.protocolParser.acceptance.service.AcceptanceEnvironment;
 
 @Singleton
-@Replaces(ClientIp.class)
+@Replaces(ConnectionAddress.class)
 @Requires(env = AcceptanceEnvironment.NAME)
-public class AcceptanceClientIp extends ClientIp {
+public class AcceptanceConnectionAddress extends ConnectionAddress {
 	public static final String HEADER = "X-Acceptance-Client-Address";
 
 	@Override

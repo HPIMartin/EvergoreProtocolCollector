@@ -17,7 +17,7 @@ class RequestAuditLogFilterTest {
 	private static final String USER_AGENT = "Firefox/141.0";
 
 	private final LoggerSpy logger = new LoggerSpy();
-	private final RequestAuditLogFilter tested = new RequestAuditLogFilter(new ClientIp(), logger);
+	private final RequestAuditLogFilter tested = new RequestAuditLogFilter(new ClientIp(new ConnectionAddress()), logger);
 	private final RecordingChain chain = new RecordingChain();
 
 	@Test

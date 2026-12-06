@@ -419,9 +419,10 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
   the same dates and name lists off either.
 - **A client's raw request** (`ServiceRequests`, `acceptance.operator`): an HTTP/1.0 `GET` written
   on a socket, because `java.net.URI` refuses the garbled addresses the security scenarios send.
-  The client's network address travels in the `X-Acceptance-Client-Address` header, which
-  `AcceptanceClientIp` (test source in `rest.filter`, replacing `ClientIp` in the acceptance
-  environment) takes before the socket's own address: no local socket comes from `203.0.113.7`.
+  The sender's connection address travels in the `X-Acceptance-Client-Address` header, which
+  `AcceptanceConnectionAddress` (test source in `rest.filter`, replacing `ConnectionAddress` in the
+  acceptance environment) takes before the socket's own address: no local socket comes from
+  `203.0.113.7`.
   The throttle's windows move on `ScenarioTime`, starting off the clock's ten-second grid and 30 ms
   a request, so neither a fixed window nor a count from the latest request passes; no step waits
   one out.
