@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
@@ -13,6 +14,7 @@ import dev.schoenberg.evergore.protocolParser.application.LoginGenerations;
 import dev.schoenberg.evergore.protocolParser.application.RecordedUsage;
 import dev.schoenberg.evergore.protocolParser.application.ValidLogins;
 import dev.schoenberg.evergore.protocolParser.helper.config.RateLimitConfiguration;
+import dev.schoenberg.evergore.protocolParser.helper.config.ReverseProxyConfiguration;
 import dev.schoenberg.evergore.protocolParser.helper.config.SecurityConfiguration;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,7 +27,7 @@ class FilterChainOrderTest {
 	private static final int ONE_CLIENT = 1;
 	private static final int ONE_REQUEST_AT_ONCE = 1;
 
-	private final ClientIp clientIp = new ClientIp(new ConnectionAddress());
+	private final ClientIp clientIp = new ClientIp(new ConnectionAddress(), ReverseProxy.from(new ReverseProxyConfiguration(Optional.empty())));
 	private final LoggerSpy logger = new LoggerSpy();
 	private final PathCanonicalizer canonicalizer = new PathCanonicalizer();
 

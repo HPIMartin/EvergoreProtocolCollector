@@ -2,8 +2,9 @@ Feature: Request throttling and the request log
   The dashboard is reachable from the internet, so the operator needs the service to count the
   requests of every client, turn away a client that sends too many, and write every request it
   counts to its log, where the operator sees the network address and the browser each request came
-  from. Requests without a login are counted per network address, so two browsers behind one address
-  share their count; requests with a login count apart from them, as "Request throttling with a
+  from; behind the reverse proxy that network address is the member's, as "The service behind the
+  reverse proxy" says. Requests without a login are counted per network address, so two browsers
+  behind one address share their count; requests with a login count apart from them, as "Request throttling with a
   login" says, though a network address that is turned away there is turned away here too. By
   default a network address may send 10 requests without a login at once and then one more every 10
   seconds, and a pause never saves up more than those 10: opening the login page, mistyping the

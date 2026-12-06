@@ -67,11 +67,12 @@ Lane A:
 1. 0.5.1: HTTPS through a reverse proxy (**C16**) with the unexplained 403 on a request with an
    `Origin` header (**C22**), then its release (**F32**), after which the guild moves to the HTTPS
    address;
-2. as one strand, the forged log lines (**C18**, **C20**, **C24**) and the NUL character in a name
+2. counting IPv6 clients by their /64 (**C25**);
+3. as one strand, the forged log lines (**C18**, **C20**, **C24**) and the NUL character in a name
    (**C19**);
-3. the nightly stock reading (**E39**), whose look at the game the author takes on the PC while
+4. the nightly stock reading (**E39**), whose look at the game the author takes on the PC while
    0.5.1 is built;
-4. the stock page with restock warnings and the trader role (**E40**).
+5. the stock page with restock warnings and the trader role (**E40**).
 
 Lane B, each item landing only while lane A has nothing in its gate:
 
@@ -172,6 +173,7 @@ SOLID / hexagonal §1–§3, TDD §4, BDD §5, Definition of Done §8); not rest
 | **C22** | **Nothing says what answers 403 to an admin request that carries an `Origin` header** (seat: agent): a POST to `/api/v1/admin/collection` by a logged-in admin is answered 403 with an empty body when it carries an `Origin` header, also one naming the service's own host, and 202 without the header; no code under `src/main/java` and no key of `application.yml` names origins | A browser sends `Origin` on a POST, so behind another host name or a proxy the admin page's start could be refused, and no test or rule names the answer | The source of the 403 is named in the knowledge base, and a test pins which origins are accepted | S |
 | **C23** | **The login body limit filter is named after only part of what it limits** (seat: agent): `LoginBodyLimitFilter` bounds the body of the login paths, of the password change and of the page's usage reports at `/api/v1/usage/events`, so its name and its filter-order entry say less than it does | A reader of the filter list looks for the body limit of a usage report under the login and does not find it there | The filter, its order entry, its test and every doc that names it carry a name that covers each limited path; behavior unchanged | S |
 | **C24** | **A member's ledger address can forge a line of the service's log** (seat: agent): `AvatarEntriesController` logs "Looking for entries for " with the decoded avatar of the path as it came, so `GET /api/v1/avatars/Aurora%0aINFO%20forged%20line/bank` by a logged-in member writes a second line `INFO forged line` into the log | Whoever reads the log, the operator or a later investigation, can take a forged line for one the service wrote | No log message carries a line break from a request; a test sends an avatar path with `%0a` and finds no log line that starts with the forged text | S |
+| **C25** | **Each IPv6 address counts on its own** (seat: agent): `ClientIp` answers the whole IPv6 address, the connection's or the one the reverse proxy names, and the rate limit keys its anonymous buckets and its pots on it, so a client holding a /64 changes its address per request and draws on a fresh bucket each time | Login attempts without a login are throttled by that bucket alone, so an IPv6 client escapes the throttle on guessing a password, directly as behind the proxy (risks.md, the row on an IPv6 client; open-questions.md, the answer on IPv6 of 2026-12-06) | The rate limit counts an IPv6 client by its /64 while the log keeps naming its whole address; the scenario row that serves `2001:db8::8` after `2001:db8::7` was turned away changes with it | M |
 | **C8** | **Drive `./gradlew vulnScan` findings to zero, then gate on any finding** (author request 2026-07-04): bump the direct dependencies (e.g. selenium 4.7.2, sqlite-jdbc, ormlite are dated) and pin/constrain transitives until the Trivy report is clean; **no Micronaut major jump** (that stays deferred, H9): respect Micronaut-managed versions. CVEs without a sane fix go into a reviewed **`.trivyignore`** (CVE + justification + expiry) so exceptions stay temporary. Finish by setting `vulnScan.failOnSeverity=UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL` in `gradle.properties` and updating build-run-deploy.md to the gating default | The scan exists but tolerates all findings; zero-vuln + explicit whitelist makes drift visible | `vulnScan` is green with the gate on; every ignored CVE has a justification and expiry | M |
 
 ## Epic D: Hexagonal completion `P1→P2`

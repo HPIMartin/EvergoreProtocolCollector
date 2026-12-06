@@ -1,7 +1,8 @@
 Feature: Request throttling with a login
   The operator needs the service to turn away a client that sends too many requests with a login
-  too, whether it stays at one network address or not. Requests with a login count in pots: a pot
-  holds the network addresses and accounts its requests link. A request with the same account from
+  too, whether it stays at one network address or not; behind the reverse proxy the network address
+  is the member's, as "The service behind the reverse proxy" says. Requests with a login count in
+  pots: a pot holds the network addresses and accounts its requests link. A request with the same account from
   another network address counts in the same pot, and so does a request with another account from
   the same network address; two pots that one request links count together from then on. By default
   a pot may send 30 requests with a login in a count that starts with its first such request and

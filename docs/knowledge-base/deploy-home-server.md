@@ -367,6 +367,9 @@ CLI targets that same daemon; on the agent seat against its own daemon (above). 
      stand served, and `lastUpdated` from `/api/v1/admin/status`; that is the cheapest proof the
      mounted database is the intended one and not an empty new file.
    - **Rate limit:**
+     - the client IP is the connection's address in canonical form, or the member's address the
+       named reverse proxy forwards ([architecture.md](architecture.md), "Layers & responsibilities
+       (condensed)");
      - a request without a login draws from a bucket of 10 per client IP, which gains one every 10 s;
      - a request with a login counts in a pot of the client IPs and accounts its requests link, 30
        per 10 s, then a 1-minute block of every IP and account of the pot;

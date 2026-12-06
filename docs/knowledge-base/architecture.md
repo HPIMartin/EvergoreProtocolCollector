@@ -336,6 +336,28 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   class. `AnonymousBuckets` owns the per-IP map of `AnonymousBucket`s the same way.
   - How it bounds the map and why its decision cannot evict a client mid-block:
     [build-run-deploy.md](build-run-deploy.md), "HTTP endpoints".
+- **A request's client address believes a forwarded header only from the named reverse proxy**
+  (author decision 2026-12-05, [open-questions.md](../open-questions.md)):
+  - `ConnectionAddress` answers the address the connection comes from;
+  - `ReverseProxy` holds the proxy's address from `evergore.reverse-proxy.address`
+    (`ReverseProxyConfiguration`), read once when `ReverseProxyFactory` builds it; unset or blank
+    names no proxy;
+  - a connection comes from the proxy only when its address equals the proxy's in canonical form
+    (`NetworkAddressText`), so `2001:DB8::10` and `2001:db8:0:0:0:0:0:10` are one address;
+  - `ClientIp` answers the connection's address in canonical form unless the connection comes
+    from the proxy, so a member's address without a zone counts under one spelling whichever way
+    they come;
+  - from the proxy, `ClientIp` answers the last entry of all `X-Forwarded-For` lines, read strictly
+    as one IP address;
+  - from the proxy, an entry that is no IP address, or no `X-Forwarded-For` at all, counts at the
+    proxy's address;
+  - `Forwarded` and `X-Real-IP` are never read;
+  - Why: whatever comes before the last entry, and any header from another sender, is the
+    client's own word.
+  - The rate limit and the request log take `ClientIp`, so behind the proxy each member is counted
+    and logged at their own address.
+  - The setting, what the proxy sends and the limit of this trust:
+    [build-run-deploy.md](build-run-deploy.md), "Runtime configuration & secrets".
 - **Monitoring:** `monitoring/LastRunHealthIndicator` (adapter implementing `HealthIndicator`,
   exposed at `GET /health` via `micronaut-management`), fed by `application/LastRunStatus` (above);
   its verdict and details: [build-run-deploy.md](build-run-deploy.md), "HTTP endpoints".
