@@ -7652,6 +7652,58 @@ A new aside $em_dash with **G99** bare." docs/guide.md
 	check "the doc rules let a token one hunk removes excuse nothing another hunk adds" "$r"
 fi
 
+if new_case doc_rules_split_blank; then
+	doc_repo
+	edit_file '/^|------|-----|$/a\
+' docs/guide.md
+	append_doc docs/guide.md '' '| A | B |' '|---|---|' '| a | b |' '' '| Item | Note |' '| :--- | ---: |' '| c | d |' \
+		'Text right below.' '' '| loose | row |' '' '| another | loose |'
+	commit_all 'Put a blank line inside the table and add tables and loose rows'
+	if doc_rules_find 'docs/guide.md:5: DOC-11: the blank line splits the table between lines 4 and 6: the rows below it leave the table$' \
+		&& printed 'FAIL, 1 finding(s)'; then r=0; else r=1; fi
+	check "the doc rules find a blank line a commit puts inside a table, and none before the next header or below a text line or loose rows" "$r"
+fi
+
+if new_case doc_rules_split_row; then
+	doc_repo
+	edit_file 's/^Older text.*/| three | four |/' docs/guide.md
+	commit_all 'Add a row after the blank line below the table'
+	if doc_rules_find 'docs/guide.md:6: DOC-11: the blank line splits the table between lines 5 and 7'; then r=0; else r=1; fi
+	check "the doc rules find a row a commit adds below the blank line that ends a table" "$r"
+fi
+
+if new_case doc_rules_cells; then
+	doc_repo
+	append_doc docs/guide.md '' '| H | I |' '|---|---|' '| an | older | row |'
+	commit_all 'Add an older table with a wide row'
+	doc_base=$(tip)
+	edit_file 's/^| one | two |$/| one | two | three/' docs/guide.md
+	edit_file '/^| one | two | three$/a\
+| one \\| more | `a \\| b` |' docs/guide.md
+	append_doc docs/guide.md '' 'Rows without a header follow.' '' '| x | y |' '| p | q |' '| r | s | t |'
+	commit_all 'Widen a row, escape a pipe in the next and add rows without a header'
+	if doc_rules_find 'docs/guide.md:5: DOC-11: the row has 3 cells, its header 2: write a | inside a cell as \\|, or end the row before the next one$' \
+		&& printed 'FAIL, 1 finding(s)'; then r=0; else r=1; fi
+	check "the doc rules find a row a commit adds with more cells than its header, an escaped pipe read as text of its cell" "$r"
+fi
+
+if new_case doc_rules_escaped_slash; then
+	doc_repo
+	edit_file 's/^| one | two |$/| one \\\\| more | two |/' docs/guide.md
+	commit_all 'Escape a backslash before a pipe'
+	if doc_rules_find 'docs/guide.md:5: DOC-11: the row has 3 cells, its header 2'; then r=0; else r=1; fi
+	check "the doc rules read a pipe behind an escaped backslash as a cell border" "$r"
+fi
+
+if new_case doc_rules_crlf; then
+	doc_repo
+	edit_file 's/^| one | two |$/| one | two | three |/' docs/guide.md
+	crlf_file docs/guide.md
+	commit_all 'Widen a row of a doc with CRLF line ends'
+	if doc_rules_find 'docs/guide.md:5: DOC-11: the row has 3 cells, its header 2'; then r=0; else r=1; fi
+	check "the doc rules read the rows of a doc with CRLF line ends" "$r"
+fi
+
 if [ -n "$filters" ] && [ "$matched" -eq 0 ]; then
 	printf 'gate self-test: no case matches %s, so nothing was checked\n' "$filters"
 	exit 2
