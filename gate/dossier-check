@@ -604,8 +604,12 @@ own_verdict() {
 }
 
 findings_lines=
+round_lines=
 if [ -f "$dossier/findings.txt" ]; then
 	findings_lines=$(sed 1d "$dossier/findings.txt" | tr -d '\r')
+	# The panel round the findings belong to stands on a line of its own, 'round: <n>'.
+	round_lines=$(printf '%s\n' "$findings_lines" | grep '^round: ' || true)
+	findings_lines=$(printf '%s\n' "$findings_lines" | grep -v '^round: ' || true)
 fi
 # A backlog ID is letters and digits, its parts joined by a dash (DOC-5), in a trace as in a filed row.
 backlog_id_re='[A-Za-z0-9]+(-[A-Za-z0-9]+)*'
@@ -1701,6 +1705,21 @@ author_row() {
 	return 1
 }
 
+# From round 2 on each fold names its finding's class, severe or not, so a findings.txt that marks
+# a finding fixed names its round, once, as a number from 1 (author answer 4a, 2026-12-04).
+round=
+if [ -n "$round_lines" ]; then
+	if [ "$(printf '%s\n' "$round_lines" | wc -l)" -gt 1 ]; then
+		refuse finding "findings.txt names its round more than once: keep one line 'round: <n>' (handbook §9)"
+	else
+		round=${round_lines#round: }
+		printf '%s\n' "$round" | grep -Eqx '[1-9][0-9]{0,3}' \
+			|| refuse finding "findings.txt names its round as '$round': write 'round: <n>', n the panel round from 1 (handbook §9)"
+	fi
+elif printf '%s\n' "$findings_lines" | awk '$2 == "fixed" { found = 1 } END { exit !found }'; then
+	refuse finding "findings.txt marks a finding fixed, a fold, but names no round: write 'round: <n>' below its tip line, since from round 2 on each fold names its finding's class (handbook §9)"
+fi
+
 if [ -n "$findings_lines" ]; then
 	ticket_key_re=$(in_worktree show "$tip:hooks/commit-msg" 2>/dev/null | sed -n "s/^ticket_key_re='\(.*\)'\$/\1/p" | head -n 1)
 	backlog=$(in_worktree show "$tip:docs/backlog.md" 2>/dev/null || true)
@@ -1709,6 +1728,15 @@ if [ -n "$findings_lines" ]; then
 		[ -n "$id" ] || continue
 		case "$disposition" in
 			fixed)
+				fix_class=
+				case "$rest" in *' '*) fix_class=${rest#* } ;; esac
+				rest=${rest%% *}
+				case "$fix_class" in
+					'') [ -z "$round" ] || [ "$round" -lt 2 ] \
+						|| refuse finding "$id is folded in round $round but names no class: write 'fixed <commit> class: severe' or 'class: not-severe' (handbook §9)" ;;
+					'class: severe'|'class: not-severe') ;;
+					*) refuse finding "$id is marked fixed with '$fix_class', which names no class: write 'class: severe' or 'class: not-severe' after the commit (handbook §9)" ;;
+				esac
 				# A fix lies after the tip the raising report judged: a commit that report already
 				# had before it, its own tip included, cannot answer its finding.
 				if printf '%s\n' "$rest" | grep -Eqx '[0-9a-f]{7,64}' \

@@ -1363,6 +1363,12 @@ second panel round on, only the gate agents the fold concerns re-check it. Bound
       pass falsely;
   - from round 2 on, each finding's disposition names its class, severe or not, before any fold,
     so a fold outside the class shows before it is made;
+    <!-- MODULE gate -->
+    - with the gate module the dossier check holds it on every seat
+      ([multi-agent-playbook.md](multi-agent-playbook.md), "The gate dossier"):
+      - `findings.txt` names its round;
+      - each fold from round 2 on names its class;
+    <!-- /MODULE gate -->
   - a delta run of the gate agent that raised it re-proves that fold;
   - a finding of that class the re-proof run raises goes to the author, not into another fold;
   - every other finding becomes a backlog row;

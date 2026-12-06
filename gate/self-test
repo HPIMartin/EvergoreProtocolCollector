@@ -2475,9 +2475,68 @@ lows_then_docs_fix() {
 if new_strand f_traced; then
 	lows_then_docs_fix '  - {severity: low, where: A.java:3, why: one}' '  - {severity: low, where: B.java:9, why: two}' \
 		'  - {severity: low, where: C.java:1, why: three}'
-	findings "robustness-1 fixed $tip_sha" 'robustness-2 backlog G99' 'robustness-3 rejected the lens read a probe left in its worktree'
+	findings 'round: 1' "robustness-1 fixed $tip_sha" 'robustness-2 backlog G99' \
+		'robustness-3 rejected the lens read a probe left in its worktree'
 	if accepts && printed '^dossier-check: PASS .*; rejected findings: 1$' && ! printed 'reports that do not pass'; then r=0; else r=1; fi
 	check "findings each fixed after the report's tip, traced to a backlog row or rejected with a reason pass, and the PASS line counts the rejection" "$r"
+fi
+
+# From round 2 on a fold names its finding's class, so findings.txt names its round beside a fold.
+one_low_fixed() {
+	lows_then_docs_fix '  - {severity: low, where: A.java:3, why: one}'
+	fix_sha=$(tip)
+}
+
+if new_strand f_round_missing; then
+	one_low_fixed
+	findings "robustness-1 fixed $fix_sha"
+	if refuses_for finding && printed 'findings.txt marks a finding fixed, a fold, but names no round' \
+		&& [ "$(grep -c '^refused \[finding\]' "$work/out")" -eq 1 ]; then r=0; else r=1; fi
+	check "a finding marked fixed in a findings.txt that names no round is refused" "$r"
+fi
+
+if new_strand f_round_unclassed; then
+	one_low_fixed
+	findings 'round: 2' "robustness-1 fixed $fix_sha"
+	if refuses_for finding && printed 'robustness-1 is folded in round 2 but names no class'; then r=0; else r=1; fi
+	check "a finding folded in round 2 without its class is refused" "$r"
+fi
+
+if new_strand f_round_severe; then
+	one_low_fixed
+	findings 'round: 10' "robustness-1 fixed $fix_sha class: severe"
+	if accepts; then r=0; else r=1; fi
+	check "a finding folded in round 10 that names its class severe passes" "$r"
+fi
+
+if new_strand f_round_not_severe; then
+	one_low_fixed
+	findings 'round: 3' "robustness-1 fixed $fix_sha class: not-severe"
+	if accepts; then r=0; else r=1; fi
+	check "a finding folded in round 3 that names its class not-severe passes" "$r"
+fi
+
+if new_strand f_round_class_word; then
+	one_low_fixed
+	findings 'round: 2' "robustness-1 fixed $fix_sha class: big"
+	if refuses_for finding && printed "robustness-1 is marked fixed with 'class: big', which names no class"; then r=0; else r=1; fi
+	check "a fold whose class is neither severe nor not-severe is refused" "$r"
+fi
+
+for round_shape in two 0 10000; do
+	if new_strand "f_round_shape_$round_shape"; then
+		one_low_fixed
+		findings "round: $round_shape" "robustness-1 fixed $fix_sha class: severe"
+		if refuses_for finding && printed "findings.txt names its round as '$round_shape'"; then r=0; else r=1; fi
+		check "a round of '$round_shape', no number from 1 to 9999, is refused" "$r"
+	fi
+done
+
+if new_strand f_round_twice; then
+	one_low_fixed
+	findings 'round: 2' 'round: 3' "robustness-1 fixed $fix_sha class: severe"
+	if refuses_for finding && printed 'findings.txt names its round more than once'; then r=0; else r=1; fi
+	check "a findings.txt that names its round twice is refused" "$r"
 fi
 
 if new_strand f_fixed_at_report_tip; then
@@ -2631,7 +2690,7 @@ for named in full 41; do
 			full) fixed_at=$tip_sha ;;
 			*) fixed_at=$(git rev-parse --short="$named" HEAD) ;;
 		esac
-		findings "robustness-1 fixed $fixed_at"
+		findings 'round: 1' "robustness-1 fixed $fixed_at"
 		if accepts; then r=0; else r=1; fi
 		check "in a SHA-256 repository a finding fixed at a strand commit named by $named hex digits passes" "$r"
 	fi
@@ -2661,7 +2720,7 @@ split_round() {
 
 if new_strand f_split_round; then
 	split_round
-	findings 'doc-reviewer-1 backlog G99' "range-1 fixed $tip_sha" 'docs-guide-1 backlog G99' \
+	findings 'round: 1' 'doc-reviewer-1 backlog G99' "range-1 fixed $tip_sha" 'docs-guide-1 backlog G99' \
 		'docs-guide-2 rejected the guide counts nothing there'
 	if accepts; then r=0; else r=1; fi
 	check "a split round's part traces pass beside the top-level reports, outside the doc-reviewer's count" "$r"
