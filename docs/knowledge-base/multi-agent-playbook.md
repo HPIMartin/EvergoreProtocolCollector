@@ -551,7 +551,11 @@ authentication surface ("Cadence").
   place, is refused, and so is a dossier git does not ignore (`ignored`).
   - A named limit: a symlink in place of `red/`, `walk/` or `mutation/` inside it is not checked.
 - **Base and freeze** are read live:
-  - the strand's merge-base is the tip of the block's `base_ref`, `refs/heads/main`;
+  - the strand's merge-base is the tip of the block's `base_ref`, `refs/remotes/origin/main`, as the
+    last fetch left it (handbook §7, "`main` follows `origin/main`");
+    - the check fetches nothing;
+    - so a strand on a local `main` that lags behind it is refused;
+    - and a commit on a local `main` alone lies inside the reviewed range;
   - a ref or a file in the common git dir that could stand in for either (handbook §7's list) is
     refused, and so is a `[wip]` commit in the range;
   - a `main` or `origin/main` that git resolves, at exit 0, to other than `refs/heads/main` or

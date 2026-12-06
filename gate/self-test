@@ -626,6 +626,33 @@ if new_strand hub_ahead; then
 	check "in a hub model the strand is held against origin/main, not a local main ahead of it" "$r"
 fi
 
+# These two cases run the project's own values: the live block holds a strand against origin/main
+# as fetched, not against a local main that lags behind it or runs ahead of it.
+if new_strand live_origin_behind; then
+	step git checkout -q -b landed main
+	write_file src/main/Landed.java 'class Landed {' '}'
+	commit_all 'Land another strand'
+	step git update-ref refs/remotes/origin/main landed
+	step git checkout -q strand
+	configured_from live_origin "$live_check"
+	if refuses_for base && printed "but refs/remotes/origin/main is at $(git rev-parse landed)"; then r=0; else r=1; fi
+	check "the live block refuses a strand whose local main lags behind the fetched origin/main" "$r"
+fi
+
+if new_strand live_origin_ahead; then
+	step git update-ref refs/remotes/origin/main main
+	step git checkout -q main
+	write_file src/main/Local.java 'class Local {'
+	step git add -A
+	step git commit -q -m '[wip] Park a class on the local main alone'
+	step git checkout -q strand
+	step git rebase -q main
+	complete_dossier
+	configured_from live_origin "$live_check"
+	if refuses_for parked && printed "'\[wip\] Park a class on the local main alone' is a \[wip\] parking commit"; then r=0; else r=1; fi
+	check "the live block reviews a commit on the local main alone as part of the strand" "$r"
+fi
+
 # A copy of the fixture check beside a breach guard stub of its own, which prints the given line
 # on stderr and exits with the given status; without arguments the copy has no guard beside it.
 # The copy keeps gate/doc-rules beside it, which a case may replace.
