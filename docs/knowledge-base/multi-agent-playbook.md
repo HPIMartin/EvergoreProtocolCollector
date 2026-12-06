@@ -921,11 +921,17 @@ authentication surface ("Cadence").
   - an em dash (DOC-9).
   - Only what a commit adds counts.
     - Why: older text would otherwise turn every strand red that touches a long doc.
+  - It checks only `*.md` files outside the path prefixes of its ADAPT block's `not_checked`:
+    `docs/open-questions-archive.md`, `docs/process-learnings-archive.md` and `.template/`.
+  - It reads a root commit against the empty tree.
+  - It reads a doc git takes for binary as text.
   - It prints one line per finding, `doc-rules: <short sha> <path>:<line>: DOC-<n>: <what>`, then
     a `PASS` or a `FAIL` line.
   - It exits 0 without a finding.
   - It exits 1 with one.
   - Any other exit means it could not check.
+    - It exits 2 and names the cause where `awk`, `git` or `mktemp` is missing, where git cannot
+      list the range and where a commit adds a path that holds a newline.
 - **The helpers** `gate/walk`, `gate/tip-evidence` and `gate/scenario-check` read their values from
   the same block through `gate/dossier-check --value`, so one edit changes the check and the helpers
   together, and each refuses with a named message where `awk`, `git` or `mktemp` is missing.

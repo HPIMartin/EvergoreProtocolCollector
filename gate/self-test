@@ -7328,6 +7328,98 @@ if new_case doc_rules_usage; then
 	check "the doc rules called without base and tip print their usage and exit 2" "$r"
 fi
 
+for missing in awk git mktemp; do
+	if new_case "doc_rules_no_$missing"; then
+		doc_repo
+		shim_without "$missing"
+		PATH="$shim" "$rules_copy" "$repo" "$doc_base" HEAD > "$work/out" 2>&1 && status=0 || status=$?
+		if [ "$status" -eq 2 ] && printed "^doc-rules: no $missing on PATH, so nothing was checked$"; then r=0; else r=1; fi
+		check "the doc rules without $missing on PATH name it and check nothing" "$r"
+	fi
+done
+
+if new_case doc_rules_scratch; then
+	doc_repo
+	step mkdir -p "$work/$case_name-tmp"
+	append_doc docs/guide.md 'A new line that keeps the rules.'
+	commit_all 'Add a line'
+	TMPDIR="$work/$case_name-tmp" "$rules_copy" "$repo" "$doc_base" HEAD > "$work/out" 2>&1 && status=0 || status=$?
+	if [ "$status" -eq 0 ] && [ -z "$(ls -A "$work/$case_name-tmp")" ]; then r=0; else r=1; fi
+	check "the doc rules leave no scratch behind" "$r"
+fi
+
+if new_case doc_rules_root; then
+	doc_repo
+	init_repo "$work/$case_name-other"
+	write_file docs/other.md "An aside $em_dash from another history."
+	commit_all 'Start another history'
+	root=$(git rev-parse --short HEAD)
+	step cd "$repo"
+	step git fetch -q "$work/$case_name-other" main:other
+	step git merge -q --allow-unrelated-histories --no-edit other
+	if doc_rules_find "^doc-rules: $root docs/other.md:1: DOC-9" && ! printed 'fatal'; then r=0; else r=1; fi
+	check "the doc rules read a root commit the range holds against the empty tree" "$r"
+fi
+
+if new_case doc_rules_newline_path; then
+	doc_repo
+	write_file "$(printf 'docs/a\nb.md')" 'A line.'
+	commit_all 'Add a doc whose name holds a newline'
+	if [ "$(doc_rules_status)" -eq 2 ] && printed 'changes a path that holds a newline, which the check cannot name, so nothing was checked'; then
+		r=0
+	else
+		r=1
+	fi
+	check "the doc rules refuse a commit that adds a path holding a newline with exit 2, never a pass" "$r"
+fi
+
+if new_case doc_rules_odd_name; then
+	doc_repo
+	write_file ' notes\x.md' "An aside $em_dash in a doc with an odd name."
+	commit_all 'Add a doc whose name opens with a blank and holds a backslash'
+	if doc_rules_find ' notes\\x.md:1: DOC-9'; then r=0; else r=1; fi
+	check "the doc rules read a doc whose name opens with a blank and holds a backslash as git names it" "$r"
+fi
+
+if new_case doc_rules_deleted; then
+	doc_repo
+	step git rm -q docs/guide.md
+	step git commit -q -m 'Retire the guide'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules pass a commit that deletes a doc" "$r"
+fi
+
+if new_case doc_rules_binary; then
+	doc_repo
+	printf 'raw\000bytes\nAn aside %s in a doc git takes for binary.\n' "$em_dash" > docs/raw.md || step false
+	commit_all 'Add a doc that holds a NUL byte'
+	if doc_rules_find 'docs/raw.md:2: DOC-9'; then r=0; else r=1; fi
+	check "the doc rules read a doc git takes for binary as text" "$r"
+fi
+
+if new_case doc_rules_kept_out; then
+	doc_repo
+	write_file docs/process-learnings-archive.md "An archived row $em_dash written with a dash."
+	write_file docs/open-questions-archive.md "An archived row $em_dash written with a dash."
+	write_file .template/baseline/README.md "A template line $em_dash written with a dash."
+	write_file docs/notes.txt "A text line $em_dash written with a dash."
+	commit_all 'Add text the rules keep out'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules keep out the two archives, .template/ and every file that is no Markdown" "$r"
+fi
+
+if new_case doc_rules_glob_name; then
+	doc_repo
+	write_file 'docs/*.md' 'x' 'y' 'z' 'w' 'v' 'u' 't' "An older aside $em_dash in a doc named by a glob."
+	commit_all 'Add a doc named by a glob'
+	doc_base=$(tip)
+	write_file 'docs/*.md' 'X' 'y' 'z' 'w' 'v' 'u' 't' "An older aside $em_dash in a doc named by a glob."
+	append_doc docs/guide.md 'A new line that keeps the rules.'
+	commit_all 'Change both docs'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules read a doc named by glob characters as that one path" "$r"
+fi
+
 if [ -n "$filters" ] && [ "$matched" -eq 0 ]; then
 	printf 'gate self-test: no case matches %s, so nothing was checked\n' "$filters"
 	exit 2
