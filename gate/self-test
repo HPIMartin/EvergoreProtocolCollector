@@ -4,7 +4,8 @@
 # from the thing that case broke. Runs without the project's build tool.
 # It proves the helpers beside the check too, gate/walk, gate/tip-evidence and gate/scenario-check
 # with their gate/lock: each runs as a copy beside a copy of the check, whose ADAPT block a case
-# may swap, against a stub verify script that logs the commands it is given.
+# may swap, against a stub verify script that logs the commands it is given. gate/doc-rules runs
+# as such a copy too, on a repository of its own.
 # sh gate/self-test [pattern ...] runs only the cases whose label, the argument of new_strand or
 # new_case, matches one of the shell patterns, and exits 2 when no case matches; the hooks leg and
 # the gate run them all. A filtered run whose matching cases all skip, as where ln -s makes no link,
@@ -95,7 +96,7 @@ printf '#!/bin/sh\nexit 0\n' > "$work/hooks/breach-guard"
 
 # The helpers sit beside the check they read their values from, so a case that swaps the check's
 # values swaps theirs too.
-helpers="walk tip-evidence scenario-check lock"
+helpers="walk tip-evidence scenario-check lock doc-rules"
 
 exec 3>&1
 failures=0
@@ -7246,6 +7247,86 @@ else
 	printf '  skip %s\n' "the seat switch's cases: no gate/lens-request beside gate/self-test"
 fi
 # /MODULE agent-seat+security-lens
+
+# gate/doc-rules runs as the copy beside the fixture check, on a repository of its own: a base that
+# holds a live backlog row, an open question, a table and an older em dash, and the commits a case
+# adds on top.
+em_dash=$(printf '\342\200\224')
+
+doc_repo() {
+	repo="$work/$case_name"
+	rules_copy="$work/fixture/doc-rules"
+	init_repo "$repo"
+	write_file docs/backlog.md '| ID | Item |' '|---|---|' '| **G99** | A live item |'
+	write_file docs/open-questions.md '## Detail questions' '' '- **D-21 (A question):** still open?'
+	write_file docs/guide.md '# Guide' '' '| Rule | Why |' '|------|-----|' '| one | two |' '' "Older text $em_dash with G99 bare."
+	commit_all 'Add the docs'
+	doc_base=$(tip)
+}
+
+append_doc() {
+	file=$1
+	shift
+	printf '%s\n' "$@" >> "$file" || step false
+}
+
+doc_rules_status() {
+	"$rules_copy" "$repo" "$doc_base" HEAD > "$work/out" 2>&1 && status=0 || status=$?
+	printf '%s' "$status"
+}
+
+doc_rules_pass() { [ "$(doc_rules_status)" -eq 0 ] && printed '^doc-rules: PASS '; }
+
+doc_rules_find() { [ "$(doc_rules_status)" -eq 1 ] && printed "$1" && printed '^doc-rules: FAIL, '; }
+
+if new_case doc_rules_dash; then
+	doc_repo
+	append_doc docs/guide.md "A new aside $em_dash written with a dash." 'A plain line after it.'
+	commit_all 'Add an aside'
+	if doc_rules_find "^doc-rules: $(git rev-parse --short HEAD) docs/guide.md:8: DOC-9: an em dash: restructure the sentence$"; then
+		r=0
+	else
+		r=1
+	fi
+	check "the doc rules find an em dash a commit adds to a doc, by commit, path and line" "$r"
+fi
+
+if new_case doc_rules_old_text; then
+	doc_repo
+	append_doc docs/guide.md 'A new line that keeps the rules.'
+	write_file docs/notes.md 'One' 'two' 'three' 'four' 'five' 'six' 'seven' 'eight'
+	commit_all 'Add a line and the notes'
+	if doc_rules_pass && printed "^doc-rules: PASS HEAD over $doc_base, 1 commit(s)$"; then r=0; else r=1; fi
+	check "the doc rules pass a commit whose added lines in two docs keep the rules beside an older em dash, naming the range" "$r"
+fi
+
+if new_case doc_rules_per_commit; then
+	doc_repo
+	append_doc docs/guide.md "A new aside $em_dash written with a dash."
+	commit_all 'Add an aside'
+	dashed=$(git rev-parse --short HEAD)
+	edit_file '$d' docs/guide.md
+	edit_file "1a\\
+A second aside $em_dash written with a dash." docs/guide.md
+	commit_all 'Move the aside up'
+	if doc_rules_find "^doc-rules: $dashed docs/guide.md:8: DOC-9" && printed "^doc-rules: FAIL, 2 finding(s) in $doc_base..HEAD$" \
+		&& sed -n '1p' "$work/out" | grep -q "^doc-rules: $dashed "; then r=0; else r=1; fi
+	check "the doc rules check each commit of the range, oldest first, so an em dash a later commit takes out is still found" "$r"
+fi
+
+if new_case doc_rules_no_base; then
+	doc_repo
+	"$rules_copy" "$repo" nosuchcommit HEAD > "$work/out" 2>&1 && status=0 || status=$?
+	if [ "$status" -eq 2 ] && printed '^doc-rules: git could not list nosuchcommit..HEAD, so nothing was checked$'; then r=0; else r=1; fi
+	check "the doc rules refuse a range git cannot list with exit 2, never a pass" "$r"
+fi
+
+if new_case doc_rules_usage; then
+	doc_repo
+	"$rules_copy" "$repo" HEAD > "$work/out" 2>&1 && status=0 || status=$?
+	if [ "$status" -eq 2 ] && printed '^usage: gate/doc-rules <repository> <base> <tip>$'; then r=0; else r=1; fi
+	check "the doc rules called without base and tip print their usage and exit 2" "$r"
+fi
 
 if [ -n "$filters" ] && [ "$matched" -eq 0 ]; then
 	printf 'gate self-test: no case matches %s, so nothing was checked\n' "$filters"
