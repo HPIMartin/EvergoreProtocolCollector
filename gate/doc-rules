@@ -1,7 +1,8 @@
 #!/bin/sh
 # Checks the lines each commit of a range adds against the DOC rules a grep can decide
 # (docs/knowledge-base/README.md, "Doc conventions"): a bare backlog ID, a backlog ID or an open
-# question that names nothing at that commit (DOC-8) and an em dash (DOC-9).
+# question that names nothing at that commit (DOC-8), an em dash (DOC-9), a blank line that splits
+# a table and a row with more cells than its header (DOC-11).
 # Only what a commit adds counts, so older text never turns a strand red; the paths `not_checked`
 # names are not checked.
 # Prints one line per finding and a closing PASS or FAIL line; exits 0 on none, 1 on findings and
@@ -97,7 +98,21 @@ while read commit; do
 			function row(s) { return s ~ /^\|/ }
 			# A block opens at a blank line and at a bullet; each cell of a table row is one of its own.
 			function opens(s) { return s == "" || s ~ /^ *- / }
-			function border(s, i) { return row(s) && substr(s, i, 1) == "|" && substr(s, i - 1, 1) != "\\" }
+			# A cell border of a table row: a pipe behind an even run of backslashes.
+			function border(s, i,    j) {
+				if (!row(s) || substr(s, i, 1) != "|") return 0
+				for (j = i - 1; substr(s, j, 1) == "\\"; j--) ;
+				return (i - 1 - j) % 2 == 0
+			}
+			function cells(s,    i, n) {
+				for (i = 1; i <= length(s); i++) n += border(s, i)
+				return n - border(s, length(s))
+			}
+			function delimiter(s) { return s ~ /^\|[-:| ]*$/ }
+			function added_between(from, to,    m) {
+				for (m = from; m <= to; m++) if (m in added) return 1
+				return 0
+			}
 			# The ID that starts at position i of s, as "<kind> <id>", or "": none stands inside a word.
 			function id_at(s, i,    kind) {
 				if (substr(s, i - 1, 1) ~ /[A-Za-z0-9_]/) return ""
@@ -126,7 +141,7 @@ while read commit; do
 					else if (substr(s, 1, 1) == "+") added[at++] = h
 				}
 			}
-			{ lines[NR] = $0 }
+			{ sub(/\r$/, ""); lines[NR] = $0 }
 			END {
 				# A parenthesis counts only where its partner stands in the same block.
 				for (k = 1; k <= NR; k++) {
@@ -157,6 +172,22 @@ while read commit; do
 					if (!(k in added)) continue
 					kept_dashes[added[k]] -= gsub(ENVIRON["dash"], "", s)
 					if (kept_dashes[added[k]] < 0) { found(k, "DOC-9: an em dash: restructure the sentence"); kept_dashes[added[k]] = 0 }
+				}
+				# A table opens at a row below a line that is none: its header, with a delimiter row
+				# below it. A row after a blank line below a table, no header of the next one, splits it.
+				for (k = 1; k <= NR; k++) {
+					s = lines[k]
+					if (s == "") continue
+					if (!row(s)) { last = 0; continue }
+					if (!row(lines[k - 1])) {
+						if (last && !delimiter(lines[k + 1]) && added_between(last + 1, k))
+							found(last + 1, "DOC-11: the blank line splits the table between lines " last " and " k ": the rows below it leave the table")
+						top = k
+						head = 0
+					} else if (k == top + 1) head = delimiter(s) ? cells(lines[top]) : 0
+					else if (head && (k in added) && cells(s) > head)
+						found(k, "DOC-11: the row has " cells(s) " cells, its header " head ": write a | inside a cell as \\|, or end the row before the next one")
+					last = head ? k : 0
 				}
 			}
 		' "$scratch/doc" >> "$scratch/found"

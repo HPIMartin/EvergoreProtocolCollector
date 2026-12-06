@@ -939,7 +939,13 @@ authentication surface ("Cadence").
     - `docs/open-questions.md` holds it on a line that opens with `- **D-21 ` for `D-21`;
     - Why the parent: the decision row that answers a question lands in the commit that removes it
       (DOC-7).
-  - an em dash (DOC-9).
+  - an em dash (DOC-9);
+  - a blank line between two rows of one table (DOC-11);
+    - a table opens at a row below a line that is none, its header, with a delimiter row of `|`,
+      `-`, `:` and blanks below it;
+    - a row after a blank line opens the next table where a delimiter row follows it;
+  - a row with more cells than its header (DOC-11);
+    - a pipe behind an odd run of backslashes is text of its cell.
   - Only what a commit adds counts.
     - Why: older text would otherwise turn every strand red that touches a long doc.
     - An ID or an em dash that a changed line keeps from the lines its hunk removes is older text.
@@ -954,7 +960,12 @@ authentication surface ("Cadence").
   - Any other exit means it could not check.
     - It exits 2 and names the cause where `awk`, `git` or `mktemp` is missing, where git cannot
       list the range and where a commit adds a path that holds a newline.
-  - A named limit: a parenthesis inside a code span counts like any other.
+  - Named limits:
+    - a parenthesis inside a code span counts like any other;
+    - a table row counts only where its line opens with `|`;
+    - a fenced code block reads like any other text;
+    - a row with fewer cells than its header, a spaced dash-aside and a reused ID stay the
+      doc-reviewer's to check.
 - **The helpers** `gate/walk`, `gate/tip-evidence` and `gate/scenario-check` read their values from
   the same block through `gate/dossier-check --value`, so one edit changes the check and the helpers
   together, and each refuses with a named message where `awk`, `git` or `mktemp` is missing.
