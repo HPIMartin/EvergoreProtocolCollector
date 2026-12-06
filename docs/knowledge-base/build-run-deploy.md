@@ -765,6 +765,9 @@ Almost everything is hard-coded in `helper/config/Configuration.java` (⚠️ **
   - So any of them can set `X-Forwarded-For` or `X-Forwarded-Proto` and be believed.
   - Its likelihood and countermeasure: [risks.md](../risks.md), the row on a sender Docker hands in
     from the bridge gateway.
+  - The deploy refuses a named proxy beside a port published beyond loopback, so the proxy is
+    named only at the guild's move, beside the `127.0.0.1` binding
+    ([deploy-home-server.md](deploy-home-server.md)).
 - **Environment YAMLs hold overrides only** (author decision 2026-08-15). Micronaut merges the
   property sources, so `application-<env>.yml` is an overlay on `application.yml`, not a replacement:
   a key it repeats with the same value is duplication that silently rots when the base changes.

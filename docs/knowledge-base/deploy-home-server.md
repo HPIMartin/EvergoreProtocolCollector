@@ -9,6 +9,7 @@ its specification: each check it carries is there because that step once failed 
 ```sh
 EVERGORE_CREDENTIALS_USERNAME=… EVERGORE_CREDENTIALS_PASSWORD=… \
   EVERGORE_SECURITY_API_TOKEN=<any non-blank value> \
+  EVERGORE_REVERSE_PROXY_ADDRESS=<the reverse proxy's address, or blank> \
   deploy/epc-deploy deploy --host <host> --ssh-user <user> --container <name> \
   --database-dir <the directory mounted at /database> --image evergore-protocol-collector:<version>
 ```
@@ -41,8 +42,28 @@ EVERGORE_CREDENTIALS_USERNAME=… EVERGORE_CREDENTIALS_PASSWORD=… \
   - the failure prints the way back like every other failure after the replacement.
 
 - **Nothing machine-specific is committed:** host, ssh user, container name, mount directory, image
-  tag and the three secrets are parameters or environment variables, and a missing one stops the run
-  before it reaches any machine. The repository is public.
+  tag, the three secrets and the reverse proxy's address are parameters or environment variables,
+  and a missing one stops the run before it reaches any machine. The repository is public.
+- **`EVERGORE_REVERSE_PROXY_ADDRESS` must be set in the caller's environment**, for the deploy and
+  the rollback alike:
+  - blank is allowed and believes no reverse proxy;
+  - unset refuses the run before it reaches any machine;
+  - a value holding a newline is refused, since no environment file can carry it;
+  - a value that is not blank must be one network address as the service reads it (no port, no
+    brackets, no zone, no IPv4-mapped address), or the run stops before it reaches any machine;
+  - a value of blanks alone names no proxy, as the service reads it;
+  - a named proxy beside a port published beyond loopback (on every address, `0.0.0.0` or `::`)
+    refuses the run before anything changes, since Docker hands connections of other senders in
+    from the bridge gateway too, the proxy's own address;
+    - so the proxy's address is named only at the guild's move, together with the
+      `127.0.0.1:8080:8080` binding (author decision 2026-12-06,
+      [open-questions.md](../open-questions.md));
+  - the value goes into the container's 0600 env file beside the three secrets and `TZ=UTC`
+    (step 5);
+  - a rollback carries it too, and an older release ignores it;
+  - the dry run prints it;
+  - what the service does with it, and its limit: [build-run-deploy.md](build-run-deploy.md),
+    "Runtime configuration & secrets".
 - **`--backup` and `--database-file` are file names, not paths.** They are concatenated onto the
   mount directory, so a value carrying a slash or a `..` would let a rollback copy a file from
   outside the mount over the live database.
@@ -125,9 +146,10 @@ EVERGORE_CREDENTIALS_USERNAME=… EVERGORE_CREDENTIALS_PASSWORD=… \
      can still write (deploy step 3); only `sudo` keeps an owner other than the copying user.
   2. `docker rename epc epc-old && docker update --restart no epc-old`: the old container stays as
      the rollback to the old directory, and nothing starts it by itself.
-  3. Recreate `epc` with exactly the parameters `epc-deploy` uses (deploy step 5: image,
-     `-p 80:8080`, `--restart unless-stopped`, the 0600 env file with the three secrets and
-     `TZ=UTC`), only the `-v <new>:/database` changed.
+  3. Recreate `epc` with exactly the parameters `epc-deploy` uses (deploy step 5: image, the
+     running container's `-p` binding with its host address, `--restart unless-stopped`, the 0600
+     env file with the three secrets, `EVERGORE_REVERSE_PROXY_ADDRESS` and `TZ=UTC`), only the
+     `-v <new>:/database` changed.
   4. Verify as in deploy step 6 (health `200`, an api call without a login `401`).
   5. Set `EPC_DEPLOY_DATABASE_DIR` in `deploy.local.env` to the new directory, so the next
      deploy's pre-flight matches. `epc-old` does not bother the next deploy, which only touches
@@ -283,6 +305,7 @@ CLI targets that same daemon; on the agent seat against its own daemon (above). 
    docker run -d --name epc -p 80:8080 \
      -e EVERGORE_CREDENTIALS_USERNAME=<evergore login> \
      -e EVERGORE_CREDENTIALS_PASSWORD=<evergore password> -e TZ=UTC \
+     -e EVERGORE_REVERSE_PROXY_ADDRESS=<the reverse proxy's address, or blank> \
      -v "<host>/database:/database" evergore-protocol-collector:<version>
    ```
 
@@ -323,7 +346,7 @@ CLI targets that same daemon; on the agent seat against its own daemon (above). 
      - a host address other than loopback (`127.0.0.1`, `::1`) or every address (`0.0.0.0`, `::`)
        is refused before anything changes, since the check at `localhost` cannot reach it;
      - at the guild's move to the HTTPS address the binding becomes `127.0.0.1:8080:8080`, the
-       author's step.
+       author's step, and the reverse proxy's address is named in that same step, never before.
    - **Timeline** (measured 2026-08-16 on both machines): the server answers after ~1 s, the first
      collection starts 30 s after startup (`getCollectorInitialDelaySeconds`), and extraction plus
      evaluation together took **16 s** on the work machine and **42 s** on the home server. So
@@ -401,6 +424,7 @@ CLI targets that same daemon; on the agent seat against its own daemon (above). 
    docker run -d --name epc -p 80:8080 \
      -e EVERGORE_CREDENTIALS_USERNAME=<evergore login> \
      -e EVERGORE_CREDENTIALS_PASSWORD=<evergore password> -e TZ=UTC \
+     -e EVERGORE_REVERSE_PROXY_ADDRESS=<the reverse proxy's address, or blank> \
      -v "<host>/database:/database" evergore-protocol-collector:<previous version>
    ```
 

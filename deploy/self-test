@@ -286,7 +286,8 @@ seed_text='the stored history nobody can re-fetch'
 EVERGORE_SECURITY_API_TOKEN=self-test-only-not-a-real-value
 EVERGORE_CREDENTIALS_USERNAME=self-test-only-login
 EVERGORE_CREDENTIALS_PASSWORD=self-test-only-passphrase
-export EVERGORE_SECURITY_API_TOKEN EVERGORE_CREDENTIALS_USERNAME EVERGORE_CREDENTIALS_PASSWORD
+EVERGORE_REVERSE_PROXY_ADDRESS=
+export EVERGORE_SECURITY_API_TOKEN EVERGORE_CREDENTIALS_USERNAME EVERGORE_CREDENTIALS_PASSWORD EVERGORE_REVERSE_PROXY_ADDRESS
 
 EPC_STUB_ADMIN_KEY=SelfTestOnly_NotAKey-0123456789abcdefghijkl
 export EPC_STUB_ADMIN_KEY
@@ -875,7 +876,7 @@ new_case
 run_deploy --dry-run
 if [ "$status" -eq 0 ] && nothing_destructive && [ ! -f "$backup_path" ] && database_intact; then r=0; else r=1; fi
 check "a dry run mutates nothing at all" "$r"
-if printf '%s' "$output" | grep -qF "would run  docker run -d --name $container_name -p 80:8080 --restart unless-stopped --env-file <0600 file holding the three secrets and TZ=UTC> -v $database_dir:/database $image_reference"; then r=0; else r=1; fi
+if printf '%s' "$output" | grep -qF "would run  docker run -d --name $container_name -p 80:8080 --restart unless-stopped --env-file <0600 file holding the three secrets, EVERGORE_REVERSE_PROXY_ADDRESS= and TZ=UTC> -v $database_dir:/database $image_reference"; then r=0; else r=1; fi
 check "the dry run prints the whole command it would run, with the port and the mount it read" "$r"
 if journal_has "docker inspect --type container"; then r=0; else r=1; fi
 check "the dry run still performs the reads, so it is a rehearsal and not a guess" "$r"
@@ -931,6 +932,69 @@ run_deploy
 EVERGORE_SECURITY_API_TOKEN=self-test-only-not-a-real-value
 if [ "$status" -ne 0 ] && [ ! -s "$journal" ]; then r=0; else r=1; fi
 check "a blank api token stops the run rather than starting a container that cannot boot" "$r"
+
+new_case
+unset EVERGORE_REVERSE_PROXY_ADDRESS
+run_deploy
+EVERGORE_REVERSE_PROXY_ADDRESS=
+export EVERGORE_REVERSE_PROXY_ADDRESS
+if [ "$status" -ne 0 ] && [ ! -s "$journal" ] && printf '%s' "$output" | grep -qF 'EVERGORE_REVERSE_PROXY_ADDRESS is unset'; then r=0; else r=1; fi
+check "an unset reverse proxy address stops the run before it reaches any machine" "$r"
+
+new_case
+EVERGORE_REVERSE_PROXY_ADDRESS=
+run_deploy
+EVERGORE_REVERSE_PROXY_ADDRESS=
+if [ "$status" -eq 0 ] && [ -f "$state_dir/env-file" ] && grep -qx "EVERGORE_REVERSE_PROXY_ADDRESS=" "$state_dir/env-file"; then r=0; else r=1; printf '%s\n' "$output"; fi
+check "a blank reverse proxy address deploys and reaches the container blank, believing no reverse proxy" "$r"
+
+new_case
+EVERGORE_REVERSE_PROXY_ADDRESS="192.0.2.10
+TZ=Europe/Berlin"
+run_deploy
+EVERGORE_REVERSE_PROXY_ADDRESS=
+if [ "$status" -ne 0 ] && [ ! -s "$journal" ]; then r=0; else r=1; fi
+check "a reverse proxy address holding a newline is refused, so it cannot add a line to the environment file" "$r"
+
+new_case
+EPC_STUB_CONTAINER="abc|evergore_protocol_collector|sha256:old|unless-stopped|0|8080/tcp=8080,|$database_dir|127.0.0.1,"
+EVERGORE_REVERSE_PROXY_ADDRESS=192.0.2.10
+run_deploy
+EVERGORE_REVERSE_PROXY_ADDRESS=
+if [ "$status" -eq 0 ] && [ -f "$state_dir/env-file" ] && grep -qxF "EVERGORE_REVERSE_PROXY_ADDRESS=192.0.2.10" "$state_dir/env-file"; then r=0; else r=1; printf '%s\n' "$output"; fi
+check "the reverse proxy address reaches the container through the same file, beside a loopback-only port" "$r"
+
+new_case
+EPC_STUB_CONTAINER="abc|evergore_protocol_collector|sha256:old|unless-stopped|0|8080/tcp=8080,|$database_dir|127.0.0.1,"
+EVERGORE_REVERSE_PROXY_ADDRESS=2001:DB8::10
+run_deploy
+EVERGORE_REVERSE_PROXY_ADDRESS=
+if [ "$status" -eq 0 ] && grep -qxF "EVERGORE_REVERSE_PROXY_ADDRESS=2001:DB8::10" "$state_dir/env-file"; then r=0; else r=1; printf '%s\n' "$output"; fi
+check "an IPv6 reverse proxy address is taken as it is written" "$r"
+
+new_case
+EVERGORE_REVERSE_PROXY_ADDRESS=192.0.2.10
+run_deploy
+EVERGORE_REVERSE_PROXY_ADDRESS=
+if [ "$status" -ne 0 ] && nothing_destructive && printf '%s' "$output" | grep -qF 'beyond loopback'; then r=0; else r=1; fi
+check "a reverse proxy named beside a port published beyond loopback stops the deploy before anything changes" "$r"
+
+new_case
+EVERGORE_REVERSE_PROXY_ADDRESS='  '
+run_deploy
+EVERGORE_REVERSE_PROXY_ADDRESS=
+if [ "$status" -eq 0 ] && grep -qxF "EVERGORE_REVERSE_PROXY_ADDRESS=  " "$state_dir/env-file"; then r=0; else r=1; printf '%s\n' "$output"; fi
+check "a reverse proxy address of blanks alone names no proxy beside a port published beyond loopback, as the service reads it" "$r"
+
+r=0
+for refused in 'proxy.example ' '192.0.2.10:8080' '[2001:db8::10]' '192.0.2.0/24' '192.0.2.010' ' 192.0.2.10' '256.0.2.10' '2001:db8::10%eth0' '::ffff:c000:201' '1:2:3:4::5:6:7:8' '2001:db8:::10'; do
+	new_case
+	EVERGORE_REVERSE_PROXY_ADDRESS=$refused
+	run_deploy
+	EVERGORE_REVERSE_PROXY_ADDRESS=
+	if [ "$status" -eq 0 ] || [ -s "$journal" ]; then r=1; printf 'accepted: %s\n' "$refused"; fi
+done
+check "a reverse proxy address the service would refuse stops the run before it reaches any machine" "$r"
 
 new_case
 EPC_STUB_EXPECT_TARGET="somebodyelse@$host_name"
@@ -1034,6 +1098,27 @@ case $started in
 	*) r=1 ;;
 esac
 check "the rollback starts the old image on the port and policy it read, not on a template" "$r"
+
+new_case
+EPC_STUB_CONTAINER="abc|evergore_protocol_collector|sha256:old|unless-stopped|0|8080/tcp=8080,|$database_dir|127.0.0.1,"
+printf 'an older snapshot worth restoring\n' > "$backup_path"
+EPC_STUB_ROLLBACK_TAG_ID=sha256:old
+EPC_STUB_STARTED_IMAGE=sha256:old
+EVERGORE_REVERSE_PROXY_ADDRESS=192.0.2.10
+run_rollback --backup "$(basename "$backup_path")" --yes
+EVERGORE_REVERSE_PROXY_ADDRESS=
+if [ "$status" -eq 0 ] && [ -f "$state_dir/env-file" ] && grep -qxF "EVERGORE_REVERSE_PROXY_ADDRESS=192.0.2.10" "$state_dir/env-file"; then r=0; else r=1; printf '%s\n' "$output"; fi
+check "the rollback carries the reverse proxy address too, which an older release ignores" "$r"
+
+new_case
+printf 'an older snapshot worth restoring\n' > "$backup_path"
+EPC_STUB_ROLLBACK_TAG_ID=sha256:old
+EPC_STUB_STARTED_IMAGE=sha256:old
+EVERGORE_REVERSE_PROXY_ADDRESS=192.0.2.10
+run_rollback --backup "$(basename "$backup_path")" --yes
+EVERGORE_REVERSE_PROXY_ADDRESS=
+if [ "$status" -ne 0 ] && nothing_destructive; then r=0; else r=1; fi
+check "a rollback naming a reverse proxy beside a port published beyond loopback stops before the stop" "$r"
 
 new_case
 EPC_STUB_ROLLBACK_TAG_ID=
