@@ -595,6 +595,13 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
 - **Cross-cutting:** `Logger` (own interface) + `helper/logger/Slf4jLogger` ·
   `helper/exceptionWrapper/*` (`silentThrow`) · `helper/fileLoader/*` (disc→resource→fallback) ·
   `helper/config/Configuration`.
+  - `LogText.quoted(value)` (root package, so every layer may use it) is the one place that writes
+    a value into a log line:
+    - the value stands in double quotes, `null` as the bare word `null`;
+    - a backslash and a double quote get a backslash before them;
+    - each control character, line and paragraph separator, format character (U+202E, U+200B,
+      U+FEFF among them) and unpaired surrogate is written as `\uXXXX`, so a value never breaks the
+      line, is never read as an escape, and never turns the text around.
 
 ## What's GOOD (keep this)
 
