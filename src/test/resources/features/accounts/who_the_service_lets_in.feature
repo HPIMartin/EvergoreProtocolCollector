@@ -77,10 +77,19 @@ Feature: Who the service lets in
       When a client asks for the overview's figures with the guild's old token in the address
       Then the operator finds the request refused for lacking a login
 
-    Scenario: A login with a name that has no account gets the answer of a wrong password
-      Given a client has asked to log in as "Aurora" with the password "Winter-2026!"
-      When a client asks to log in as "Zephyr" with the password "Sommer-2026!"
-      Then the operator finds the same status and message as for a login as "Aurora" with a wrong password
+    @wip
+    Scenario Outline: <request> for <name>, a name that has no account, gets the answer of a wrong password
+      Given the admin has reset the password of "Aurora"
+      And a client has <wrong>
+      When a client asks <asking>
+      Then the operator finds the same status and message as for <reference>
+
+      Examples:
+        | request                      | name                                          | wrong                                                                                              | reference                                     | asking                                                                                                                                         |
+        | A login                      | "Zephyr"                                      | asked to log in as "Aurora" with the password "Winter-2026!"                                       | a login as "Aurora" with a wrong password     | to log in as "Zephyr" with the password the reset issued to Aurora                                                                             |
+        | The choice of a new password | "Zephyr"                                      | tried to choose "Herbst-2026!" as Aurora's new password, giving a password the reset did not issue | a choice for "Aurora" giving a wrong password | to choose "Herbst-2026!" as the new password for "Zephyr", giving the password the reset issued to Aurora                                      |
+        | A login                      | the name "Aurora" followed by a NUL character | asked to log in as "Aurora" with the password "Winter-2026!"                                       | a login as "Aurora" with a wrong password     | to log in as the name "Aurora" followed by a NUL character with the password the reset issued to Aurora                                        |
+        | The choice of a new password | the name "Aurora" followed by a NUL character | tried to choose "Herbst-2026!" as Aurora's new password, giving a password the reset did not issue | a choice for "Aurora" giving a wrong password | to choose "Herbst-2026!" as the new password for the name "Aurora" followed by a NUL character, giving the password the reset issued to Aurora |
 
   Rule: Only a login the service issued, and that has not ended, opens anything
 

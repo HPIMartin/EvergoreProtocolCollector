@@ -82,21 +82,27 @@ Feature: Resetting a password on the admin page
 
   Rule: A reset, like a change of role, needs an account
 
-    Scenario Outline: <what> asked for "<name>", a name without an account, is refused and creates none
+    Scenario Outline: <what> asked for <name>, a name without an account, is refused and creates none
       Given a client has logged in as "admin" with the admin key the service's log names
-      When the client asks for <request> "<name>" with its login
+      When the client asks for <request> <name> with its login
       Then the operator finds the request refused for naming no account
       And the operator finds the list of accounts, asked for with the admin key, holding only "Aurora" and "Boreas"
 
       Examples:
-        | what    | request                      | name  |
-        | A reset | the reset of the password of | Zelda |
-        | A reset | the reset of the password of | admin |
+        | what    | request                      | name    |
+        | A reset | the reset of the password of | "Zelda" |
+        | A reset | the reset of the password of | "admin" |
 
       Examples:
-        | what             | request              | name  |
-        | The role "admin" | the role "admin" for | Zelda |
-        | The role "admin" | the role "admin" for | admin |
+        | what             | request              | name    |
+        | The role "admin" | the role "admin" for | "Zelda" |
+        | The role "admin" | the role "admin" for | "admin" |
+
+      @wip
+      Examples:
+        | what             | request                      | name                                          |
+        | A reset          | the reset of the password of | the name "Aurora" followed by a NUL character |
+        | The role "admin" | the role "admin" for         | the name "Aurora" followed by a NUL character |
 
   Rule: An account with the admin role resets a password like the admin key
 

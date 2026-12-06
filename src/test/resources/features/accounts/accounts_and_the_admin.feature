@@ -69,12 +69,13 @@ Feature: Accounts for the members, and the admin
         | the password its reset issued | Aurora's account still holds the password the reset issued | the password the reset issued                    | Neues Passwort wählen |
         | the password the member chose | Aurora has chosen the password "Sommer-2026!"              | the password "Sommer-2026!"                      | Übersicht             |
 
+    @wip
     Scenario Outline: An avatar named "<avatar>" gets no account, and the name stays the admin key's
       Given the guild bank ledger holds:
         | Zeitpunkt        | Avatar   | Betrag | Vorgang    |
         | 01.01.2026 12:00 | <avatar> | 100    | Einzahlung |
       When the daily collection runs
-      Then the operator finds the line "No account for the avatar <avatar>: the name admin logs in with the admin key." in the service's log
+      Then the operator finds the line 'No account for the avatar "<avatar>": the name admin logs in with the admin key.' in the service's log
       And the operator finds a login as "admin" with the admin key the service's log names opening the admin's status figures
       And the operator finds the list of accounts, asked for with the admin key, empty
 

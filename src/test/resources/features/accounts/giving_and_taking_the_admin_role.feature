@@ -114,23 +114,23 @@ Feature: Giving and taking the admin role on the admin page
       When the admin opens the admin page on that browser
       Then the admin page shows "Admin" without a choice beside "Boreas"
 
-    Scenario: An admin's login that asks to take its own admin role, skipping the page, is refused and changes nothing
+    @wip
+    Scenario: An admin's login that asks to take its own admin role, skipping the page, is refused and keeps its login
       Given Boreas's account has the role "admin"
       And a client has logged in as "Boreas" with the password "Winter-2026!"
       When the client asks for the role "member" for "Boreas" with its login
       Then the operator finds the request refused for taking one's own admin role
       And the operator finds the client's login still opening the admin's status figures
-      And the operator finds the list of accounts, asked for with the admin key, giving "Boreas" the role "admin"
-      And the operator finds no line "Role of Boreas set to" in the service's log
 
   Rule: A refused change of role, or one to the role the account holds, changes nothing and is not logged
 
-    Scenario Outline: A role asked for <how> leaves the role as it was and writes no line in the service's log
+    @wip
+    Scenario Outline: A role asked for <how> leaves the role as it was and writes no line about a change of role in the service's log
       Given Aurora has chosen the password "Sommer-2026!"
       And <asking>
       When the operator asks for the list of accounts with the admin key and reads the service's log
       Then the operator finds that list giving "<name>" the role "<role>"
-      And the operator finds no line "Role of <name> set to" in the service's log
+      And the operator finds no line 'Role of ' in the service's log
 
       Examples:
         | how                                         | asking                                                                                                                                           | name   | role   |
@@ -138,20 +138,22 @@ Feature: Giving and taking the admin role on the admin page
         | without a login                             | a client without a login has asked for the role "admin" for "Aurora"                                                                             | Aurora | member |
         | as the role the account holds               | the admin key's login has asked for the role "member" for "Aurora"                                                                               | Aurora | member |
         | by an admin for the admin role they hold    | Boreas's account has the role "admin" and a client logged in as "Boreas" with the password "Winter-2026!" has asked for the role "admin" for "Boreas" with its login | Boreas | admin  |
+        | by an admin taking their own admin role     | Boreas's account has the role "admin" and a client logged in as "Boreas" with the password "Winter-2026!" has asked for the role "member" for "Boreas" with its login | Boreas | admin  |
+        | as "superuser", not "member" or "admin"     | the admin key's login has asked for the role "superuser" for "Aurora"                                                                            | Aurora | member |
 
-    Scenario: A role the service does not know is refused and changes nothing
+    @wip
+    Scenario: A role other than "member" or "admin" is refused
       Given a client has logged in as "admin" with the admin key the service's log names
       When the client asks for the role "superuser" for "Aurora" with its login
       Then the operator finds the request refused for naming a role other than "member" or "admin"
-      And the operator finds the list of accounts, asked for with the admin key, giving "Aurora" the role "member"
-      And the operator finds no line "Role of Aurora set to" in the service's log
 
   Rule: The service's log names each change of role and who made it
 
+    @wip
     Scenario Outline: A change of role made by <who> is logged with its maker's name
       Given <change>
       When the operator reads the service's log
-      Then the operator finds the line "Role of Aurora set to <role> by <by>." in the service's log
+      Then the operator finds the line 'Role of "Aurora" set to <role> by "<by>".' in the service's log
 
       Examples:
         | who                   | by     | role   | change                                                                                                                                                 |
