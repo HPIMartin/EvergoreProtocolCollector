@@ -21,7 +21,7 @@ set -eu
 # > `--value`, and judge a walk log through `--walk-green`. `call_error_re` names the errors that
 # > show a failure is an error of the call rather than a failed assertion (a missing method, an
 # > unexpected argument); an empty value switches that reading off.
-base_ref='refs/heads/main'
+base_ref='refs/remotes/origin/main'
 features_dir='src/test/resources/features'
 test_readers='junit vitest sh unittest'
 test_path_re='(^|/)src/test/|(^|/)tests?/|\.(test|spec)\.[cm]?[jt]sx?$|(^|/)self-test$|^release/test_[^/]*\.py$'
