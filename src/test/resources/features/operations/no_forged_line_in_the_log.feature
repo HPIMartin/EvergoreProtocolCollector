@@ -1,4 +1,3 @@
-@wip
 Feature: A name in a ledger's address puts no line of its own into the service's log
   The operator reads the service's log line by line, each line one thing the service did ("Request
   throttling and the request log"). A member's ledger is asked for by an address that names the

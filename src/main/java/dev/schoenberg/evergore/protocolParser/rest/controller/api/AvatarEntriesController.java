@@ -16,6 +16,7 @@ import io.micronaut.http.annotation.Produces;
 import io.micronaut.http.annotation.QueryValue;
 import io.micronaut.validation.Validated;
 
+import dev.schoenberg.evergore.protocolParser.LogText;
 import dev.schoenberg.evergore.protocolParser.Logger;
 import dev.schoenberg.evergore.protocolParser.businessLogic.banking.BankEntry;
 import dev.schoenberg.evergore.protocolParser.businessLogic.banking.BankRepository;
@@ -82,7 +83,7 @@ public class AvatarEntriesController {
 	}
 
 	private <E, V> EntryPage<V> pageOf(String avatar, PageRequest window, LongSupplier count, Supplier<List<E>> read, Function<E, V> toView) {
-		logger.info("Looking for entries for " + avatar);
+		logger.info("Looking for entries for " + LogText.quoted(avatar));
 		long totalCount = count.getAsLong();
 		if (totalCount == 0 && isUnknown(avatar)) {
 			throw new NoElementFound(avatar);
