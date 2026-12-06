@@ -1,20 +1,25 @@
 #!/bin/sh
 # Checks the lines each commit of a range adds against the DOC rules a grep can decide
-# (docs/knowledge-base/README.md, "Doc conventions"): a bare backlog ID (DOC-8) and an em dash
-# (DOC-9).
+# (docs/knowledge-base/README.md, "Doc conventions"): a bare backlog ID, a backlog ID or an open
+# question that names nothing at that commit (DOC-8) and an em dash (DOC-9).
 # Only what a commit adds counts, so older text never turns a strand red; the paths `not_checked`
 # names are not checked.
 # Prints one line per finding and a closing PASS or FAIL line; exits 0 on none, 1 on findings and
 # any other status where it could not check.
 set -eu
 
-# > **ADAPT:** `backlog_file` is the backlog, where an ID may stand bare; `backlog_id_re` is an
-# > extended regular expression of a whole backlog ID;
-# > `not_checked` lists the path prefixes kept out of the check, a directory with its
-# > trailing `/`.
+# > **ADAPT:** `backlog_file` is the backlog, where an ID may stand bare; `backlog_id_re` and
+# > `question_id_re` are extended regular expressions of a whole backlog ID and a whole open
+# > question; `question_open_re` is the shape of the line in `questions_file` that holds an open
+# > question, its `%s` the question; `not_checked` lists the path prefixes kept out of the check, a
+# > directory with its trailing `/`. The shape of a backlog row comes from `backlog_row` in the
+# > ADAPT block of gate/dossier-check beside this script.
 not_checked='docs/open-questions-archive.md docs/process-learnings-archive.md .template/'
 backlog_file='docs/backlog.md'
 backlog_id_re='[A-H][0-9]+'
+questions_file='docs/open-questions.md'
+question_id_re='D-[0-9]+'
+question_open_re='- **%s '
 
 usage() {
 	printf 'usage: gate/doc-rules <repository> <base> <tip>\n' >&2
@@ -35,6 +40,10 @@ for tool in awk git mktemp; do
 	command -v "$tool" > /dev/null 2>&1 || cannot "no $tool on PATH"
 done
 
+check="$(dirname -- "$0")/dossier-check"
+backlog_row=$(sh "$check" --value backlog_row 2> /dev/null) || cannot "the ADAPT block of $check names no backlog_row"
+case "$backlog_row" in *%s*) ;; *) cannot "backlog_row '$backlog_row' of $check holds no %s" ;; esac
+
 in_repo() { git --literal-pathspecs -C "$repo" "$@"; }
 
 scratch=$(mktemp -d)
@@ -45,6 +54,17 @@ checked() {
 	for kept in $not_checked; do
 		case "$1" in "$kept"*) return 1 ;; esac
 	done
+}
+
+# The IDs a file holds at a commit: in each line that opens with the part of its shape before %s,
+# the text up to the part after it.
+held() {
+	in_repo cat-file -e "$3:$2" 2> /dev/null || return 0
+	in_repo cat-file blob "$3:$2" > "$scratch/held"
+	shape="$1" awk '
+		BEGIN { split(ENVIRON["shape"], part, "%s") }
+		index($0, part[1]) == 1 { rest = substr($0, length(part[1]) + 1); print substr(rest, 1, index(rest, part[2]) - 1) }
+	' "$scratch/held"
 }
 
 empty_tree=$(in_repo hash-object -t tree /dev/null)
@@ -58,26 +78,40 @@ while read commit; do
 		|| cannot "$commit changes a path that holds a newline, which the check cannot name"
 	tr '\000' '\n' < "$scratch/paths.z" > "$scratch/paths"
 	short=$(in_repo rev-parse --short "$commit")
+	# An open question its parent holds counts too, so the decision row that answers it may name it.
+	held "$backlog_row" "$backlog_file" "$commit" > "$scratch/backlog.ids"
+	{
+		held "$question_open_re" "$questions_file" "$commit"
+		held "$question_open_re" "$questions_file" "$parent"
+	} > "$scratch/question.ids"
 	while IFS= read -r path; do
 		checked "$path" || continue
 		in_repo cat-file blob "$commit:$path" > "$scratch/doc"
 		in_repo diff-tree -r -U0 -a "$parent" "$commit" -- "$path" > "$scratch/hunks"
 		bare=yes
 		[ "$path" != "$backlog_file" ] || bare=no
-		path="$path" short="$short" hunks="$scratch/hunks" id="$backlog_id_re" bare="$bare" dash="$(printf '\342\200\224')" awk '
+		path="$path" short="$short" hunks="$scratch/hunks" id="$backlog_id_re" bare="$bare" dash="$(printf '\342\200\224')" \
+			question="$question_id_re" backlog_ids="$scratch/backlog.ids" question_ids="$scratch/question.ids" \
+			backlog_file="$backlog_file" questions_file="$questions_file" awk '
 			function found(k, what) { printf "%s %s:%d: %s\n", ENVIRON["short"], ENVIRON["path"], k, what }
 			function row(s) { return s ~ /^\|/ }
 			# A block opens at a blank line and at a bullet; each cell of a table row is one of its own.
 			function opens(s) { return s == "" || s ~ /^ *- / }
 			function border(s, i) { return row(s) && substr(s, i, 1) == "|" && substr(s, i - 1, 1) != "\\" }
-			# The backlog ID that starts at position i of s, or "": none stands inside a word.
-			function id_at(s, i) {
-				if (substr(s, i - 1, 1) ~ /[A-Za-z0-9_]/ || !match(substr(s, i), id)) return ""
+			# The ID that starts at position i of s, as "<kind> <id>", or "": none stands inside a word.
+			function id_at(s, i,    kind) {
+				if (substr(s, i - 1, 1) ~ /[A-Za-z0-9_]/) return ""
+				if (match(substr(s, i), question)) kind = "question"
+				else if (match(substr(s, i), id)) kind = "backlog"
+				else return ""
 				if (substr(s, i + RLENGTH, 1) ~ /[A-Za-z_]/) return ""
-				return substr(s, i, RLENGTH)
+				return kind " " substr(s, i, RLENGTH)
 			}
 			BEGIN {
 				id = "^(" ENVIRON["id"] ")"
+				question = "^(" ENVIRON["question"] ")"
+				while ((getline s < ENVIRON["backlog_ids"]) > 0) held["backlog " s] = 1
+				while ((getline s < ENVIRON["question_ids"]) > 0) held["question " s] = 1
 				while ((getline s < ENVIRON["hunks"]) > 0) {
 					if (s ~ /^@@ /) {
 						split(s, field, " ")
@@ -102,8 +136,14 @@ while read commit; do
 					s = lines[k]
 					for (i = 1; i <= length(s); i++) {
 						if ((k, i) in paired) depth += substr(s, i, 1) == "(" ? 1 : -1
-						else if ((k in added) && !depth && ENVIRON["bare"] == "yes" && (t = id_at(s, i)) != "")
-							found(k, "DOC-8: the backlog ID " t " stands bare: word the item first and carry its ID once in parentheses")
+						if (!(k in added) || (t = id_at(s, i)) == "") continue
+						split(t, part, " ")
+						if (part[1] == "backlog" && !depth && ENVIRON["bare"] == "yes")
+							found(k, "DOC-8: the backlog ID " part[2] " stands bare: word the item first and carry its ID once in parentheses")
+						if (part[1] == "backlog" && !(t in held))
+							found(k, "DOC-8: the backlog ID " part[2] " names no row of " ENVIRON["backlog_file"] " at this commit")
+						if (part[1] == "question" && !(t in held))
+							found(k, "DOC-8: the open question " part[2] " names no open question of " ENVIRON["questions_file"] " at this commit")
 					}
 					if ((k in added) && index(s, ENVIRON["dash"])) found(k, "DOC-9: an em dash: restructure the sentence")
 				}
