@@ -124,14 +124,29 @@ carrying measured figures is overview-able as a page and tiring as terminal scro
 author starts the work from that page on whatever machine is to hand. So the page carries a tick
 list and **both** halves, and an analysis without the second half is not a finished result:
 
+**The order on the page.** What the author ticks, the order they start in and the prompts stand
+close together:
+
+- the start plan follows the tick list directly;
+- each wave carries the blocks of its sessions under its heading;
+- a block shows its two boxes, its start and landing facts and its copy button at once;
+- a block folds its prompt and its remaining facts away;
+- the blocks of landed sessions fold into one group at the start plan's end;
+- the plan's proposed order is the start plan itself;
+- the reasons of the proposed order fold at the start plan's end;
+- the difference list with its figures, the decisions taken and the open questions follow below.
+
 **The tick list.** The page opens with it, so the author sees what is done and ticks what they
 hand over or finish:
 
 - one line per release condition, per strand that waits for the author and per step that is the
   author's own;
+- one line per session that has a prompt block, the later waves included;
 - each line carries a mark of what the session verified against `main` and `origin`, with its
   date, and two boxes that are the author's to tick: one when the task is handed to a session,
   one when it is done;
+- each prompt block repeats the two boxes of its line;
+- both places read and write the same stored tick;
 - the ticks are kept where every device of the author reads them: the `db` capability of the
   `artifact-capabilities` skill, one document per line;
 - after the publish the session ticks both boxes of what `main` proves, and nothing else;
@@ -139,16 +154,33 @@ hand over or finish:
 - a later status request updates the page and its marks under the same link, and the terminal
   reply points there.
 
-**The plan.** The difference list with its measured figures, the proposed order, the decisions
-taken, and the questions still open.
+**The plan.** Its parts:
 
-**The execution.** One block per acutely next step, each carrying:
+- the difference list with its measured figures;
+- the decisions taken;
+- the questions still open;
+- its proposed order, shown as the start plan ("The order on the page").
+
+**The execution.** The blocks of the page:
+
+- one block per session the start plan names, the later waves included;
+- one block per step of the author's own that heads a wave;
+- the block of an author's step that needs no session says so.
+
+Each block carries:
 
 - A **prompt that stands on its own** in a fresh session on another machine: what to read first to
   orient, the acceptance (the `.feature` where one exists), the measured figures, and the trap that
   will otherwise be walked into.
   Hand it the capability, never the backlog ID. Give it a copy button, which is what makes the page
   a launcher rather than a report.
+  - A prompt whose start waits on a fact not yet known opens with the check of that fact and ends
+    the session where the fact does not hold.
+- The **session's name**, as the prompt's opening lines:
+  - the name carries the name of the session's box in the start plan's visual;
+  - the prompt tells the session to take that name first;
+  - a session that cannot set its own title gives the author, in its first reply, the line that
+    sets it: `/rename <name>`.
 - The **model** to start that session on, plus the gate line: the lenses and their tier, the tier
   escalating where the change touches valuation math, time and timezones, concurrency, data
   migration, or the auth and security surface (multi-agent-playbook.md, "Cadence").
@@ -157,6 +189,8 @@ taken, and the questions still open.
 <!-- MODULE agent-seat -->
 - **Where it runs**, placed by dev-environment.md, "Where agents run".
 - A block on the PC says why it runs there.
+- A session on the agent seat is named `EPC Lane <letter> - <the name of its box>`.
+- The prompt of a session whose lane is not fixed yet offers that name with either letter.
 <!-- /MODULE agent-seat -->
 
 **The start plan.** What the author opens when, as **waves**, not as a lane grid. A grid of lanes
@@ -180,6 +214,16 @@ session blocks gave start conditions the grid contradicted.
   means one after the other, different rows mean at the same time*, and a dependency across rows
   is drawn or labelled, never left implicit.
 - **A box of a visual is a link** to the prompt block of its session, where the page holds one.
+- **A box of a visual shows the state of the tick lines it stands for**, in a word as well as in
+  colour:
+  - *done* once every line it stands for is ticked done;
+  - a done box carries a check mark;
+  - the name of a done box is struck through;
+  - *running* once any of its lines is handed over or done and the box is not done: highlighted;
+  - *next* once every step it waits on is done and none of its lines is handed over or done:
+    marked as next;
+  - a box whose start waits on an event no tick records is never marked as next.
+- **A tick set or taken back changes the visual at once**, in the list or on a block.
 - **The author's own steps are triggers, not a lane**: they head the wave they unblock.
 
 Then every constraint that survives the parallelism: one worktree per lane and never two Gradle
