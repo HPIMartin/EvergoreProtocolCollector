@@ -56,6 +56,22 @@ public class LoginRequests {
 		return requests.post(NEW_PASSWORD, json(Map.of("name", name, "issuedPassword", issuedPassword, "newPassword", newPassword)), fromAFreshAddress());
 	}
 
+	public Answer logInSending(Map<String, String> headers, String name, String password) {
+		return requests.post(LOGIN, json(Map.of("name", name, "password", password)), headers);
+	}
+
+	public Answer chooseNewPasswordSending(Map<String, String> headers, String name, String issuedPassword, String newPassword) {
+		return requests.post(NEW_PASSWORD, json(Map.of("name", name, "issuedPassword", issuedPassword, "newPassword", newPassword)), headers);
+	}
+
+	public Answer changePasswordSending(Map<String, String> headers, String loginValue, String currentPassword, String newPassword) {
+		return requests.post(PASSWORD, json(Map.of("currentPassword", currentPassword, "newPassword", newPassword)), withTheLogin(headers, loginValue));
+	}
+
+	public Answer logOutSending(Map<String, String> headers, String loginValue) {
+		return requests.post(LOGOUT, "", withTheLogin(headers, loginValue));
+	}
+
 	public Answer logInFrom(String client, String name, String password) {
 		return requests.post(LOGIN, json(Map.of("name", name, "password", password)), Map.of(AcceptanceConnectionAddress.HEADER, client));
 	}

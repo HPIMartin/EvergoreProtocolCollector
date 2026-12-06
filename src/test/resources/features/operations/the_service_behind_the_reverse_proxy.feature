@@ -1,4 +1,3 @@
-@wip
 Feature: The service behind the reverse proxy
   The operator runs the service behind a reverse proxy on the home server, which the members reach
   over HTTPS. The proxy passes each request on and names the network address the request came from;

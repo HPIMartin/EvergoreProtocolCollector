@@ -54,10 +54,12 @@ public final class MemberBrowser {
 	private final ShownNotes shownNotes;
 	private WebDriver driver;
 	private String lastReachedUrl;
+	private String host;
 
 	public MemberBrowser(RunningService service, BrowserChoice choice, ServiceLog log) {
 		this.service = service;
 		this.choice = choice;
+		this.host = choice.serviceHost();
 		this.opening = new DashboardOpening(this);
 		this.loginForm = new LoginForm(this, log);
 		this.passwordChange = new PasswordChange(this);
@@ -95,6 +97,10 @@ public final class MemberBrowser {
 
 	public ShownNotes notes() {
 		return shownNotes;
+	}
+
+	public void opensTheServiceOffTheLoopback() {
+		host = choice.serviceHostOffTheLoopback();
 	}
 
 	public void openHref(String href) {
@@ -393,7 +399,7 @@ public final class MemberBrowser {
 	}
 
 	String addressOf(String href) {
-		return "http://" + choice.serviceHost() + ":" + service.port() + href;
+		return "http://" + host + ":" + service.port() + href;
 	}
 
 	private static JavascriptExecutor javascript(WebDriver browser) {

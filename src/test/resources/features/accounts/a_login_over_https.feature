@@ -1,4 +1,3 @@
-@wip
 Feature: A login over HTTPS
   The members reach the service over HTTPS through the reverse proxy that "The service behind the
   reverse proxy" describes. Until the guild moves to that HTTPS address they keep reaching it at the

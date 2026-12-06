@@ -6,6 +6,7 @@ import java.util.Map;
 public class OperatorSettings {
 	public static final String GUILD_TOKEN = "test-token";
 	public static final String GUILD_TOKEN_VARIABLE = "EVERGORE_SECURITY_API_TOKEN";
+	public static final String REVERSE_PROXY_VARIABLE = "EVERGORE_REVERSE_PROXY_ADDRESS";
 	private static final String BLANK = " ";
 
 	private final Map<String, Object> environment = new LinkedHashMap<>(

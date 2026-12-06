@@ -445,11 +445,6 @@ public class ClientLoginSteps {
 		assertThat(answer.status()).as("the logout: " + answer.body()).isEqualTo(NO_CONTENT);
 	}
 
-	@When("the client logs out")
-	public void theClientLogsOut() {
-		received.remember(logins.logOut(clientLogin.value()));
-	}
-
 	@When("the other client asks for the overview's figures with the copied login")
 	public void theOtherClientAsksForTheOverviewsFiguresWithTheCopiedLogin() {
 		received.remember(logins.asking(OVERVIEWS_FIGURES, copiedLogin));
@@ -479,16 +474,6 @@ public class ClientLoginSteps {
 	@Then("the operator finds the login not sent along with what another site's page sends on its own")
 	public void theOperatorFindsTheLoginNotSentWithWhatAnotherSiteSends() {
 		assertThat(setCookie()).contains("SameSite=Lax");
-	}
-
-	@Then("the operator finds the login not marked for HTTPS only, since the service still runs over plain HTTP")
-	public void theOperatorFindsTheLoginNotMarkedForHttpsOnly() {
-		assertThat(setCookie()).doesNotContainIgnoringCase("Secure");
-	}
-
-	@Then("the operator finds the login cleared from the client's browser")
-	public void theOperatorFindsTheLoginClearedFromTheClientsBrowser() {
-		assertThat(setCookie()).startsWith(LoginRequests.SESSION_COOKIE + "=;").contains("Max-Age=0");
 	}
 
 	@When("the client asks for {askedFor} with its login {int} day(s) after logging in")

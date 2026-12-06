@@ -6,6 +6,7 @@ import io.cucumber.java.ParameterType;
 
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.LedgerName;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.RosterName;
+import dev.schoenberg.evergore.protocolParser.acceptance.operator.ArrivalWay;
 
 import static dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtocol.MINUTE;
 
@@ -33,6 +34,16 @@ public class ParameterTypes {
 	@ParameterType("in the credit colour|in the debit colour|uncoloured")
 	public Tone tone(String phrase) {
 		return Tone.of(phrase);
+	}
+
+	@ParameterType(ArrivalWay.PHRASES)
+	public ArrivalWay way(String phrase) {
+		return ArrivalWay.of(phrase);
+	}
+
+	@ParameterType("not marked for HTTPS only|marked for HTTPS only")
+	public Boolean mark(String phrase) {
+		return "marked for HTTPS only".equals(phrase);
 	}
 
 	@ParameterType("ascending|descending")
