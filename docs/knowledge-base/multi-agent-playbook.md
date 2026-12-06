@@ -918,6 +918,9 @@ authentication surface ("Cadence").
 - **`gate/doc-rules`:** `<abs worktree>/gate/doc-rules <repository> <base> <tip>` checks each commit
   of `base..tip`, oldest first, against the DOC rules a grep can decide, in the lines that commit
   adds:
+  - a backlog ID that stands bare (DOC-8);
+    - a backlog ID is a capital A to H and digits;
+    - its ADAPT block's `backlog_id_re` holds that form;
   - an em dash (DOC-9).
   - Only what a commit adds counts.
     - Why: older text would otherwise turn every strand red that touches a long doc.

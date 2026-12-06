@@ -7420,6 +7420,57 @@ if new_case doc_rules_glob_name; then
 	check "the doc rules read a doc named by glob characters as that one path" "$r"
 fi
 
+bare_g99='DOC-8: the backlog ID G99 stands bare: word the item first and carry its ID once in parentheses'
+
+if new_case doc_rules_bare; then
+	doc_repo
+	append_doc docs/guide.md 'The live item **G99** holds.'
+	commit_all 'Name the live item bare'
+	if doc_rules_find "docs/guide.md:8: $bare_g99$"; then r=0; else r=1; fi
+	check "the doc rules find a bare backlog ID a commit adds outside the backlog" "$r"
+fi
+
+if new_case doc_rules_lanes; then
+	doc_repo
+	append_doc docs/guide.md 'Lanes A1, B1, C1, D1, E1, F1, G1 and H1, not I1.'
+	commit_all 'Name an item of each lane bare'
+	if doc_rules_find 'docs/guide.md:8: DOC-8: the backlog ID H1 stands bare' && [ "$(grep -c 'stands bare' "$work/out")" -eq 8 ] \
+		&& ! printed 'backlog ID I1'; then r=0; else r=1; fi
+	check "the doc rules read a backlog ID of each lane from A to H, and no other" "$r"
+fi
+
+if new_case doc_rules_item_ends; then
+	doc_repo
+	append_doc docs/guide.md '- The live item (the one that' '  - stays, **G99** holds).'
+	commit_all 'Name the live item in the next bullet'
+	if doc_rules_find "docs/guide.md:9: $bare_g99"; then r=0; else r=1; fi
+	check "the doc rules pair no parenthesis across two bullets, a nested one included" "$r"
+fi
+
+if new_case doc_rules_paragraph_ends; then
+	doc_repo
+	append_doc docs/guide.md 'The live item (the one that' '' 'stays, **G99** holds).'
+	commit_all 'Name the live item in the next paragraph'
+	if doc_rules_find "docs/guide.md:10: $bare_g99"; then r=0; else r=1; fi
+	check "the doc rules pair no parenthesis across a blank line" "$r"
+fi
+
+if new_case doc_rules_cell_ends; then
+	doc_repo
+	append_doc docs/guide.md '' '| Item | Note |' '|------|------|' '| the live item (open | **G99**) |'
+	commit_all 'Name the live item in the next cell'
+	if doc_rules_find "docs/guide.md:11: $bare_g99"; then r=0; else r=1; fi
+	check "the doc rules pair no parenthesis across two cells of a row" "$r"
+fi
+
+if new_case doc_rules_unpaired; then
+	doc_repo
+	append_doc docs/guide.md 'Smile :( then **G99** stands bare.'
+	commit_all 'Name the live item after a parenthesis that never closes'
+	if doc_rules_find "docs/guide.md:8: $bare_g99"; then r=0; else r=1; fi
+	check "the doc rules let a parenthesis that never closes hide no backlog ID" "$r"
+fi
+
 if [ -n "$filters" ] && [ "$matched" -eq 0 ]; then
 	printf 'gate self-test: no case matches %s, so nothing was checked\n' "$filters"
 	exit 2
