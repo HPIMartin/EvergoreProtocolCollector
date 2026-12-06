@@ -761,7 +761,7 @@ Almost everything is hard-coded in `helper/config/Configuration.java` (⚠️ **
 - **A named limit of the reverse proxy's address:** every sender Docker hands in from the bridge
   gateway reaches the container under that same address: every local process on the home server,
   and, while the port is published beyond loopback, a client Docker relays, as over IPv6.
-  - So any of them can set `X-Forwarded-For` and be believed.
+  - So any of them can set `X-Forwarded-For` or `X-Forwarded-Proto` and be believed.
   - Its likelihood and countermeasure: [risks.md](../risks.md), the row on a sender Docker hands in
     from the bridge gateway.
 - **Environment YAMLs hold overrides only** (author decision 2026-08-15). Micronaut merges the
