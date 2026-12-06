@@ -813,6 +813,22 @@ nothing:
 - consequence for the SPA: even its shell and files need a login; a page is reached through the login
   page, and an API call whose login has ended answers **401**, which sends the SPA to the login page.
 
+**A foreign `Origin` on a request to a local host is answered 403 by Micronaut** (author decision
+2026-12-06, [open-questions.md](../open-questions.md)):
+
+- the source is the drive-by-localhost refusal of Micronaut 4.10.9's `CorsFilter`;
+- it applies when the resolved host is `http(s)://localhost…` or `http(s)://127.…` and the
+  `Origin`'s host is neither `localhost` nor `127.0.0.1`;
+- it answers **403** with an empty body;
+- its switch, `micronaut.server.cors.localhost-pass-through`, stays at its default;
+- protection against a cross-site request stays the login cookie's `SameSite=Lax`;
+- behind the reverse proxy the `Host` is the service's public name, so a member's browser is not
+  refused;
+- `ForeignOriginTest` pins it: the `Host` `localhost`, `localhost:8080` or `127.0.0.1` with a
+  foreign `Origin` is answered 403, a public `Host` with its own `Origin` passes;
+- a named limit, not pinned: the `Host` `[::1]` with a foreign `Origin` is not refused by that
+  check.
+
 **Public means login-free, nothing else** (author decision 2026-08-14): the rate limit and the
 audit log apply to every path, so `evergore.security.public-paths` is the *only* list of paths with
 a special status. There is no second, code-side list that could drift out of sync with it.
