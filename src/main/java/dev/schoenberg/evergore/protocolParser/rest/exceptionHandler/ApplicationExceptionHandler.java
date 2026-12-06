@@ -8,6 +8,7 @@ import io.micronaut.http.HttpResponse;
 import io.micronaut.http.annotation.Produces;
 import io.micronaut.http.server.exceptions.ExceptionHandler;
 
+import dev.schoenberg.evergore.protocolParser.LogText;
 import dev.schoenberg.evergore.protocolParser.Logger;
 import dev.schoenberg.evergore.protocolParser.exceptions.AccessNotAllowed;
 import dev.schoenberg.evergore.protocolParser.exceptions.NoElementFound;
@@ -35,7 +36,7 @@ public class ApplicationExceptionHandler implements ExceptionHandler<ProtocolPar
 
 	@Override
 	public HttpResponse<?> handle(@SuppressWarnings("rawtypes") HttpRequest request, ProtocolParserException exception) {
-		String reason = "Exception while requesting: " + request.getPath();
+		String reason = "Exception while requesting: " + LogText.quoted(request.getPath());
 		HttpResponse<?> response;
 		try {
 			response = exception.accept(this);

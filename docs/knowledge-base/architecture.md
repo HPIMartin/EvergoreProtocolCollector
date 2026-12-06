@@ -294,7 +294,8 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     on the server, a 400 logs a warning, and `UndecodableBodyHandler` answers a body its declared
     encoding does not decode with a quiet 400;
   - its mapped status picks the log severity, so an expected client error is one `info` line and
-    only a server error logs its stack trace.
+    only a server error logs its stack trace;
+  - these three handlers write the request's path into their log lines through `LogText.quoted`.
 - **Controllers run off the event loop** (author decisions 2026-10-16,
   [open-questions.md](../open-questions.md)): `micronaut.server.thread-selection: IO` hands every
   controller method to Micronaut's IO pool.

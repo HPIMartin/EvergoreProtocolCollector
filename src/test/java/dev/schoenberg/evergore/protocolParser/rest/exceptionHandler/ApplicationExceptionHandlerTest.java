@@ -19,6 +19,7 @@ class ApplicationExceptionHandlerTest {
 
 	private static final HttpRequest<?> GET_REQUEST = HttpRequest.GET("/test");
 	private static final String SECRET_TOKEN = "s3cr3t-api-token";
+	private static final String RIGHT_TO_LEFT_OVERRIDE = String.valueOf((char) 0x202e);
 
 	private final LoggerSpy logger = new LoggerSpy();
 	private final ApplicationExceptionHandler tested = new ApplicationExceptionHandler(logger);
@@ -41,7 +42,7 @@ class ApplicationExceptionHandlerTest {
 	void roleMissingIsLoggedAsOneLineWithoutTheStackTrace() {
 		handle(new RoleMissing());
 
-		assertLoggedWithoutStackTrace("Exception while requesting: /test");
+		assertLoggedWithoutStackTrace("Exception while requesting: \"/test\"");
 	}
 
 	@Test
@@ -69,35 +70,42 @@ class ApplicationExceptionHandlerTest {
 	void logsThePathWithoutTheTokenQueryParameter() {
 		tested.handle(HttpRequest.GET("/overview?token=" + SECRET_TOKEN), new AccessNotAllowed());
 
-		assertThat(logger.infoMessages()).containsExactly("Exception while requesting: /overview");
+		assertThat(logger.infoMessages()).containsExactly("Exception while requesting: \"/overview\"");
 	}
 
 	@Test
 	void anAvatarCarryingControlCharactersIsLoggedPercentEncoded() {
 		tested.handle(HttpRequest.GET("/avatars/unknown%0D%0AInjected/bank"), new NoElementFound("unknown\r\nInjected"));
 
-		assertThat(logger.infoMessages()).containsExactly("Exception while requesting: /avatars/unknown%0D%0AInjected/bank");
+		assertThat(logger.infoMessages()).containsExactly("Exception while requesting: \"/avatars/unknown%0D%0AInjected/bank\"");
+	}
+
+	@Test
+	void aPathThatTurnsTheTextAroundIsLoggedWithThatCharacterEscaped() {
+		tested.handle(HttpRequest.GET("/avatars/Au" + RIGHT_TO_LEFT_OVERRIDE + "rora/bank"), new NoElementFound("Au" + RIGHT_TO_LEFT_OVERRIDE + "rora"));
+
+		assertThat(logger.infoMessages()).containsExactly("Exception while requesting: \"/avatars/Au\\u202erora/bank\"");
 	}
 
 	@Test
 	void accessNotAllowedIsLoggedAsOneLineWithoutTheStackTrace() {
 		handle(new AccessNotAllowed());
 
-		assertLoggedWithoutStackTrace("Exception while requesting: /test");
+		assertLoggedWithoutStackTrace("Exception while requesting: \"/test\"");
 	}
 
 	@Test
 	void tooManyRequestsIsLoggedAsOneLineWithoutTheStackTrace() {
 		handle(new TooManyRequests("some-id"));
 
-		assertLoggedWithoutStackTrace("Exception while requesting: /test");
+		assertLoggedWithoutStackTrace("Exception while requesting: \"/test\"");
 	}
 
 	@Test
 	void noElementFoundIsLoggedAsOneLineWithoutTheStackTrace() {
 		handle(new NoElementFound("some-value"));
 
-		assertLoggedWithoutStackTrace("Exception while requesting: /test");
+		assertLoggedWithoutStackTrace("Exception while requesting: \"/test\"");
 	}
 
 	@Test
@@ -106,7 +114,7 @@ class ApplicationExceptionHandlerTest {
 
 		handle(exception);
 
-		assertLoggedWithStackTrace("Exception while requesting: /test", exception);
+		assertLoggedWithStackTrace("Exception while requesting: \"/test\"", exception);
 	}
 
 	@Test
@@ -115,7 +123,7 @@ class ApplicationExceptionHandlerTest {
 
 		assertThatThrownBy(() -> handle(exception)).isInstanceOf(IllegalStateException.class);
 
-		assertLoggedWithStackTrace("Exception while requesting: /test", exception);
+		assertLoggedWithStackTrace("Exception while requesting: \"/test\"", exception);
 	}
 
 	private HttpResponse<?> handle(ProtocolParserException exception) {

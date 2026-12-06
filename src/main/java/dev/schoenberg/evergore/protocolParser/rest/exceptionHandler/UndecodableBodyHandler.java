@@ -9,6 +9,7 @@ import io.micronaut.http.annotation.Produces;
 import io.micronaut.http.server.exceptions.ExceptionHandler;
 import io.netty.handler.codec.compression.DecompressionException;
 
+import dev.schoenberg.evergore.protocolParser.LogText;
 import dev.schoenberg.evergore.protocolParser.Logger;
 
 import static io.micronaut.http.HttpResponse.status;
@@ -26,7 +27,7 @@ public class UndecodableBodyHandler implements ExceptionHandler<DecompressionExc
 
 	@Override
 	public HttpResponse<?> handle(@SuppressWarnings("rawtypes") HttpRequest request, DecompressionException exception) {
-		logger.warn("Request to " + request.getPath() + " carried a body its declared encoding does not decode");
+		logger.warn("Request to " + LogText.quoted(request.getPath()) + " carried a body its declared encoding does not decode");
 		return status(BAD_REQUEST);
 	}
 }
