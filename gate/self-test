@@ -4,7 +4,8 @@
 # from the thing that case broke. Runs without the project's build tool.
 # It proves the helpers beside the check too, gate/walk, gate/tip-evidence and gate/scenario-check
 # with their gate/lock: each runs as a copy beside a copy of the check, whose ADAPT block a case
-# may swap, against a stub verify script that logs the commands it is given.
+# may swap, against a stub verify script that logs the commands it is given. gate/doc-rules runs
+# as such a copy too, on a repository of its own.
 # sh gate/self-test [pattern ...] runs only the cases whose label, the argument of new_strand or
 # new_case, matches one of the shell patterns, and exits 2 when no case matches; the hooks leg and
 # the gate run them all. A filtered run whose matching cases all skip, as where ln -s makes no link,
@@ -95,7 +96,7 @@ printf '#!/bin/sh\nexit 0\n' > "$work/hooks/breach-guard"
 
 # The helpers sit beside the check they read their values from, so a case that swaps the check's
 # values swaps theirs too.
-helpers="walk tip-evidence scenario-check lock"
+helpers="walk tip-evidence scenario-check lock doc-rules"
 
 exec 3>&1
 failures=0
@@ -625,12 +626,41 @@ if new_strand hub_ahead; then
 	check "in a hub model the strand is held against origin/main, not a local main ahead of it" "$r"
 fi
 
+# These two cases run the project's own values: the live block holds a strand against origin/main
+# as fetched, not against a local main that lags behind it or runs ahead of it.
+if new_strand live_origin_behind; then
+	step git checkout -q -b landed main
+	write_file src/main/Landed.java 'class Landed {' '}'
+	commit_all 'Land another strand'
+	step git update-ref refs/remotes/origin/main landed
+	step git checkout -q strand
+	configured_from live_origin "$live_check"
+	if refuses_for base && printed "but refs/remotes/origin/main is at $(git rev-parse landed)"; then r=0; else r=1; fi
+	check "the live block refuses a strand whose local main lags behind the fetched origin/main" "$r"
+fi
+
+if new_strand live_origin_ahead; then
+	step git update-ref refs/remotes/origin/main main
+	step git checkout -q main
+	write_file src/main/Local.java 'class Local {'
+	step git add -A
+	step git commit -q -m '[wip] Park a class on the local main alone'
+	step git checkout -q strand
+	step git rebase -q main
+	complete_dossier
+	configured_from live_origin "$live_check"
+	if refuses_for parked && printed "'\[wip\] Park a class on the local main alone' is a \[wip\] parking commit"; then r=0; else r=1; fi
+	check "the live block reviews a commit on the local main alone as part of the strand" "$r"
+fi
+
 # A copy of the fixture check beside a breach guard stub of its own, which prints the given line
 # on stderr and exits with the given status; without arguments the copy has no guard beside it.
+# The copy keeps gate/doc-rules beside it, which a case may replace.
 breach_guarded() {
 	dir="$work/breach-$case_name"
 	step mkdir -p "$dir/gate" "$dir/hooks"
 	step cp "$dossier_check" "$dir/gate/dossier-check"
+	step cp "$work/fixture/doc-rules" "$dir/gate/doc-rules"
 	checker="$dir/gate/dossier-check"
 	[ $# -eq 0 ] || printf '#!/bin/sh\nprintf "%%s\\n" "%s" "a second line" >&2\nexit %s\n' "$2" "$1" > "$dir/hooks/breach-guard"
 }
@@ -678,6 +708,51 @@ if new_strand br_missing; then
 	breach_guarded
 	if refuses_for breach && printed 'no breach guard'; then r=0; else r=1; fi
 	check "a check with no breach guard beside it refuses, not skips the question" "$r"
+fi
+
+bare_doc_line() {
+	write_file docs/guide.md '# Guide' '' 'The live item **G99** holds.'
+	commit_all '[doc] Name the live item bare'
+	complete_dossier
+}
+
+if new_strand rules_refused; then
+	bare_doc_line
+	if refuses_for doc-rules && printed '^refused \[doc-rules\]: [0-9a-f]* docs/guide.md:3: DOC-8: the backlog ID G99 stands bare: word the item first and carry its ID once in parentheses (KB README, Doc conventions)$' \
+		&& [ "$(grep -c '^refused \[doc-rules\]' "$work/out")" -eq 1 ]; then
+		r=0
+	else
+		r=1
+	fi
+	check "a strand whose added doc lines break a DOC rule a grep decides is refused with the finding of gate/doc-rules" "$r"
+fi
+
+if new_strand rules_phase; then
+	bare_doc_line
+	if phase_refuses_for doc-rules && printed 'docs/guide.md:3: DOC-8: the backlog ID G99 stands bare'; then r=0; else r=1; fi
+	check "the phase check refuses a strand whose added doc lines break a DOC rule a grep decides" "$r"
+fi
+
+if new_strand rules_missing; then
+	breach_guarded 0 'no recorded commit'
+	step rm -f "$dir/gate/doc-rules"
+	if refuses_for doc-rules && printed "no gate/doc-rules at $dir/gate/doc-rules"; then r=0; else r=1; fi
+	check "a check with no gate/doc-rules beside it refuses, not skips the doc rules" "$r"
+fi
+
+if new_strand rules_broken; then
+	breach_guarded 0 'no recorded commit'
+	printf '#!/bin/sh\nprintf "doc-rules: git could not list the range, so nothing was checked\\n" >&2\nexit 2\n' > "$dir/gate/doc-rules"
+	if refuses_for doc-rules && printed "gate/doc-rules exited 2 with 'doc-rules: git could not list the range" \
+		&& [ "$(grep -c '^refused \[doc-rules\]' "$work/out")" -eq 1 ]; then r=0; else r=1; fi
+	check "a gate/doc-rules run that could not check is a refusal naming its status and first line, not a pass" "$r"
+fi
+
+if new_strand rules_silent; then
+	breach_guarded 0 'no recorded commit'
+	printf '#!/bin/sh\nexit 1\n' > "$dir/gate/doc-rules"
+	if refuses_for doc-rules && printed 'gate/doc-rules exited 1 with no finding line'; then r=0; else r=1; fi
+	check "a gate/doc-rules run that exits 1 without a finding line is a refusal, not a pass" "$r"
 fi
 
 if new_strand br_merge; then
@@ -2427,9 +2502,68 @@ lows_then_docs_fix() {
 if new_strand f_traced; then
 	lows_then_docs_fix '  - {severity: low, where: A.java:3, why: one}' '  - {severity: low, where: B.java:9, why: two}' \
 		'  - {severity: low, where: C.java:1, why: three}'
-	findings "robustness-1 fixed $tip_sha" 'robustness-2 backlog G99' 'robustness-3 rejected the lens read a probe left in its worktree'
+	findings 'round: 1' "robustness-1 fixed $tip_sha" 'robustness-2 backlog G99' \
+		'robustness-3 rejected the lens read a probe left in its worktree'
 	if accepts && printed '^dossier-check: PASS .*; rejected findings: 1$' && ! printed 'reports that do not pass'; then r=0; else r=1; fi
 	check "findings each fixed after the report's tip, traced to a backlog row or rejected with a reason pass, and the PASS line counts the rejection" "$r"
+fi
+
+# From round 2 on a fold names its finding's class, so findings.txt names its round beside a fold.
+one_low_fixed() {
+	lows_then_docs_fix '  - {severity: low, where: A.java:3, why: one}'
+	fix_sha=$(tip)
+}
+
+if new_strand f_round_missing; then
+	one_low_fixed
+	findings "robustness-1 fixed $fix_sha"
+	if refuses_for finding && printed 'findings.txt marks a finding fixed, a fold, but names no round' \
+		&& [ "$(grep -c '^refused \[finding\]' "$work/out")" -eq 1 ]; then r=0; else r=1; fi
+	check "a finding marked fixed in a findings.txt that names no round is refused" "$r"
+fi
+
+if new_strand f_round_unclassed; then
+	one_low_fixed
+	findings 'round: 2' "robustness-1 fixed $fix_sha"
+	if refuses_for finding && printed 'robustness-1 is folded in round 2 but names no class'; then r=0; else r=1; fi
+	check "a finding folded in round 2 without its class is refused" "$r"
+fi
+
+if new_strand f_round_severe; then
+	one_low_fixed
+	findings 'round: 10' "robustness-1 fixed $fix_sha class: severe"
+	if accepts; then r=0; else r=1; fi
+	check "a finding folded in round 10 that names its class severe passes" "$r"
+fi
+
+if new_strand f_round_not_severe; then
+	one_low_fixed
+	findings 'round: 3' "robustness-1 fixed $fix_sha class: not-severe"
+	if accepts; then r=0; else r=1; fi
+	check "a finding folded in round 3 that names its class not-severe passes" "$r"
+fi
+
+if new_strand f_round_class_word; then
+	one_low_fixed
+	findings 'round: 2' "robustness-1 fixed $fix_sha class: big"
+	if refuses_for finding && printed "robustness-1 is marked fixed with 'class: big', which names no class"; then r=0; else r=1; fi
+	check "a fold whose class is neither severe nor not-severe is refused" "$r"
+fi
+
+for round_shape in two 0 10000; do
+	if new_strand "f_round_shape_$round_shape"; then
+		one_low_fixed
+		findings "round: $round_shape" "robustness-1 fixed $fix_sha class: severe"
+		if refuses_for finding && printed "findings.txt names its round as '$round_shape'"; then r=0; else r=1; fi
+		check "a round of '$round_shape', no number from 1 to 9999, is refused" "$r"
+	fi
+done
+
+if new_strand f_round_twice; then
+	one_low_fixed
+	findings 'round: 2' 'round: 3' "robustness-1 fixed $fix_sha class: severe"
+	if refuses_for finding && printed 'findings.txt names its round more than once'; then r=0; else r=1; fi
+	check "a findings.txt that names its round twice is refused" "$r"
 fi
 
 if new_strand f_fixed_at_report_tip; then
@@ -2583,7 +2717,7 @@ for named in full 41; do
 			full) fixed_at=$tip_sha ;;
 			*) fixed_at=$(git rev-parse --short="$named" HEAD) ;;
 		esac
-		findings "robustness-1 fixed $fixed_at"
+		findings 'round: 1' "robustness-1 fixed $fixed_at"
 		if accepts; then r=0; else r=1; fi
 		check "in a SHA-256 repository a finding fixed at a strand commit named by $named hex digits passes" "$r"
 	fi
@@ -2613,7 +2747,7 @@ split_round() {
 
 if new_strand f_split_round; then
 	split_round
-	findings 'doc-reviewer-1 backlog G99' "range-1 fixed $tip_sha" 'docs-guide-1 backlog G99' \
+	findings 'round: 1' 'doc-reviewer-1 backlog G99' "range-1 fixed $tip_sha" 'docs-guide-1 backlog G99' \
 		'docs-guide-2 rejected the guide counts nothing there'
 	if accepts; then r=0; else r=1; fi
 	check "a split round's part traces pass beside the top-level reports, outside the doc-reviewer's count" "$r"
@@ -3027,7 +3161,6 @@ if new_strand ph_merge; then
 	if phase_refuses_for merge; then r=0; else r=1; fi
 	check "the phase check refuses a merge commit in the phase" "$r"
 fi
-
 
 add_test() {
 	added_path=$1
@@ -7246,6 +7379,573 @@ else
 	printf '  skip %s\n' "the seat switch's cases: no gate/lens-request beside gate/self-test"
 fi
 # /MODULE agent-seat+security-lens
+
+# gate/doc-rules runs as the copy beside the fixture check, on a repository of its own: a base that
+# holds a live backlog row, an open question, a table and an older em dash, and the commits a case
+# adds on top.
+em_dash=$(printf '\342\200\224')
+
+doc_repo() {
+	repo="$work/$case_name"
+	rules_copy="$work/fixture/doc-rules"
+	init_repo "$repo"
+	write_file docs/backlog.md '| ID | Item |' '|---|---|' '| **G99** | A live item |'
+	write_file docs/open-questions.md '## Detail questions' '' '- **D-21 (A question):** still open?'
+	write_file docs/guide.md '# Guide' '' '| Rule | Why |' '|------|-----|' '| one | two |' '' "Older text $em_dash with G99 bare."
+	commit_all 'Add the docs'
+	doc_base=$(tip)
+}
+
+append_doc() {
+	file=$1
+	shift
+	printf '%s\n' "$@" >> "$file" || step false
+}
+
+doc_rules_status() {
+	"$rules_copy" "$repo" "$doc_base" HEAD > "$work/out" 2>&1 && status=0 || status=$?
+	printf '%s' "$status"
+}
+
+doc_rules_pass() { [ "$(doc_rules_status)" -eq 0 ] && printed '^doc-rules: PASS '; }
+
+doc_rules_find() { [ "$(doc_rules_status)" -eq 1 ] && printed "$1" && printed '^doc-rules: FAIL, '; }
+
+if new_case doc_rules_dash; then
+	doc_repo
+	append_doc docs/guide.md "A new aside $em_dash written with a dash." 'A plain line after it.'
+	commit_all 'Add an aside'
+	if doc_rules_find "^doc-rules: $(git rev-parse --short HEAD) docs/guide.md:8: DOC-9: an em dash: restructure the sentence$"; then
+		r=0
+	else
+		r=1
+	fi
+	check "the doc rules find an em dash a commit adds to a doc, by commit, path and line" "$r"
+fi
+
+if new_case doc_rules_old_text; then
+	doc_repo
+	append_doc docs/guide.md 'A new line that keeps the rules.'
+	write_file docs/notes.md 'One' 'two' 'three' 'four' 'five' 'six' 'seven' 'eight'
+	commit_all 'Add a line and the notes'
+	if doc_rules_pass && printed "^doc-rules: PASS HEAD over $doc_base, 1 commit(s)$"; then r=0; else r=1; fi
+	check "the doc rules pass a commit whose added lines in two docs keep the rules beside an older em dash, naming the range" "$r"
+fi
+
+if new_case doc_rules_per_commit; then
+	doc_repo
+	append_doc docs/guide.md "A new aside $em_dash written with a dash."
+	commit_all 'Add an aside'
+	dashed=$(git rev-parse --short HEAD)
+	edit_file '$d' docs/guide.md
+	edit_file "1a\\
+A second aside $em_dash written with a dash." docs/guide.md
+	commit_all 'Move the aside up'
+	if doc_rules_find "^doc-rules: $dashed docs/guide.md:8: DOC-9" && printed "^doc-rules: FAIL, 2 finding(s) in $doc_base..HEAD$" \
+		&& sed -n '1p' "$work/out" | grep -q "^doc-rules: $dashed "; then r=0; else r=1; fi
+	check "the doc rules check each commit of the range, oldest first, so an em dash a later commit takes out is still found" "$r"
+fi
+
+if new_case doc_rules_no_base; then
+	doc_repo
+	"$rules_copy" "$repo" nosuchcommit HEAD > "$work/out" 2>&1 && status=0 || status=$?
+	if [ "$status" -eq 2 ] && printed '^doc-rules: git could not list nosuchcommit..HEAD, so nothing was checked$'; then r=0; else r=1; fi
+	check "the doc rules refuse a range git cannot list with exit 2, never a pass" "$r"
+fi
+
+if new_case doc_rules_usage; then
+	doc_repo
+	"$rules_copy" "$repo" HEAD > "$work/out" 2>&1 && status=0 || status=$?
+	if [ "$status" -eq 2 ] && printed '^usage: gate/doc-rules <repository> <base> <tip>$'; then r=0; else r=1; fi
+	check "the doc rules called without base and tip print their usage and exit 2" "$r"
+fi
+
+for missing in awk git mktemp; do
+	if new_case "doc_rules_no_$missing"; then
+		doc_repo
+		shim_without "$missing"
+		PATH="$shim" "$rules_copy" "$repo" "$doc_base" HEAD > "$work/out" 2>&1 && status=0 || status=$?
+		if [ "$status" -eq 2 ] && printed "^doc-rules: no $missing on PATH, so nothing was checked$"; then r=0; else r=1; fi
+		check "the doc rules without $missing on PATH name it and check nothing" "$r"
+	fi
+done
+
+if new_case doc_rules_scratch; then
+	doc_repo
+	step mkdir -p "$work/$case_name-tmp"
+	append_doc docs/guide.md 'A new line that keeps the rules.'
+	commit_all 'Add a line'
+	TMPDIR="$work/$case_name-tmp" "$rules_copy" "$repo" "$doc_base" HEAD > "$work/out" 2>&1 && status=0 || status=$?
+	if [ "$status" -eq 0 ] && [ -z "$(ls -A "$work/$case_name-tmp")" ]; then r=0; else r=1; fi
+	check "the doc rules leave no scratch behind" "$r"
+fi
+
+if new_case doc_rules_root; then
+	doc_repo
+	init_repo "$work/$case_name-other"
+	write_file docs/other.md "An aside $em_dash from another history."
+	commit_all 'Start another history'
+	root=$(git rev-parse --short HEAD)
+	step cd "$repo"
+	step git fetch -q "$work/$case_name-other" main:other
+	step git merge -q --allow-unrelated-histories --no-edit other
+	if doc_rules_find "^doc-rules: $root docs/other.md:1: DOC-9" && ! printed 'fatal'; then r=0; else r=1; fi
+	check "the doc rules read a root commit the range holds against the empty tree" "$r"
+fi
+
+if new_case doc_rules_newline_path; then
+	doc_repo
+	write_file "$(printf 'docs/a\nb.md')" 'A line.'
+	commit_all 'Add a doc whose name holds a newline'
+	if [ "$(doc_rules_status)" -eq 2 ] && printed 'changes a path that holds a newline, which the check cannot name, so nothing was checked'; then
+		r=0
+	else
+		r=1
+	fi
+	check "the doc rules refuse a commit that adds a path holding a newline with exit 2, never a pass" "$r"
+fi
+
+if new_case doc_rules_odd_name; then
+	doc_repo
+	write_file ' notes\x.md' "An aside $em_dash in a doc with an odd name."
+	commit_all 'Add a doc whose name opens with a blank and holds a backslash'
+	if doc_rules_find ' notes\\x.md:1: DOC-9'; then r=0; else r=1; fi
+	check "the doc rules read a doc whose name opens with a blank and holds a backslash as git names it" "$r"
+fi
+
+if new_case doc_rules_deleted; then
+	doc_repo
+	step git rm -q docs/guide.md
+	step git commit -q -m 'Retire the guide'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules pass a commit that deletes a doc" "$r"
+fi
+
+if new_case doc_rules_binary; then
+	doc_repo
+	printf 'raw\000bytes\nAn aside %s in a doc git takes for binary.\n' "$em_dash" > docs/raw.md || step false
+	commit_all 'Add a doc that holds a NUL byte'
+	if doc_rules_find 'docs/raw.md:2: DOC-9'; then r=0; else r=1; fi
+	check "the doc rules read a doc git takes for binary as text" "$r"
+fi
+
+if new_case doc_rules_kept_out; then
+	doc_repo
+	write_file docs/process-learnings-archive.md "An archived row $em_dash written with a dash."
+	write_file docs/open-questions-archive.md "An archived row $em_dash written with a dash."
+	write_file .template/baseline/README.md "A template line $em_dash written with a dash."
+	write_file docs/notes.txt "A text line $em_dash written with a dash."
+	commit_all 'Add text the rules keep out'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules keep out the two archives, .template/ and every file that is no Markdown" "$r"
+fi
+
+if new_case doc_rules_glob_name; then
+	doc_repo
+	write_file 'docs/*.md' 'x' 'y' 'z' 'w' 'v' 'u' 't' "An older aside $em_dash in a doc named by a glob."
+	commit_all 'Add a doc named by a glob'
+	doc_base=$(tip)
+	write_file 'docs/*.md' 'X' 'y' 'z' 'w' 'v' 'u' 't' "An older aside $em_dash in a doc named by a glob."
+	append_doc docs/guide.md 'A new line that keeps the rules.'
+	commit_all 'Change both docs'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules read a doc named by glob characters as that one path" "$r"
+fi
+
+bare_g99='DOC-8: the backlog ID G99 stands bare: word the item first and carry its ID once in parentheses'
+
+if new_case doc_rules_bare; then
+	doc_repo
+	append_doc docs/guide.md 'The live item **G99** holds.'
+	commit_all 'Name the live item bare'
+	if doc_rules_find "docs/guide.md:8: $bare_g99$"; then r=0; else r=1; fi
+	check "the doc rules find a bare backlog ID a commit adds outside the backlog" "$r"
+fi
+
+if new_case doc_rules_lanes; then
+	doc_repo
+	append_doc docs/guide.md 'Lanes A1, B1, C1, D1, E1, F1, G1 and H1, not I1.'
+	commit_all 'Name an item of each lane bare'
+	if doc_rules_find 'docs/guide.md:8: DOC-8: the backlog ID H1 stands bare' && [ "$(grep -c 'stands bare' "$work/out")" -eq 8 ] \
+		&& ! printed 'backlog ID I1'; then r=0; else r=1; fi
+	check "the doc rules read a backlog ID of each lane from A to H, and no other" "$r"
+fi
+
+if new_case doc_rules_item_ends; then
+	doc_repo
+	append_doc docs/guide.md '- The live item (the one that' '  - stays, **G99** holds).'
+	commit_all 'Name the live item in the next bullet'
+	if doc_rules_find "docs/guide.md:9: $bare_g99"; then r=0; else r=1; fi
+	check "the doc rules pair no parenthesis across two bullets, a nested one included" "$r"
+fi
+
+if new_case doc_rules_paragraph_ends; then
+	doc_repo
+	append_doc docs/guide.md 'The live item (the one that' '' 'stays, **G99** holds).'
+	commit_all 'Name the live item in the next paragraph'
+	if doc_rules_find "docs/guide.md:10: $bare_g99"; then r=0; else r=1; fi
+	check "the doc rules pair no parenthesis across a blank line" "$r"
+fi
+
+if new_case doc_rules_cell_ends; then
+	doc_repo
+	append_doc docs/guide.md '' '| Item | Note |' '|------|------|' '| the live item (open | **G99**) |'
+	commit_all 'Name the live item in the next cell'
+	if doc_rules_find "docs/guide.md:11: $bare_g99"; then r=0; else r=1; fi
+	check "the doc rules pair no parenthesis across two cells of a row" "$r"
+fi
+
+if new_case doc_rules_unpaired; then
+	doc_repo
+	append_doc docs/guide.md 'Smile :( then **G99** stands bare.'
+	commit_all 'Name the live item after a parenthesis that never closes'
+	if doc_rules_find "docs/guide.md:8: $bare_g99"; then r=0; else r=1; fi
+	check "the doc rules let a parenthesis that never closes hide no backlog ID" "$r"
+fi
+
+if new_case doc_rules_parenthesis; then
+	doc_repo
+	append_doc docs/guide.md 'The live item (**G99**) holds.'
+	commit_all 'Name the live item'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules pass a doc line that names a backlog item in parentheses" "$r"
+fi
+
+if new_case doc_rules_wrapped; then
+	doc_repo
+	append_doc docs/guide.md '- The live item (the one that' '  stays, **G99**) holds.'
+	commit_all 'Name the live item across a wrap'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules read the ID inside a parenthesis its bullet opened a line before" "$r"
+fi
+
+if new_case doc_rules_cell_escaped; then
+	doc_repo
+	append_doc docs/guide.md '' '| Item | Note |' '|------|------|' '| the live item (one \| two **G99**) | note |'
+	commit_all 'Name the live item beside an escaped pipe'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules read an escaped pipe inside a cell as no cell border" "$r"
+fi
+
+if new_case doc_rules_prose_pipe; then
+	doc_repo
+	append_doc docs/guide.md 'The live item (one | two, **G99**) holds.'
+	commit_all 'Name the live item beside a pipe outside a table'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules read a pipe outside a table row as no border" "$r"
+fi
+
+if new_case doc_rules_pair_closes; then
+	doc_repo
+	append_doc docs/guide.md 'The live item (**G99**) holds, then **G99** stands bare.'
+	commit_all 'Name the live item in parentheses and after them'
+	if doc_rules_find "docs/guide.md:8: $bare_g99" && [ "$(grep -c 'stands bare' "$work/out")" -eq 1 ]; then r=0; else r=1; fi
+	check "the doc rules find a backlog ID after a closed parenthesis bare, and the one inside it not" "$r"
+fi
+
+if new_case doc_rules_unpaired_close; then
+	doc_repo
+	append_doc docs/guide.md 'One) two (**G99**) three.'
+	commit_all 'Name the live item after a parenthesis that never opened'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules let a parenthesis that never opened close nothing" "$r"
+fi
+
+if new_case doc_rules_backlog; then
+	doc_repo
+	append_doc docs/backlog.md '' 'Next: **G99** first.'
+	commit_all 'Order the live item'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules let a backlog ID stand bare in the backlog" "$r"
+fi
+
+if new_case doc_rules_not_ids; then
+	doc_repo
+	append_doc docs/guide.md 'Words like xG98, XG93, 1G97, _G96, G95a, G94_ and E2E name no item.'
+	commit_all 'Write words that look like IDs'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules read no ID inside a word" "$r"
+fi
+
+if new_case doc_rules_later_row; then
+	doc_repo
+	append_doc docs/guide.md 'The next item (**G100**) follows.'
+	commit_all 'Name the next item'
+	named_at=$(git rev-parse --short HEAD)
+	append_doc docs/backlog.md '| **G100** | The next item |'
+	commit_all 'File the next item'
+	if doc_rules_find "^doc-rules: $named_at docs/guide.md:8: DOC-8: the backlog ID G100 names no row of docs/backlog.md at this commit$" \
+		&& [ "$(grep -c 'G100' "$work/out")" -eq 1 ]; then r=0; else r=1; fi
+	check "the doc rules find a backlog ID at the commit that names it before a later commit files its row" "$r"
+fi
+
+if new_case doc_rules_gone_row; then
+	doc_repo
+	write_file docs/backlog.md '| ID | Item |' '|---|---|'
+	append_doc docs/guide.md 'The done item (**G99**) is done.'
+	commit_all 'Complete the live item'
+	if doc_rules_find 'docs/guide.md:8: DOC-8: the backlog ID G99 names no row of docs/backlog.md at this commit'; then r=0; else r=1; fi
+	check "the doc rules find a backlog ID whose row the same commit removes" "$r"
+fi
+
+if new_case doc_rules_no_question; then
+	doc_repo
+	append_doc docs/open-questions.md '- **D-24 (A new question):** open?'
+	append_doc docs/guide.md 'Asks: D-21, D-22 and D-24 wait.'
+	commit_all 'Name an open question and one nobody asked'
+	if doc_rules_find 'docs/guide.md:8: DOC-8: the open question D-22 names no open question of docs/open-questions.md at this commit$' \
+		&& printed 'FAIL, 1 finding(s)' && ! printed 'D-21' && ! printed 'D-24' && ! printed 'backlog ID D'; then r=0; else r=1; fi
+	check "the doc rules find an open question the commit does not hold, and let the ones it holds stand bare" "$r"
+fi
+
+if new_case doc_rules_answered; then
+	doc_repo
+	write_file docs/open-questions.md '## Detail questions' ''
+	append_doc docs/guide.md 'The answers to D-21 and D-23 are yes.'
+	commit_all 'Answer the open question'
+	if doc_rules_find 'docs/guide.md:8: DOC-8: the open question D-23 names no open question' && ! printed 'D-21'; then r=0; else r=1; fi
+	check "the doc rules let the commit that answers an open question name it, and no question its parent lacks" "$r"
+fi
+
+if new_case doc_rules_question_shape; then
+	doc_repo
+	append_doc docs/open-questions.md 'See D-23 - **the closed one** for its answer.'
+	append_doc docs/guide.md 'The closed question (D-23) stays closed.'
+	commit_all 'Name a question only a line inside the questions names'
+	if doc_rules_find 'docs/guide.md:8: DOC-8: the open question D-23 names no open question'; then r=0; else r=1; fi
+	check "the doc rules hold only a question whose line opens with its shape" "$r"
+fi
+
+if new_case doc_rules_row_shape; then
+	doc_repo
+	write_file docs/backlog.md '| ID | Item |' '|---|---|' '| G99 | A live item |'
+	append_doc docs/guide.md 'The live item (G99) holds, the next one (G98) not.'
+	commit_all 'Name the live item of a plain row'
+	configured plain_rows "backlog_row='| %s |'"
+	rules_copy="$gate_copy/doc-rules"
+	if doc_rules_find 'DOC-8: the backlog ID G98 names no row' && ! printed 'G99'; then r=0; else r=1; fi
+	check "the doc rules read the shape of a backlog row from the ADAPT block of the check beside them" "$r"
+fi
+
+if new_case doc_rules_no_check; then
+	doc_repo
+	step mkdir -p "$work/lone"
+	step cp "$work/fixture/doc-rules" "$work/lone/doc-rules"
+	rules_copy="$work/lone/doc-rules"
+	if [ "$(doc_rules_status)" -eq 2 ] && printed '^doc-rules: the ADAPT block of .*/lone/dossier-check names no backlog_row, so nothing was checked$' \
+		&& [ "$(wc -l < "$work/out")" -eq 1 ]; then r=0; else r=1; fi
+	check "the doc rules without the check beside them exit 2, never a pass" "$r"
+fi
+
+if new_case doc_rules_row_placeholder; then
+	doc_repo
+	configured row_placeholder "backlog_row='| ID |'"
+	rules_copy="$gate_copy/doc-rules"
+	if [ "$(doc_rules_status)" -eq 2 ] && printed "backlog_row '| ID |' of .*/dossier-check holds no %s, so nothing was checked"; then r=0; else r=1; fi
+	check "the doc rules refuse a backlog row shape that holds no %s with exit 2" "$r"
+fi
+
+if new_case doc_rules_kept; then
+	doc_repo
+	edit_file 's/^Older text/Older, amended text/' docs/guide.md
+	commit_all 'Amend the older text'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules leave an em dash and a bare backlog ID a changed line keeps from the line it replaces" "$r"
+fi
+
+if new_case doc_rules_kept_gone; then
+	doc_repo
+	write_file docs/old.md "An older aside $em_dash at the head." 'Second.' 'An older pointer (G98) to a done item.'
+	commit_all 'Point to a done item'
+	doc_base=$(tip)
+	edit_file 's/^An older pointer/An older, amended pointer/' docs/old.md
+	commit_all 'Amend the older pointer'
+	if doc_rules_pass; then r=0; else r=1; fi
+	check "the doc rules leave a backlog ID that names no row where a changed line keeps it, and the older lines above it" "$r"
+fi
+
+if new_case doc_rules_kept_once; then
+	doc_repo
+	edit_file "s/^Older text.*/Older text $em_dash with G99 bare, and G99 $em_dash once more./" docs/guide.md
+	append_doc docs/guide.md 'A plain line after it.'
+	commit_all 'Amend the older text twice'
+	if doc_rules_find "docs/guide.md:7: $bare_g99" && printed 'docs/guide.md:7: DOC-9: an em dash' \
+		&& printed 'FAIL, 2 finding(s)'; then r=0; else r=1; fi
+	check "the doc rules find a second bare backlog ID and a second em dash a changed line adds, once each" "$r"
+fi
+
+if new_case doc_rules_kept_hunk; then
+	doc_repo
+	edit_file 's/^Older text/Older, amended text/' docs/guide.md
+	edit_file "1a\\
+A new aside $em_dash with **G99** bare." docs/guide.md
+	commit_all 'Amend the older text and add an aside above'
+	if doc_rules_find "docs/guide.md:2: $bare_g99" && printed 'docs/guide.md:2: DOC-9: an em dash' \
+		&& printed 'FAIL, 2 finding(s)'; then r=0; else r=1; fi
+	check "the doc rules let a token one hunk removes excuse nothing another hunk adds" "$r"
+fi
+
+if new_case doc_rules_split_blank; then
+	doc_repo
+	edit_file '/^|------|-----|$/a\
+' docs/guide.md
+	append_doc docs/guide.md '' '| A | B |' '|---|---|' '| a | b |' '' '| Item | Note |' '| :--- | ---: |' '| c | d |' \
+		'Text right below.' '' '| loose | row |' '' '| another | loose |'
+	commit_all 'Put a blank line inside the table and add tables and loose rows'
+	if doc_rules_find 'docs/guide.md:5: DOC-11: the blank line splits the table between lines 4 and 6: the rows below it leave the table$' \
+		&& printed 'FAIL, 1 finding(s)'; then r=0; else r=1; fi
+	check "the doc rules find a blank line a commit puts inside a table, and none before the next header or below a text line or loose rows" "$r"
+fi
+
+if new_case doc_rules_split_row; then
+	doc_repo
+	edit_file 's/^Older text.*/| three | four |/' docs/guide.md
+	commit_all 'Add a row after the blank line below the table'
+	if doc_rules_find 'docs/guide.md:6: DOC-11: the blank line splits the table between lines 5 and 7'; then r=0; else r=1; fi
+	check "the doc rules find a row a commit adds below the blank line that ends a table" "$r"
+fi
+
+if new_case doc_rules_cells; then
+	doc_repo
+	append_doc docs/guide.md '' '| H | I |' '|---|---|' '| an | older | row |'
+	commit_all 'Add an older table with a wide row'
+	doc_base=$(tip)
+	edit_file 's/^| one | two |$/| one | two | three/' docs/guide.md
+	edit_file '/^| one | two | three$/a\
+| one \\| more | `a \\| b` |' docs/guide.md
+	append_doc docs/guide.md '' 'Rows without a header follow.' '' '| x | y |' '| p | q |' '| r | s | t |'
+	commit_all 'Widen a row, escape a pipe in the next and add rows without a header'
+	if doc_rules_find 'docs/guide.md:5: DOC-11: the row has 3 cells, its header 2: write a | inside a cell as \\|, or end the row before the next one$' \
+		&& printed 'FAIL, 1 finding(s)'; then r=0; else r=1; fi
+	check "the doc rules find a row a commit adds with more cells than its header, an escaped pipe read as text of its cell" "$r"
+fi
+
+if new_case doc_rules_escaped_slash; then
+	doc_repo
+	edit_file 's/^| one | two |$/| one \\\\| more | two |/' docs/guide.md
+	commit_all 'Escape a backslash before a pipe'
+	if doc_rules_find 'docs/guide.md:5: DOC-11: the row has 3 cells, its header 2'; then r=0; else r=1; fi
+	check "the doc rules read a pipe behind an escaped backslash as a cell border" "$r"
+fi
+
+if new_case doc_rules_crlf; then
+	doc_repo
+	edit_file 's/^| one | two |$/| one | two | three |/' docs/guide.md
+	crlf_file docs/guide.md
+	commit_all 'Widen a row of a doc with CRLF line ends'
+	if doc_rules_find 'docs/guide.md:5: DOC-11: the row has 3 cells, its header 2'; then r=0; else r=1; fi
+	check "the doc rules read the rows of a doc with CRLF line ends" "$r"
+fi
+
+if new_case doc_rules_moved; then
+	doc_repo
+	write_file ' notes\y.md' "An older aside $em_dash in a doc with an odd name."
+	commit_all 'Add a doc whose name opens with a blank and holds a backslash'
+	doc_base=$(tip)
+	step git mv docs/guide.md docs/handbook.md
+	step git mv ' notes\y.md' ' notes\z.md'
+	append_doc docs/handbook.md "A new aside $em_dash in the moved doc."
+	commit_all 'Move the guide and the notes and add an aside'
+	if doc_rules_find "^doc-rules: $(git rev-parse --short HEAD) docs/handbook.md:8: DOC-9: an em dash" && printed 'FAIL, 1 finding(s)'; then
+		r=0
+	else
+		r=1
+	fi
+	check "the doc rules read a moved doc against the file it came from" "$r"
+fi
+
+# A red that only an error of the call shows: these cases read the live block's call_error_re.
+missing_method_red() {
+	complete_dossier
+	red_record feature 'Add the feature' src/test/FeatureTest.java 'FeatureTest > featureWorks() FAILED' \
+		'    java.lang.NoSuchMethodError at FeatureTest.java:4' '' 'FeatureTest > featureWorks() FAILED' \
+		'    java.lang.NoSuchMethodError at FeatureTest.java:4'
+}
+
+if new_strand call_junit; then
+	missing_method_red
+	if refuses_for red && printed "the new test 'featureWorks' of src/test/FeatureTest.java is red only through an error of the call, NoSuchMethodError, not a failed assertion: run it over a stub that takes the call, so its own assertion fails (handbook §4)$"; then
+		r=0
+	else
+		r=1
+	fi
+	check "a new Java test red only through a missing method is refused as an error of the call" "$r"
+fi
+
+if new_strand call_unittest; then
+	write_file tests/test_sides.py "$(py_test)"
+	commit_all 'Compare the sides'
+	complete_dossier
+	red_record added 'Compare the sides' tests/test_sides.py \
+		'======================================================================' "ERROR: $side_test" \
+		'----------------------------------------------------------------------' 'Traceback (most recent call last):' \
+		'  File "tests/test_sides.py", line 6, in test_a_side_is_compared' \
+		"TypeError: compare() got an unexpected keyword argument 'step'" '' \
+		'----------------------------------------------------------------------' 'Ran 1 test in 0.001s' '' 'FAILED (errors=1)'
+	if refuses_for red && printed 'an error of the call, TypeError,'; then r=0; else r=1; fi
+	check "a new unittest test red only through an unexpected keyword argument in its traceback is refused" "$r"
+fi
+
+if new_strand call_pytest; then
+	py_case "FAILED tests/test_sides.py::test_sides_match - TypeError: compare() got an unexpected keyword argument 'step'" "$(pt_module)"
+	pytest_case
+	if refuses_for red && printed 'an error of the call, TypeError,'; then r=0; else r=1; fi
+	check "a new pytest test whose summary line names a TypeError after its dash is refused as an error of the call" "$r"
+fi
+
+call_errors='TypeError ReferenceError SyntaxError NameError AttributeError ImportError ModuleNotFoundError NoSuchMethodError
+NoSuchFieldError NoClassDefFoundError ClassNotFoundException AbstractMethodError IllegalAccessError'
+if new_strand call_members; then
+	r=0
+	for member in $call_errors; do
+		complete_dossier
+		red_record feature 'Add the feature' src/test/FeatureTest.java 'FeatureTest > featureWorks() FAILED' "$member: boom"
+		refuses_for red && printed "an error of the call, $member," || r=1
+	done
+	check "a new test red only through any error of the call the live block names is refused, each named" "$r"
+fi
+
+if new_strand call_unreadable; then
+	missing_method_red
+	configured call_unreadable "call_error_re='('"
+	if refuses_for new-test && printed 'the check could not read the failing lines of red/feature.txt'; then r=0; else r=1; fi
+	check "a call_error_re the reading cannot compile is a refusal, not an assertion red" "$r"
+fi
+
+if new_strand call_off; then
+	missing_method_red
+	configured call_off "call_error_re=''"
+	if accepts && printed '; call errors (no call_error_re)'; then r=0; else r=1; fi
+	check "a block with no call_error_re reads no error of the call and names that leg off" "$r"
+fi
+
+if new_strand call_named_in_assertion; then
+	write_file tests/test_sides.py "$(py_test)"
+	commit_all 'Compare the sides'
+	complete_dossier
+	red_record added 'Compare the sides' tests/test_sides.py \
+		'======================================================================' "FAIL: $side_test" \
+		'----------------------------------------------------------------------' 'Traceback (most recent call last):' \
+		'  File "tests/test_sides.py", line 6, in test_a_side_is_compared' '    self.assertRaises(TypeError, f)' \
+		'    self.assertEqual(kind, "TypeError: none")' 'NameErrors counted: none' 'AssertionError: TypeError not raised'
+	if accepts; then r=0; else r=1; fi
+	check "a unittest red whose traceback names an error of the call only inside a line is an assertion red" "$r"
+fi
+
+if new_strand call_assertion_after_dash; then
+	py_case 'FAILED tests/test_sides.py::test_sides_match - AssertionError: assert isinstance(e, TypeError)' "$(pt_module)"
+	pytest_case
+	if accepts; then r=0; else r=1; fi
+	check "a pytest summary line whose dash opens an assertion that names an error of the call is an assertion red" "$r"
+fi
+
+if new_strand call_after_assertion; then
+	complete_dossier
+	red_record feature 'Add the feature' src/test/FeatureTest.java 'FeatureTest > featureWorks() FAILED' \
+		'    org.opentest4j.AssertionFailedError at FeatureTest.java:4' '' '    java.lang.NoSuchMethodError at Other.java:9'
+	if accepts; then r=0; else r=1; fi
+	check "an error of the call below the next failing line belongs to no failing line above it" "$r"
+fi
 
 if [ -n "$filters" ] && [ "$matched" -eq 0 ]; then
 	printf 'gate self-test: no case matches %s, so nothing was checked\n' "$filters"

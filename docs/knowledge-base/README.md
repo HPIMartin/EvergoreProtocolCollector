@@ -76,8 +76,11 @@ contribution metrics, automating a hand-maintained Google Sheet.
 
 - Applies to every `*.md` in the repo (root, `docs/`, `.claude/`).
 - Findings cite rule IDs.
-- A named limit: no lint ships for the mechanical rules (table splits, cell counts, an unescaped
-  `|`, dashes, a reused ID), so the `doc-reviewer` checks them by eye.
+<!-- MODULE gate -->
+- `gate/doc-rules` checks DOC rules a grep can decide in the lines each commit of a strand adds
+  ([multi-agent-playbook.md](multi-agent-playbook.md), "The gate dossier").
+<!-- /MODULE gate -->
+- A named limit: the `doc-reviewer` checks by eye each mechanical rule no script checks.
 
 **Scope of a finding:**
 

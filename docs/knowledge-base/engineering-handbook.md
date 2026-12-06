@@ -197,6 +197,9 @@ means, the TDD cycles drive them green, step definitions included.
     the production edit.
   - `gate/dossier-check --phase <worktree>` then takes the place of the name compare: the
     implementer runs it before handing back a phase or a fold, the orchestrator after each phase.
+  - The check refuses a red that only an error of the call shows, such as a missing method or an
+    unexpected argument ([multi-agent-playbook.md](multi-agent-playbook.md), "The gate dossier").
+    - Such a test runs over a stub that takes the call, so its own assertion fails.
   <!-- /MODULE gate -->
   - Why: a missing red run then stops the phase instead of being made up for at the gate.
 - **A production line written before the red test that needs it is a FAIL of the round**
@@ -863,7 +866,7 @@ worktrees (own directory + HEAD + index) make parallel work safe.
   - **A moved `main` is taken in before the next panel** (author decision 2026-10-09): when the
     fetch before a panel shows `origin/main` ahead, the agent syncs `main`, rebases the strand and
     rebuilds the gate's evidence before spawning any gate agent, without asking while it works on
-    its own, since the dossier check refuses any base but `main`:
+    its own, since the dossier check refuses any base but `origin/main` as fetched:
     - a lens report whose read paths `main` left unchanged stands across the rebase;
     - the doc-reviewer, the reviewer and the runs repeat at the rebased tip.
   - **Local `main` only fast-forwards**, in the clean primary checkout, on `main`, to exactly the
@@ -1360,6 +1363,12 @@ second panel round on, only the gate agents the fold concerns re-check it. Bound
       pass falsely;
   - from round 2 on, each finding's disposition names its class, severe or not, before any fold,
     so a fold outside the class shows before it is made;
+    <!-- MODULE gate -->
+    - with the gate module the dossier check holds it on every seat
+      ([multi-agent-playbook.md](multi-agent-playbook.md), "The gate dossier"):
+      - `findings.txt` names its round;
+      - each fold from round 2 on names its class;
+    <!-- /MODULE gate -->
   - a delta run of the gate agent that raised it re-proves that fold;
   - a finding of that class the re-proof run raises goes to the author, not into another fold;
   - every other finding becomes a backlog row;

@@ -17,13 +17,16 @@ set -eu
 # > stack of a composed project, which gate/walk keeps beside its log; empty keeps none.
 # > `docs_guard_test` is also the name gate/tip-evidence finds the test by: the one file
 # > `<docs_guard_test>.<ext>` in any directory outside `.template/`. The helpers here read `base_ref`,
-# > `features_dir`, the walk and docs guard values and `bdd_leg` from here through `--value`, and
-# > judge a walk log through `--walk-green`.
-base_ref='refs/heads/main'
+# > `features_dir`, the walk and docs guard values, `bdd_leg` and `backlog_row` from here through
+# > `--value`, and judge a walk log through `--walk-green`. `call_error_re` names the errors that
+# > show a failure is an error of the call rather than a failed assertion (a missing method, an
+# > unexpected argument); an empty value switches that reading off.
+base_ref='refs/remotes/origin/main'
 features_dir='src/test/resources/features'
 test_readers='junit vitest sh unittest'
 test_path_re='(^|/)src/test/|(^|/)tests?/|\.(test|spec)\.[cm]?[jt]sx?$|(^|/)self-test$|^release/test_[^/]*\.py$'
 failure_marker='FAILED|FAIL |×|✗|AssertionError|AssertionFailedError|^(FAIL|ERROR): [^ (]+ \([^ ().]+(\.[^ ().]+)+\)'
+call_error_re='TypeError|ReferenceError|SyntaxError|NameError|AttributeError|ImportError|ModuleNotFoundError|NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError|ClassNotFoundException|AbstractMethodError|IllegalAccessError'
 frontend_root='frontend'
 needs_domain='^src/'
 needs_frontend='^frontend/'
@@ -255,6 +258,7 @@ case "${1:-}" in
 			docs_guard_test) printf '%s\n' "$docs_guard_test" ;;
 			docs_guard_ran_re) printf '%s\n' "$docs_guard_ran_re" ;;
 			bdd_leg) printf '%s\n' "$bdd_leg" ;;
+			backlog_row) printf '%s\n' "$backlog_row" ;;
 			*) usage ;;
 		esac
 		exit 0
@@ -306,6 +310,7 @@ leg_off() { legs_off="${legs_off:+$legs_off; }$1"; }
 [ -n "$walk_success_re" ] || leg_off 'walk (no walk_success_re)'
 [ -n "$docs_guard_test" ] || leg_off 'docs guard (no docs_guard_test)'
 [ "$bdd_leg" = on ] || leg_off 'bdd (bdd_leg off)'
+[ -n "$call_error_re" ] || leg_off 'call errors (no call_error_re)'
 
 refuse() {
 	printf 'refused [%s]: %s\n' "$1" "$2"
@@ -471,6 +476,36 @@ merges=$(in_worktree rev-list --merges "$base..$tip") || {
 [ -z "$merges" ] \
 	|| refuse merge "the range holds the merge commit(s) $(printf '%s' "$merges" | tr '\n' ' '), which a fast-forward landing would bring onto main: rebuild the strand without them (handbook §7)"
 
+# The DOC rules a grep can decide, in the lines each commit of the range adds to the docs: the
+# check runs gate/doc-rules beside it, so no record of a run stands in for one, and each finding
+# is a refusal; a missing script or a run that could not check is refused, never skipped.
+doc_rules="$check_dir/doc-rules"
+if [ ! -f "$doc_rules" ]; then
+	refuse doc-rules "no gate/doc-rules at $doc_rules, so the lines the strand adds to the docs are not shown to keep the DOC rules a grep can decide (playbook, The gate dossier)"
+else
+	rules_status=0
+	sh "$doc_rules" "$worktree" "$base" "$tip" > "$scratch/doc-rules.out" 2>&1 || rules_status=$?
+	rules_said=$(sed -n '1p' "$scratch/doc-rules.out")
+	rules_found=0
+	if [ "$rules_status" -eq 1 ]; then
+		while IFS= read -r finding; do
+			case "$finding" in
+				'doc-rules: FAIL, '*) ;;
+				'doc-rules: '*)
+					rules_found=$((rules_found + 1))
+					refuse doc-rules "${finding#doc-rules: } (KB README, Doc conventions)"
+					;;
+			esac
+		done < "$scratch/doc-rules.out"
+	fi
+	case "$rules_status" in
+		0) ;;
+		1) [ "$rules_found" -gt 0 ] \
+			|| refuse doc-rules "gate/doc-rules exited 1 with no finding line, '$rules_said', so the lines the strand adds to the docs are not shown to keep the DOC rules (playbook, The gate dossier)" ;;
+		*) refuse doc-rules "gate/doc-rules exited $rules_status with '$rules_said', so the lines the strand adds to the docs are not shown to keep the DOC rules (playbook, The gate dossier)" ;;
+	esac
+fi
+
 # The paths each commit changes are read once, into a file per commit, so a read git fails is a
 # refusal, never a commit that changes no test: a pipe would hide git's status behind grep's.
 mkdir "$scratch/touched"
@@ -569,8 +604,12 @@ own_verdict() {
 }
 
 findings_lines=
+round_lines=
 if [ -f "$dossier/findings.txt" ]; then
 	findings_lines=$(sed 1d "$dossier/findings.txt" | tr -d '\r')
+	# The panel round the findings belong to stands on a line of its own, 'round: <n>'.
+	round_lines=$(printf '%s\n' "$findings_lines" | grep '^round: ' || true)
+	findings_lines=$(printf '%s\n' "$findings_lines" | grep -v '^round: ' || true)
 fi
 # A backlog ID is letters and digits, its parts joined by a dash (DOC-5), in a trace as in a filed row.
 backlog_id_re='[A-Za-z0-9]+(-[A-Za-z0-9]+)*'
@@ -1388,7 +1427,11 @@ fi
 # A failing line shows a test only from a record the red or mutation leg proved, and only for the
 # test files its blob lines name, each followed through a later move to its path at the tip; each
 # line of the list is that path, then the failing line.
+# A failing line whose failure is an error of the call shows no assertion that can fail, so it goes
+# to a list of its own, each line the path, the error and the failing line: its failure is the text
+# after ' - ' on the line, or a line below it, that call_error_re matches.
 : > "$scratch/failing"
+: > "$scratch/failing.call"
 while IFS="$tab" read -r held record; do
 	[ -n "$held" ] || continue
 	in_worktree diff -M --name-status -z "$held" "$tip" > "$scratch/moves.z" || {
@@ -1396,12 +1439,37 @@ while IFS="$tab" read -r held record; do
 		continue
 	}
 	sed -n 's/^blob: [^ ]* //p' "$record" | tr -d '\r' > "$scratch/named"
-	tr -d '\r' < "$record" | grep -v '^commit: ' | grep -E -- "$failure_marker" > "$scratch/lines" || true
-	tr '\000' '\n' < "$scratch/moves.z" | awk -v tab="$tab" -v named="$scratch/named" -v lines="$scratch/lines" '
+	tr -d '\r' < "$record" | grep -v '^commit: ' | marker="$failure_marker" call="$call_error_re" \
+		awk -v tab="$tab" -v lines="$scratch/lines" -v calls="$scratch/calls" '
+		# The error of the call a text opens with, behind blanks and a package, followed by a colon or
+		# by " at ", or "": an empty call_error_re names none, its match being empty.
+		function called(s) {
+			sub(/^ *([a-z]+\.)*/, "", s)
+			if (!match(s, "^(" call ")(:| at )")) return ""
+			sub(/(:| at ).*/, "", s)
+			return s
+		}
+		BEGIN { marker = ENVIRON["marker"]; call = ENVIRON["call"]; printf "" > lines; printf "" > calls }
+		{ line[NR] = $0 }
+		END {
+			for (i = 1; i <= NR; i++) {
+				if (line[i] !~ marker) continue
+				why = called(substr(line[i], index(line[i], " - ") + 3))
+				for (j = i + 1; j <= NR && why == "" && line[j] !~ marker; j++) why = called(line[j])
+				if (why == "") print line[i] > lines
+				else print why tab line[i] > calls
+			}
+		}
+	' || refuse new-test "the check could not read the failing lines of ${record#"$dossier"/} (playbook, The gate dossier)"
+	tr '\000' '\n' < "$scratch/moves.z" | awk -v tab="$tab" -v named="$scratch/named" -v lines="$scratch/lines" \
+		-v calls="$scratch/calls" -v called="$scratch/failing.call" '
 		BEGIN { while ((getline path < named) > 0) at[path] = path }
 		need == 0 { status = $0; need = (status ~ /^[RC]/) ? 2 : 1; got = 0; next }
 		{ got++; if (got == 1) first = $0; if (got == need) { if (status ~ /^R/ && (first in at)) at[first] = $0; need = 0 } }
-		END { while ((getline line < lines) > 0) for (path in at) print at[path] tab line }
+		END {
+			while ((getline line < lines) > 0) for (path in at) print at[path] tab line
+			while ((getline line < calls) > 0) for (path in at) print at[path] tab line >> called
+		}
 	' >> "$scratch/failing" || refuse new-test "the check could not read the moves of $held..$tip, so the failing lines of ${record#"$dossier"/} cannot be tied to their test files (playbook, The gate dossier)"
 done < "$scratch/proven"
 
@@ -1435,9 +1503,21 @@ while IFS="$tab" read -r file name shown; do
 			continue
 			;;
 	esac
+	pattern=$(failing_line_pattern "$file" "$name" "$shown")
 	awk -F "$tab" -v file="$file" '$1 == file { print substr($0, length($1) + 2) }' "$scratch/failing" \
-		| grep -Eq -- "$(failing_line_pattern "$file" "$name" "$shown")" \
-		|| refuse new-test "the new test '$name' of $file is never seen red: no failing line shows it in a red/ record whose blob lines name $file, or in such a mutation/ record that claims older behaviour (handbook §4)"
+		| grep -Eq -- "$pattern" && continue
+	why=$(awk -F "$tab" -v file="$file" '$1 == file { print substr($0, length($1) + 2) }' "$scratch/failing.call" \
+		| while IFS="$tab" read -r failure line; do
+			if printf '%s\n' "$line" | grep -Eq -- "$pattern"; then
+				printf '%s\n' "$failure"
+				break
+			fi
+		done)
+	if [ -n "$why" ]; then
+		refuse red "the new test '$name' of $file is red only through an error of the call, $why, not a failed assertion: run it over a stub that takes the call, so its own assertion fails (handbook §4)"
+	else
+		refuse new-test "the new test '$name' of $file is never seen red: no failing line shows it in a red/ record whose blob lines name $file, or in such a mutation/ record that claims older behaviour (handbook §4)"
+	fi
 done <<NEW_TESTS
 $new_tests
 NEW_TESTS
@@ -1625,6 +1705,21 @@ author_row() {
 	return 1
 }
 
+# From round 2 on each fold names its finding's class, severe or not, so a findings.txt that marks
+# a finding fixed names its round, once, as a number from 1 (author answer 4a, 2026-12-04).
+round=
+if [ -n "$round_lines" ]; then
+	if [ "$(printf '%s\n' "$round_lines" | wc -l)" -gt 1 ]; then
+		refuse finding "findings.txt names its round more than once: keep one line 'round: <n>' (handbook §9)"
+	else
+		round=${round_lines#round: }
+		printf '%s\n' "$round" | grep -Eqx '[1-9][0-9]{0,3}' \
+			|| refuse finding "findings.txt names its round as '$round': write 'round: <n>', n the panel round from 1 (handbook §9)"
+	fi
+elif printf '%s\n' "$findings_lines" | awk '$2 == "fixed" { found = 1 } END { exit !found }'; then
+	refuse finding "findings.txt marks a finding fixed, a fold, but names no round: write 'round: <n>' below its tip line, since from round 2 on each fold names its finding's class (handbook §9)"
+fi
+
 if [ -n "$findings_lines" ]; then
 	ticket_key_re=$(in_worktree show "$tip:hooks/commit-msg" 2>/dev/null | sed -n "s/^ticket_key_re='\(.*\)'\$/\1/p" | head -n 1)
 	backlog=$(in_worktree show "$tip:docs/backlog.md" 2>/dev/null || true)
@@ -1633,6 +1728,15 @@ if [ -n "$findings_lines" ]; then
 		[ -n "$id" ] || continue
 		case "$disposition" in
 			fixed)
+				fix_class=
+				case "$rest" in *' '*) fix_class=${rest#* } ;; esac
+				rest=${rest%% *}
+				case "$fix_class" in
+					'') [ -z "$round" ] || [ "$round" -lt 2 ] \
+						|| refuse finding "$id is folded in round $round but names no class: write 'fixed <commit> class: severe' or 'class: not-severe' (handbook §9)" ;;
+					'class: severe'|'class: not-severe') ;;
+					*) refuse finding "$id is marked fixed with '$fix_class', which names no class: write 'class: severe' or 'class: not-severe' after the commit (handbook §9)" ;;
+				esac
 				# A fix lies after the tip the raising report judged: a commit that report already
 				# had before it, its own tip included, cannot answer its finding.
 				if printf '%s\n' "$rest" | grep -Eqx '[0-9a-f]{7,64}' \

@@ -13,7 +13,7 @@ independent agents try to break it and gate the commit.** Part of the project's 
 | **Stakeholder falsifier** | `falsifier-stakeholder` (`model: opus`) | Yes (fresh) | A draft `.feature` (or the whole suite, in a catch-up's closing run) read against every `.feature` file → verdict on actor, product-owner readability, time, numbers + rewrites + merge proposals for overlaps |
 | **Implementer** | `implementer` (frontmatter `model: sonnet`) | Yes | Approved plan → red→green→refactor per step, commits each locally with the plan's message (a protocol-conform one of its own where the plan names none), arms the scenarios → summary |
 | **Falsifier panel** | `falsifier-domain` · `falsifier-robustness` · `falsifier-frontend` (each `model: sonnet`); spawned per touched surface (see cadence) | Yes (fresh) | Feature diff/commits → adversarial verdicts (domain math · test honesty/robustness · SPA behavior) + counter-tests |
-| **Doc reviewer** | `doc-reviewer` (`model: haiku`; round 1 of a large docs-only strand: handbook §9) | Yes (fresh) | Feature diff/commits → PASS/FAIL against the KB README's DOC checklist + findings with rule IDs |
+| **Doc reviewer** | `doc-reviewer` (`model: sonnet`; round 1 of a large docs-only strand: handbook §9) | Yes (fresh) | Feature diff/commits → PASS/FAIL against the KB README's DOC checklist + findings with rule IDs |
 | **Reviewer / Gate** | `reviewer` (`model: opus`) | Yes (fresh, per gate) | Scenario gate: the draft `.feature` + both scenario-gate falsifiers' reports → PASS/FAIL. Feature gate: feature commits, from round 2 on also the earlier rounds' panel and doc-reviewer reports → PASS/FAIL + findings + proposed `process-learnings.md` entry |
 
 <!-- MODULE security-lens -->
@@ -532,12 +532,12 @@ authentication surface ("Cadence").
       lacks, a rejection without its reason);
   - the implementer, as `gate/dossier-check --phase <worktree>`, before it hands back a phase or a
     fold, which runs the base leg's history refusals (stand-ins, `[wip]` and merge commits,
-    test-changing commits of one subject, the breach guard) and the red, mutation and new-test
-    legs over `base..HEAD` alone.
+    test-changing commits of one subject, the breach guard) and the doc-rules, red, mutation and
+    new-test legs over `base..HEAD` alone.
 - **The PASS line** names every leg that is off: the security leg while neither the base nor the
   tip holds `gate/authentication-surface`, or when the strand removes the list its base holds (as
-  off after the strand where the base's list still calls for the report), and a walk, docs-guard
-  or `@wip` leg its ADAPT value switches off.
+  off after the strand where the base's list still calls for the report), and a walk, docs-guard,
+  `@wip` or call-error leg its ADAPT value switches off.
   - It names every top-level report whose own verdict is `FAIL` or `robust: no`, as
     `reports that do not pass: <file> (<field>: <value>)`.
     - Why: such a report passes the check where each of its findings is traced, as after the
@@ -551,7 +551,11 @@ authentication surface ("Cadence").
   place, is refused, and so is a dossier git does not ignore (`ignored`).
   - A named limit: a symlink in place of `red/`, `walk/` or `mutation/` inside it is not checked.
 - **Base and freeze** are read live:
-  - the strand's merge-base is the tip of the block's `base_ref`, `refs/heads/main`;
+  - the strand's merge-base is the tip of the block's `base_ref`, `refs/remotes/origin/main`, as the
+    last fetch left it (handbook §7, "`main` follows `origin/main`");
+    - the check fetches nothing;
+    - so a strand on a local `main` that lags behind it is refused;
+    - and a commit on a local `main` alone lies inside the reviewed range;
   - a ref or a file in the common git dir that could stand in for either (handbook §7's list) is
     refused, and so is a `[wip]` commit in the range;
   - a `main` or `origin/main` that git resolves, at exit 0, to other than `refs/heads/main` or
@@ -695,8 +699,22 @@ authentication surface ("Cadence").
     - A self-test's failing line is `FAIL <name>`, and it may end in one bracket that names the
       case (`[<label>]`, `[case <name>]`).
   - A test file whose reader is off adds no new test.
-  - The check proves that such a line exists, not that the test fails for the right reason; that
-    judgement stays the reviewer's (handbook §4).
+  - A failing line counts only where its failure is no error of the call (author answer 4a,
+    2026-12-04).
+    - An error of the call is one the block's `call_error_re` names: a method or a name the test
+      calls that does not exist, an unexpected argument and the like.
+    - The check reads it where a text opens with its name, behind blanks and a package, and a
+      colon or ` at ` follows the name.
+    - That text is the one after ` - ` on the failing line, or a line below it up to the next
+      failing line.
+    - A test whose failing lines all show one is refused as `red`, naming the error.
+    - Why: a test red only because its call fails never shows that its assertion can fail.
+    - An empty `call_error_re` switches that reading off.
+    - The PASS line then names the leg off.
+    - A `call_error_re` the reading cannot compile is refused as `new-test`.
+  - The check proves that such a line exists and fails through no error of the call, not that the
+    assertion fails for the right reason.
+    - That judgement stays the reviewer's (handbook §4).
   - A named limit: a test a reader does not see adds no new test either, so no red run is asked of
     it.
     - The `sh` reader sees only literal `check "<name>"` lines, not a case declared through a
@@ -831,6 +849,17 @@ authentication surface ("Cadence").
   - each is `fixed <strand commit>`, `backlog <ID>` (a row `docs/backlog.md` holds at the tip),
     `debt <file>` or `rejected <reason>`; a commit is named by 7 to 64 hex digits; anything else is
     refused;
+  - a `fixed` line is a fold, so a `findings.txt` that holds one names its panel round once, on a
+    line `round: <n>`, `n` a number from 1 to 9999 (author answer 4a, 2026-12-04);
+    - from round 2 on a `fixed` line names its finding's class after the commit, `class: severe`
+      or `class: not-severe` (handbook §9, "Cap on the PC");
+    - a fold without a round line is refused;
+    - a second round line is refused;
+    - a round that is no number from 1 to 9999 is refused;
+    - a fold from round 2 on without its class is refused;
+    - a class word other than these two is refused;
+    - Why: a fold outside the severe class then shows in the dossier before it is made.
+    - A named limit: the check holds the round as written, not as counted.
   - a `fixed` commit is neither the tip its raising report's `tip:` line names nor a commit below
     it;
     - Why: a commit that report already had before it, its own tip included, cannot answer its
@@ -915,6 +944,64 @@ authentication surface ("Cadence").
       - That listing exits 2 and names the file where a feature cannot be shown or is written in
         a language the reader does not read.
       - `gate/tip-evidence` then refuses and leaves `wip.expected` as it is.
+- **`gate/doc-rules`:** `<abs worktree>/gate/doc-rules <repository> <base> <tip>` checks each commit
+  of `base..tip`, oldest first, against the DOC rules a grep can decide, in the lines that commit
+  adds:
+  - a backlog ID that stands bare (DOC-8);
+    - a backlog ID is a capital A to H and digits;
+    - its ADAPT block's `backlog_id_re` holds that form;
+    - one inside a word, such as `E2E`, is none;
+    - it stands bare outside `docs/backlog.md` where no pair of parentheses of its block holds it;
+    - a block opens at a blank line;
+    - a block opens at a bullet;
+    - each cell of a table row is a block of its own;
+    - so a parenthesis that a wrapped line opened holds the ID;
+    - a parenthesis that never closes holds nothing;
+  - a backlog ID that no row of `docs/backlog.md` holds at that commit (DOC-8);
+    - so an ID that a later commit files is a finding at the commit that names it;
+    - it reads the shape of a backlog row from `backlog_row` of `gate/dossier-check` beside it,
+      through `--value`;
+    - it exits 2 where that check names none or the shape holds no `%s`;
+  - an open question that `docs/open-questions.md` holds neither at that commit nor at its parent
+    (DOC-8);
+    - an open question is `D-` and digits;
+    - `docs/open-questions.md` holds it on a line that opens with `- **D-21 ` for `D-21`;
+    - Why the parent: the decision row that answers a question lands in the commit that removes it
+      (DOC-7).
+  - an em dash (DOC-9);
+  - a blank line between two rows of one table (DOC-11);
+    - a table opens at a row below a line that is none, its header, with a delimiter row of `|`,
+      `-`, `:` and blanks below it;
+    - a row after a blank line opens the next table where a delimiter row follows it;
+  - a row with more cells than its header (DOC-11);
+    - a pipe behind an odd run of backslashes is text of its cell.
+  - Only what a commit adds counts.
+    - Why: older text would otherwise turn every strand red that touches a long doc.
+    - An ID or an em dash that a changed line keeps from the lines its hunk removes is older text.
+  - It checks only `*.md` files outside the path prefixes of its ADAPT block's `not_checked`:
+    `docs/open-questions-archive.md`, `docs/process-learnings-archive.md` and `.template/`.
+  - It reads a moved doc against the file it came from, as git's rename detection pairs them.
+  - It reads a root commit against the empty tree.
+  - It reads a doc git takes for binary as text.
+  - It prints one line per finding, `doc-rules: <short sha> <path>:<line>: DOC-<n>: <what>`, then
+    a `PASS` or a `FAIL` line.
+  - It exits 0 without a finding.
+  - It exits 1 with one.
+  - Any other exit means it could not check.
+    - It exits 2 and names the cause where `awk`, `git` or `mktemp` is missing, where git cannot
+      list the range and where a commit adds a path that holds a newline.
+  - `gate/dossier-check` runs the copy beside it over the strand's range, in the full check and in
+    `--phase`.
+    - It refuses each finding as `doc-rules`.
+    - Why the check runs it: no record of a run can stand in for the run.
+    - A missing script, an exit other than 0 and 1, and an exit 1 without a finding line are each
+      refused, never skipped.
+  - Named limits:
+    - a parenthesis inside a code span counts like any other;
+    - a table row counts only where its line opens with `|`;
+    - a fenced code block reads like any other text;
+    - a row with fewer cells than its header, a spaced dash-aside and a reused ID stay the
+      doc-reviewer's to check.
 - **The helpers** `gate/walk`, `gate/tip-evidence` and `gate/scenario-check` read their values from
   the same block through `gate/dossier-check --value`, so one edit changes the check and the helpers
   together, and each refuses with a named message where `awk`, `git` or `mktemp` is missing.
