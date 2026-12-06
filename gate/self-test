@@ -7704,6 +7704,23 @@ if new_case doc_rules_crlf; then
 	check "the doc rules read the rows of a doc with CRLF line ends" "$r"
 fi
 
+if new_case doc_rules_moved; then
+	doc_repo
+	write_file ' notes\y.md' "An older aside $em_dash in a doc with an odd name."
+	commit_all 'Add a doc whose name opens with a blank and holds a backslash'
+	doc_base=$(tip)
+	step git mv docs/guide.md docs/handbook.md
+	step git mv ' notes\y.md' ' notes\z.md'
+	append_doc docs/handbook.md "A new aside $em_dash in the moved doc."
+	commit_all 'Move the guide and the notes and add an aside'
+	if doc_rules_find "^doc-rules: $(git rev-parse --short HEAD) docs/handbook.md:8: DOC-9: an em dash" && printed 'FAIL, 1 finding(s)'; then
+		r=0
+	else
+		r=1
+	fi
+	check "the doc rules read a moved doc against the file it came from" "$r"
+fi
+
 if [ -n "$filters" ] && [ "$matched" -eq 0 ]; then
 	printf 'gate self-test: no case matches %s, so nothing was checked\n' "$filters"
 	exit 2

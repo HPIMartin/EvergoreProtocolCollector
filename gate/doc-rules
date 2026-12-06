@@ -3,8 +3,8 @@
 # (docs/knowledge-base/README.md, "Doc conventions"): a bare backlog ID, a backlog ID or an open
 # question that names nothing at that commit (DOC-8), an em dash (DOC-9), a blank line that splits
 # a table and a row with more cells than its header (DOC-11).
-# Only what a commit adds counts, so older text never turns a strand red; the paths `not_checked`
-# names are not checked.
+# Only what a commit adds counts, so older text never turns a strand red; a moved doc is read
+# against the file it came from; the paths `not_checked` names are not checked.
 # Prints one line per finding and a closing PASS or FAIL line; exits 0 on none, 1 on findings and
 # any other status where it could not check.
 set -eu
@@ -74,7 +74,7 @@ in_repo rev-list --reverse "$base..$tip" > "$scratch/commits" || cannot "git cou
 : > "$scratch/found"
 while read commit; do
 	parent=$(in_repo rev-parse --verify --quiet "$commit^1") || parent=$empty_tree
-	in_repo diff-tree -r --name-only -z --diff-filter=d "$parent" "$commit" > "$scratch/paths.z"
+	in_repo diff-tree -r -M --name-status -z --diff-filter=d "$parent" "$commit" > "$scratch/paths.z"
 	[ "$(tr -d '\n' < "$scratch/paths.z" | wc -c)" -eq "$(wc -c < "$scratch/paths.z")" ] \
 		|| cannot "$commit changes a path that holds a newline, which the check cannot name"
 	tr '\000' '\n' < "$scratch/paths.z" > "$scratch/paths"
@@ -85,10 +85,14 @@ while read commit; do
 		held "$question_open_re" "$questions_file" "$commit"
 		held "$question_open_re" "$questions_file" "$parent"
 	} > "$scratch/question.ids"
-	while IFS= read -r path; do
+	# Each path follows its status; a moved doc follows the path it came from, read against it.
+	while read status; do
+		IFS= read -r path
+		from=$path
+		case "$status" in R*) IFS= read -r path ;; esac
 		checked "$path" || continue
 		in_repo cat-file blob "$commit:$path" > "$scratch/doc"
-		in_repo diff-tree -r -U0 -a "$parent" "$commit" -- "$path" > "$scratch/hunks"
+		in_repo diff-tree -r -M -U0 -a "$parent" "$commit" -- "$from" "$path" > "$scratch/hunks"
 		bare=yes
 		[ "$path" != "$backlog_file" ] || bare=no
 		path="$path" short="$short" hunks="$scratch/hunks" id="$backlog_id_re" bare="$bare" dash="$(printf '\342\200\224')" \
