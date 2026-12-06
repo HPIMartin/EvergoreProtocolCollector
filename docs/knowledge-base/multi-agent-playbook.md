@@ -532,8 +532,8 @@ authentication surface ("Cadence").
       lacks, a rejection without its reason);
   - the implementer, as `gate/dossier-check --phase <worktree>`, before it hands back a phase or a
     fold, which runs the base leg's history refusals (stand-ins, `[wip]` and merge commits,
-    test-changing commits of one subject, the breach guard) and the red, mutation and new-test
-    legs over `base..HEAD` alone.
+    test-changing commits of one subject, the breach guard) and the doc-rules, red, mutation and
+    new-test legs over `base..HEAD` alone.
 - **The PASS line** names every leg that is off: the security leg while neither the base nor the
   tip holds `gate/authentication-surface`, or when the strand removes the list its base holds (as
   off after the strand where the base's list still calls for the report), and a walk, docs-guard
@@ -961,6 +961,12 @@ authentication surface ("Cadence").
   - Any other exit means it could not check.
     - It exits 2 and names the cause where `awk`, `git` or `mktemp` is missing, where git cannot
       list the range and where a commit adds a path that holds a newline.
+  - `gate/dossier-check` runs the copy beside it over the strand's range, in the full check and in
+    `--phase`.
+    - It refuses each finding as `doc-rules`.
+    - Why the check runs it: no record of a run can stand in for the run.
+    - A missing script, an exit other than 0 and 1, and an exit 1 without a finding line are each
+      refused, never skipped.
   - Named limits:
     - a parenthesis inside a code span counts like any other;
     - a table row counts only where its line opens with `|`;

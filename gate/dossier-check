@@ -472,6 +472,36 @@ merges=$(in_worktree rev-list --merges "$base..$tip") || {
 [ -z "$merges" ] \
 	|| refuse merge "the range holds the merge commit(s) $(printf '%s' "$merges" | tr '\n' ' '), which a fast-forward landing would bring onto main: rebuild the strand without them (handbook §7)"
 
+# The DOC rules a grep can decide, in the lines each commit of the range adds to the docs: the
+# check runs gate/doc-rules beside it, so no record of a run stands in for one, and each finding
+# is a refusal; a missing script or a run that could not check is refused, never skipped.
+doc_rules="$check_dir/doc-rules"
+if [ ! -f "$doc_rules" ]; then
+	refuse doc-rules "no gate/doc-rules at $doc_rules, so the lines the strand adds to the docs are not shown to keep the DOC rules a grep can decide (playbook, The gate dossier)"
+else
+	rules_status=0
+	sh "$doc_rules" "$worktree" "$base" "$tip" > "$scratch/doc-rules.out" 2>&1 || rules_status=$?
+	rules_said=$(sed -n '1p' "$scratch/doc-rules.out")
+	rules_found=0
+	if [ "$rules_status" -eq 1 ]; then
+		while IFS= read -r finding; do
+			case "$finding" in
+				'doc-rules: FAIL, '*) ;;
+				'doc-rules: '*)
+					rules_found=$((rules_found + 1))
+					refuse doc-rules "${finding#doc-rules: } (KB README, Doc conventions)"
+					;;
+			esac
+		done < "$scratch/doc-rules.out"
+	fi
+	case "$rules_status" in
+		0) ;;
+		1) [ "$rules_found" -gt 0 ] \
+			|| refuse doc-rules "gate/doc-rules exited 1 with no finding line, '$rules_said', so the lines the strand adds to the docs are not shown to keep the DOC rules (playbook, The gate dossier)" ;;
+		*) refuse doc-rules "gate/doc-rules exited $rules_status with '$rules_said', so the lines the strand adds to the docs are not shown to keep the DOC rules (playbook, The gate dossier)" ;;
+	esac
+fi
+
 # The paths each commit changes are read once, into a file per commit, so a read git fails is a
 # refusal, never a commit that changes no test: a pipe would hide git's status behind grep's.
 mkdir "$scratch/touched"
