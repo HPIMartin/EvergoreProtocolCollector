@@ -1,9 +1,13 @@
 Feature: The service refuses to start on a setting that would break it silently
   A missing secret or a throttle setting that makes no sense does not surface as an error while the
   service runs; it surfaces as a collection that never signs in, or as a throttle that admits nobody
-  or never turns a client away. The service therefore checks these settings when it starts and
-  refuses to start, naming the setting, instead of running without them. The service's time zone is
-  not one of them: the service starts in any time zone.
+  or never turns a client away. A reverse proxy address that is not one network address would leave
+  the service believing no reverse proxy without a word, so the whole guild would be counted and
+  logged at the proxy's one address ("The service behind the reverse proxy"). The service therefore
+  checks these settings when it starts and refuses to start, naming the setting, instead of running
+  without them. An unset or blank reverse proxy address is how the operator says there is no reverse
+  proxy: the service starts and believes none. The service's time zone is not one of these settings:
+  the service starts in any time zone.
 
   Rule: The secrets the service needs must be set
 
@@ -78,3 +82,33 @@ Feature: The service refuses to start on a setting that would break it silently
         | setting                   | value |
         | anonymous-burst           | 1     |
         | anonymous-refill-interval | 1s    |
+
+  Rule: The reverse proxy's network address is one network address or nothing
+
+    Scenario Outline: A reverse proxy address that is <kind> is refused
+      Given EVERGORE_REVERSE_PROXY_ADDRESS is "<value>"
+      When the operator starts the service
+      Then the service does not start
+      And the service's log says "Configuration property 'evergore.reverse-proxy.address' must be one network address, or unset or blank to believe no reverse proxy."
+
+      Examples:
+        | kind          | value                  |
+        | a host name   | proxy.example          |
+        | a network     | 192.0.2.0/24           |
+        | two addresses | 192.0.2.10, 192.0.2.11 |
+        | a word        | not-an-address         |
+        | a short form  | 192.0.2                |
+        | out of range  | 256.0.2.10             |
+        | with a port   | 192.0.2.10:8080        |
+
+    Scenario Outline: A reverse proxy address that is <kind> lets the service start
+      Given EVERGORE_REVERSE_PROXY_ADDRESS is <state>
+      When the operator starts the service
+      Then the service starts
+
+      Examples:
+        | kind            | state          |
+        | an IPv4 address | "192.0.2.10"   |
+        | an IPv6 address | "2001:db8::10" |
+        | unset           | unset          |
+        | blank           | blank          |

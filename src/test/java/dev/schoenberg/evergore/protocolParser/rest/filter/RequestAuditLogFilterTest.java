@@ -1,5 +1,7 @@
 package dev.schoenberg.evergore.protocolParser.rest.filter;
 
+import java.util.Optional;
+
 import io.micronaut.core.async.publisher.Publishers;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
@@ -9,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.reactivestreams.Publisher;
 
 import dev.schoenberg.evergore.protocolParser.LoggerSpy;
+import dev.schoenberg.evergore.protocolParser.helper.config.ReverseProxyConfiguration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -17,7 +20,8 @@ class RequestAuditLogFilterTest {
 	private static final String USER_AGENT = "Firefox/141.0";
 
 	private final LoggerSpy logger = new LoggerSpy();
-	private final RequestAuditLogFilter tested = new RequestAuditLogFilter(new ClientIp(), logger);
+	private final RequestAuditLogFilter tested = new RequestAuditLogFilter(
+			new ClientIp(new ConnectionAddress(), ReverseProxy.from(new ReverseProxyConfiguration(Optional.empty()))), logger);
 	private final RecordingChain chain = new RecordingChain();
 
 	@Test

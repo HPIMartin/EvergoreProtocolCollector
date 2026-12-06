@@ -21,7 +21,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 public class ClientWithLoginSteps {
 	private static final String A_CLIENT = "198.51.100.1";
-	private static final int REQUESTS_WITH_A_LOGIN_IN_A_COUNT = 30;
 
 	private final ClientTraffic traffic;
 	private final LoginRequests logins;
@@ -52,12 +51,7 @@ public class ClientWithLoginSteps {
 	@Given("a client at the network address {string} logged in as {string} was turned away for sending too many requests")
 	public void aClientAtLoggedInWasTurnedAway(String address, String name) {
 		startAs(address, name);
-
-		assertThat(sendWithTheLogin(REQUESTS_WITH_A_LOGIN_IN_A_COUNT)).as("the requests the client was allowed to send").containsOnly(SERVED);
-		int beyond = sendWithTheLogin(1).getFirst();
-
-		assertThat(beyond).as("the request beyond the allowed ones").isEqualTo(TOO_MANY_REQUESTS);
-		traffic.rememberTheClientWasTurnedAwayNow();
+		traffic.turnAwayWithTheClientsLogin(Map.of());
 	}
 
 	@Given("a client at the network address {string} logged in as {string} has sent {int} requests within its first second")

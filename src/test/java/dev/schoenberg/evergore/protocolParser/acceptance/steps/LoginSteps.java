@@ -103,6 +103,12 @@ public class LoginSteps {
 		logIn(name, password);
 	}
 
+	@When("a member logs in as {string} with the password {string} at the guild's old address")
+	public void aMemberLogsInWithThePasswordAtTheGuildsOldAddress(String name, String password) {
+		browser.opensTheServiceOffTheLoopback();
+		logIn(name, password);
+	}
+
 	@When("a/the member logs in as {string} with the password {string} the member chose")
 	public void aMemberLogsInWithThePasswordTheMemberChose(String name, String password) {
 		logIn(name, password);

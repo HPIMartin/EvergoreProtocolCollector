@@ -9,6 +9,7 @@ its specification: each check it carries is there because that step once failed 
 ```sh
 EVERGORE_CREDENTIALS_USERNAME=… EVERGORE_CREDENTIALS_PASSWORD=… \
   EVERGORE_SECURITY_API_TOKEN=<any non-blank value> \
+  EVERGORE_REVERSE_PROXY_ADDRESS=<the reverse proxy's address, or blank> \
   deploy/epc-deploy deploy --host <host> --ssh-user <user> --container <name> \
   --database-dir <the directory mounted at /database> --image evergore-protocol-collector:<version>
 ```
@@ -41,15 +42,35 @@ EVERGORE_CREDENTIALS_USERNAME=… EVERGORE_CREDENTIALS_PASSWORD=… \
   - the failure prints the way back like every other failure after the replacement.
 
 - **Nothing machine-specific is committed:** host, ssh user, container name, mount directory, image
-  tag and the three secrets are parameters or environment variables, and a missing one stops the run
-  before it reaches any machine. The repository is public.
+  tag, the three secrets and the reverse proxy's address are parameters or environment variables,
+  and a missing one stops the run before it reaches any machine. The repository is public.
+- **`EVERGORE_REVERSE_PROXY_ADDRESS` must be set in the caller's environment**, for the deploy and
+  the rollback alike:
+  - blank is allowed and believes no reverse proxy;
+  - unset refuses the run before it reaches any machine;
+  - a value holding a newline is refused, since no environment file can carry it;
+  - a value that is not blank must be one network address as the service reads it (no port, no
+    brackets, no zone, no IPv4-mapped address), or the run stops before it reaches any machine;
+  - a value of blanks alone names no proxy, as the service reads it;
+  - a named proxy beside a port published beyond loopback (on every address, `0.0.0.0` or `::`)
+    refuses the run before anything changes, since Docker hands connections of other senders in
+    from the bridge gateway too, the proxy's own address;
+    - so the proxy's address is named only at the guild's move, together with the
+      `127.0.0.1:8080:8080` binding (author decision 2026-12-06,
+      [open-questions.md](../open-questions.md));
+  - the value goes into the container's 0600 env file beside the three secrets and `TZ=UTC`
+    (step 5);
+  - a rollback carries it too, and an older release ignores it;
+  - the dry run prints it;
+  - what the service does with it, and its limit: [build-run-deploy.md](build-run-deploy.md),
+    "Runtime configuration & secrets".
 - **`--backup` and `--database-file` are file names, not paths.** They are concatenated onto the
   mount directory, so a value carrying a slash or a `..` would let a rollback copy a file from
   outside the mount over the live database.
 - **The secrets never enter a command line** on either machine: they travel over the ssh channel
   into a 0600 file on the host and are removed again once the container is up (step 5).
-- **`--dry-run` is a rehearsal, not a print-out.** Every read really runs: container, port, policy,
-  mount, and the write probe, which appends nothing. Every mutation is printed with its resolved
+- **`--dry-run` is a rehearsal, not a print-out.** Every read really runs: container, port binding,
+  policy, mount, and the write probe, which appends nothing. Every mutation is printed with its resolved
   arguments and skipped. The probe uses the image already on the host, since the release image has
   not been transferred.
 - **Order:** build with the labels → read the running container → check the ssh user's access to
@@ -61,6 +82,9 @@ EVERGORE_CREDENTIALS_USERNAME=… EVERGORE_CREDENTIALS_PASSWORD=… \
   each of its two halves means (step 7) and refuses without `--yes`.
 - **The verification runs over ssh against `localhost:<published port>`**, so it does not depend on
   the work machine reaching the service. It does not prove the externally forwarded path.
+  - A port bound to `127.0.0.1` alone keeps that check valid, since `localhost` reaches it.
+  - A port bound to another single address is refused before anything changes, since
+    `localhost` cannot reach it (step 5).
 - **`deploy/self-test` proves the checks still bite.** `docker`, `curl` and `ssh` are stubs and a
   real file stands in for the database; each check gets a good state that passes and a faked bad
   state that fails the run before it can do damage. Assertions read the journal of commands that
@@ -122,9 +146,10 @@ EVERGORE_CREDENTIALS_USERNAME=… EVERGORE_CREDENTIALS_PASSWORD=… \
      can still write (deploy step 3); only `sudo` keeps an owner other than the copying user.
   2. `docker rename epc epc-old && docker update --restart no epc-old`: the old container stays as
      the rollback to the old directory, and nothing starts it by itself.
-  3. Recreate `epc` with exactly the parameters `epc-deploy` uses (deploy step 5: image,
-     `-p 80:8080`, `--restart unless-stopped`, the 0600 env file with the three secrets and
-     `TZ=UTC`), only the `-v <new>:/database` changed.
+  3. Recreate `epc` with exactly the parameters `epc-deploy` uses (deploy step 5: image, the
+     running container's `-p` binding with its host address, `--restart unless-stopped`, the 0600
+     env file with the three secrets, `EVERGORE_REVERSE_PROXY_ADDRESS` and `TZ=UTC`), only the
+     `-v <new>:/database` changed.
   4. Verify as in deploy step 6 (health `200`, an api call without a login `401`).
   5. Set `EPC_DEPLOY_DATABASE_DIR` in `deploy.local.env` to the new directory, so the next
      deploy's pre-flight matches. `epc-old` does not bother the next deploy, which only touches
@@ -280,6 +305,7 @@ CLI targets that same daemon; on the agent seat against its own daemon (above). 
    docker run -d --name epc -p 80:8080 \
      -e EVERGORE_CREDENTIALS_USERNAME=<evergore login> \
      -e EVERGORE_CREDENTIALS_PASSWORD=<evergore password> -e TZ=UTC \
+     -e EVERGORE_REVERSE_PROXY_ADDRESS=<the reverse proxy's address, or blank> \
      -v "<host>/database:/database" evergore-protocol-collector:<version>
    ```
 
@@ -310,6 +336,17 @@ CLI targets that same daemon; on the agent seat against its own daemon (above). 
      not set: the home server runs with **`unless-stopped`** (read off the container 2026-09-21),
      so the service comes back after a host reboot and stays down only after an explicit stop. The
      script copies whatever policy it reads.
+   - **The script keeps the binding's host address too:**
+     - it reads the host address of the `8080/tcp` binding with its port and passes the binding on
+       unchanged;
+     - `-p 127.0.0.1:<port>:8080` stays loopback-only;
+     - an IPv6 host address is carried in brackets;
+     - `8080` published on two host addresses, or a host address it cannot read, is refused before
+       anything changes;
+     - a host address other than loopback (`127.0.0.1`, `::1`) or every address (`0.0.0.0`, `::`)
+       is refused before anything changes, since the check at `localhost` cannot reach it;
+     - at the guild's move to the HTTPS address the binding becomes `127.0.0.1:8080:8080`, the
+       author's step, and the reverse proxy's address is named in that same step, never before.
    - **Timeline** (measured 2026-08-16 on both machines): the server answers after ~1 s, the first
      collection starts 30 s after startup (`getCollectorInitialDelaySeconds`), and extraction plus
      evaluation together took **16 s** on the work machine and **42 s** on the home server. So
@@ -367,6 +404,9 @@ CLI targets that same daemon; on the agent seat against its own daemon (above). 
      stand served, and `lastUpdated` from `/api/v1/admin/status`; that is the cheapest proof the
      mounted database is the intended one and not an empty new file.
    - **Rate limit:**
+     - the client IP is the connection's address in canonical form, or the member's address the
+       named reverse proxy forwards ([architecture.md](architecture.md), "Layers & responsibilities
+       (condensed)");
      - a request without a login draws from a bucket of 10 per client IP, which gains one every 10 s;
      - a request with a login counts in a pot of the client IPs and accounts its requests link, 30
        per 10 s, then a 1-minute block of every IP and account of the pot;
@@ -384,6 +424,7 @@ CLI targets that same daemon; on the agent seat against its own daemon (above). 
    docker run -d --name epc -p 80:8080 \
      -e EVERGORE_CREDENTIALS_USERNAME=<evergore login> \
      -e EVERGORE_CREDENTIALS_PASSWORD=<evergore password> -e TZ=UTC \
+     -e EVERGORE_REVERSE_PROXY_ADDRESS=<the reverse proxy's address, or blank> \
      -v "<host>/database:/database" evergore-protocol-collector:<previous version>
    ```
 

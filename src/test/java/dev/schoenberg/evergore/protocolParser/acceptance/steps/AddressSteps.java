@@ -8,7 +8,7 @@ import io.cucumber.java.en.When;
 
 import dev.schoenberg.evergore.protocolParser.acceptance.operator.ClientAnswer;
 import dev.schoenberg.evergore.protocolParser.acceptance.operator.ServiceRequests;
-import dev.schoenberg.evergore.protocolParser.rest.filter.AcceptanceClientIp;
+import dev.schoenberg.evergore.protocolParser.rest.filter.AcceptanceConnectionAddress;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -48,7 +48,7 @@ public class AddressSteps {
 
 	@When("a client without a login asks for an address that {trickedAddress}")
 	public void aClientWithoutALoginAsksForAnAddressThat(String address) {
-		received.remember(requests.get(address, Map.of(AcceptanceClientIp.HEADER, A_CLIENT, "Accept", "text/html")));
+		received.remember(requests.get(address, Map.of(AcceptanceConnectionAddress.HEADER, A_CLIENT, "Accept", "text/html")));
 	}
 
 	@Then("the operator finds the client sent to the login page")

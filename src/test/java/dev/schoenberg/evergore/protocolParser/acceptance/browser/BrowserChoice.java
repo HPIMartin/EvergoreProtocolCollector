@@ -1,6 +1,9 @@
 package dev.schoenberg.evergore.protocolParser.acceptance.browser;
 
 import java.io.File;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
 import java.net.URI;
 import java.util.Map;
 
@@ -30,6 +33,25 @@ public class BrowserChoice {
 
 	public String serviceHost() {
 		return grid == null ? LOCAL_HOST : DEVCONTAINER_ON_THE_GRID;
+	}
+
+	public String serviceHostOffTheLoopback() {
+		if (grid != null) {
+			return DEVCONTAINER_ON_THE_GRID;
+		}
+		return silentThrow(() -> NetworkInterface
+				.networkInterfaces()
+				.filter(BrowserChoice::isUpAndNotLoopback)
+				.flatMap(NetworkInterface::inetAddresses)
+				.filter(address -> address instanceof Inet4Address && !address.isLoopbackAddress() && !address.isLinkLocalAddress())
+				.map(InetAddress::getHostAddress)
+				.findFirst()
+				.orElseThrow(() -> new IllegalStateException(
+						"This machine has no network address off the loopback, so a browser would accept a login kept for HTTPS only over plain HTTP")));
+	}
+
+	private static boolean isUpAndNotLoopback(NetworkInterface network) {
+		return silentThrow(() -> network.isUp() && !network.isLoopback());
 	}
 
 	WebDriver start() {

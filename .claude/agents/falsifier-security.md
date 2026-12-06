@@ -175,7 +175,8 @@ earlier findings:
 - whatever your brief says, these author decisions stand for 0.5.0 (`docs/open-questions.md`, the
   older rows in `docs/open-questions-archive.md`) and
   are never findings:
-  - 0.5.0 runs over plain HTTP, and the cookie carries no `Secure` flag (2026-10-15);
+  - over plain HTTP the cookie carries no `Secure` flag (2026-10-15); through the named reverse proxy
+    over HTTPS it carries it (2026-12-06);
   - the login page tells a resting member that the account rests, its own message (2026-10-15);
   - the app prints a temporary admin key on the console at every start (2026-10-14);
   - `/health` answers without a token, with the bare minimum of payload (2026-10-14);

@@ -46,6 +46,11 @@ public class StartupSteps {
 		settings.blank(variable);
 	}
 
+	@Given("{word} is {string}")
+	public void isSetTo(String variable, String value) {
+		settings.setVariable(variable, value);
+	}
+
 	@Given("the service's time zone is {string}")
 	public void theServicesTimeZoneIs(String zone) {
 		if (!runsAlone) {

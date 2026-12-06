@@ -10,7 +10,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 @AnalyzeClasses(packages = "dev.schoenberg.evergore.protocolParser", importOptions = ImportOption.DoNotIncludeTests.class)
 class UsageRecordsHoldNoAddressTest {
 	@ArchTest
-	static final ArchRule nothingThatRecordsTheUsageReadsTheClientsAddress = noClasses()
+	static final ArchRule nothingThatRecordsTheUsageReadsAnAddress = noClasses()
 			.that()
 			.resideInAPackage("..usage..")
 			.or()
@@ -19,5 +19,8 @@ class UsageRecordsHoldNoAddressTest {
 			.haveSimpleNameContaining("PageLoad")
 			.should()
 			.dependOnClassesThat()
-			.haveSimpleName("ClientIp");
+			.haveSimpleName("ClientIp")
+			.orShould()
+			.dependOnClassesThat()
+			.haveSimpleName("ConnectionAddress");
 }

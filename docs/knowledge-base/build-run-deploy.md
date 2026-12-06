@@ -710,6 +710,8 @@ Almost everything is hard-coded in `helper/config/Configuration.java` (⚠️ **
 | DB path | `database/temp.sqlite` | JDBC `jdbc:sqlite:database/temp.sqlite`; under Docker → mounted `/database/temp.sqlite`. |
 | Public paths | `evergore.security.public-paths` in `application.yml`: `/login`, `/login/**`, `/api/v1/login`, `/api/v1/login/new-password`, `/health` (bound by the `SecurityConfiguration` `@ConfigurationProperties` record) | The **only** login-free surface; Ant patterns, matched against the canonicalized path by `PublicPaths`. Everything not listed needs a login, so a new controller is protected by default. Empty or unset ⇒ everything is protected (fail closed), which makes a misconfiguration a visible redirect to the login page on `/` rather than a silent hole. |
 | Rate limit | `evergore.rate-limit.*`: `max-requests-per-interval` `30`, `interval` `10s`, `block-duration` `1m`, `max-tracked-clients` `10000`, `anonymous-burst` `10`, `anonymous-refill-interval` `10s` (bound by the `RateLimitConfiguration` `@ConfigurationProperties` record) | Request throttle in `RateLimitFilter`: `max-requests-per-interval`, `interval` and `block-duration` are a pot's of requests with a login, the two `anonymous-*` settings a client IP's bucket of requests without one, `max-tracked-clients` bounds the IPs and accounts tracked (details: bullets below the table). |
+| Reverse proxy | `evergore.reverse-proxy.address`, env-injected as `EVERGORE_REVERSE_PROXY_ADDRESS`, blank when unset (bound by the `ReverseProxyConfiguration` `@ConfigurationProperties` record) | The one network address of the reverse proxy (what the service takes from it: [architecture.md](architecture.md), "Layers & responsibilities (condensed)"): an IPv4 dotted quad without leading zeros, or an IPv6 address in hex groups without brackets, zone, prefix or port. Unset or blank names no reverse proxy, and then no forwarded header is believed. Anything else refuses the start (`ReverseProxyStartupValidator`) with `Configuration property 'evergore.reverse-proxy.address' must be one network address, or unset or blank to believe no reverse proxy.` The author enters the value at deploy time; it stands in no repository file (its limit: bullets below the table). |
+| Host resolution | `micronaut.server.host-resolution.host-header: Host` in `application.yml` | The host Micronaut resolves for a request comes from its `Host` header alone, so a client's `X-Forwarded-Host`, `Forwarded`, `X-Forwarded-Proto` or `X-Forwarded-Port` does not change it; Micronaut's default (`DefaultHttpHostResolver` with `ProxyHeaderParser`) would read them from any client. `HostResolutionTest` pins it for `X-Forwarded-Host` and `Forwarded`. Nothing under `src/main` reads `X-Forwarded-Host`, `Forwarded` or `X-Real-IP`. |
 | Password hash | `evergore.password-hash.*`: `memory-kibibytes` `65536`, `iterations` `3`, `parallelism` `1`, `max-concurrent` `2` (bound by the `PasswordHashConfiguration` `@ConfigurationProperties` record, the defaults declared on the record, not in `application.yml`) | The Argon2id cost of `Argon2idPasswordHasher` (64 MiB, 3 iterations, one lane) and how many hashes or checks run at once: a further one waits for a permit and is never refused, so the heap holds at most `max-concurrent` times 64 MiB of them. A `max-concurrent` below `1` fails the start (`PasswordHashStartupValidator`), naming the property. The test profile sets `1024` and `1`. |
 | Usage writing | `evergore.usage-writing.*`: `capacity` `10000`, `batch-size` `500`, `close-bound` `10s` (bound by the `UsageWritingConfiguration` `@ConfigurationProperties` record, the defaults declared on the record, not in `application.yml`) | How many usage records wait for their write at most (one more is dropped and counted), how many one write takes, and how long the close of the context waits for the writer before it counts what is left as lost. |
 
@@ -752,6 +754,20 @@ Almost everything is hard-coded in `helper/config/Configuration.java` (⚠️ **
     non-positive `interval`, `block-duration` or `anonymous-refill-interval`;
   - it is config-driven, with no hard-coded constants; the test profile raises the limit so the
     suite isn't throttled.
+- **What the reverse proxy sends** (Caddy, set up in the author's administration context):
+  - it sets `X-Forwarded-For` and `X-Forwarded-Proto`;
+  - it drops a client's own values of those two and of `Forwarded` and `X-Real-IP`;
+  - it also sets `Via` and `X-Forwarded-Host`, which the service does not read;
+  - `Host` passes unchanged.
+- **A named limit of the reverse proxy's address:** every sender Docker hands in from the bridge
+  gateway reaches the container under that same address: every local process on the home server,
+  and, while the port is published beyond loopback, a client Docker relays, as over IPv6.
+  - So any of them can set `X-Forwarded-For` or `X-Forwarded-Proto` and be believed.
+  - Its likelihood and countermeasure: [risks.md](../risks.md), the row on a sender Docker hands in
+    from the bridge gateway.
+  - The deploy refuses a named proxy beside a port published beyond loopback, so the proxy is
+    named only at the guild's move, beside the `127.0.0.1` binding
+    ([deploy-home-server.md](deploy-home-server.md)).
 - **Environment YAMLs hold overrides only** (author decision 2026-08-15). Micronaut merges the
   property sources, so `application-<env>.yml` is an overlay on `application.yml`, not a replacement:
   a key it repeats with the same value is duplication that silently rots when the base changes.
@@ -764,9 +780,12 @@ Almost everything is hard-coded in `helper/config/Configuration.java` (⚠️ **
   **no `server.port`** → defaults to **8080**. The settings bound
   from the *environment* are the two secrets of the **Evergore login**
   (`evergore.credentials.username` / `.password` ← `EVERGORE_CREDENTIALS_USERNAME` /
-  `EVERGORE_CREDENTIALS_PASSWORD`, via `CredentialsConfiguration`). Neither has a value in
-  `application.yml`, so none lives in the repo; `application-test.yml` carries dummy values because
-  every boot test would otherwise fail the startup validation.
+  `EVERGORE_CREDENTIALS_PASSWORD`, via `CredentialsConfiguration`) and the **reverse proxy's
+  address** (`evergore.reverse-proxy.address` ← `EVERGORE_REVERSE_PROXY_ADDRESS`, via
+  `ReverseProxyConfiguration`). None has a value in
+  `application.yml`, so none lives in the repo; `application-test.yml` carries dummy values for the
+  two secrets because every boot test would otherwise fail the startup validation.
+  - It also sets the host resolution (`micronaut.server.host-resolution.host-header`, table above).
   - It also sets the server's thread selection (`micronaut.server.thread-selection`) and the fixed
     IO pool (`micronaut.executors.io`), see [architecture.md](architecture.md), "Layers &
     responsibilities (condensed)".
@@ -796,6 +815,22 @@ nothing:
   is protected like `/overview`;
 - consequence for the SPA: even its shell and files need a login; a page is reached through the login
   page, and an API call whose login has ended answers **401**, which sends the SPA to the login page.
+
+**A foreign `Origin` on a request to a local host is answered 403 by Micronaut** (author decision
+2026-12-06, [open-questions.md](../open-questions.md)):
+
+- the source is the drive-by-localhost refusal of Micronaut 4.10.9's `CorsFilter`;
+- it applies when the resolved host is `http(s)://localhost…` or `http(s)://127.…` and the
+  `Origin`'s host is neither `localhost` nor `127.0.0.1`;
+- it answers **403** with an empty body;
+- its switch, `micronaut.server.cors.localhost-pass-through`, stays at its default;
+- protection against a cross-site request stays the login cookie's `SameSite=Lax`;
+- behind the reverse proxy the `Host` is the service's public name, so a member's browser is not
+  refused;
+- `ForeignOriginTest` pins it: the `Host` `localhost`, `localhost:8080` or `127.0.0.1` with a
+  foreign `Origin` is answered 403, a public `Host` with its own `Origin` passes;
+- a named limit, not pinned: the `Host` `[::1]` with a foreign `Origin` is not refused by that
+  check.
 
 **Public means login-free, nothing else** (author decision 2026-08-14): the rate limit and the
 audit log apply to every path, so `evergore.security.public-paths` is the *only* list of paths with
@@ -1004,11 +1039,17 @@ answered (measured on Micronaut 4.10.9).
     missing `next`, give `/`;
 - a right chosen password answers **200** `{"step":"logged-in","next":"<target>"}` and sets the
   session cookie
-  `epc_session=<login>; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax`:
+  `epc_session=<login>; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax`, followed by `; Secure`
+  where the request came over HTTPS through the reverse proxy:
   - the value is the signed login, which ends exactly 7 days after it was made;
   - `Max-Age` is relative, so no `Expires` is sent and the browser keeps the cookie whatever the
     service's clock reads;
-  - no `Secure` flag, since the service runs over plain HTTP ([risks.md](../risks.md));
+  - `Secure` stands exactly when `ClientScheme` says the request came over HTTPS through the named
+    reverse proxy ([architecture.md](architecture.md), "Layers & responsibilities (condensed)");
+  - the same rule holds for every cookie the service sets: the login, the admin key's login, the
+    new password after a reset, the password change and the logout;
+  - a request over plain HTTP gets the cookie without `Secure`, so a login over plain HTTP still
+    works ([risks.md](../risks.md));
 - a right password the service issued answers **200** `{"step":"choose-new-password"}` and sets no
   cookie: a login is issued only together with a new password;
 - an unknown name and a wrong password both answer **401** `{"refusal":"wrong-name-or-password"}`:
@@ -1092,7 +1133,10 @@ The checks run in this order:
   - the console admin key's login has no account, cannot change a password and sees no notice
     (`{"name":"admin","canChangePassword":false,"notice":false,"role":"admin"}`);
 - `POST /api/v1/logout` answers **204**:
-  - the cookie is cleared, `epc_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`;
+  - the cookie is cleared, `epc_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`, followed by
+    `; Secure` where the logout request came over HTTPS through the reverse proxy;
+  - the clearing line follows the logout request's own way: the service does not note which way a
+    login came (author decision 2026-12-06, [open-questions.md](../open-questions.md));
   - that login ends at once: the service remembers its `jti` in memory until its expiry
     (`LogOut`);
   - so a copy of it opens nothing;

@@ -419,9 +419,10 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
   the same dates and name lists off either.
 - **A client's raw request** (`ServiceRequests`, `acceptance.operator`): an HTTP/1.0 `GET` written
   on a socket, because `java.net.URI` refuses the garbled addresses the security scenarios send.
-  The client's network address travels in the `X-Acceptance-Client-Address` header, which
-  `AcceptanceClientIp` (test source in `rest.filter`, replacing `ClientIp` in the acceptance
-  environment) takes before the socket's own address: no local socket comes from `203.0.113.7`.
+  The sender's connection address travels in the `X-Acceptance-Client-Address` header, which
+  `AcceptanceConnectionAddress` (test source in `rest.filter`, replacing `ConnectionAddress` in the
+  acceptance environment) takes before the socket's own address: no local socket comes from
+  `203.0.113.7`.
   The throttle's windows move on `ScenarioTime`, starting off the clock's ten-second grid and 30 ms
   a request, so neither a fixed window nor a count from the latest request passes; no step waits
   one out.
@@ -498,6 +499,7 @@ the **rename safety** of the JSON contract and the DB schema (`RenameSafetyTest`
 the reason phrase staying free of the requested value, through the real Netty write (`ApplicationExceptionHandlerHttpTest`) ·
 the pots of requests with a login (`LoginPotsTest`: no lost counts under 20 threads, deterministic expiry, merging, the bound), the bucket of a client without a login and the bound on its map (`AnonymousBucketTest`, `AnonymousBucketsTest`), the limit applying to every path, a head the server cannot read included (`RateLimitFilterTest`, `UnreadableHeadServerTest`, `UnreadableHeadReplacerTest`, `UnreadableHeadRescueTest`, `HeaderRescueTest`, `UnreadableRequestTest`, `UnreadableRequestFilterTest`), and the audit line for every request (`RequestAuditLogFilterTest`) ·
 `RateLimitStartupValidator` (startup aborts on any rate-limit value that would disable the throttle) and `CredentialsStartupValidator` (startup aborts on an unset/blank Evergore login, pinned through a real context boot) ·
+the client address and scheme behind the named reverse proxy (`ClientIpTest`, `ClientSchemeTest`, `NetworkAddressTextTest`, `ReverseProxyStartupValidatorTest`), the login cookie's `Secure` (`SessionCookieTest` and the three controller tests), the host resolved from `Host` alone (`HostResolutionTest`) and the framework's 403 on a foreign `Origin` to a local host (`ForeignOriginTest`) ·
 the SPA seam: history fallback vs. 404 in both directions (`SpaHistoryFallbackTest`, `SpaNavigationPathsTest`), bundle packaging (`SpaBundlePackagingTest`) and the bundled SPA painting real API data in a real browser (`DashboardBrowserSmokeTest`) ·
 `BankEntry`/`StorageEntry` value equality (load-bearing for the window dedup) ·
 `SeleniumPageSource`'s driver lifecycle (quit on success and failure, failure logging, deterministic wait timeout via injected clock/sleeper) and, in `EvergoreSession`, the sign-in both it and the catalog scrape use (the configured credentials reach the form, the consent banner is optional, the browser ends on the game; a failed login warns without leaking them) ·

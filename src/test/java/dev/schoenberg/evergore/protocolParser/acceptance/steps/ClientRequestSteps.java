@@ -31,7 +31,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class ClientRequestSteps {
 	private static final String HEALTH_CHECK = "/health";
 	private static final String USER_AGENT = "User-Agent";
-	private static final int REQUESTS_WITHOUT_A_LOGIN_AT_ONCE = 10;
 	private static final int LONG_ADDRESS = 5000;
 
 	private final ClientTraffic traffic;
@@ -82,13 +81,13 @@ public class ClientRequestSteps {
 	@Given("a client at the network address {string} was turned away for sending too many requests without a login")
 	public void aClientAtWasTurnedAwayWithoutALogin(String address) {
 		traffic.useClient(address, Optional.empty());
-		turnAway(Map.of());
+		traffic.turnAway(Map.of());
 	}
 
 	@Given("a client at the network address {string} with the browser {string} was turned away for sending too many requests without a login")
 	public void aClientAtWithTheBrowserWasTurnedAwayWithoutALogin(String address, String browser) {
 		traffic.useClient(address, Optional.empty());
-		turnAway(Map.of(USER_AGENT, browser));
+		traffic.turnAway(Map.of(USER_AGENT, browser));
 	}
 
 	@When("the client sends one more request {delay} after its first")
@@ -218,15 +217,6 @@ public class ClientRequestSteps {
 	@Then("the operator finds every one of its requests served")
 	public void theOperatorFindsEveryOneOfItsRequestsServed() {
 		assertThat(traffic.statuses()).isNotEmpty().containsOnly(SERVED);
-	}
-
-	private void turnAway(Map<String, String> headers) {
-		traffic.startOffTheClocksGrid();
-
-		assertThat(traffic.send(REQUESTS_WITHOUT_A_LOGIN_AT_ONCE, LOGIN_PAGE, headers)).as("the requests the client was allowed to send").containsOnly(SERVED);
-		int beyond = traffic.send(1, LOGIN_PAGE, headers).getFirst();
-
-		assertThat(beyond).as("the request beyond the allowed ones").isEqualTo(TOO_MANY_REQUESTS);
 	}
 
 	private void askForTheHealthCheckWith(String login, Duration delay) {

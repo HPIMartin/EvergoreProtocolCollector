@@ -18,6 +18,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.account.PasswordRefu
 import dev.schoenberg.evergore.protocolParser.exceptions.AccessNotAllowed;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.ChangePasswordRequest;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.Refusal;
+import dev.schoenberg.evergore.protocolParser.rest.filter.ClientScheme;
 import dev.schoenberg.evergore.protocolParser.rest.filter.LoginAttribute;
 
 import static io.micronaut.http.MediaType.APPLICATION_JSON;
@@ -27,9 +28,11 @@ public class PasswordController {
 	public static final String PATH = "/api/v1/password";
 
 	private final ChangePassword changePassword;
+	private final ClientScheme clientScheme;
 
-	public PasswordController(ChangePassword changePassword) {
+	public PasswordController(ChangePassword changePassword, ClientScheme clientScheme) {
 		this.changePassword = changePassword;
+		this.clientScheme = clientScheme;
 	}
 
 	@Post
@@ -39,7 +42,7 @@ public class PasswordController {
 		Login login = request.getAttribute(LoginAttribute.NAME, Login.class).orElseThrow(AccessNotAllowed::new);
 		ChangePasswordOutcome outcome = changePassword.with(login, textOf(body.currentPassword()), textOf(body.newPassword()));
 
-		return outcome.accept(new Answer());
+		return outcome.accept(new Answer(clientScheme.isHttps(request)));
 	}
 
 	private static String textOf(String field) {
@@ -47,9 +50,15 @@ public class PasswordController {
 	}
 
 	private static final class Answer implements ChangePasswordOutcome.Visitor<HttpResponse<?>> {
+		private final boolean secure;
+
+		Answer(boolean secure) {
+			this.secure = secure;
+		}
+
 		@Override
 		public HttpResponse<?> onChanged(String loginValue) {
-			return HttpResponse.noContent().header(SessionCookie.HEADER, SessionCookie.holding(loginValue));
+			return HttpResponse.noContent().header(SessionCookie.HEADER, SessionCookie.holding(loginValue, secure));
 		}
 
 		@Override

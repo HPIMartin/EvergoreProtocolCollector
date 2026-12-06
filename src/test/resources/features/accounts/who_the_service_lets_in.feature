@@ -5,12 +5,13 @@ Feature: Who the service lets in
   browser to the login page, as "Access with a login" says, and every other address, one it does not
   serve included, is refused. Only a login the service issued, that has not ended, opens anything. A
   login gives the same answer for a name without an account as for a wrong password. The service
-  keeps a login in the browser where no script of a page can read it, for 7 days from its arrival
-  and, while 0.5.0 runs over plain HTTP, not only for HTTPS; the browser sends it along when a
-  member follows a link from another site, such as the guild's chat, but with nothing another site's
-  page sends on its own; logging out clears it. Neither the guild's old token nor a name, a password
-  or a login written into an address opens anything. The admin's key is in "The admin key". Each row
-  names a kind of request or of login, not its content.
+  keeps a login in the browser where no script of a page can read it, for 7 days from its arrival;
+  the browser sends it along when a member follows a link from another site, such as the guild's
+  chat, but with nothing another site's page sends on its own; logging out asks it to forget the
+  login. Whether the browser is asked to keep a login for HTTPS only, and how logging out asks it to
+  forget the login, over HTTPS and over plain HTTP, is in "A login over HTTPS". Neither the guild's old token nor a name, a password or a login written into
+  an address opens anything. The admin's key is in "The admin key". Each row names a kind of
+  request or of login, not its content.
 
   Background:
     Given the guild bank ledger holds:
@@ -104,21 +105,15 @@ Feature: Who the service lets in
       Then the operator finds the request refused for lacking a login
       And the operator finds a new login as "Aurora" with the password "Sommer-2026!" opening the overview's figures
 
-  Rule: The browser keeps a login for 7 days, out of reach of the page's scripts, and forgets it on logging out
+  Rule: The browser keeps a login for 7 days, out of reach of the page's scripts
 
     Scenario: The service keeps a login for 7 days from its arrival, out of reach of the page's scripts and of what other sites send
       When a client logs in as "Aurora" with the password "Sommer-2026!"
       Then the operator finds the login kept for 7 days counted from its arrival in the browser, whatever date the service's clock reads
       And the operator finds the login out of reach of the page's scripts
       And the operator finds the login not sent along with what another site's page sends on its own
-      And the operator finds the login not marked for HTTPS only, since the service still runs over plain HTTP
 
     Scenario: A link followed from another site arrives with the member's login
       Given a member has logged in as "Aurora" with the password "Sommer-2026!"
       When the member follows a link to the overview from a page of another site
       Then the page is headed "Übersicht"
-
-    Scenario: Logging out clears the login from the browser
-      Given a client has logged in as "Aurora" with the password "Sommer-2026!"
-      When the client logs out
-      Then the operator finds the login cleared from the client's browser

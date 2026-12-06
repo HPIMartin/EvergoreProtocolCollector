@@ -7,13 +7,20 @@ public final class SessionCookie {
 
 	static final String HEADER = "Set-Cookie";
 
+	private static final String ATTRIBUTES = "; Path=/; HttpOnly; SameSite=Lax";
+	private static final String SECURE = "; Secure";
+
 	private SessionCookie() {}
 
-	static String cleared() {
-		return NAME + "=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax";
+	static String cleared(boolean secure) {
+		return NAME + "=; Max-Age=0" + ATTRIBUTES + secureIf(secure);
 	}
 
-	static String holding(String loginValue) {
-		return NAME + "=" + loginValue + "; Max-Age=" + Login.LIFETIME.toSeconds() + "; Path=/; HttpOnly; SameSite=Lax";
+	static String holding(String loginValue, boolean secure) {
+		return NAME + "=" + loginValue + "; Max-Age=" + Login.LIFETIME.toSeconds() + ATTRIBUTES + secureIf(secure);
+	}
+
+	private static String secureIf(boolean secure) {
+		return secure ? SECURE : "";
 	}
 }
