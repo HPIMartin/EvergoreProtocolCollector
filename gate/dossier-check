@@ -1437,15 +1437,21 @@ while IFS="$tab" read -r held record; do
 	sed -n 's/^blob: [^ ]* //p' "$record" | tr -d '\r' > "$scratch/named"
 	tr -d '\r' < "$record" | grep -v '^commit: ' | marker="$failure_marker" call="$call_error_re" \
 		awk -v tab="$tab" -v lines="$scratch/lines" -v calls="$scratch/calls" '
-		# The error of the call a text names, or "": an empty call_error_re matches only an empty text.
-		function called(s) { return match(s, call) ? substr(s, RSTART, RLENGTH) : "" }
+		# The error of the call a text opens with, behind blanks and a package, followed by a colon or
+		# by " at ", or "": an empty call_error_re names none, its match being empty.
+		function called(s) {
+			sub(/^ *([a-z]+\.)*/, "", s)
+			if (!match(s, "^(" call ")(:| at )")) return ""
+			sub(/(:| at ).*/, "", s)
+			return s
+		}
 		BEGIN { marker = ENVIRON["marker"]; call = ENVIRON["call"]; printf "" > lines; printf "" > calls }
 		{ line[NR] = $0 }
 		END {
 			for (i = 1; i <= NR; i++) {
 				if (line[i] !~ marker) continue
 				why = called(substr(line[i], index(line[i], " - ") + 3))
-				for (j = i + 1; j <= NR && why == ""; j++) why = called(line[j])
+				for (j = i + 1; j <= NR && why == "" && line[j] !~ marker; j++) why = called(line[j])
 				if (why == "") print line[i] > lines
 				else print why tab line[i] > calls
 			}
