@@ -3,6 +3,8 @@ micronaut:
     name: Evergore Protocol Parser
   server:
     thread-selection: IO
+    host-resolution:
+      host-header: Host
     netty:
       responses:
         file:
