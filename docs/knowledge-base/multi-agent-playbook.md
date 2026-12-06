@@ -845,6 +845,17 @@ authentication surface ("Cadence").
   - each is `fixed <strand commit>`, `backlog <ID>` (a row `docs/backlog.md` holds at the tip),
     `debt <file>` or `rejected <reason>`; a commit is named by 7 to 64 hex digits; anything else is
     refused;
+  - a `fixed` line is a fold, so a `findings.txt` that holds one names its panel round once, on a
+    line `round: <n>`, `n` a number from 1 to 9999 (author answer 4a, 2026-12-04);
+    - from round 2 on a `fixed` line names its finding's class after the commit, `class: severe`
+      or `class: not-severe` (handbook §9, "Cap on the PC");
+    - a fold without a round line is refused;
+    - a second round line is refused;
+    - a round that is no number from 1 to 9999 is refused;
+    - a fold from round 2 on without its class is refused;
+    - a class word other than these two is refused;
+    - Why: a fold outside the severe class then shows in the dossier before it is made.
+    - A named limit: the check holds the round as written, not as counted.
   - a `fixed` commit is neither the tip its raising report's `tip:` line names nor a commit below
     it;
     - Why: a commit that report already had before it, its own tip included, cannot answer its
