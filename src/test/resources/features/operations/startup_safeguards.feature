@@ -1,9 +1,13 @@
 Feature: The service refuses to start on a setting that would break it silently
   A missing secret or a throttle setting that makes no sense does not surface as an error while the
   service runs; it surfaces as a collection that never signs in, or as a throttle that admits nobody
-  or never turns a client away. The service therefore checks these settings when it starts and
-  refuses to start, naming the setting, instead of running without them. The service's time zone is
-  not one of them: the service starts in any time zone.
+  or never turns a client away. A reverse proxy address that is not one network address would leave
+  the service believing no reverse proxy without a word, so the whole guild would be counted and
+  logged at the proxy's one address ("The service behind the reverse proxy"). The service therefore
+  checks these settings when it starts and refuses to start, naming the setting, instead of running
+  without them. An unset or blank reverse proxy address is how the operator says there is no reverse
+  proxy: the service starts and believes none. The service's time zone is not one of these settings:
+  the service starts in any time zone.
 
   Rule: The secrets the service needs must be set
 
@@ -79,7 +83,6 @@ Feature: The service refuses to start on a setting that would break it silently
         | anonymous-burst           | 1     |
         | anonymous-refill-interval | 1s    |
 
-  @wip
   Rule: The reverse proxy's network address is one network address or nothing
 
     Scenario Outline: A reverse proxy address that is <kind> is refused

@@ -41,6 +41,8 @@ netty:
     allocator:
       max-order: 3
 evergore:
+  reverse-proxy:
+    address: ${EVERGORE_REVERSE_PROXY_ADDRESS:}
   security:
     public-paths:
       - /login

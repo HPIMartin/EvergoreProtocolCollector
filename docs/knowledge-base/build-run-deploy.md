@@ -710,6 +710,7 @@ Almost everything is hard-coded in `helper/config/Configuration.java` (⚠️ **
 | DB path | `database/temp.sqlite` | JDBC `jdbc:sqlite:database/temp.sqlite`; under Docker → mounted `/database/temp.sqlite`. |
 | Public paths | `evergore.security.public-paths` in `application.yml`: `/login`, `/login/**`, `/api/v1/login`, `/api/v1/login/new-password`, `/health` (bound by the `SecurityConfiguration` `@ConfigurationProperties` record) | The **only** login-free surface; Ant patterns, matched against the canonicalized path by `PublicPaths`. Everything not listed needs a login, so a new controller is protected by default. Empty or unset ⇒ everything is protected (fail closed), which makes a misconfiguration a visible redirect to the login page on `/` rather than a silent hole. |
 | Rate limit | `evergore.rate-limit.*`: `max-requests-per-interval` `30`, `interval` `10s`, `block-duration` `1m`, `max-tracked-clients` `10000`, `anonymous-burst` `10`, `anonymous-refill-interval` `10s` (bound by the `RateLimitConfiguration` `@ConfigurationProperties` record) | Request throttle in `RateLimitFilter`: `max-requests-per-interval`, `interval` and `block-duration` are a pot's of requests with a login, the two `anonymous-*` settings a client IP's bucket of requests without one, `max-tracked-clients` bounds the IPs and accounts tracked (details: bullets below the table). |
+| Reverse proxy | `evergore.reverse-proxy.address`, env-injected as `EVERGORE_REVERSE_PROXY_ADDRESS`, blank when unset (bound by the `ReverseProxyConfiguration` `@ConfigurationProperties` record) | The one network address of the reverse proxy: an IPv4 dotted quad without leading zeros, or an IPv6 address in hex groups without brackets, zone, prefix or port. Unset or blank names no reverse proxy, and then no forwarded header is believed. Anything else refuses the start (`ReverseProxyStartupValidator`) with `Configuration property 'evergore.reverse-proxy.address' must be one network address, or unset or blank to believe no reverse proxy.` The author enters the value at deploy time; it stands in no repository file. |
 | Password hash | `evergore.password-hash.*`: `memory-kibibytes` `65536`, `iterations` `3`, `parallelism` `1`, `max-concurrent` `2` (bound by the `PasswordHashConfiguration` `@ConfigurationProperties` record, the defaults declared on the record, not in `application.yml`) | The Argon2id cost of `Argon2idPasswordHasher` (64 MiB, 3 iterations, one lane) and how many hashes or checks run at once: a further one waits for a permit and is never refused, so the heap holds at most `max-concurrent` times 64 MiB of them. A `max-concurrent` below `1` fails the start (`PasswordHashStartupValidator`), naming the property. The test profile sets `1024` and `1`. |
 | Usage writing | `evergore.usage-writing.*`: `capacity` `10000`, `batch-size` `500`, `close-bound` `10s` (bound by the `UsageWritingConfiguration` `@ConfigurationProperties` record, the defaults declared on the record, not in `application.yml`) | How many usage records wait for their write at most (one more is dropped and counted), how many one write takes, and how long the close of the context waits for the writer before it counts what is left as lost. |
 
@@ -764,9 +765,11 @@ Almost everything is hard-coded in `helper/config/Configuration.java` (⚠️ **
   **no `server.port`** → defaults to **8080**. The settings bound
   from the *environment* are the two secrets of the **Evergore login**
   (`evergore.credentials.username` / `.password` ← `EVERGORE_CREDENTIALS_USERNAME` /
-  `EVERGORE_CREDENTIALS_PASSWORD`, via `CredentialsConfiguration`). Neither has a value in
-  `application.yml`, so none lives in the repo; `application-test.yml` carries dummy values because
-  every boot test would otherwise fail the startup validation.
+  `EVERGORE_CREDENTIALS_PASSWORD`, via `CredentialsConfiguration`) and the **reverse proxy's
+  address** (`evergore.reverse-proxy.address` ← `EVERGORE_REVERSE_PROXY_ADDRESS`, via
+  `ReverseProxyConfiguration`). None has a value in
+  `application.yml`, so none lives in the repo; `application-test.yml` carries dummy values for the
+  two secrets because every boot test would otherwise fail the startup validation.
   - It also sets the server's thread selection (`micronaut.server.thread-selection`) and the fixed
     IO pool (`micronaut.executors.io`), see [architecture.md](architecture.md), "Layers &
     responsibilities (condensed)".
