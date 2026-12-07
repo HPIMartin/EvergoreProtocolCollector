@@ -13,6 +13,7 @@ import dev.schoenberg.evergore.protocolParser.domain.Entry;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class EntryFactoryTest {
+	private static final String RIGHT_TO_LEFT_OVERRIDE = String.valueOf((char) 0x202e);
 
 	private List<String> input;
 	private LoggerSpy logger;
@@ -45,6 +46,35 @@ class EntryFactoryTest {
 		Optional<Entry> entry = tested.parseContent(input);
 
 		assertThat(entry).isEmpty();
-		assertThat(logger.warnMessages()).containsExactly("Dropping protocol entry: unmatched transfer type in headline: " + headline);
+		assertThat(logger.warnMessages()).containsExactly("Dropping protocol entry: unmatched transfer type in headline: \"" + headline + "\"");
+	}
+
+	@Test
+	void writesAHeadlineWithATurnedAroundTextQuotedAndEscapedIntoTheWarning() {
+		input.add("01.01.2000 00:00 Na" + RIGHT_TO_LEFT_OVERRIDE + "me Auszahlung");
+		input.add("1 Gold");
+
+		tested.parseContent(input);
+
+		assertThat(logger.warnMessages()).containsExactly("Dropping protocol entry: unmatched transfer type in headline: \"01.01.2000 00:00 Na\\u202eme Auszahlung\"");
+	}
+
+	@Test
+	void writesAnItemLineWithATurnedAroundTextQuotedAndEscapedIntoTheWarning() {
+		input.add("01.01.2000 00:00 Name Einlagerung");
+		input.add(" Gh" + RIGHT_TO_LEFT_OVERRIDE + "ost");
+
+		tested.parseContent(input);
+
+		assertThat(logger.warnMessages()).contains("Skipping item line with an unparseable number: \" Gh\\u202eost\"");
+	}
+
+	@Test
+	void writesAnEntryThatYieldsNoItemsWithATurnedAroundTextQuotedAndEscapedIntoTheWarning() {
+		input.add("01.01.2000 00:00 Na" + RIGHT_TO_LEFT_OVERRIDE + "me Einlagerung");
+
+		tested.parseContent(input);
+
+		assertThat(logger.warnMessages()).containsExactly("Protocol entry yielded no parseable items: \"01.01.2000 00:00 Na\\u202eme Einlagerung\"");
 	}
 }

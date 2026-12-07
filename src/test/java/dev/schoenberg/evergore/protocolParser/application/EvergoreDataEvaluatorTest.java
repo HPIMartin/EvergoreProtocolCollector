@@ -56,6 +56,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 class EvergoreDataEvaluatorTest {
 
+	private static final String RIGHT_TO_LEFT_OVERRIDE = String.valueOf((char) 0x202e);
 	private static final String AVATAR = "avatar_a";
 	private static final String BANK_ONLY_AVATAR = "bank_only";
 	private static final String STORAGE_ONLY_AVATAR = "storage_only";
@@ -655,7 +656,30 @@ class EvergoreDataEvaluatorTest {
 		tested.evaluateData();
 
 		assertThat(metaRepo.<Double>get(getStoragePlacement(AVATAR))).contains(0.0);
-		assertThat(logger.warnMessages()).contains("Unable to find item: " + unknownItemName);
+		assertThat(logger.warnMessages()).contains("Unable to find item: \"" + unknownItemName + "\"");
+	}
+
+	@Test
+	void writesAnUnknownItemNameWithATurnedAroundTextQuotedAndEscapedIntoTheWarning() {
+		storageRepo.seedEntries(AVATAR, List.of(storagePlacement("Unobtain" + RIGHT_TO_LEFT_OVERRIDE + "ium", 1, 100)));
+		storageRepo.seedAvatars(List.of(AVATAR));
+		bankRepo.seedAvatars(List.of());
+
+		tested.evaluateData();
+
+		assertThat(logger.warnMessages()).contains("Unable to find item: \"Unobtain\\u202eium\"");
+	}
+
+	@Test
+	void writesAnAvatarWhoseLedgerCannotBeReadWithATurnedAroundTextQuotedAndEscapedIntoTheError() {
+		String avatar = "Un" + RIGHT_TO_LEFT_OVERRIDE + "readable";
+		bankRepo.seedAvatars(List.of(avatar));
+		storageRepo.seedAvatars(List.of());
+		bankRepo.failOn(avatar);
+
+		tested.evaluateData();
+
+		assertThat(logger.errorMessages()).contains("Unable to recompute the sums of \"Un\\u202ereadable\"; keeping the stored ones.");
 	}
 
 	@Test

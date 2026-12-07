@@ -149,7 +149,7 @@ class EntityParserContractTest {
 	void warnsAboutADroppedHeadlineWithSingleDigitDateFields(String headline) {
 		tested.parse(List.of("01.01.2000 00:00 Anna Einlagerung", "1 Item", headline, "5 Ghost"));
 
-		assertThat(logger.warnMessages()).containsExactly("Dropping protocol entry: malformed headline: " + headline);
+		assertThat(logger.warnMessages()).containsExactly("Dropping protocol entry: malformed headline: \"" + headline.replace("\t", "\\u0009") + "\"");
 	}
 
 	@ParameterizedTest
@@ -198,7 +198,7 @@ class EntityParserContractTest {
 	void warnsAboutASkippedItemLineWithoutAnAmount() {
 		entryFactory.parseContent(List.of("01.01.2000 00:00 Name Einlagerung", " Ghost", "2 Item"));
 
-		assertThat(logger.warnMessages()).containsExactly("Skipping item line with an unparseable number:  Ghost");
+		assertThat(logger.warnMessages()).containsExactly("Skipping item line with an unparseable number: \" Ghost\"");
 	}
 
 	@Test
@@ -214,7 +214,7 @@ class EntityParserContractTest {
 	void warnsWhenARecognizedEntryYieldsNoParseableItems() {
 		entryFactory.parseContent(List.of("01.01.2000 00:00 Name Einlagerung", "1.000 Gold"));
 
-		assertThat(logger.warnMessages()).containsExactly("Protocol entry yielded no parseable items: 01.01.2000 00:00 Name Einlagerung");
+		assertThat(logger.warnMessages()).containsExactly("Protocol entry yielded no parseable items: \"01.01.2000 00:00 Name Einlagerung\"");
 	}
 
 	@Test
@@ -235,7 +235,7 @@ class EntityParserContractTest {
 		Optional<Entry> entry = entryFactory.parseContent(List.of(headline, "5 Ghost"));
 
 		assertThat(entry).isEmpty();
-		assertThat(logger.warnMessages()).containsExactly("Dropping protocol entry: unmatched transfer type in headline: " + headline);
+		assertThat(logger.warnMessages()).containsExactly("Dropping protocol entry: unmatched transfer type in headline: \"" + headline + "\"");
 	}
 
 	@Test
@@ -251,14 +251,14 @@ class EntityParserContractTest {
 
 		entryFactory.parseContent(List.of(headline, "5 Ghost"));
 
-		assertThat(logger.warnMessages()).containsExactly("Dropping protocol entry: malformed headline: " + headline);
+		assertThat(logger.warnMessages()).containsExactly("Dropping protocol entry: malformed headline: \"" + headline + "\"");
 	}
 
 	@Test
 	void warnsWhenATypedHeadlineWithAnOutOfRangeDateIsDropped() {
 		entryFactory.parseContent(List.of("31.13.2001 25:99 Bad Einlagerung", "5 Ghost"));
 
-		assertThat(logger.warnMessages()).containsExactly("Dropping protocol entry: out-of-range date in headline: 31.13.2001 25:99 Bad Einlagerung");
+		assertThat(logger.warnMessages()).containsExactly("Dropping protocol entry: out-of-range date in headline: \"31.13.2001 25:99 Bad Einlagerung\"");
 	}
 
 	private static Stream<String> headlinesWithSingleDigitDateFields() {

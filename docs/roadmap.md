@@ -78,7 +78,7 @@ over HTTPS.
 - [ ] After the author's move of the guild, the app answers only over HTTPS and the risks.md row
       on clear text closes (backlog C16).
 - [ ] Behind the proxy an IPv6 client counts by its /64 (backlog C25).
-- [ ] No name forges a line of the service's log.
+- [x] No name forges a line of the service's log.
 - [ ] A name with a NUL character answers no 500 (backlog C19).
 
 ## M18: 0.6.0, once 0.5.0 is stable

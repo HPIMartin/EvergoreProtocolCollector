@@ -4,7 +4,6 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 
 import dev.schoenberg.evergore.protocolParser.LoggerSpy;
@@ -83,6 +82,33 @@ class SeleniumPageSourceTest {
 	}
 
 	@Test
+	void writesTheReasonOfTheLoginFailureQuotedAndOnOneLineIntoTheWarning() {
+		webDriver.stopNavigating();
+
+		catchThrowable(tested::load);
+
+		String warning = logger.warnMessages().getFirst();
+		assertThat(warning).startsWith("Evergore login failed, so the scrape reaches no protocol entries: \"").endsWith("\"").doesNotContain("\n");
+	}
+
+	@Test
+	void leavesNoRawLoginFailureTextInAnyLoggedErrorOrItsThrowable() {
+		EvergoreSession refusingSession = new EvergoreSession(clock, sleeper) {
+			@Override
+			public void signIn(WebDriver driver, String username, String password, String server) {
+				throw new IllegalStateException("Login refused\nINFO forged line");
+			}
+		};
+		tested = new SeleniumPageSource(config, credentials, new FakeDriver(webDriver), refusingSession, logger);
+
+		Throwable thrown = catchThrowable(tested::load);
+
+		assertThat(thrown).hasMessage("Evergore login failed: \"Login refused\\u000aINFO forged line\"").hasNoCause();
+		assertThat(logger.errorMessages()).noneMatch(message -> message.contains("\nINFO forged line"));
+		assertThat(logger.errorThrowables()).hasSize(1).allMatch(error -> error.getCause() == null && !error.toString().contains("\nINFO forged line"));
+	}
+
+	@Test
 	void neitherCredentialAppearsInTheLoginFailureWarning() {
 		webDriver.stopNavigating();
 
@@ -111,7 +137,7 @@ class SeleniumPageSourceTest {
 	void propagatesScrapeFailure() {
 		webDriver.failOnNavigate(new RuntimeException("scrape failed"));
 
-		assertThatThrownBy(() -> tested.load()).isInstanceOf(RuntimeException.class).hasMessage("scrape failed");
+		assertThatThrownBy(() -> tested.load()).isInstanceOf(RuntimeException.class).hasMessage("Evergore login failed: \"scrape failed\"");
 	}
 
 	@Test
@@ -135,26 +161,24 @@ class SeleniumPageSourceTest {
 
 	@Test
 	void propagatesScrapeFailureWhenQuitAlsoFails() {
-		RuntimeException scrapeFailure = new RuntimeException("scrape failed");
-		webDriver.failOnNavigate(scrapeFailure);
+		webDriver.failOnNavigate(new RuntimeException("scrape failed"));
 		webDriver.failOnQuit(new RuntimeException("quit failed"));
 
 		Throwable thrown = catchThrowable(() -> tested.load());
 
-		assertThat(thrown).isSameAs(scrapeFailure);
+		assertThat(thrown).hasMessage("Evergore login failed: \"scrape failed\"");
 	}
 
 	@Test
 	void logsBothFailuresWhenQuitAlsoFails() {
-		RuntimeException scrapeFailure = new RuntimeException("scrape failed");
 		RuntimeException quitFailure = new RuntimeException("quit failed");
-		webDriver.failOnNavigate(scrapeFailure);
+		webDriver.failOnNavigate(new RuntimeException("scrape failed"));
 		webDriver.failOnQuit(quitFailure);
 
-		catchThrowable(() -> tested.load());
+		Throwable thrown = catchThrowable(() -> tested.load());
 
 		assertThat(logger.errorMessages()).containsExactly("Failed to scrape Evergore", "Failed to quit the WebDriver");
-		assertThat(logger.errorThrowables()).containsExactly(scrapeFailure, quitFailure);
+		assertThat(logger.errorThrowables()).containsExactly(thrown, quitFailure);
 	}
 
 	@Test
@@ -163,7 +187,7 @@ class SeleniumPageSourceTest {
 
 		Throwable thrown = catchThrowable(tested::load);
 
-		assertThat(thrown).isInstanceOf(TimeoutException.class);
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessageStartingWith("Evergore login failed: \"");
 		assertThat(sleeper.callCount()).isGreaterThanOrEqualTo(100);
 	}
 

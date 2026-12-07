@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.Optional;
 
+import dev.schoenberg.evergore.protocolParser.LogText;
 import dev.schoenberg.evergore.protocolParser.Logger;
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey;
 import dev.schoenberg.evergore.protocolParser.database.metaInformation.MetaInformationEntry;
@@ -52,7 +53,7 @@ final class LastUpdatedInstantFill {
 		try {
 			return Optional.of(BERLIN_MINUTE.deserialize(berlinMinute).atZone(APP_ZONE).toInstant());
 		} catch (DateTimeParseException unreadable) {
-			logger.warn("The stored " + BERLIN_MINUTE.id + " '" + berlinMinute + "' names no Berlin minute, so " + INSTANT.id + " is left as it is");
+			logger.warn("The stored " + BERLIN_MINUTE.id + " " + LogText.quoted(berlinMinute) + " names no Berlin minute, so " + INSTANT.id + " is left as it is");
 			return Optional.empty();
 		}
 	}

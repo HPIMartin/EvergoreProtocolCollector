@@ -28,12 +28,12 @@ public class ServiceLogSteps {
 
 	@Then("the operator finds the skipped headline {string} named in the service's log")
 	public void theSkippedHeadlineIsNamed(String headline) {
-		assertThat(log.lines()).anyMatch(line -> line.startsWith(DROPPED_ENTRY) && line.endsWith(": " + headline));
+		assertThat(log.lines()).anyMatch(line -> line.startsWith(DROPPED_ENTRY) && line.endsWith(": \"" + headline + "\""));
 	}
 
 	@Then("the operator finds the skipped item line {string} named in the service's log")
 	public void theSkippedItemLineIsNamed(String itemLine) {
-		assertThat(log.lines()).contains(SKIPPED_ITEM_LINE + itemLine);
+		assertThat(log.lines()).contains(SKIPPED_ITEM_LINE + "\"" + itemLine + "\"");
 	}
 
 	@Then("the operator finds no skipped item line named in the service's log")
@@ -47,7 +47,7 @@ public class ServiceLogSteps {
 
 	@Then("the operator finds the entry {string} named in the service's log as yielding nothing it could read")
 	public void theEntryIsNamedAsYieldingNothing(String headline) {
-		assertThat(log.lines()).contains(NOTHING_READ + headline);
+		assertThat(log.lines()).contains(NOTHING_READ + "\"" + headline + "\"");
 	}
 
 	@Then("the operator finds a line naming {string} and {string} in the service's log")

@@ -606,7 +606,17 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     - a backslash and a double quote get a backslash before them;
     - each control character, line and paragraph separator, format character (U+202E, U+200B,
       U+FEFF among them) and unpaired surrogate is written as `\uXXXX`, so a value never breaks the
-      line, is never read as an escape, and never turns the text around.
+      line, is never read as an escape, and never turns the text around;
+    - every log line that carries a value from a request, the game or the store writes it through it:
+      the avatar of a ledger request, the path and the browser of a request, the headline and the
+      item line of a protocol entry, an item name, an avatar whose sums cannot be recomputed, the
+      reason of a failed login to the game and a stored `last_updated` that names no minute;
+    - the message of an exception the log prints carries such a value only through it too: the
+      avatar of a ledger row without its instant, the unknown transfer type a row holds and the
+      reason of a failed login to the game, which `SeleniumPageSource` rethrows as an
+      `IllegalStateException` with the quoted reason and without the game's own exception as its
+      cause (the trace of that exception is lost, its text is in the quoted reason; author
+      decision 2026-12-07).
 
 ## What's GOOD (keep this)
 

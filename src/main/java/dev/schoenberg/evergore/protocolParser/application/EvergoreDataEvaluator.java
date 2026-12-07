@@ -11,6 +11,7 @@ import java.util.function.Function;
 import java.util.function.LongConsumer;
 import java.util.function.ToDoubleFunction;
 
+import dev.schoenberg.evergore.protocolParser.LogText;
 import dev.schoenberg.evergore.protocolParser.Logger;
 import dev.schoenberg.evergore.protocolParser.businessLogic.KnownAvatars;
 import dev.schoenberg.evergore.protocolParser.businessLogic.banking.BankEntry;
@@ -97,7 +98,7 @@ public class EvergoreDataEvaluator {
 		try {
 			recomputed.addAll(informationOf(avatar, runInstant, unknownItemNames, zeroValuedItemNames, roundTrips, roundTripAbstentions));
 		} catch (RuntimeException failure) {
-			logger.error("Unable to recompute the sums of " + avatar + "; keeping the stored ones.", failure);
+			logger.error("Unable to recompute the sums of " + LogText.quoted(avatar) + "; keeping the stored ones.", failure);
 			failedAvatarNames.add(avatar);
 		}
 	}
@@ -179,7 +180,7 @@ public class EvergoreDataEvaluator {
 	private EvergoreItem findItem(StorageEntry entry, List<String> unknownItemNames, List<String> zeroValuedItemNames) {
 		Optional<EvergoreItem> found = CatalogLookup.itemFor(entry.name());
 		if (found.isEmpty()) {
-			logger.warn("Unable to find item: " + entry.name());
+			logger.warn("Unable to find item: " + LogText.quoted(entry.name()));
 			unknownItemNames.add(entry.name());
 			return UNDEFINED;
 		}

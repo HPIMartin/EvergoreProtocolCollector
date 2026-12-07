@@ -8,6 +8,7 @@ import com.j256.ormlite.dao.Dao;
 import com.j256.ormlite.dao.GenericRawResults;
 import com.j256.ormlite.stmt.QueryBuilder;
 
+import dev.schoenberg.evergore.protocolParser.LogText;
 import dev.schoenberg.evergore.protocolParser.businessLogic.base.LedgerRepository;
 import dev.schoenberg.evergore.protocolParser.businessLogic.base.LedgerSort;
 import dev.schoenberg.evergore.protocolParser.businessLogic.base.TransferType;
@@ -104,7 +105,7 @@ public abstract class LedgerDatabaseRepository<E, R extends LedgerDatabaseEntry,
 
 	protected static Instant instantOf(LedgerDatabaseEntry row) {
 		if (row.timeStampEpochMillis == null) {
-			throw new IllegalStateException("Ledger row " + row.id + " of " + row.avatar + " has no instant beside its text " + row.timeStamp);
+			throw new IllegalStateException("Ledger row " + row.id + " of " + LogText.quoted(row.avatar) + " has no instant beside its text " + row.timeStamp);
 		}
 		return Instant.ofEpochMilli(row.timeStampEpochMillis);
 	}

@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import dev.schoenberg.evergore.protocolParser.LogText;
 import dev.schoenberg.evergore.protocolParser.Logger;
 import dev.schoenberg.evergore.protocolParser.businessLogic.base.TransferType;
 import dev.schoenberg.evergore.protocolParser.domain.Entry;
@@ -37,7 +38,7 @@ public class EntryFactory {
 		List<Item> items = parseItems(rawContent.subList(1, rawContent.size()));
 		Optional<Entry> entry = generateEntry(headline, items);
 		if (entry.isPresent() && items.isEmpty()) {
-			logger.warn("Protocol entry yielded no parseable items: " + headline);
+			logger.warn("Protocol entry yielded no parseable items: " + LogText.quoted(headline));
 		}
 		return entry;
 	}
@@ -47,9 +48,9 @@ public class EntryFactory {
 		Matcher matcher = pattern.matcher(headline);
 		if (!matcher.find()) {
 			if (TIMESTAMPED_HEADLINE.matcher(headline).matches()) {
-				logger.warn("Dropping protocol entry: unmatched transfer type in headline: " + headline);
+				logger.warn("Dropping protocol entry: unmatched transfer type in headline: " + LogText.quoted(headline));
 			} else {
-				logger.warn("Dropping protocol entry: malformed headline: " + headline);
+				logger.warn("Dropping protocol entry: malformed headline: " + LogText.quoted(headline));
 			}
 			return Optional.empty();
 		}
@@ -59,7 +60,7 @@ public class EntryFactory {
 		try {
 			date = formatter.parse(matcher.group(GROUP_NAME_DATE), Instant::from);
 		} catch (DateTimeParseException e) {
-			logger.warn("Dropping protocol entry: out-of-range date in headline: " + headline);
+			logger.warn("Dropping protocol entry: out-of-range date in headline: " + LogText.quoted(headline));
 			return Optional.empty();
 		}
 
@@ -91,7 +92,7 @@ public class EntryFactory {
 			if (matcher.find()) {
 				Optional<Item> parsed = toItem(matcher.group(amount), matcher.group(itemName), matcher.group(itemQuality));
 				if (parsed.isEmpty()) {
-					logger.warn("Skipping item line with an unparseable number: " + item);
+					logger.warn("Skipping item line with an unparseable number: " + LogText.quoted(item));
 				} else {
 					items.add(parsed.get());
 				}

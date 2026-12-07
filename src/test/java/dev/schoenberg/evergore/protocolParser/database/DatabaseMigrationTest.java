@@ -30,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class DatabaseMigrationTest {
+	private static final String RIGHT_TO_LEFT_OVERRIDE = String.valueOf((char) 0x202e);
 	private static final Path DB = Paths.get("build/tmp/test/migrationTest.sqlite");
 
 	private static final String LAX_BANK = "CREATE TABLE `bankEntries` (`id` VARCHAR , `timeStamp` VARCHAR , `avatar` VARCHAR , `amount` INTEGER , `type` VARCHAR , PRIMARY KEY (`id`) )";
@@ -329,7 +330,17 @@ class DatabaseMigrationTest {
 		List<String> instant = dump("SELECT value FROM metaInformation WHERE key = 'last_updated_at'", 1);
 
 		assertThat(instant).isEmpty();
-		assertThat(logger.warnMessages()).anySatisfy(warning -> assertThat(warning).contains("last_updated", "2026-07-15T14:00"));
+		assertThat(logger.warnMessages()).contains("The stored last_updated \"2026-07-15T14:00\" names no Berlin minute, so last_updated_at is left as it is");
+	}
+
+	@Test
+	void aLastUpdatedWithATurnedAroundTextIsLoggedQuotedAndEscaped() {
+		migrate();
+		execute("INSERT INTO metaInformation (key, value) VALUES ('last_updated', '2026-07-15T14:00" + RIGHT_TO_LEFT_OVERRIDE + "')");
+
+		migrate();
+
+		assertThat(logger.warnMessages()).contains("The stored last_updated \"2026-07-15T14:00\\u202e\" names no Berlin minute, so last_updated_at is left as it is");
 	}
 
 	@Test

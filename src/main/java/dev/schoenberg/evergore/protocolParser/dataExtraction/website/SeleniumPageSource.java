@@ -8,6 +8,7 @@ import jakarta.inject.Singleton;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 
+import dev.schoenberg.evergore.protocolParser.LogText;
 import dev.schoenberg.evergore.protocolParser.Logger;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PageContents;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PageSource;
@@ -93,8 +94,9 @@ public class SeleniumPageSource implements PageSource {
 		try {
 			session.signIn(driver, credentials.username().orElseThrow(), credentials.password().orElseThrow(), config.server);
 		} catch (RuntimeException e) {
-			logger.warn("Evergore login failed, so the scrape reaches no protocol entries: " + e.getMessage());
-			throw e;
+			String reason = LogText.quoted(e.getMessage());
+			logger.warn("Evergore login failed, so the scrape reaches no protocol entries: " + reason);
+			throw new IllegalStateException("Evergore login failed: " + reason);
 		}
 	}
 }

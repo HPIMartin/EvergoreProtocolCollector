@@ -94,6 +94,19 @@ class LedgerReadsTheInstantTest {
 		assertThat(failure).hasMessageContaining(ROW_WITHOUT_INSTANT);
 	}
 
+	@Test
+	void writesTheAvatarOfARowWithoutItsInstantQuotedAndEscapedIntoTheMessage() {
+		BankDatabaseRepository tested = repository();
+		databaseFile
+				.execute("INSERT INTO " + BankDatabaseEntry.TABLE + " (id, timeStamp, avatar, amount, type) VALUES ('" + ROW_WITHOUT_INSTANT
+						+ "', '2026-05-01 12:00:00.000000', 'Aurora' || char(10) || 'INFO forged line', 100, 'Einlagerung')");
+
+		Throwable failure = catchThrowable(() -> tested.getAllFor("Aurora\nINFO forged line"));
+
+		assertThat(failure).hasMessageContaining("Ledger row " + ROW_WITHOUT_INSTANT + " of \"Aurora\\u000aINFO forged line\" has no instant beside its text ");
+		assertThat(failure).message().doesNotContain("\n");
+	}
+
 	private void storeRow(String id, String text, Instant instant) {
 		databaseFile
 				.execute("INSERT INTO " + BankDatabaseEntry.TABLE + " (id, timeStamp, timeStampEpochMillis, avatar, amount, type) VALUES ('" + id + "', '" + text + "', "
