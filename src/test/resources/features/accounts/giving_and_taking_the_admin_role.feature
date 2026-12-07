@@ -6,13 +6,14 @@ Feature: Giving and taking the admin role on the admin page
   nothing. An admin cannot take their own admin role: beside their own account the page shows the
   role without a choice, and the service refuses such a change. Should no account hold the admin
   role any more, the admin key, which is no account, still logs in as the admin and gives it again.
-  The service's log names each change and who made it, each name in double quotes, so a line it
-  writes stands below in single quotes; a refused change changes
-  nothing and is not logged. On the admin page only the admin role changes a role ("Accounts for the
-  members, and the admin"), and only to "member" or "admin"; the operator may still change it by
-  hand. A role asked for a name without an account is refused as a reset is ("Resetting a password
-  on the admin page"). In these scenarios "the admin" is the admin key's login unless a step names
-  an account; a login that only stands to be ended or kept is written "a member", whatever its role.
+  The service's log names each change and who made it, each name in double quotes; a refused change
+  changes nothing and is not logged. On the admin page only the admin role changes a role
+  ("Accounts for the members, and the admin"), and only to "member" or "admin"; the operator may
+  still change it by hand. A role an account holds when a scenario begins was given by the operator
+  by hand, which the service's log does not name. A role asked for a name without an account is
+  refused as a reset is ("Resetting a password on the admin page"). In these scenarios "the admin"
+  is the admin key's login unless a step names an account; a login that only stands to be ended or
+  kept is written "a member", whatever its role.
 
   Background:
     Given the guild bank ledger holds:
@@ -129,7 +130,7 @@ Feature: Giving and taking the admin role on the admin page
       And <asking>
       When the operator asks for the list of accounts with the admin key and reads the service's log
       Then the operator finds that list giving "<name>" the role "<role>"
-      And the operator finds no line 'Role of ' in the service's log
+      And the operator finds no line in the service's log that begins with 'Role of "'
 
       Examples:
         | how                                         | asking                                                                                                                                           | name   | role   |

@@ -80,6 +80,10 @@ Feature: Who the service lets in
       Then the operator finds the request refused for lacking a login
 
     Scenario Outline: <request> for <name>, a name that has no account, gets the answer of a wrong password
+      The reset gives Aurora a password the service issued, so a name that reached Aurora's account
+      would be let in to choose a new password, or have it accepted, instead of getting the answer
+      of a wrong password.
+
       Given the admin has reset the password of "Aurora"
       And a client has <wrong>
       When a client asks <asking>

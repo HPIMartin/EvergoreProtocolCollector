@@ -4,8 +4,7 @@ Feature: Accounts for the members, and the admin
   in with comes from the admin's reset ("Resetting a password on the admin page"), and later
   collections leave the account as it is. An avatar named "admin", in any mix of capital and
   small letters, gets no account, since that name logs in with the admin key ("The admin key"); the
-  service's log says so and writes the avatar's name in double quotes, so the line stands below in
-  single quotes.
+  service's log says so and writes the avatar's name in double quotes.
   Every account has the role "member" until the admin gives it the admin role on the admin page
   ("Giving and taking the admin role on the admin page") or the operator by hand; a role given or
   taken takes effect at the member's next login, and a restart ends every login. A member

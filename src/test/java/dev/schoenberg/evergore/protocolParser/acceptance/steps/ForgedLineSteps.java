@@ -32,7 +32,16 @@ public class ForgedLineSteps {
 
 	@When("the client asks for the {ledger} ledger of {string} followed by a line break and {string} with its login")
 	public void theClientAsksForTheLedgerOfANameWithALineBreakInIt(LedgerName ledger, String avatar, String text) {
-		received.remember(logins.asking(Asking.get(API + ledger.pathOf(avatar + LINE_BREAK + text)), clientLogin.value()));
+		theClientAsksForTheLedgerOf(ledger, avatar + LINE_BREAK + text);
+	}
+
+	@When("the client asks for the {ledger} ledger of {string} with its login")
+	public void theClientAsksForTheLedgerOfAPlainName(LedgerName ledger, String avatar) {
+		theClientAsksForTheLedgerOf(ledger, avatar);
+	}
+
+	private void theClientAsksForTheLedgerOf(LedgerName ledger, String avatar) {
+		received.remember(logins.asking(Asking.get(API + ledger.pathOf(avatar)), clientLogin.value()));
 	}
 
 	@Then("the operator finds no line in the service's log that begins with {string}")
