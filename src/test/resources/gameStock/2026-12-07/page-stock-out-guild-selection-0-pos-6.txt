@@ -1,0 +1,180 @@
+https://evergore.de/zyrthania?page=stock_out_guild&selection=0&pos=6
+
+Kyllburg
+Übersicht
+Karte
+Stadt verlassen
+Stadt
+Handwerk
+Heiler
+Wachhaus
+Taverne
+Akademie
+Tempel
+Wirtschaft
+Auktionshaus
+Marktplatz
+Bank
+Tauschhandel
+Unterhaltung
+Duellplatz
+(0)
+Ergebnisse
+Verwaltung
+Verwaltung
+Infrastruktur
+Lager
+Protokoll
+Zurück
+Weltenportal
+Jorun
+Mensch
+Level 3
+LP: 244 / 244
+AP: 750 / 750
+EXP: 1171
+1098 Gold
+Charakter
+Eigenschaften
+Inventar
+Fähigkeiten
+Diplomatie
+Darstellung
+Kampfverhalten
+Wissen
+Handwerk
+Magie
+Allgemeines
+Nachrichten
+Aufgaben
+Forum
+Support
+Wiki
+Suche
+Einstellungen
+Charaktere
+Ranglisten
+Gilde
+Neuigkeiten
+Organisation
+Darstellung
+Protokoll
+Führung
+Zyrthania, Montag 07. Dezember 2026, 21:33:55
+Lager - Waren entnehmen
+Eure maximale Traglast ist überschritten (Traglast: 145.260 kg, max. 130 kg).
+Eure Gilde hat Neuigkeiten! (Neuigkeit lesen)
+Ihr habt ungelesene Nachrichten (2): Neue Nachrichten
+
+Waren entnehmen Lagerzugriff Waren einlagern Limit: 60000 Gold
+
+Alle Lager Stadtlager Gildenlager Lager durchsuchen
+
+Auswahl der Kategorie (alle anzeigen)
+Schwerter (0)
+Schwerter [2H] (0)
+Dolche (0)
+Äxte (0)
+Äxte [2H] (0)
+Keulen (0)
+Keulen [2H] (0)
+Stangenwaffen [2H] (0)
+Bögen (0)
+Armbrüste (0)
+Feuerstäbe (0)
+Wasserstäbe (0)
+Erdstäbe (0)
+Luftstäbe (0)
+Munition - Bögen (0)
+Munition - Armbrüste (1)
+Munition - Magiestäbe (1)
+Leichte Rüstung (Stoff) (0)
+Leichte Rüstung (Leder) (0)
+Schwere Rüstung (Metall) (0)
+Leichte Schilde (0)
+Schwere Schilde (0)
+Rohstoffe (0)
+Handwerksmaterial (0)
+Bauteile (0)
+Edelsteine (15)
+Baupläne (97)
+Sprengstoffe (0)
+Dietriche (0)
+Bandagen (0)
+Lagerstand 240174.909 kg (max. 640000 kg)
+
+<< 101 bis 114 >>   (Gesamt: 114)
+8 Obsidian-Pike (Plan)
+Bauplan, Erlernbar ab Stufe 24
+8.000 kg, Schmieden (Stangenwaffen), Stufe 24 82300 Gold / Stk.
+Kein Lagerzugriff Hesta
+[Boten]
+5 Diamant-Bogen (Plan)
+Bauplan, Erlernbar ab Stufe 24
+5.000 kg, Bognern (Bögen), Stufe 24 82300 Gold / Stk.
+Kein Lagerzugriff Rasken
+[Boten]
+2 Diamant-Armbrust (Plan)
+Bauplan, Erlernbar ab Stufe 24
+2.000 kg, Bognern (Armbrüste), Stufe 24 82300 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+1 Onyx-Handschuhe (Plan)
+Bauplan, Erlernbar ab Stufe 24
+1.000 kg, Schneidern (Leichte Rüstungen), Stufe 24 26500 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+1 Onyx-Hose (Plan)
+Bauplan, Erlernbar ab Stufe 24
+1.000 kg, Schneidern (Leichte Rüstungen), Stufe 24 33600 Gold / Stk.
+Kein Lagerzugriff Kesra
+[Boten]
+1 Onyx-Schuhe (Plan)
+Bauplan, Erlernbar ab Stufe 24
+1.000 kg, Schneidern (Leichte Rüstungen), Stufe 24 26500 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+2 Obsidian-Plattenhandschuhe (Plan)
+Bauplan, Erlernbar ab Stufe 24
+2.000 kg, Schmieden (Schwere Rüstungen), Stufe 24 26500 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+2 Obsidian-Plattenstiefel (Plan)
+Bauplan, Erlernbar ab Stufe 24
+2.000 kg, Schmieden (Schwere Rüstungen), Stufe 24 26500 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+2 Onyx-Feuerstab (Plan)
+Bauplan, Erlernbar ab Stufe 24
+2.000 kg, Schmieden (Magiestäbe), Stufe 24 82300 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+1 Onyx-Wasserstab (Plan)
+Bauplan, Erlernbar ab Stufe 24
+1.000 kg, Schmieden (Magiestäbe), Stufe 24 82300 Gold / Stk.
+Kein Lagerzugriff Sorne Weidenquell
+[Boten]
+4 Onyx-Erdenstab (Plan)
+Bauplan, Erlernbar ab Stufe 24
+4.000 kg, Schmieden (Magiestäbe), Stufe 24 82300 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+1 Onyx-Luftstab (Plan)
+Bauplan, Erlernbar ab Stufe 24
+1.000 kg, Schmieden (Magiestäbe), Stufe 24 82300 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+330 Mystischer Bolzen
++11% Wirkung, +5% Kritische Treffer
+26.400 kg 0 Gold / Stk.
+Kein Lagerzugriff Quorin
+[Boten]
+4500 Mystische Essenz
++11% Wirkung, +5% Treffsicherheit
+135.000 kg 0 Gold / Stk.
+Kein Lagerzugriff Quorin
+[Boten]
+
+Hilfe & Informationen
+Besitzer, Mitbesitzer und die Gildenzugehörigkeit des Besitzers der Gegenstände befinden sich in der rechten Spalte. In der Spalte links daneben befinden sich der Marktwert und der eingestellte Lagerzugriff. Das Limit beschreibt das übrige Transaktionslimit für diesen Tag (in Gold). Der Lagerstand berechnet sich aus dem Gewicht der eingelagerten Gegenstände im Stadtlager und allen Gildenlagern sowie dem Goldgewicht der Stadtkasse. Pro Stufe des Lagerausbaus erhöht sich die kostenfrei einlagerbare Menge Gold um eine Mio.
+Impressum

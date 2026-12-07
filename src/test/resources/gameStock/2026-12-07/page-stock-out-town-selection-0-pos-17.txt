@@ -1,0 +1,190 @@
+https://evergore.de/zyrthania?page=stock_out_town&selection=0&pos=17
+
+Kyllburg
+Übersicht
+Karte
+Stadt verlassen
+Stadt
+Handwerk
+Heiler
+Wachhaus
+Taverne
+Akademie
+Tempel
+Wirtschaft
+Auktionshaus
+Marktplatz
+Bank
+Tauschhandel
+Unterhaltung
+Duellplatz
+(0)
+Ergebnisse
+Verwaltung
+Verwaltung
+Infrastruktur
+Lager
+Protokoll
+Zurück
+Weltenportal
+Jorun
+Mensch
+Level 3
+LP: 244 / 244
+AP: 750 / 750
+EXP: 1171
+1098 Gold
+Charakter
+Eigenschaften
+Inventar
+Fähigkeiten
+Diplomatie
+Darstellung
+Kampfverhalten
+Wissen
+Handwerk
+Magie
+Allgemeines
+Nachrichten
+Aufgaben
+Forum
+Support
+Wiki
+Suche
+Einstellungen
+Charaktere
+Ranglisten
+Gilde
+Neuigkeiten
+Organisation
+Darstellung
+Protokoll
+Führung
+Zyrthania, Montag 07. Dezember 2026, 21:33:39
+Lager - Waren entnehmen
+Eure maximale Traglast ist überschritten (Traglast: 145.260 kg, max. 130 kg).
+Eure Gilde hat Neuigkeiten! (Neuigkeit lesen)
+Ihr habt ungelesene Nachrichten (2): Neue Nachrichten
+
+Waren entnehmen Lagerzugriff Waren einlagern Limit: 60000 Gold
+
+Alle Lager Stadtlager Gildenlager Lager durchsuchen
+
+Auswahl der Kategorie (alle anzeigen)
+Schwerter (12)
+Schwerter [2H] (9)
+Dolche (8)
+Äxte (12)
+Äxte [2H] (10)
+Keulen (10)
+Keulen [2H] (8)
+Stangenwaffen [2H] (13)
+Bögen (2)
+Armbrüste (1)
+Feuerstäbe (4)
+Wasserstäbe (2)
+Erdstäbe (9)
+Luftstäbe (8)
+Munition - Bögen (6)
+Munition - Armbrüste (4)
+Munition - Magiestäbe (6)
+Leichte Rüstung (Stoff) (56)
+Leichte Rüstung (Leder) (77)
+Schwere Rüstung (Metall) (75)
+Leichte Schilde (13)
+Schwere Schilde (12)
+Rohstoffe (54)
+Handwerksmaterial (29)
+Bauteile (1)
+Edelsteine (9)
+Baupläne (2)
+Sprengstoffe (0)
+Dietriche (0)
+Bandagen (8)
+Lagerstand 240174.909 kg (max. 640000 kg)
+
+<< 321 bis 340 >>   (Gesamt: 460)
+2 Beschützer (100) +1
+4.0% Rüstschutz, +41.0% Rüstschutz bei Block
+5.800 kg, Leichte Rüstungen, Stufe 14 6200 Gold
+Lagerzugriff Rasken
+1 Dornenschild (100) +1
+4.0% Rüstschutz, +44.0% Rüstschutz bei Block
+3.300 kg, Leichte Rüstungen, Stufe 16 8100 Gold
+Lagerzugriff Rasken
+1 Nietenschild (100) +1
+4.0% Rüstschutz, +47.0% Rüstschutz bei Block
+3.400 kg, Leichte Rüstungen, Stufe 19 12400 Gold
+Lagerzugriff Rasken
+1 Verteidiger (100) +1
+4.0% Rüstschutz, +49.0% Rüstschutz bei Block
+3.300 kg, Leichte Rüstungen, Stufe 21 16400 Gold
+Lagerzugriff Rasken
+2 Nebelschild (100) +1
+4.0% Rüstschutz, +51.0% Rüstschutz bei Block
+6.800 kg, Leichte Rüstungen, Stufe 24, Hergestellt von Rasken für Garrow 24900 Gold
+Lagerzugriff Rasken
+1 Nebelschild (100) +1
+4.0% Rüstschutz, +51.0% Rüstschutz bei Block
+3.400 kg, Leichte Rüstungen, Stufe 24, Hergestellt von Rasken für Nilda 24900 Gold
+Lagerzugriff Rasken
+1 Nebelschild (24)
+4.0% Rüstschutz, +51.0% Rüstschutz bei Block
+3.400 kg, Leichte Rüstungen, Stufe 24 5976 Gold
+Lagerzugriff Kesra
+1 Nebelschild (23)
+4.0% Rüstschutz, +51.0% Rüstschutz bei Block
+3.400 kg, Leichte Rüstungen, Stufe 24 5727 Gold
+Lagerzugriff Sivra
+1 Nebelschild (19)
+4.0% Rüstschutz, +51.0% Rüstschutz bei Block
+3.400 kg, Leichte Rüstungen, Stufe 24 4731 Gold
+Lagerzugriff Sivra
+2 Eckschild (100) +1
+6.0% Rüstschutz, +37.0% Rüstschutz bei Block
+6.800 kg, Schwere Rüstungen, Stufe 2 1400 Gold
+Lagerzugriff Eskil
+2 Kampfschild (100) +1
+6.0% Rüstschutz, +40.0% Rüstschutz bei Block
+7.000 kg, Schwere Rüstungen, Stufe 5 2100 Gold
+Lagerzugriff Eskil
+2 Drachenschild (100) +1
+6.0% Rüstschutz, +41.0% Rüstschutz bei Block
+7.400 kg, Schwere Rüstungen, Stufe 7 2800 Gold
+Lagerzugriff Eskil
+2 Pavese (100) +1
+6.0% Rüstschutz, +46.0% Rüstschutz bei Block
+7.000 kg, Schwere Rüstungen, Stufe 12 5600 Gold
+Lagerzugriff Eskil
+2 Prunkschild (100) +1
+6.0% Rüstschutz, +49.0% Rüstschutz bei Block
+7.600 kg, Schwere Rüstungen, Stufe 15 8500 Gold
+Lagerzugriff Eskil
+2 Wappenschild (100) +1
+6.0% Rüstschutz, +50.0% Rüstschutz bei Block
+7.200 kg, Schwere Rüstungen, Stufe 17 11200 Gold
+Lagerzugriff Eskil
+2 Turmschild (100) +1
+6.0% Rüstschutz, +53.0% Rüstschutz bei Block
+8.000 kg, Schwere Rüstungen, Stufe 20 17100 Gold
+Lagerzugriff Eskil
+2 Wall (100) +1
+6.0% Rüstschutz, +55.0% Rüstschutz bei Block
+7.800 kg, Schwere Rüstungen, Stufe 22 22600 Gold
+Lagerzugriff Eskil
+2 Monarchenschild (100) +1
+6.0% Rüstschutz, +57.0% Rüstschutz bei Block
+7.600 kg, Schwere Rüstungen, Stufe 25, Hergestellt von Eskil für Brisk † 34400 Gold
+Lagerzugriff Eskil
+2 Monarchenschild (100) +1
+6.0% Rüstschutz, +57.0% Rüstschutz bei Block
+7.600 kg, Schwere Rüstungen, Stufe 25, Hergestellt von Eskil für Merrin Eschental 34400 Gold
+Lagerzugriff Eskil
+1 Monarchenschild (100) +1
+6.0% Rüstschutz, +57.0% Rüstschutz bei Block
+3.800 kg, Schwere Rüstungen, Stufe 25, Hergestellt von Eskil für Eskil 34400 Gold
+Lagerzugriff Eskil
+
+Hilfe & Informationen
+Besitzer, Mitbesitzer und die Gildenzugehörigkeit des Besitzers der Gegenstände befinden sich in der rechten Spalte. In der Spalte links daneben befinden sich der Marktwert und der eingestellte Lagerzugriff. Das Limit beschreibt das übrige Transaktionslimit für diesen Tag (in Gold). Der Lagerstand berechnet sich aus dem Gewicht der eingelagerten Gegenstände im Stadtlager und allen Gildenlagern sowie dem Goldgewicht der Stadtkasse. Pro Stufe des Lagerausbaus erhöht sich die kostenfrei einlagerbare Menge Gold um eine Mio.
+Impressum

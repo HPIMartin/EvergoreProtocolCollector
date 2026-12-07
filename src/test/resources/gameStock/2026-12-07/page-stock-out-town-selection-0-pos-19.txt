@@ -1,0 +1,190 @@
+https://evergore.de/zyrthania?page=stock_out_town&selection=0&pos=19
+
+Kyllburg
+Übersicht
+Karte
+Stadt verlassen
+Stadt
+Handwerk
+Heiler
+Wachhaus
+Taverne
+Akademie
+Tempel
+Wirtschaft
+Auktionshaus
+Marktplatz
+Bank
+Tauschhandel
+Unterhaltung
+Duellplatz
+(0)
+Ergebnisse
+Verwaltung
+Verwaltung
+Infrastruktur
+Lager
+Protokoll
+Zurück
+Weltenportal
+Jorun
+Mensch
+Level 3
+LP: 244 / 244
+AP: 750 / 750
+EXP: 1171
+1098 Gold
+Charakter
+Eigenschaften
+Inventar
+Fähigkeiten
+Diplomatie
+Darstellung
+Kampfverhalten
+Wissen
+Handwerk
+Magie
+Allgemeines
+Nachrichten
+Aufgaben
+Forum
+Support
+Wiki
+Suche
+Einstellungen
+Charaktere
+Ranglisten
+Gilde
+Neuigkeiten
+Organisation
+Darstellung
+Protokoll
+Führung
+Zyrthania, Montag 07. Dezember 2026, 21:33:42
+Lager - Waren entnehmen
+Eure maximale Traglast ist überschritten (Traglast: 145.260 kg, max. 130 kg).
+Eure Gilde hat Neuigkeiten! (Neuigkeit lesen)
+Ihr habt ungelesene Nachrichten (2): Neue Nachrichten
+
+Waren entnehmen Lagerzugriff Waren einlagern Limit: 60000 Gold
+
+Alle Lager Stadtlager Gildenlager Lager durchsuchen
+
+Auswahl der Kategorie (alle anzeigen)
+Schwerter (12)
+Schwerter [2H] (9)
+Dolche (8)
+Äxte (12)
+Äxte [2H] (10)
+Keulen (10)
+Keulen [2H] (8)
+Stangenwaffen [2H] (13)
+Bögen (2)
+Armbrüste (1)
+Feuerstäbe (4)
+Wasserstäbe (2)
+Erdstäbe (9)
+Luftstäbe (8)
+Munition - Bögen (6)
+Munition - Armbrüste (4)
+Munition - Magiestäbe (6)
+Leichte Rüstung (Stoff) (56)
+Leichte Rüstung (Leder) (77)
+Schwere Rüstung (Metall) (75)
+Leichte Schilde (13)
+Schwere Schilde (12)
+Rohstoffe (54)
+Handwerksmaterial (29)
+Bauteile (1)
+Edelsteine (9)
+Baupläne (2)
+Sprengstoffe (0)
+Dietriche (0)
+Bandagen (8)
+Lagerstand 240174.909 kg (max. 640000 kg)
+
+<< 361 bis 380 >>   (Gesamt: 460)
+23921 Pelze
+Rohstoff (Verarbeitung ab Stufe 5)
+9568.400 kg 40 Gold / Stk.
+Lagerzugriff Varrin
+1773 Leder
+Rohstoff (Verarbeitung ab Stufe 5)
+443.250 kg 120 Gold / Stk.
+Lagerzugriff Ilvar
+23983 Todesstaub
+Rohstoff (Verarbeitung ab Stufe 5)
+2398.300 kg 40 Gold / Stk.
+Lagerzugriff Varrin
+11979 Sorandilerz
+Rohstoff (Verarbeitung ab Stufe 10)
+4791.600 kg 60 Gold / Stk.
+Lagerzugriff Garrow
+3820 Sorandilbarren
+Rohstoff (Verarbeitung ab Stufe 10)
+764.000 kg 180 Gold / Stk.
+Lagerzugriff Eskil
+3479 Schiefer
+Rohstoff (Verarbeitung ab Stufe 10)
+2087.400 kg 60 Gold / Stk.
+Lagerzugriff Kein Besitzer
+1597 Schieferziegel
+Rohstoff (Verarbeitung ab Stufe 10)
+958.200 kg 180 Gold / Stk.
+Lagerzugriff Merrin Eschental
+9643 Eichenholz
+Rohstoff (Verarbeitung ab Stufe 10)
+3857.200 kg 60 Gold / Stk.
+Lagerzugriff Kein Besitzer
+1 Eichenbretter
+Rohstoff (Verarbeitung ab Stufe 10)
+0.300 kg 180 Gold / Stk.
+Lagerzugriff Kein Besitzer
+24313 Baumwolle
+Rohstoff (Verarbeitung ab Stufe 10)
+6078.250 kg 60 Gold / Stk.
+Lagerzugriff Nilda
+1277 Baumwolltuch
+Rohstoff (Verarbeitung ab Stufe 10)
+191.550 kg 180 Gold / Stk.
+Lagerzugriff Lomir
+23968 Hartpelz
+Rohstoff (Verarbeitung ab Stufe 10)
+9587.200 kg 60 Gold / Stk.
+Lagerzugriff Marrek
+1572 Hartleder
+Rohstoff (Verarbeitung ab Stufe 10)
+393.000 kg 180 Gold / Stk.
+Lagerzugriff Kein Besitzer
+23817 Schattenstaub
+Rohstoff (Verarbeitung ab Stufe 10)
+2381.700 kg 60 Gold / Stk.
+Lagerzugriff Merrin Eschental
+9463 Adamanterz
+Rohstoff (Verarbeitung ab Stufe 15)
+3785.200 kg 90 Gold / Stk.
+Lagerzugriff Garrow
+3827 Adamantbarren
+Rohstoff (Verarbeitung ab Stufe 15)
+765.400 kg 270 Gold / Stk.
+Lagerzugriff Eskil
+2790 Granit
+Rohstoff (Verarbeitung ab Stufe 15)
+1674.000 kg 90 Gold / Stk.
+Lagerzugriff Kein Besitzer
+1143 Granitziegel
+Rohstoff (Verarbeitung ab Stufe 15)
+685.800 kg 270 Gold / Stk.
+Lagerzugriff Merrin Eschental
+4597 Eschenholz
+Rohstoff (Verarbeitung ab Stufe 15)
+1838.800 kg 90 Gold / Stk.
+Lagerzugriff Kein Besitzer
+23473 Seide
+Rohstoff (Verarbeitung ab Stufe 15)
+5868.250 kg 90 Gold / Stk.
+Lagerzugriff Merrin Eschental
+
+Hilfe & Informationen
+Besitzer, Mitbesitzer und die Gildenzugehörigkeit des Besitzers der Gegenstände befinden sich in der rechten Spalte. In der Spalte links daneben befinden sich der Marktwert und der eingestellte Lagerzugriff. Das Limit beschreibt das übrige Transaktionslimit für diesen Tag (in Gold). Der Lagerstand berechnet sich aus dem Gewicht der eingelagerten Gegenstände im Stadtlager und allen Gildenlagern sowie dem Goldgewicht der Stadtkasse. Pro Stufe des Lagerausbaus erhöht sich die kostenfrei einlagerbare Menge Gold um eine Mio.
+Impressum

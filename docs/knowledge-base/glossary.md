@@ -18,6 +18,9 @@
 | Handwerksmaterial vom Marktstand | The "trader goods": crafting material (`HANDWERKSMATERIAL`) bought at the market stall |
 | Gildenbank / Bank | Guild bank (holds gold) |
 | (Gilden)Lager | Guild storage / warehouse (holds items) |
+| Stadtlager | The town's storage: the storage protocol the collection reads covers it; most of what the guild stores stands there |
+| Gildenlager | The guild's own storage in the town, shown beside the Stadtlager; it holds the guild's blueprints and most of its gems |
+| Gildenkasse | The game's name for the guild bank, on the bank page's tab of that name with its balance |
 | Welt / Server (z.B. "zyrthania") | Game world / server shard |
 | Zugang | Access / login credentials (the game account the scraper signs in with) |
 | Impressum | "Imprint": page footer; used by the parser as an end-of-content marker |

@@ -1,0 +1,190 @@
+https://evergore.de/zyrthania?page=stock_out_town&selection=0&pos=9
+
+Kyllburg
+Übersicht
+Karte
+Stadt verlassen
+Stadt
+Handwerk
+Heiler
+Wachhaus
+Taverne
+Akademie
+Tempel
+Wirtschaft
+Auktionshaus
+Marktplatz
+Bank
+Tauschhandel
+Unterhaltung
+Duellplatz
+(0)
+Ergebnisse
+Verwaltung
+Verwaltung
+Infrastruktur
+Lager
+Protokoll
+Zurück
+Weltenportal
+Jorun
+Mensch
+Level 3
+LP: 244 / 244
+AP: 750 / 750
+EXP: 1171
+1098 Gold
+Charakter
+Eigenschaften
+Inventar
+Fähigkeiten
+Diplomatie
+Darstellung
+Kampfverhalten
+Wissen
+Handwerk
+Magie
+Allgemeines
+Nachrichten
+Aufgaben
+Forum
+Support
+Wiki
+Suche
+Einstellungen
+Charaktere
+Ranglisten
+Gilde
+Neuigkeiten
+Organisation
+Darstellung
+Protokoll
+Führung
+Zyrthania, Montag 07. Dezember 2026, 21:33:29
+Lager - Waren entnehmen
+Eure maximale Traglast ist überschritten (Traglast: 145.260 kg, max. 130 kg).
+Eure Gilde hat Neuigkeiten! (Neuigkeit lesen)
+Ihr habt ungelesene Nachrichten (2): Neue Nachrichten
+
+Waren entnehmen Lagerzugriff Waren einlagern Limit: 60000 Gold
+
+Alle Lager Stadtlager Gildenlager Lager durchsuchen
+
+Auswahl der Kategorie (alle anzeigen)
+Schwerter (12)
+Schwerter [2H] (9)
+Dolche (8)
+Äxte (12)
+Äxte [2H] (10)
+Keulen (10)
+Keulen [2H] (8)
+Stangenwaffen [2H] (13)
+Bögen (2)
+Armbrüste (1)
+Feuerstäbe (4)
+Wasserstäbe (2)
+Erdstäbe (9)
+Luftstäbe (8)
+Munition - Bögen (6)
+Munition - Armbrüste (4)
+Munition - Magiestäbe (6)
+Leichte Rüstung (Stoff) (56)
+Leichte Rüstung (Leder) (77)
+Schwere Rüstung (Metall) (75)
+Leichte Schilde (13)
+Schwere Schilde (12)
+Rohstoffe (54)
+Handwerksmaterial (29)
+Bauteile (1)
+Edelsteine (9)
+Baupläne (2)
+Sprengstoffe (0)
+Dietriche (0)
+Bandagen (8)
+Lagerstand 240174.909 kg (max. 640000 kg)
+
+<< 161 bis 180 >>   (Gesamt: 460)
+2 Äther-Stiefel (100) +1
+0.0% Rüstschutz, 1.8 Absorb
+1.800 kg, Leichte Rüstungen, Stufe 25, Hergestellt von Fenna † für Quorin 21500 Gold
+Lagerzugriff Kein Besitzer
+2 Äther-Stiefel (100) +1
+0.0% Rüstschutz, 1.8 Absorb
+1.800 kg, Leichte Rüstungen, Stufe 25, Hergestellt von Nilda für Yorick 21500 Gold
+Lagerzugriff Nilda
+2 Äther-Stiefel (100) +1
+0.0% Rüstschutz, 1.8 Absorb
+1.800 kg, Leichte Rüstungen, Stufe 25, Hergestellt von Nilda für Quorin 21500 Gold
+Lagerzugriff Nilda
+1 Äther-Stiefel (23)
+0.0% Rüstschutz, 1.8 Absorb
+0.900 kg, Leichte Rüstungen, Stufe 25 4945 Gold
+Lagerzugriff Sivra
+1 Weichleder-Haube (100) +1
+2.0% Rüstschutz, 0.7 Absorb, 8% Behinderung
+1.200 kg, Leichte Rüstungen, Stufe 1 1000 Gold
+Lagerzugriff Rasken
+1 Weichleder-Wappenrock (100) +1
+3.0% Rüstschutz, 1.0 Absorb, 12% Behinderung
+1.800 kg, Leichte Rüstungen, Stufe 1 1500 Gold
+Lagerzugriff Rasken
+1 Weichleder-Handschuhe (100) +1
+1.5% Rüstschutz, 0.6 Absorb, 6% Behinderung
+0.900 kg, Leichte Rüstungen, Stufe 2 900 Gold
+Lagerzugriff Rasken
+1 Weichleder-Hose (100) +1
+2.0% Rüstschutz, 0.7 Absorb, 8% Behinderung
+1.200 kg, Leichte Rüstungen, Stufe 2 1200 Gold
+Lagerzugriff Rasken
+1 Weichleder-Schuhe (100) +1
+1.5% Rüstschutz, 0.6 Absorb, 6% Behinderung
+0.900 kg, Leichte Rüstungen, Stufe 2 900 Gold
+Lagerzugriff Rasken
+1 Weichleder-Helm (100) +1
+2.0% Rüstschutz, 0.9 Absorb, 8% Behinderung
+1.600 kg, Leichte Rüstungen, Stufe 4 1500 Gold
+Lagerzugriff Rasken
+1 Weichleder-Harnisch (100) +1
+3.0% Rüstschutz, 1.3 Absorb, 12% Behinderung
+2.400 kg, Leichte Rüstungen, Stufe 4 2300 Gold
+Lagerzugriff Rasken
+1 Weichleder-Stulpen (100) +1
+1.5% Rüstschutz, 0.7 Absorb, 6% Behinderung
+1.200 kg, Leichte Rüstungen, Stufe 5 1300 Gold
+Lagerzugriff Rasken
+1 Weichleder-Beinlinge (100) +1
+2.0% Rüstschutz, 0.9 Absorb, 8% Behinderung
+1.600 kg, Leichte Rüstungen, Stufe 5 1700 Gold
+Lagerzugriff Rasken
+1 Weichleder-Stiefel (100) +1
+1.5% Rüstschutz, 0.7 Absorb, 6% Behinderung
+1.200 kg, Leichte Rüstungen, Stufe 5 1300 Gold
+Lagerzugriff Rasken
+1 Leder-Haube (100) +1
+2.0% Rüstschutz, 1.1 Absorb, 8% Behinderung
+1.200 kg, Leichte Rüstungen, Stufe 6 2000 Gold
+Lagerzugriff Rasken
+1 Leder-Wappenrock (100) +1
+3.0% Rüstschutz, 1.6 Absorb, 12% Behinderung
+1.800 kg, Leichte Rüstungen, Stufe 6 3000 Gold
+Lagerzugriff Rasken
+1 Leder-Handschuhe (100)
+1.5% Rüstschutz, 0.8 Absorb, 6% Behinderung
+0.900 kg, Leichte Rüstungen, Stufe 7 1700 Gold
+Lagerzugriff Ilvar
+1 Leder-Handschuhe (100) +1
+1.5% Rüstschutz, 0.9 Absorb, 6% Behinderung
+0.900 kg, Leichte Rüstungen, Stufe 7 1700 Gold
+Lagerzugriff Rasken
+1 Leder-Hose (100)
+2.0% Rüstschutz, 1.0 Absorb, 8% Behinderung
+1.200 kg, Leichte Rüstungen, Stufe 7 2300 Gold
+Lagerzugriff Ilvar
+1 Leder-Hose (100) +1
+2.0% Rüstschutz, 1.1 Absorb, 8% Behinderung
+1.200 kg, Leichte Rüstungen, Stufe 7 2300 Gold
+Lagerzugriff Rasken
+
+Hilfe & Informationen
+Besitzer, Mitbesitzer und die Gildenzugehörigkeit des Besitzers der Gegenstände befinden sich in der rechten Spalte. In der Spalte links daneben befinden sich der Marktwert und der eingestellte Lagerzugriff. Das Limit beschreibt das übrige Transaktionslimit für diesen Tag (in Gold). Der Lagerstand berechnet sich aus dem Gewicht der eingelagerten Gegenstände im Stadtlager und allen Gildenlagern sowie dem Goldgewicht der Stadtkasse. Pro Stufe des Lagerausbaus erhöht sich die kostenfrei einlagerbare Menge Gold um eine Mio.
+Impressum

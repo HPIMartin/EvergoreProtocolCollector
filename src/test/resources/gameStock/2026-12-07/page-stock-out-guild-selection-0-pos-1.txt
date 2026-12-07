@@ -1,0 +1,210 @@
+https://evergore.de/zyrthania?page=stock_out_guild&selection=0&pos=1
+
+Kyllburg
+Übersicht
+Karte
+Stadt verlassen
+Stadt
+Handwerk
+Heiler
+Wachhaus
+Taverne
+Akademie
+Tempel
+Wirtschaft
+Auktionshaus
+Marktplatz
+Bank
+Tauschhandel
+Unterhaltung
+Duellplatz
+(0)
+Ergebnisse
+Verwaltung
+Verwaltung
+Infrastruktur
+Lager
+Protokoll
+Zurück
+Weltenportal
+Jorun
+Mensch
+Level 3
+LP: 244 / 244
+AP: 750 / 750
+EXP: 1171
+1098 Gold
+Charakter
+Eigenschaften
+Inventar
+Fähigkeiten
+Diplomatie
+Darstellung
+Kampfverhalten
+Wissen
+Handwerk
+Magie
+Allgemeines
+Nachrichten
+Aufgaben
+Forum
+Support
+Wiki
+Suche
+Einstellungen
+Charaktere
+Ranglisten
+Gilde
+Neuigkeiten
+Organisation
+Darstellung
+Protokoll
+Führung
+Zyrthania, Montag 07. Dezember 2026, 21:33:49
+Lager - Waren entnehmen
+Eure maximale Traglast ist überschritten (Traglast: 145.260 kg, max. 130 kg).
+Eure Gilde hat Neuigkeiten! (Neuigkeit lesen)
+Ihr habt ungelesene Nachrichten (2): Neue Nachrichten
+
+Waren entnehmen Lagerzugriff Waren einlagern Limit: 60000 Gold
+
+Alle Lager Stadtlager Gildenlager Lager durchsuchen
+
+Auswahl der Kategorie (alle anzeigen)
+Schwerter (0)
+Schwerter [2H] (0)
+Dolche (0)
+Äxte (0)
+Äxte [2H] (0)
+Keulen (0)
+Keulen [2H] (0)
+Stangenwaffen [2H] (0)
+Bögen (0)
+Armbrüste (0)
+Feuerstäbe (0)
+Wasserstäbe (0)
+Erdstäbe (0)
+Luftstäbe (0)
+Munition - Bögen (0)
+Munition - Armbrüste (1)
+Munition - Magiestäbe (1)
+Leichte Rüstung (Stoff) (0)
+Leichte Rüstung (Leder) (0)
+Schwere Rüstung (Metall) (0)
+Leichte Schilde (0)
+Schwere Schilde (0)
+Rohstoffe (0)
+Handwerksmaterial (0)
+Bauteile (0)
+Edelsteine (15)
+Baupläne (97)
+Sprengstoffe (0)
+Dietriche (0)
+Bandagen (0)
+Lagerstand 240174.909 kg (max. 640000 kg)
+
+<< 1 bis 20 >>   (Gesamt: 114)
+250 Kristall
+Edelstein (Verarbeitung ab Stufe 0)
+25.000 kg 500 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+203 Achat
+Edelstein (Verarbeitung ab Stufe 0)
+20.300 kg 500 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+253 Pyrit
+Edelstein (Verarbeitung ab Stufe 0)
+25.300 kg 500 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+175 Quarz
+Edelstein (Verarbeitung ab Stufe 5)
+17.500 kg 1000 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+158 Topas
+Edelstein (Verarbeitung ab Stufe 5)
+15.800 kg 1000 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+203 Jaspis
+Edelstein (Verarbeitung ab Stufe 5)
+20.300 kg 1000 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+189 Smaragd
+Edelstein (Verarbeitung ab Stufe 10)
+18.900 kg 2000 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+196 Saphir
+Edelstein (Verarbeitung ab Stufe 10)
+19.600 kg 2000 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+203 Perlmutt
+Edelstein (Verarbeitung ab Stufe 10)
+20.300 kg 2000 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+233 Rubin
+Edelstein (Verarbeitung ab Stufe 15)
+23.300 kg 3500 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+215 Lapis
+Edelstein (Verarbeitung ab Stufe 15)
+21.500 kg 3500 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+236 Jade
+Edelstein (Verarbeitung ab Stufe 15)
+23.600 kg 3500 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+252 Obsidian
+Edelstein (Verarbeitung ab Stufe 20)
+25.200 kg 5000 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+264 Diamant
+Edelstein (Verarbeitung ab Stufe 20)
+26.400 kg 5000 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+242 Onyx
+Edelstein (Verarbeitung ab Stufe 20)
+24.200 kg 5000 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+2 Kristall-Schwert (Plan)
+Bauplan, Erlernbar ab Stufe 3
+2.000 kg, Schmieden (Schwerter), Stufe 3 2800 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+5 Kristall-Dolch (Plan)
+Bauplan, Erlernbar ab Stufe 3
+5.000 kg, Schmieden (Dolche), Stufe 3 2800 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+4 Kristall-Axt (Plan)
+Bauplan, Erlernbar ab Stufe 3
+4.000 kg, Schmieden (Äxte), Stufe 3 2800 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+5 Kristall-Hammer (Plan)
+Bauplan, Erlernbar ab Stufe 3
+5.000 kg, Schmieden (Keulen), Stufe 3 2800 Gold / Stk.
+Kein Lagerzugriff Hesta
+[Boten]
+3 Kristall-Pike (Plan)
+Bauplan, Erlernbar ab Stufe 3
+3.000 kg, Schmieden (Stangenwaffen), Stufe 3 5500 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+
+Hilfe & Informationen
+Besitzer, Mitbesitzer und die Gildenzugehörigkeit des Besitzers der Gegenstände befinden sich in der rechten Spalte. In der Spalte links daneben befinden sich der Marktwert und der eingestellte Lagerzugriff. Das Limit beschreibt das übrige Transaktionslimit für diesen Tag (in Gold). Der Lagerstand berechnet sich aus dem Gewicht der eingelagerten Gegenstände im Stadtlager und allen Gildenlagern sowie dem Goldgewicht der Stadtkasse. Pro Stufe des Lagerausbaus erhöht sich die kostenfrei einlagerbare Menge Gold um eine Mio.
+Impressum

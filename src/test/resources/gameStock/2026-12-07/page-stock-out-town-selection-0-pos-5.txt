@@ -1,0 +1,190 @@
+https://evergore.de/zyrthania?page=stock_out_town&selection=0&pos=5
+
+Kyllburg
+Übersicht
+Karte
+Stadt verlassen
+Stadt
+Handwerk
+Heiler
+Wachhaus
+Taverne
+Akademie
+Tempel
+Wirtschaft
+Auktionshaus
+Marktplatz
+Bank
+Tauschhandel
+Unterhaltung
+Duellplatz
+(0)
+Ergebnisse
+Verwaltung
+Verwaltung
+Infrastruktur
+Lager
+Protokoll
+Zurück
+Weltenportal
+Jorun
+Mensch
+Level 3
+LP: 244 / 244
+AP: 750 / 750
+EXP: 1171
+1098 Gold
+Charakter
+Eigenschaften
+Inventar
+Fähigkeiten
+Diplomatie
+Darstellung
+Kampfverhalten
+Wissen
+Handwerk
+Magie
+Allgemeines
+Nachrichten
+Aufgaben
+Forum
+Support
+Wiki
+Suche
+Einstellungen
+Charaktere
+Ranglisten
+Gilde
+Neuigkeiten
+Organisation
+Darstellung
+Protokoll
+Führung
+Zyrthania, Montag 07. Dezember 2026, 21:33:24
+Lager - Waren entnehmen
+Eure maximale Traglast ist überschritten (Traglast: 145.260 kg, max. 130 kg).
+Eure Gilde hat Neuigkeiten! (Neuigkeit lesen)
+Ihr habt ungelesene Nachrichten (2): Neue Nachrichten
+
+Waren entnehmen Lagerzugriff Waren einlagern Limit: 60000 Gold
+
+Alle Lager Stadtlager Gildenlager Lager durchsuchen
+
+Auswahl der Kategorie (alle anzeigen)
+Schwerter (12)
+Schwerter [2H] (9)
+Dolche (8)
+Äxte (12)
+Äxte [2H] (10)
+Keulen (10)
+Keulen [2H] (8)
+Stangenwaffen [2H] (13)
+Bögen (2)
+Armbrüste (1)
+Feuerstäbe (4)
+Wasserstäbe (2)
+Erdstäbe (9)
+Luftstäbe (8)
+Munition - Bögen (6)
+Munition - Armbrüste (4)
+Munition - Magiestäbe (6)
+Leichte Rüstung (Stoff) (56)
+Leichte Rüstung (Leder) (77)
+Schwere Rüstung (Metall) (75)
+Leichte Schilde (13)
+Schwere Schilde (12)
+Rohstoffe (54)
+Handwerksmaterial (29)
+Bauteile (1)
+Edelsteine (9)
+Baupläne (2)
+Sprengstoffe (0)
+Dietriche (0)
+Bandagen (8)
+Lagerstand 240174.909 kg (max. 640000 kg)
+
+<< 81 bis 100 >>   (Gesamt: 460)
+3 Kriegspike [2H] (100) +1
+77-128 Schaden, normal (ø 307 Schaden pro Runde)
+13.800 kg, Stangenwaffen, Stufe 25 57300 Gold
+Lagerzugriff Garrow
+1 Kriegspike [2H] (100) +1
+76-127 Schaden, normal (ø 304 Schaden pro Runde)
+4.600 kg, Stangenwaffen, Stufe 25, Hergestellt von Garrow für Sivra 57300 Gold
+Lagerzugriff Garrow
+1 Kriegsbogen (100) +1
+35-52 Schaden, schnell (ø 174 Schaden pro Runde)
+2.500 kg, Bögen, Stufe 14 12300 Gold
+Lagerzugriff Zarra
+1 Prunkbogen (100) +1
+60-91 Schaden, schnell (ø 302 Schaden pro Runde)
+2.600 kg, Bögen, Stufe 25, Hergestellt von Aldo † für Garrow 57300 Gold
+Lagerzugriff Kein Besitzer
+1 Achat-Armbrust (100) +1
+66-107 Schaden, sehr langsam (ø 86 Schaden pro Runde)
+2.600 kg, Armbrüste, Stufe 4 5500 Gold
+Lagerzugriff Kein Besitzer
+1 Feuer-Stecken (100) +1
++6% Wirkung, +2% Reichweite
+1.700 kg, Feuermagie, Stufe 1 2000 Gold
+Lagerzugriff Varrin
+2 Feuer-Wächterstab (100) +1
++100% Wirkung, +50% Reichweite
+3.600 kg, Feuermagie, Stufe 25, Hergestellt von Kesra für Rasken 57300 Gold
+Lagerzugriff Kesra
+2 Feuer-Wächterstab (100) +1
++100% Wirkung, +50% Reichweite
+3.600 kg, Feuermagie, Stufe 25, Hergestellt von Kesra für Garrow 57300 Gold
+Lagerzugriff Kesra
+1 Feuer-Wächterstab (100) +1
++100% Wirkung, +50% Reichweite
+1.800 kg, Feuermagie, Stufe 25, Hergestellt von Lomir für Garrow 57300 Gold
+Lagerzugriff Lomir
+1 Wasser-Stecken (100)
++4% Wirkung, +2% Reichweite
+1.700 kg, Wassermagie, Stufe 1 2000 Gold
+Lagerzugriff Ilvar
+3 Wasser-Wächterstab (100) +1
++100% Wirkung, +50% Reichweite
+5.400 kg, Wassermagie, Stufe 25, Hergestellt von Kesra für Marrek 57300 Gold
+Lagerzugriff Kesra
+1 Erde-Stecken (100)
++4% Wirkung, +2% Reichweite
+1.700 kg, Erdmagie, Stufe 1 2000 Gold
+Lagerzugriff Ilvar
+1 Erde-Krummstab (100)
++16% Wirkung, +8% Reichweite
+1.800 kg, Erdmagie, Stufe 4 3000 Gold
+Lagerzugriff Ilvar
+1 Erde-Langholz (100)
++24% Wirkung, +12% Reichweite
+2.000 kg, Erdmagie, Stufe 6 4000 Gold
+Lagerzugriff Ilvar
+1 Erde-Runenstab (100)
++36% Wirkung, +18% Reichweite
+1.900 kg, Erdmagie, Stufe 9 6100 Gold
+Lagerzugriff Ilvar
+4 Erde-Wächterstab (100) +1
++100% Wirkung, +50% Reichweite
+7.200 kg, Erdmagie, Stufe 25, Hergestellt von Kesra für Lomir 57300 Gold
+Lagerzugriff Kesra
+3 Erde-Wächterstab (100) +1
++100% Wirkung, +50% Reichweite
+5.400 kg, Erdmagie, Stufe 25, Hergestellt von Kesra für Arvel 57300 Gold
+Lagerzugriff Kesra
+3 Erde-Wächterstab (100) +1
++100% Wirkung, +50% Reichweite
+5.400 kg, Erdmagie, Stufe 25, Hergestellt von Kesra für Orvyn 57300 Gold
+Lagerzugriff Kesra
+3 Erde-Wächterstab (100) +1
++100% Wirkung, +50% Reichweite
+5.400 kg, Erdmagie, Stufe 25, Hergestellt von Kesra für Varrin 57300 Gold
+Lagerzugriff Kesra
+2 Erde-Wächterstab (100) +1
++100% Wirkung, +50% Reichweite
+3.600 kg, Erdmagie, Stufe 25, Hergestellt von Kesra für Hesta 57300 Gold
+Lagerzugriff Kesra
+
+Hilfe & Informationen
+Besitzer, Mitbesitzer und die Gildenzugehörigkeit des Besitzers der Gegenstände befinden sich in der rechten Spalte. In der Spalte links daneben befinden sich der Marktwert und der eingestellte Lagerzugriff. Das Limit beschreibt das übrige Transaktionslimit für diesen Tag (in Gold). Der Lagerstand berechnet sich aus dem Gewicht der eingelagerten Gegenstände im Stadtlager und allen Gildenlagern sowie dem Goldgewicht der Stadtkasse. Pro Stufe des Lagerausbaus erhöht sich die kostenfrei einlagerbare Menge Gold um eine Mio.
+Impressum

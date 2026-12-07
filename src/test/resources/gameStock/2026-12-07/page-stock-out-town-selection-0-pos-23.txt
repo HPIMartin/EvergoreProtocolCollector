@@ -1,0 +1,190 @@
+https://evergore.de/zyrthania?page=stock_out_town&selection=0&pos=23
+
+Kyllburg
+Übersicht
+Karte
+Stadt verlassen
+Stadt
+Handwerk
+Heiler
+Wachhaus
+Taverne
+Akademie
+Tempel
+Wirtschaft
+Auktionshaus
+Marktplatz
+Bank
+Tauschhandel
+Unterhaltung
+Duellplatz
+(0)
+Ergebnisse
+Verwaltung
+Verwaltung
+Infrastruktur
+Lager
+Protokoll
+Zurück
+Weltenportal
+Jorun
+Mensch
+Level 3
+LP: 244 / 244
+AP: 750 / 750
+EXP: 1171
+1098 Gold
+Charakter
+Eigenschaften
+Inventar
+Fähigkeiten
+Diplomatie
+Darstellung
+Kampfverhalten
+Wissen
+Handwerk
+Magie
+Allgemeines
+Nachrichten
+Aufgaben
+Forum
+Support
+Wiki
+Suche
+Einstellungen
+Charaktere
+Ranglisten
+Gilde
+Neuigkeiten
+Organisation
+Darstellung
+Protokoll
+Führung
+Zyrthania, Montag 07. Dezember 2026, 21:33:48
+Lager - Waren entnehmen
+Eure maximale Traglast ist überschritten (Traglast: 145.260 kg, max. 130 kg).
+Eure Gilde hat Neuigkeiten! (Neuigkeit lesen)
+Ihr habt ungelesene Nachrichten (2): Neue Nachrichten
+
+Waren entnehmen Lagerzugriff Waren einlagern Limit: 60000 Gold
+
+Alle Lager Stadtlager Gildenlager Lager durchsuchen
+
+Auswahl der Kategorie (alle anzeigen)
+Schwerter (12)
+Schwerter [2H] (9)
+Dolche (8)
+Äxte (12)
+Äxte [2H] (10)
+Keulen (10)
+Keulen [2H] (8)
+Stangenwaffen [2H] (13)
+Bögen (2)
+Armbrüste (1)
+Feuerstäbe (4)
+Wasserstäbe (2)
+Erdstäbe (9)
+Luftstäbe (8)
+Munition - Bögen (6)
+Munition - Armbrüste (4)
+Munition - Magiestäbe (6)
+Leichte Rüstung (Stoff) (56)
+Leichte Rüstung (Leder) (77)
+Schwere Rüstung (Metall) (75)
+Leichte Schilde (13)
+Schwere Schilde (12)
+Rohstoffe (54)
+Handwerksmaterial (29)
+Bauteile (1)
+Edelsteine (9)
+Baupläne (2)
+Sprengstoffe (0)
+Dietriche (0)
+Bandagen (8)
+Lagerstand 240174.909 kg (max. 640000 kg)
+
+<< 441 bis 460 >>   (Gesamt: 460)
+870 Gute Baumwollbinde +1
+46-86 Heilung, 3.5%-5.5% Heilung
+174.000 kg, Bandagieren, Stufe 10 65 Gold / Stk.
+Lagerzugriff Orvyn
+850 Heilsamer Seidenverband +1
+69-111 Heilung, 5.0%-7.0% Heilung
+170.000 kg, Bandagieren, Stufe 15 127 Gold / Stk.
+Lagerzugriff Hesta
+1700 Magische Ätherbinde +1
+102-144 Heilung, 6.5%-8.5% Heilung
+340.000 kg, Bandagieren, Stufe 20 257 Gold / Stk.
+Lagerzugriff Orvyn
+400 Magische Ätherbinde +1
+102-144 Heilung, 6.5%-8.5% Heilung
+80.000 kg, Bandagieren, Stufe 20 257 Gold / Stk.
+Kein Lagerzugriff Nilda
+11500 Mystischer Pfeil
++11% Wirkung, +5% Kritische Treffer
+345.000 kg 0 Gold / Stk.
+Lagerzugriff Garrow
+69500 Pfeile
++0% Wirkung, +0% Kritische Treffer
+2085.000 kg 3 Gold / Stk.
+Lagerzugriff Ilvar
+41725 Jagdpfeile +1
++3% Wirkung, +1% Kritische Treffer
+1251.750 kg 5 Gold / Stk.
+Lagerzugriff Wenda
+37272 Kriegspfeile +1
++5% Wirkung, +2% Kritische Treffer
+1118.160 kg 7 Gold / Stk.
+Lagerzugriff Wenda
+4560 Götterstich +1
++7% Wirkung, +3% Kritische Treffer
+136.800 kg 9 Gold / Stk.
+Lagerzugriff Wenda
+15228 Panzerbrecher +1
++9% Wirkung, +4% Kritische Treffer
+456.840 kg 11 Gold / Stk.
+Lagerzugriff Kein Besitzer
+962 Mystischer Bolzen
++11% Wirkung, +5% Kritische Treffer
+76.960 kg 0 Gold / Stk.
+Lagerzugriff Arvel
+2356 Bolzen
++0% Wirkung, +0% Kritische Treffer
+188.480 kg 12 Gold / Stk.
+Lagerzugriff Varrin
+17820 Dämonendorn +1
++7% Wirkung, +3% Kritische Treffer
+1425.600 kg 36 Gold / Stk.
+Lagerzugriff Sivra
+19456 Steinbrecher +1
++9% Wirkung, +4% Kritische Treffer
+1556.480 kg 44 Gold / Stk.
+Lagerzugriff Sivra
+12200 Mystische Essenz
++11% Wirkung, +5% Treffsicherheit
+366.000 kg 0 Gold / Stk.
+Lagerzugriff Garrow
+25330 Magieessenz
++0% Wirkung, +0% Treffsicherheit
+759.900 kg 4 Gold / Stk.
+Lagerzugriff Ilvar
+8003 Magieessenz +1
++1% Wirkung, +0% Treffsicherheit
+240.090 kg 4 Gold / Stk.
+Lagerzugriff Nilda
+10835 Schattenessenz +1
++5% Wirkung, +2% Treffsicherheit
+325.050 kg 9 Gold / Stk.
+Lagerzugriff Quorin
+22712 Mondessenz +1
++7% Wirkung, +3% Treffsicherheit
+681.360 kg 12 Gold / Stk.
+Lagerzugriff Kein Besitzer
+315304 Sternenessenz +1
++9% Wirkung, +4% Treffsicherheit
+9459.120 kg 15 Gold / Stk.
+Lagerzugriff Marrek
+
+Hilfe & Informationen
+Besitzer, Mitbesitzer und die Gildenzugehörigkeit des Besitzers der Gegenstände befinden sich in der rechten Spalte. In der Spalte links daneben befinden sich der Marktwert und der eingestellte Lagerzugriff. Das Limit beschreibt das übrige Transaktionslimit für diesen Tag (in Gold). Der Lagerstand berechnet sich aus dem Gewicht der eingelagerten Gegenstände im Stadtlager und allen Gildenlagern sowie dem Goldgewicht der Stadtkasse. Pro Stufe des Lagerausbaus erhöht sich die kostenfrei einlagerbare Menge Gold um eine Mio.
+Impressum

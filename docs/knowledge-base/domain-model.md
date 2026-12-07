@@ -510,6 +510,72 @@ out that it consumes ammunition. `RoundTripDetector.detect` therefore answers a
 `RoundTripReport(roundTrips, abstentions)`. Silence would read as innocence, so the abstention is
 listed rather than dropped: it is the measure of what a read gem recipe would buy.
 
+## The guild's stock in the game
+
+Read on 2026-12-07 through `GameCatalogScrapeCheck`, with the scraper's account at the guild rank
+`Anwärter`; the recorded pages: [testing.md](testing.md), "The recorded stock pages".
+
+- **Two storages in one town.** The town's storage pages show the Stadtlager and the guild's
+  Gildenlager ([glossary.md](glossary.md)).
+  - `stock_out_town`: the Stadtlager, 460 rows.
+  - `stock_out_guild`: the Gildenlager, 114 rows.
+  - `stock_out` ("Alle Lager"): both, 574 rows.
+  - The storage protocol the collection reads, `town_protocol&selection=3`, is the Stadtlager's.
+- **Paging:** 20 rows to a page, addressed as `&selection=<n>&pos=<p>`.
+  - `selection=0` is every category.
+  - Each page carries `(Gesamt: N)`, the row count of the selection.
+  - A complete read took 23 Stadtlager pages and 6 Gildenlager pages.
+- **Categories:** the three pages share the `selection` numbers, each link with its row count.
+  - `31` Rohstoffe, `32` Handwerksmaterial, `33` Bauteile, `34` Edelsteine, `35` Baupläne,
+    `39` Bandagen.
+  - `41` to `43` ammunition; `1` to `25` weapons, staffs, armour and shields.
+- **The rows** stand between the paging line that holds `(Gesamt: N)` and the line
+  `Hilfe & Informationen`.
+  - Above them the page carries the reading character's gold on a line of its own (`1098 Gold`),
+    in the shape of an item line.
+  - The category menu above them counts each category over the whole storage, not the page
+    (`Handwerksmaterial (29)`).
+- **A row** is four lines of the page's text, five in the Gildenlager:
+  - the item line, in the shape of a protocol's item line: `2 Kurzschwert (100) +1`, `1084 Zwirn`,
+    `2 Kristall-Schwert (Plan)`;
+  - the item's properties, for a good its kind first: `Handwerksmaterial (Verarbeitung ab Stufe 0)`;
+  - weight and value, for gear `4.000 kg, Schwerter, Stufe 1 1200 Gold`, with
+    `, Hergestellt von <maker> für <member>` before the gold where a member made it, for a good
+    `108.400 kg 100 Gold / Stk.`;
+  - the access mark and the owner: `Lagerzugriff <owner>` or `Kein Lagerzugriff <owner>`;
+  - in the Gildenlager, the owner's guild tag on a line of its own: `[Boten]`.
+- **Quality:** gear carries a quality in parentheses and may carry a variant `+1`.
+  - Rohstoffe, Handwerksmaterial, Edelsteine, Baupläne and Bauteile carry neither.
+  - Ammunition and bandages carry no quality and may carry `+1`.
+- **One holding, several rows:** a good stood on one row per storage; one gear item at one quality
+  and variant stood on up to 9 rows, split by owner and maker.
+  - A name can stand in both storages: gems, blueprints and `Mystische Essenz` did.
+- **What the protocols' item-line reading drops** (`EntryFactory`):
+  - the variant: it matches `+1` and keeps no trace of it, as the parser pin above intends for the
+    protocols;
+    - 7 keys of storage, item and quality stood both with and without `+1`, which that reading
+      merges;
+  - a blueprint's ` (Plan)`: `2 Kristall-Schwert (Plan)` reads as 2 of `Kristall-Schwert` with no
+    quality, the item the blueprint makes;
+    - 99 rows were blueprints; the catalog holds no blueprint entry.
+- **Names the catalog lacked**, matched as `CatalogLookup` matches (exact, alternative name, affix
+  stripped): three blueprints, `Onyx-Hose (Plan)`, `Quarz-Prunkschwert (Plan)` and
+  `Smaragd-Plattenhandschuhe (Plan)`.
+- **Numbers:** a quantity and a gold value carry no thousands separator (`36518 Sternenstaub`,
+  `124009471 Gold`); a weight has three decimals after a dot (`4.000 kg`).
+- **Owners:** every row names one: a member, `Kein Besitzer` (31 Stadtlager rows) or a player
+  outside the guild.
+  - `Kein Lagerzugriff` marked 4 Stadtlager rows and 112 of the 114 Gildenlager rows.
+- **Handwerksmaterial** held 29 goods, valued at 25 to 500 gold a piece; the guild trader held 26 of
+  them.
+- **The guild bank's balance** stands on `bank_guild`, the bank's "Gildenkasse" tab, on the line
+  that opens with `Gildenkasse` and a number: `Gildenkasse 124009471 Gold Gold`.
+  - `Gildenkasse` also stands in the page's heading, its tab line and its help text.
+  - The reading character's own gold stands on a line of the same shape: `Charakter 1098 Gold Gold`.
+  - The town's finance page (`town_admin`) shows the same balance beside the town's.
+  - `guild_leadership` is closed to the account: "Nur Gildenleiter und Stellvertreter".
+- **The game's clock** heads every page's body: `Zyrthania, Montag 07. Dezember 2026, 21:28:09`.
+
 ## Identity / equality quirks
 
 - `BankEntry` and `StorageEntry` are records, so equality is value-based (all fields); this is

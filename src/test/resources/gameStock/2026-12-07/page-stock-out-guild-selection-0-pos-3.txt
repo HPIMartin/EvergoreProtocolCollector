@@ -1,0 +1,210 @@
+https://evergore.de/zyrthania?page=stock_out_guild&selection=0&pos=3
+
+Kyllburg
+Übersicht
+Karte
+Stadt verlassen
+Stadt
+Handwerk
+Heiler
+Wachhaus
+Taverne
+Akademie
+Tempel
+Wirtschaft
+Auktionshaus
+Marktplatz
+Bank
+Tauschhandel
+Unterhaltung
+Duellplatz
+(0)
+Ergebnisse
+Verwaltung
+Verwaltung
+Infrastruktur
+Lager
+Protokoll
+Zurück
+Weltenportal
+Jorun
+Mensch
+Level 3
+LP: 244 / 244
+AP: 750 / 750
+EXP: 1171
+1098 Gold
+Charakter
+Eigenschaften
+Inventar
+Fähigkeiten
+Diplomatie
+Darstellung
+Kampfverhalten
+Wissen
+Handwerk
+Magie
+Allgemeines
+Nachrichten
+Aufgaben
+Forum
+Support
+Wiki
+Suche
+Einstellungen
+Charaktere
+Ranglisten
+Gilde
+Neuigkeiten
+Organisation
+Darstellung
+Protokoll
+Führung
+Zyrthania, Montag 07. Dezember 2026, 21:33:51
+Lager - Waren entnehmen
+Eure maximale Traglast ist überschritten (Traglast: 145.260 kg, max. 130 kg).
+Eure Gilde hat Neuigkeiten! (Neuigkeit lesen)
+Ihr habt ungelesene Nachrichten (2): Neue Nachrichten
+
+Waren entnehmen Lagerzugriff Waren einlagern Limit: 60000 Gold
+
+Alle Lager Stadtlager Gildenlager Lager durchsuchen
+
+Auswahl der Kategorie (alle anzeigen)
+Schwerter (0)
+Schwerter [2H] (0)
+Dolche (0)
+Äxte (0)
+Äxte [2H] (0)
+Keulen (0)
+Keulen [2H] (0)
+Stangenwaffen [2H] (0)
+Bögen (0)
+Armbrüste (0)
+Feuerstäbe (0)
+Wasserstäbe (0)
+Erdstäbe (0)
+Luftstäbe (0)
+Munition - Bögen (0)
+Munition - Armbrüste (1)
+Munition - Magiestäbe (1)
+Leichte Rüstung (Stoff) (0)
+Leichte Rüstung (Leder) (0)
+Schwere Rüstung (Metall) (0)
+Leichte Schilde (0)
+Schwere Schilde (0)
+Rohstoffe (0)
+Handwerksmaterial (0)
+Bauteile (0)
+Edelsteine (15)
+Baupläne (97)
+Sprengstoffe (0)
+Dietriche (0)
+Bandagen (0)
+Lagerstand 240174.909 kg (max. 640000 kg)
+
+<< 41 bis 60 >>   (Gesamt: 114)
+1 Quarz-Pike (Plan)
+Bauplan, Erlernbar ab Stufe 8
+1.000 kg, Schmieden (Stangenwaffen), Stufe 8 11100 Gold / Stk.
+Lagerzugriff Pella
+[Boten]
+1 Topas-Lederharnisch (Plan)
+Bauplan, Erlernbar ab Stufe 8
+1.000 kg, Schmieden (Leichte Rüstungen), Stufe 8 5600 Gold / Stk.
+Kein Lagerzugriff Quorin
+[Boten]
+1 Quarz-Plattenpanzer (Plan)
+Bauplan, Erlernbar ab Stufe 8
+1.000 kg, Schmieden (Schwere Rüstungen), Stufe 8 5600 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+1 Jaspis-Feuerstab (Plan)
+Bauplan, Erlernbar ab Stufe 8
+1.000 kg, Schmieden (Magiestäbe), Stufe 8 11100 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+2 Jaspis-Wasserstab (Plan)
+Bauplan, Erlernbar ab Stufe 8
+2.000 kg, Schmieden (Magiestäbe), Stufe 8 11100 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+1 Jaspis-Luftstab (Plan)
+Bauplan, Erlernbar ab Stufe 8
+1.000 kg, Schmieden (Magiestäbe), Stufe 8 11100 Gold / Stk.
+Kein Lagerzugriff Hesta
+[Boten]
+1 Quarz-Prunkschwert (Plan)
+Bauplan, Erlernbar ab Stufe 9
+1.000 kg, Schmieden (Schwerter), Stufe 9 12000 Gold / Stk.
+Kein Lagerzugriff Sorne Weidenquell
+[Boten]
+4 Quarz-Prunkaxt (Plan)
+Bauplan, Erlernbar ab Stufe 9
+4.000 kg, Schmieden (Äxte), Stufe 9 12000 Gold / Stk.
+Kein Lagerzugriff Lomir
+[Boten]
+1 Quarz-Kriegshammer (Plan)
+Bauplan, Erlernbar ab Stufe 9
+1.000 kg, Schmieden (Keulen), Stufe 9 12000 Gold / Stk.
+Kein Lagerzugriff Lomir
+[Boten]
+2 Quarz-Plattenhandschuhe (Plan)
+Bauplan, Erlernbar ab Stufe 9
+2.000 kg, Schmieden (Schwere Rüstungen), Stufe 9 3600 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+1 Quarz-Plattenbeinlinge (Plan)
+Bauplan, Erlernbar ab Stufe 9
+1.000 kg, Schmieden (Schwere Rüstungen), Stufe 9 4500 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+1 Quarz-Prunkschild (Plan)
+Bauplan, Erlernbar ab Stufe 9
+1.000 kg, Schmieden (Schwere Rüstungen), Stufe 9 6200 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+1 Smaragd-Schwert (Plan)
+Bauplan, Erlernbar ab Stufe 13
+1.000 kg, Schmieden (Schwerter), Stufe 13 11400 Gold / Stk.
+Kein Lagerzugriff Quorin
+[Boten]
+1 Smaragd-Dolch (Plan)
+Bauplan, Erlernbar ab Stufe 13
+1.000 kg, Schmieden (Dolche), Stufe 13 11400 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+3 Smaragd-Axt (Plan)
+Bauplan, Erlernbar ab Stufe 13
+3.000 kg, Schmieden (Äxte), Stufe 13 11400 Gold / Stk.
+Kein Lagerzugriff Hesta
+[Boten]
+4 Smaragd-Hammer (Plan)
+Bauplan, Erlernbar ab Stufe 13
+4.000 kg, Schmieden (Keulen), Stufe 13 11400 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+1 Smaragd-Pike (Plan)
+Bauplan, Erlernbar ab Stufe 13
+1.000 kg, Schmieden (Stangenwaffen), Stufe 13 22300 Gold / Stk.
+Kein Lagerzugriff Eskil
+[Boten]
+2 Saphir-Bogen (Plan)
+Bauplan, Erlernbar ab Stufe 13
+2.000 kg, Bognern (Bögen), Stufe 13 22300 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+1 Saphir-Armbrust (Plan)
+Bauplan, Erlernbar ab Stufe 13
+1.000 kg, Bognern (Armbrüste), Stufe 13 22300 Gold / Stk.
+Kein Lagerzugriff Hesta
+[Boten]
+2 Perlmutt-Robe (Plan)
+Bauplan, Erlernbar ab Stufe 13
+2.000 kg, Schneidern (Leichte Rüstungen), Stufe 13 11200 Gold / Stk.
+Kein Lagerzugriff Ilvar
+[Boten]
+
+Hilfe & Informationen
+Besitzer, Mitbesitzer und die Gildenzugehörigkeit des Besitzers der Gegenstände befinden sich in der rechten Spalte. In der Spalte links daneben befinden sich der Marktwert und der eingestellte Lagerzugriff. Das Limit beschreibt das übrige Transaktionslimit für diesen Tag (in Gold). Der Lagerstand berechnet sich aus dem Gewicht der eingelagerten Gegenstände im Stadtlager und allen Gildenlagern sowie dem Goldgewicht der Stadtkasse. Pro Stufe des Lagerausbaus erhöht sich die kostenfrei einlagerbare Menge Gold um eine Mio.
+Impressum

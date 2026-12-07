@@ -1107,10 +1107,11 @@ already performs. Opt-in on the same pattern as the snapshot harness, and pinned
   auto-paged and an explicitly named `pos=` can never silently overwrite each other in one
   invocation; a stale dump from an earlier, larger run can still linger in `build/tmp/gameCatalog/`
   since nothing clears that directory between runs. **Known limitation, unverified against a real
-  page:** the total is read from the first `(Gesamt: N)` found anywhere in the page's text; no page
-  dump is committed (the dumps carry host/guild data, see below), so whether a real
+  page:** the total is read from the first `(Gesamt: N)` found anywhere in the page's text; no
+  `stock_out` page dump is committed (the dumps carry host/guild data, see below), so whether a real
   `stock_out` page ever carries a second parenthesized total ahead of the selection's own is not
-  established either way. The loop's stopping point is the pure function pair
+  established either way; the committed stock pages ("The recorded stock pages" below) carry one
+  each, after category counts written without `Gesamt`. The loop's stopping point is the pure function pair
   `pagePositions(String)`/`pageRequestsFor(String, String)`, the auto-page/single-fetch decision is
   `isAPagedStorageSelection(String)`, and the collision guard is `recordDumpName(String)`; all are
   unit-tested directly (`GameCatalogScrapePagePositionsTest`, `GameCatalogScrapePageRequestsTest`,
@@ -1142,9 +1143,11 @@ Harz` in `ingredients`. `source` is the page parameter the fact was read from
 (`stock_out&selection=4&pos=1`, `market_all_articles`, `academy_craft&selection=58`) and `read` the
 date, **per line**, so a later partial re-scrape re-dates only the rows it touched.
 
-- **Only derived facts, never the dumps.** The raw pages carry guild member names, `Lagerzugriff`
-  lines and `Hergestellt von <member> für <member>` clauses, which is host data (handbook §1–§3) and
-  is never committed. `GameFactsGuardTest` guards the file itself against those markers.
+- **Only derived facts, never the dumps as served.** The raw pages carry guild member names, `Lagerzugriff`
+  lines and `Hergestellt von <member> für <member>` clauses, which is host data (handbook §1–§3).
+  - A dump is never committed as served; the stock pages are committed with every player name
+    replaced ("The recorded stock pages" below).
+  - `GameFactsGuardTest` guards this file against those markers.
 - **An `unpriced` row records an absence**: a name the ledger holds that neither complete paged
   read priced, with `stock_out+market_all_articles` as its source and that read's date, so "the
   game has not priced it" is a dated claim rather than a gap. `GameFactsGuardTest` names the 13
@@ -1164,6 +1167,39 @@ date, **per line**, so a later partial re-scrape re-dates only the rows it touch
 - **Re-deriving it means one complete paged run, not a question per value**: the storage's 28
   selections auto-paged, `market_all_articles&selection=0&pos=1..N` named explicitly (the check only
   auto-pages `stock_out`), and `academy_craft&selection=51..67`.
+
+### The recorded stock pages
+
+- `src/test/resources/gameStock/2026-12-07/` holds the rendered text of every page of one complete
+  read of the stock on 2026-12-07, as `GameCatalogScrapeCheck` dumped it.
+  - `stock_out_town&selection=0&pos=1..23`, `stock_out_guild&selection=0&pos=1..6` and
+    `bank_guild`.
+  - Text only, the form production reads (`body` text); the HTML is not kept, since its support
+    link carries a per-session token.
+  - Every player name is replaced by an invented one, one name per player across all pages
+    (open-questions.md, 2026-12-07).
+    - Why: the repository is public, and the pages name each row's owner and maker.
+  - Items, quantities, values, the guild bank's balance and the game's clock stay as served.
+  - Each page ends without a final newline, as the rendered text does.
+- `src/test/resources/gameStock/stock-facts.tsv` is that read as data, one line per row of the game:
+  `kind place item quality variant quantity category source read`.
+  - A `stock` line's `place` is `Stadtlager` or `Gildenlager`; quality and variant are empty where
+    the row has none.
+  - `category` is the kind a good names (`Rohstoff`, `Handwerksmaterial`, `Edelstein`, `Bauplan`,
+    `Bauteil`), empty for every other row.
+  - The one `balance` line holds the Gildenkasse's gold.
+  - No owner and no access mark is kept.
+  - One key of place, item, quality and variant can stand on several lines; a summed holding is
+    the sum of those lines.
+  - It was derived from the HTML of the same read, not from the committed text, so a reader of the
+    text has an expectation made apart from it.
+  - Its 574 `stock` lines match the pages' totals, `(Gesamt: 460)` and `(Gesamt: 114)`.
+- No test reads either yet; the nightly stock reading (**E39**) is to hold its reading of the pages
+  against them.
+- **Re-reading the stock** names every page: the check auto-pages only `stock_out&selection=<n>`.
+  - `stock_out_town` and `stock_out_guild` take `&selection=0&pos=<p>` per page, up to
+    `ceil(N / 20)` for the first page's `(Gesamt: N)`.
+  - The guild bank is `bank_guild`.
 
 ## The game's message form
 

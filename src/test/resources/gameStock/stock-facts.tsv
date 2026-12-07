@@ -1,0 +1,576 @@
+kind	place	item	quality	variant	quantity	category	source	read
+stock	Stadtlager	Kurzschwert	100	+1	2		stock_out_town&selection=0&pos=1	2026-12-07
+stock	Stadtlager	Schwert	100	+1	2		stock_out_town&selection=0&pos=1	2026-12-07
+stock	Stadtlager	Breitschwert	100	+1	2		stock_out_town&selection=0&pos=1	2026-12-07
+stock	Stadtlager	Säbel	100	+1	2		stock_out_town&selection=0&pos=1	2026-12-07
+stock	Stadtlager	Krummsäbel	100	+1	2		stock_out_town&selection=0&pos=1	2026-12-07
+stock	Stadtlager	Langschwert	100	+1	2		stock_out_town&selection=0&pos=1	2026-12-07
+stock	Stadtlager	Krummschwert	100	+1	2		stock_out_town&selection=0&pos=1	2026-12-07
+stock	Stadtlager	Gladius	100	+1	2		stock_out_town&selection=0&pos=1	2026-12-07
+stock	Stadtlager	Schimmerklinge	100	+1	2		stock_out_town&selection=0&pos=1	2026-12-07
+stock	Stadtlager	Lilienklinge	100	+1	1		stock_out_town&selection=0&pos=1	2026-12-07
+stock	Stadtlager	Lilienklinge	21		1		stock_out_town&selection=0&pos=1	2026-12-07
+stock	Stadtlager	Lilienklinge	18		1		stock_out_town&selection=0&pos=1	2026-12-07
+stock	Stadtlager	Bastardschwert [2H]	100	+1	2		stock_out_town&selection=0&pos=1	2026-12-07
+stock	Stadtlager	Bidenhänder [2H]	100	+1	2		stock_out_town&selection=0&pos=1	2026-12-07
+stock	Stadtlager	Schottenschwert [2H]	100	+1	2		stock_out_town&selection=0&pos=1	2026-12-07
+stock	Stadtlager	Flamberge [2H]	100	+1	2		stock_out_town&selection=0&pos=1	2026-12-07
+stock	Stadtlager	Prunkschwert [2H]	100	+1	2		stock_out_town&selection=0&pos=1	2026-12-07
+stock	Stadtlager	Elbenbann [2H]	100	+1	2		stock_out_town&selection=0&pos=1	2026-12-07
+stock	Stadtlager	Mondklinge [2H]	100	+1	2		stock_out_town&selection=0&pos=1	2026-12-07
+stock	Stadtlager	Engelsklinge [2H]	100	+1	3		stock_out_town&selection=0&pos=1	2026-12-07
+stock	Stadtlager	Engelsklinge [2H]	20		1		stock_out_town&selection=0&pos=2	2026-12-07
+stock	Stadtlager	Stoßdolch	100	+1	3		stock_out_town&selection=0&pos=2	2026-12-07
+stock	Stadtlager	Schlangendolch	100	+1	7		stock_out_town&selection=0&pos=2	2026-12-07
+stock	Stadtlager	Schlangendolch	100	+1	2		stock_out_town&selection=0&pos=2	2026-12-07
+stock	Stadtlager	Assassinenklinge	100	+1	2		stock_out_town&selection=0&pos=2	2026-12-07
+stock	Stadtlager	Spitzdolch	100	+1	2		stock_out_town&selection=0&pos=2	2026-12-07
+stock	Stadtlager	Spitzdolch	18		1		stock_out_town&selection=0&pos=2	2026-12-07
+stock	Stadtlager	Nebeldolch	100	+1	2		stock_out_town&selection=0&pos=2	2026-12-07
+stock	Stadtlager	Nebeldolch	100	+1	1		stock_out_town&selection=0&pos=2	2026-12-07
+stock	Stadtlager	Axt	100	+1	2		stock_out_town&selection=0&pos=2	2026-12-07
+stock	Stadtlager	Streitaxt	100	+1	2		stock_out_town&selection=0&pos=2	2026-12-07
+stock	Stadtlager	Streitaxt des Wegelagerers	100	+1	1		stock_out_town&selection=0&pos=2	2026-12-07
+stock	Stadtlager	Holzfälleraxt	100	+1	2		stock_out_town&selection=0&pos=2	2026-12-07
+stock	Stadtlager	Breitaxt	100	+1	2		stock_out_town&selection=0&pos=2	2026-12-07
+stock	Stadtlager	Barbarenaxt	100	+1	1		stock_out_town&selection=0&pos=2	2026-12-07
+stock	Stadtlager	Militärpicke	100	+1	2		stock_out_town&selection=0&pos=2	2026-12-07
+stock	Stadtlager	Zwillingsaxt	100	+1	2		stock_out_town&selection=0&pos=2	2026-12-07
+stock	Stadtlager	Kriegsbeil	100	+1	2		stock_out_town&selection=0&pos=2	2026-12-07
+stock	Stadtlager	Tomahawk	100	+1	2		stock_out_town&selection=0&pos=2	2026-12-07
+stock	Stadtlager	Franziska	100	+1	2		stock_out_town&selection=0&pos=2	2026-12-07
+stock	Stadtlager	Franziska	16		1		stock_out_town&selection=0&pos=3	2026-12-07
+stock	Stadtlager	Bidenaxt [2H]	100	+1	2		stock_out_town&selection=0&pos=3	2026-12-07
+stock	Stadtlager	Bidenaxt des Wegelagerers [2H]	100	+1	1		stock_out_town&selection=0&pos=3	2026-12-07
+stock	Stadtlager	Felsenspalter [2H]	100	+1	2		stock_out_town&selection=0&pos=3	2026-12-07
+stock	Stadtlager	Prunkaxt [2H]	100	+1	2		stock_out_town&selection=0&pos=3	2026-12-07
+stock	Stadtlager	Prunkaxt der Entschlossenheit [2H]	100	+1	1		stock_out_town&selection=0&pos=3	2026-12-07
+stock	Stadtlager	Heldenaxt [2H]	100	+1	2		stock_out_town&selection=0&pos=3	2026-12-07
+stock	Stadtlager	Sonnensichel [2H]	100	+1	2		stock_out_town&selection=0&pos=3	2026-12-07
+stock	Stadtlager	Kampfschnitter [2H]	100	+1	2		stock_out_town&selection=0&pos=3	2026-12-07
+stock	Stadtlager	Berserkeraxt [2H]	100	+1	2		stock_out_town&selection=0&pos=3	2026-12-07
+stock	Stadtlager	Tyrannenaxt [2H]	100	+1	1		stock_out_town&selection=0&pos=3	2026-12-07
+stock	Stadtlager	Knüppel	100	+1	1		stock_out_town&selection=0&pos=3	2026-12-07
+stock	Stadtlager	Hammer	100	+1	1		stock_out_town&selection=0&pos=3	2026-12-07
+stock	Stadtlager	Streitkolben	100		2		stock_out_town&selection=0&pos=3	2026-12-07
+stock	Stadtlager	Flegel	100		2		stock_out_town&selection=0&pos=3	2026-12-07
+stock	Stadtlager	Morgenstern	100		2		stock_out_town&selection=0&pos=3	2026-12-07
+stock	Stadtlager	Kriegskolben	100		2		stock_out_town&selection=0&pos=3	2026-12-07
+stock	Stadtlager	Ogerherde	100		2		stock_out_town&selection=0&pos=3	2026-12-07
+stock	Stadtlager	Kriegsknüppel	100		2		stock_out_town&selection=0&pos=3	2026-12-07
+stock	Stadtlager	Kriegszepter	100		2		stock_out_town&selection=0&pos=3	2026-12-07
+stock	Stadtlager	Zackenstern	100		2		stock_out_town&selection=0&pos=4	2026-12-07
+stock	Stadtlager	Vorschlaghammer [2H]	100	+1	2		stock_out_town&selection=0&pos=4	2026-12-07
+stock	Stadtlager	Eisenkeule [2H]	100	+1	2		stock_out_town&selection=0&pos=4	2026-12-07
+stock	Stadtlager	Stachelkeule [2H]	100	+1	1		stock_out_town&selection=0&pos=4	2026-12-07
+stock	Stadtlager	Kriegshammer [2H]	100	+1	2		stock_out_town&selection=0&pos=4	2026-12-07
+stock	Stadtlager	Knochenbrecher [2H]	100	+1	2		stock_out_town&selection=0&pos=4	2026-12-07
+stock	Stadtlager	Kriegskeule [2H]	100		2		stock_out_town&selection=0&pos=4	2026-12-07
+stock	Stadtlager	Stabzepter [2H]	100		2		stock_out_town&selection=0&pos=4	2026-12-07
+stock	Stadtlager	Donnerhammer [2H]	100		2		stock_out_town&selection=0&pos=4	2026-12-07
+stock	Stadtlager	Speer [2H]	100	+1	2		stock_out_town&selection=0&pos=4	2026-12-07
+stock	Stadtlager	Bauernsense [2H]	100	+1	2		stock_out_town&selection=0&pos=4	2026-12-07
+stock	Stadtlager	Jagdspeer [2H]	100	+1	2		stock_out_town&selection=0&pos=4	2026-12-07
+stock	Stadtlager	Sense [2H]	100	+1	2		stock_out_town&selection=0&pos=4	2026-12-07
+stock	Stadtlager	Pike [2H]	100	+1	2		stock_out_town&selection=0&pos=4	2026-12-07
+stock	Stadtlager	Lanze [2H]	100	+1	2		stock_out_town&selection=0&pos=4	2026-12-07
+stock	Stadtlager	Smaragd-Pike [2H]	100	+1	1		stock_out_town&selection=0&pos=4	2026-12-07
+stock	Stadtlager	Dreizack [2H]	100	+1	1		stock_out_town&selection=0&pos=4	2026-12-07
+stock	Stadtlager	Hellebarde [2H]	100	+1	2		stock_out_town&selection=0&pos=4	2026-12-07
+stock	Stadtlager	Rubin-Pike [2H]	100	+1	1		stock_out_town&selection=0&pos=4	2026-12-07
+stock	Stadtlager	Drescher [2H]	100	+1	3		stock_out_town&selection=0&pos=4	2026-12-07
+stock	Stadtlager	Kriegspike [2H]	100	+1	3		stock_out_town&selection=0&pos=5	2026-12-07
+stock	Stadtlager	Kriegspike [2H]	100	+1	1		stock_out_town&selection=0&pos=5	2026-12-07
+stock	Stadtlager	Kriegsbogen	100	+1	1		stock_out_town&selection=0&pos=5	2026-12-07
+stock	Stadtlager	Prunkbogen	100	+1	1		stock_out_town&selection=0&pos=5	2026-12-07
+stock	Stadtlager	Achat-Armbrust	100	+1	1		stock_out_town&selection=0&pos=5	2026-12-07
+stock	Stadtlager	Feuer-Stecken	100	+1	1		stock_out_town&selection=0&pos=5	2026-12-07
+stock	Stadtlager	Feuer-Wächterstab	100	+1	2		stock_out_town&selection=0&pos=5	2026-12-07
+stock	Stadtlager	Feuer-Wächterstab	100	+1	2		stock_out_town&selection=0&pos=5	2026-12-07
+stock	Stadtlager	Feuer-Wächterstab	100	+1	1		stock_out_town&selection=0&pos=5	2026-12-07
+stock	Stadtlager	Wasser-Stecken	100		1		stock_out_town&selection=0&pos=5	2026-12-07
+stock	Stadtlager	Wasser-Wächterstab	100	+1	3		stock_out_town&selection=0&pos=5	2026-12-07
+stock	Stadtlager	Erde-Stecken	100		1		stock_out_town&selection=0&pos=5	2026-12-07
+stock	Stadtlager	Erde-Krummstab	100		1		stock_out_town&selection=0&pos=5	2026-12-07
+stock	Stadtlager	Erde-Langholz	100		1		stock_out_town&selection=0&pos=5	2026-12-07
+stock	Stadtlager	Erde-Runenstab	100		1		stock_out_town&selection=0&pos=5	2026-12-07
+stock	Stadtlager	Erde-Wächterstab	100	+1	4		stock_out_town&selection=0&pos=5	2026-12-07
+stock	Stadtlager	Erde-Wächterstab	100	+1	3		stock_out_town&selection=0&pos=5	2026-12-07
+stock	Stadtlager	Erde-Wächterstab	100	+1	3		stock_out_town&selection=0&pos=5	2026-12-07
+stock	Stadtlager	Erde-Wächterstab	100	+1	3		stock_out_town&selection=0&pos=5	2026-12-07
+stock	Stadtlager	Erde-Wächterstab	100	+1	2		stock_out_town&selection=0&pos=5	2026-12-07
+stock	Stadtlager	Luft-Wächterstab	100	+1	3		stock_out_town&selection=0&pos=6	2026-12-07
+stock	Stadtlager	Luft-Wächterstab	100	+1	3		stock_out_town&selection=0&pos=6	2026-12-07
+stock	Stadtlager	Luft-Wächterstab	100	+1	3		stock_out_town&selection=0&pos=6	2026-12-07
+stock	Stadtlager	Luft-Wächterstab	100		2		stock_out_town&selection=0&pos=6	2026-12-07
+stock	Stadtlager	Luft-Wächterstab	20		1		stock_out_town&selection=0&pos=6	2026-12-07
+stock	Stadtlager	Luft-Wächterstab	16		2		stock_out_town&selection=0&pos=6	2026-12-07
+stock	Stadtlager	Luft-Wächterstab	15		3		stock_out_town&selection=0&pos=6	2026-12-07
+stock	Stadtlager	Luft-Wächterstab	14		1		stock_out_town&selection=0&pos=6	2026-12-07
+stock	Stadtlager	Leinen-Schuhe	100		1		stock_out_town&selection=0&pos=6	2026-12-07
+stock	Stadtlager	Leinen-Schuhe	72		1		stock_out_town&selection=0&pos=6	2026-12-07
+stock	Stadtlager	Leinen-Stulpen	100		1		stock_out_town&selection=0&pos=6	2026-12-07
+stock	Stadtlager	Leinen-Stiefel	100		1		stock_out_town&selection=0&pos=6	2026-12-07
+stock	Stadtlager	Leinen-Stiefel	100	+1	1		stock_out_town&selection=0&pos=6	2026-12-07
+stock	Stadtlager	Woll-Robe	100	+1	2		stock_out_town&selection=0&pos=6	2026-12-07
+stock	Stadtlager	Woll-Handschuhe	100	+1	2		stock_out_town&selection=0&pos=6	2026-12-07
+stock	Stadtlager	Woll-Hose	100	+1	1		stock_out_town&selection=0&pos=6	2026-12-07
+stock	Stadtlager	Woll-Schuhe	100		1		stock_out_town&selection=0&pos=6	2026-12-07
+stock	Stadtlager	Woll-Tunika	100	+1	1		stock_out_town&selection=0&pos=6	2026-12-07
+stock	Stadtlager	Woll-Stiefel	100	+1	1		stock_out_town&selection=0&pos=6	2026-12-07
+stock	Stadtlager	Baumwoll-Robe	100	+1	1		stock_out_town&selection=0&pos=6	2026-12-07
+stock	Stadtlager	Äther-Spitzhut	100	+1	4		stock_out_town&selection=0&pos=7	2026-12-07
+stock	Stadtlager	Äther-Spitzhut	100	+1	4		stock_out_town&selection=0&pos=7	2026-12-07
+stock	Stadtlager	Äther-Spitzhut	100	+1	4		stock_out_town&selection=0&pos=7	2026-12-07
+stock	Stadtlager	Äther-Spitzhut	100	+1	3		stock_out_town&selection=0&pos=7	2026-12-07
+stock	Stadtlager	Äther-Spitzhut	100	+1	3		stock_out_town&selection=0&pos=7	2026-12-07
+stock	Stadtlager	Äther-Spitzhut	100	+1	2		stock_out_town&selection=0&pos=7	2026-12-07
+stock	Stadtlager	Äther-Spitzhut	100	+1	2		stock_out_town&selection=0&pos=7	2026-12-07
+stock	Stadtlager	Äther-Spitzhut	100	+1	2		stock_out_town&selection=0&pos=7	2026-12-07
+stock	Stadtlager	Äther-Tunika	100	+1	6		stock_out_town&selection=0&pos=7	2026-12-07
+stock	Stadtlager	Äther-Tunika	100	+1	4		stock_out_town&selection=0&pos=7	2026-12-07
+stock	Stadtlager	Äther-Tunika	100	+1	3		stock_out_town&selection=0&pos=7	2026-12-07
+stock	Stadtlager	Äther-Tunika	100	+1	3		stock_out_town&selection=0&pos=7	2026-12-07
+stock	Stadtlager	Äther-Tunika	100	+1	3		stock_out_town&selection=0&pos=7	2026-12-07
+stock	Stadtlager	Äther-Tunika	100	+1	3		stock_out_town&selection=0&pos=7	2026-12-07
+stock	Stadtlager	Äther-Tunika	100	+1	2		stock_out_town&selection=0&pos=7	2026-12-07
+stock	Stadtlager	Äther-Tunika	100	+1	2		stock_out_town&selection=0&pos=7	2026-12-07
+stock	Stadtlager	Äther-Tunika	100	+1	2		stock_out_town&selection=0&pos=7	2026-12-07
+stock	Stadtlager	Äther-Tunika	22		1		stock_out_town&selection=0&pos=7	2026-12-07
+stock	Stadtlager	Äther-Stulpen	100	+1	6		stock_out_town&selection=0&pos=7	2026-12-07
+stock	Stadtlager	Äther-Stulpen	100	+1	4		stock_out_town&selection=0&pos=7	2026-12-07
+stock	Stadtlager	Äther-Stulpen	100	+1	3		stock_out_town&selection=0&pos=8	2026-12-07
+stock	Stadtlager	Äther-Stulpen	100	+1	2		stock_out_town&selection=0&pos=8	2026-12-07
+stock	Stadtlager	Äther-Stulpen	100	+1	2		stock_out_town&selection=0&pos=8	2026-12-07
+stock	Stadtlager	Äther-Stulpen	100	+1	2		stock_out_town&selection=0&pos=8	2026-12-07
+stock	Stadtlager	Äther-Stulpen	100	+1	1		stock_out_town&selection=0&pos=8	2026-12-07
+stock	Stadtlager	Äther-Stulpen	100	+1	1		stock_out_town&selection=0&pos=8	2026-12-07
+stock	Stadtlager	Äther-Beinlinge	100	+1	6		stock_out_town&selection=0&pos=8	2026-12-07
+stock	Stadtlager	Äther-Beinlinge	100	+1	4		stock_out_town&selection=0&pos=8	2026-12-07
+stock	Stadtlager	Äther-Beinlinge	100	+1	3		stock_out_town&selection=0&pos=8	2026-12-07
+stock	Stadtlager	Äther-Beinlinge	100	+1	3		stock_out_town&selection=0&pos=8	2026-12-07
+stock	Stadtlager	Äther-Beinlinge	100	+1	3		stock_out_town&selection=0&pos=8	2026-12-07
+stock	Stadtlager	Äther-Beinlinge	100	+1	2		stock_out_town&selection=0&pos=8	2026-12-07
+stock	Stadtlager	Äther-Beinlinge	100	+1	2		stock_out_town&selection=0&pos=8	2026-12-07
+stock	Stadtlager	Äther-Beinlinge	100	+1	2		stock_out_town&selection=0&pos=8	2026-12-07
+stock	Stadtlager	Äther-Beinlinge	100	+1	1		stock_out_town&selection=0&pos=8	2026-12-07
+stock	Stadtlager	Äther-Stiefel	100	+1	6		stock_out_town&selection=0&pos=8	2026-12-07
+stock	Stadtlager	Äther-Stiefel	100	+1	4		stock_out_town&selection=0&pos=8	2026-12-07
+stock	Stadtlager	Äther-Stiefel	100	+1	4		stock_out_town&selection=0&pos=8	2026-12-07
+stock	Stadtlager	Äther-Stiefel	100	+1	3		stock_out_town&selection=0&pos=8	2026-12-07
+stock	Stadtlager	Äther-Stiefel	100	+1	2		stock_out_town&selection=0&pos=8	2026-12-07
+stock	Stadtlager	Äther-Stiefel	100	+1	2		stock_out_town&selection=0&pos=9	2026-12-07
+stock	Stadtlager	Äther-Stiefel	100	+1	2		stock_out_town&selection=0&pos=9	2026-12-07
+stock	Stadtlager	Äther-Stiefel	100	+1	2		stock_out_town&selection=0&pos=9	2026-12-07
+stock	Stadtlager	Äther-Stiefel	23		1		stock_out_town&selection=0&pos=9	2026-12-07
+stock	Stadtlager	Weichleder-Haube	100	+1	1		stock_out_town&selection=0&pos=9	2026-12-07
+stock	Stadtlager	Weichleder-Wappenrock	100	+1	1		stock_out_town&selection=0&pos=9	2026-12-07
+stock	Stadtlager	Weichleder-Handschuhe	100	+1	1		stock_out_town&selection=0&pos=9	2026-12-07
+stock	Stadtlager	Weichleder-Hose	100	+1	1		stock_out_town&selection=0&pos=9	2026-12-07
+stock	Stadtlager	Weichleder-Schuhe	100	+1	1		stock_out_town&selection=0&pos=9	2026-12-07
+stock	Stadtlager	Weichleder-Helm	100	+1	1		stock_out_town&selection=0&pos=9	2026-12-07
+stock	Stadtlager	Weichleder-Harnisch	100	+1	1		stock_out_town&selection=0&pos=9	2026-12-07
+stock	Stadtlager	Weichleder-Stulpen	100	+1	1		stock_out_town&selection=0&pos=9	2026-12-07
+stock	Stadtlager	Weichleder-Beinlinge	100	+1	1		stock_out_town&selection=0&pos=9	2026-12-07
+stock	Stadtlager	Weichleder-Stiefel	100	+1	1		stock_out_town&selection=0&pos=9	2026-12-07
+stock	Stadtlager	Leder-Haube	100	+1	1		stock_out_town&selection=0&pos=9	2026-12-07
+stock	Stadtlager	Leder-Wappenrock	100	+1	1		stock_out_town&selection=0&pos=9	2026-12-07
+stock	Stadtlager	Leder-Handschuhe	100		1		stock_out_town&selection=0&pos=9	2026-12-07
+stock	Stadtlager	Leder-Handschuhe	100	+1	1		stock_out_town&selection=0&pos=9	2026-12-07
+stock	Stadtlager	Leder-Hose	100		1		stock_out_town&selection=0&pos=9	2026-12-07
+stock	Stadtlager	Leder-Hose	100	+1	1		stock_out_town&selection=0&pos=9	2026-12-07
+stock	Stadtlager	Leder-Schuhe	100		1		stock_out_town&selection=0&pos=10	2026-12-07
+stock	Stadtlager	Leder-Schuhe	100	+1	1		stock_out_town&selection=0&pos=10	2026-12-07
+stock	Stadtlager	Leder-Helm	100	+1	1		stock_out_town&selection=0&pos=10	2026-12-07
+stock	Stadtlager	Leder-Harnisch	100	+1	1		stock_out_town&selection=0&pos=10	2026-12-07
+stock	Stadtlager	Leder-Stulpen	100	+1	1		stock_out_town&selection=0&pos=10	2026-12-07
+stock	Stadtlager	Leder-Beinlinge	100	+1	1		stock_out_town&selection=0&pos=10	2026-12-07
+stock	Stadtlager	Leder-Stiefel	100	+1	1		stock_out_town&selection=0&pos=10	2026-12-07
+stock	Stadtlager	Hartleder-Haube	100	+1	1		stock_out_town&selection=0&pos=10	2026-12-07
+stock	Stadtlager	Hartleder-Wappenrock	100	+1	1		stock_out_town&selection=0&pos=10	2026-12-07
+stock	Stadtlager	Hartleder-Handschuhe	100	+1	1		stock_out_town&selection=0&pos=10	2026-12-07
+stock	Stadtlager	Hartleder-Hose	100	+1	1		stock_out_town&selection=0&pos=10	2026-12-07
+stock	Stadtlager	Hartleder-Schuhe	100	+1	1		stock_out_town&selection=0&pos=10	2026-12-07
+stock	Stadtlager	Hartleder-Helm	100	+1	1		stock_out_town&selection=0&pos=10	2026-12-07
+stock	Stadtlager	Hartleder-Harnisch	100	+1	1		stock_out_town&selection=0&pos=10	2026-12-07
+stock	Stadtlager	Hartleder-Stulpen	100	+1	1		stock_out_town&selection=0&pos=10	2026-12-07
+stock	Stadtlager	Hartleder-Beinlinge	100	+1	1		stock_out_town&selection=0&pos=10	2026-12-07
+stock	Stadtlager	Hartleder-Stiefel	100	+1	1		stock_out_town&selection=0&pos=10	2026-12-07
+stock	Stadtlager	Riesenleder-Haube	100	+1	1		stock_out_town&selection=0&pos=10	2026-12-07
+stock	Stadtlager	Riesenleder-Wappenrock	100	+1	1		stock_out_town&selection=0&pos=10	2026-12-07
+stock	Stadtlager	Riesenleder-Handschuhe	100	+1	1		stock_out_town&selection=0&pos=10	2026-12-07
+stock	Stadtlager	Riesenleder-Hose	100	+1	1		stock_out_town&selection=0&pos=11	2026-12-07
+stock	Stadtlager	Riesenleder-Schuhe	100	+1	1		stock_out_town&selection=0&pos=11	2026-12-07
+stock	Stadtlager	Riesenleder-Helm	100	+1	1		stock_out_town&selection=0&pos=11	2026-12-07
+stock	Stadtlager	Riesenleder-Harnisch	100	+1	1		stock_out_town&selection=0&pos=11	2026-12-07
+stock	Stadtlager	Riesenleder-Stulpen	100	+1	1		stock_out_town&selection=0&pos=11	2026-12-07
+stock	Stadtlager	Riesenleder-Beinlinge	100	+1	1		stock_out_town&selection=0&pos=11	2026-12-07
+stock	Stadtlager	Riesenleder-Stiefel	100	+1	1		stock_out_town&selection=0&pos=11	2026-12-07
+stock	Stadtlager	Drachenleder-Haube	100	+1	1		stock_out_town&selection=0&pos=11	2026-12-07
+stock	Stadtlager	Drachenleder-Wappenrock	100	+1	1		stock_out_town&selection=0&pos=11	2026-12-07
+stock	Stadtlager	Drachenleder-Handschuhe	100	+1	1		stock_out_town&selection=0&pos=11	2026-12-07
+stock	Stadtlager	Drachenleder-Hose	100	+1	1		stock_out_town&selection=0&pos=11	2026-12-07
+stock	Stadtlager	Drachenleder-Schuhe	100	+1	1		stock_out_town&selection=0&pos=11	2026-12-07
+stock	Stadtlager	Drachenleder-Helm	100	+1	3		stock_out_town&selection=0&pos=11	2026-12-07
+stock	Stadtlager	Drachenleder-Helm	100	+1	3		stock_out_town&selection=0&pos=11	2026-12-07
+stock	Stadtlager	Drachenleder-Helm	100	+1	3		stock_out_town&selection=0&pos=11	2026-12-07
+stock	Stadtlager	Drachenleder-Helm	100	+1	2		stock_out_town&selection=0&pos=11	2026-12-07
+stock	Stadtlager	Drachenleder-Helm	100	+1	2		stock_out_town&selection=0&pos=11	2026-12-07
+stock	Stadtlager	Drachenleder-Helm	24		1		stock_out_town&selection=0&pos=11	2026-12-07
+stock	Stadtlager	Drachenleder-Harnisch	100	+1	3		stock_out_town&selection=0&pos=11	2026-12-07
+stock	Stadtlager	Drachenleder-Harnisch	100	+1	2		stock_out_town&selection=0&pos=11	2026-12-07
+stock	Stadtlager	Drachenleder-Harnisch	100	+1	2		stock_out_town&selection=0&pos=12	2026-12-07
+stock	Stadtlager	Drachenleder-Harnisch	100	+1	2		stock_out_town&selection=0&pos=12	2026-12-07
+stock	Stadtlager	Drachenleder-Harnisch	100	+1	1		stock_out_town&selection=0&pos=12	2026-12-07
+stock	Stadtlager	Drachenleder-Stulpen	100	+1	4		stock_out_town&selection=0&pos=12	2026-12-07
+stock	Stadtlager	Drachenleder-Stulpen	100	+1	3		stock_out_town&selection=0&pos=12	2026-12-07
+stock	Stadtlager	Drachenleder-Stulpen	100	+1	3		stock_out_town&selection=0&pos=12	2026-12-07
+stock	Stadtlager	Drachenleder-Stulpen	100	+1	3		stock_out_town&selection=0&pos=12	2026-12-07
+stock	Stadtlager	Drachenleder-Stulpen	100	+1	2		stock_out_town&selection=0&pos=12	2026-12-07
+stock	Stadtlager	Drachenleder-Stulpen	100	+1	2		stock_out_town&selection=0&pos=12	2026-12-07
+stock	Stadtlager	Drachenleder-Beinlinge	100	+1	6		stock_out_town&selection=0&pos=12	2026-12-07
+stock	Stadtlager	Drachenleder-Beinlinge	100	+1	2		stock_out_town&selection=0&pos=12	2026-12-07
+stock	Stadtlager	Drachenleder-Beinlinge	100	+1	2		stock_out_town&selection=0&pos=12	2026-12-07
+stock	Stadtlager	Drachenleder-Beinlinge	100	+1	2		stock_out_town&selection=0&pos=12	2026-12-07
+stock	Stadtlager	Drachenleder-Beinlinge	100	+1	2		stock_out_town&selection=0&pos=12	2026-12-07
+stock	Stadtlager	Drachenleder-Beinlinge	100	+1	2		stock_out_town&selection=0&pos=12	2026-12-07
+stock	Stadtlager	Drachenleder-Stiefel	100	+1	4		stock_out_town&selection=0&pos=12	2026-12-07
+stock	Stadtlager	Drachenleder-Stiefel	100	+1	3		stock_out_town&selection=0&pos=12	2026-12-07
+stock	Stadtlager	Drachenleder-Stiefel	100	+1	3		stock_out_town&selection=0&pos=12	2026-12-07
+stock	Stadtlager	Drachenleder-Stiefel	100	+1	2		stock_out_town&selection=0&pos=12	2026-12-07
+stock	Stadtlager	Drachenleder-Stiefel	100	+1	2		stock_out_town&selection=0&pos=12	2026-12-07
+stock	Stadtlager	Drachenleder-Stiefel	100	+1	1		stock_out_town&selection=0&pos=13	2026-12-07
+stock	Stadtlager	Kupfer-Kettenhaube	100	+1	4		stock_out_town&selection=0&pos=13	2026-12-07
+stock	Stadtlager	Kupfer-Kettenhemd	100	+1	4		stock_out_town&selection=0&pos=13	2026-12-07
+stock	Stadtlager	Kupfer-Kettenhandschuhe	100	+1	3		stock_out_town&selection=0&pos=13	2026-12-07
+stock	Stadtlager	Kupfer-Kettenbeinlinge	100	+1	3		stock_out_town&selection=0&pos=13	2026-12-07
+stock	Stadtlager	Kupfer-Kettenstiefel	100	+1	3		stock_out_town&selection=0&pos=13	2026-12-07
+stock	Stadtlager	Kupfer-Plattenhelm	100	+1	2		stock_out_town&selection=0&pos=13	2026-12-07
+stock	Stadtlager	Kupfer-Plattenpanzer	100	+1	2		stock_out_town&selection=0&pos=13	2026-12-07
+stock	Stadtlager	Kupfer-Plattenhandschuhe	100	+1	2		stock_out_town&selection=0&pos=13	2026-12-07
+stock	Stadtlager	Kupfer-Plattenbeinlinge	100	+1	2		stock_out_town&selection=0&pos=13	2026-12-07
+stock	Stadtlager	Kupfer-Plattenstiefel	100	+1	2		stock_out_town&selection=0&pos=13	2026-12-07
+stock	Stadtlager	Eisen-Kettenhaube	100	+1	2		stock_out_town&selection=0&pos=13	2026-12-07
+stock	Stadtlager	Eisen-Kettenhemd	100	+1	2		stock_out_town&selection=0&pos=13	2026-12-07
+stock	Stadtlager	Eisen-Kettenhandschuhe	100	+1	2		stock_out_town&selection=0&pos=13	2026-12-07
+stock	Stadtlager	Eisen-Kettenbeinlinge	100	+1	2		stock_out_town&selection=0&pos=13	2026-12-07
+stock	Stadtlager	Eisen-Kettenstiefel	100	+1	2		stock_out_town&selection=0&pos=13	2026-12-07
+stock	Stadtlager	Eisen-Plattenhelm	100	+1	2		stock_out_town&selection=0&pos=13	2026-12-07
+stock	Stadtlager	Eisen-Plattenpanzer	100	+1	2		stock_out_town&selection=0&pos=13	2026-12-07
+stock	Stadtlager	Eisen-Plattenhandschuhe	100	+1	2		stock_out_town&selection=0&pos=13	2026-12-07
+stock	Stadtlager	Eisen-Plattenbeinlinge	100	+1	2		stock_out_town&selection=0&pos=13	2026-12-07
+stock	Stadtlager	Eisen-Plattenstiefel	100	+1	2		stock_out_town&selection=0&pos=14	2026-12-07
+stock	Stadtlager	Sorandil-Kettenhaube	100	+1	2		stock_out_town&selection=0&pos=14	2026-12-07
+stock	Stadtlager	Sorandil-Kettenhemd	100	+1	2		stock_out_town&selection=0&pos=14	2026-12-07
+stock	Stadtlager	Sorandil-Kettenhandschuhe	100	+1	2		stock_out_town&selection=0&pos=14	2026-12-07
+stock	Stadtlager	Sorandil-Kettenbeinlinge	100	+1	2		stock_out_town&selection=0&pos=14	2026-12-07
+stock	Stadtlager	Sorandil-Kettenstiefel	100	+1	2		stock_out_town&selection=0&pos=14	2026-12-07
+stock	Stadtlager	Sorandil-Plattenhelm	100	+1	2		stock_out_town&selection=0&pos=14	2026-12-07
+stock	Stadtlager	Sorandil-Plattenpanzer	100	+1	2		stock_out_town&selection=0&pos=14	2026-12-07
+stock	Stadtlager	Sorandil-Plattenhandschuhe	100	+1	2		stock_out_town&selection=0&pos=14	2026-12-07
+stock	Stadtlager	Sorandil-Plattenbeinlinge	100	+1	2		stock_out_town&selection=0&pos=14	2026-12-07
+stock	Stadtlager	Sorandil-Plattenstiefel	100	+1	2		stock_out_town&selection=0&pos=14	2026-12-07
+stock	Stadtlager	Adamant-Kettenhaube	100	+1	2		stock_out_town&selection=0&pos=14	2026-12-07
+stock	Stadtlager	Adamant-Kettenhemd	100	+1	2		stock_out_town&selection=0&pos=14	2026-12-07
+stock	Stadtlager	Adamant-Kettenhandschuhe	100	+1	2		stock_out_town&selection=0&pos=14	2026-12-07
+stock	Stadtlager	Adamant-Kettenbeinlinge	100	+1	2		stock_out_town&selection=0&pos=14	2026-12-07
+stock	Stadtlager	Adamant-Kettenstiefel	100	+1	2		stock_out_town&selection=0&pos=14	2026-12-07
+stock	Stadtlager	Adamant-Plattenhelm	100	+1	2		stock_out_town&selection=0&pos=14	2026-12-07
+stock	Stadtlager	Adamant-Plattenpanzer	100	+1	2		stock_out_town&selection=0&pos=14	2026-12-07
+stock	Stadtlager	Adamant-Plattenhandschuhe	100	+1	2		stock_out_town&selection=0&pos=14	2026-12-07
+stock	Stadtlager	Adamant-Plattenbeinlinge	100	+1	2		stock_out_town&selection=0&pos=14	2026-12-07
+stock	Stadtlager	Adamant-Plattenstiefel	100	+1	2		stock_out_town&selection=0&pos=15	2026-12-07
+stock	Stadtlager	Mithril-Kettenhaube	100	+1	2		stock_out_town&selection=0&pos=15	2026-12-07
+stock	Stadtlager	Mithril-Kettenhemd	100	+1	2		stock_out_town&selection=0&pos=15	2026-12-07
+stock	Stadtlager	Mithril-Kettenhandschuhe	100	+1	2		stock_out_town&selection=0&pos=15	2026-12-07
+stock	Stadtlager	Mithril-Kettenbeinlinge	100	+1	2		stock_out_town&selection=0&pos=15	2026-12-07
+stock	Stadtlager	Mithril-Kettenstiefel	100	+1	2		stock_out_town&selection=0&pos=15	2026-12-07
+stock	Stadtlager	Mithril-Plattenhelm	100	+1	2		stock_out_town&selection=0&pos=15	2026-12-07
+stock	Stadtlager	Mithril-Plattenhelm	100	+1	2		stock_out_town&selection=0&pos=15	2026-12-07
+stock	Stadtlager	Mithril-Plattenhelm	100	+1	2		stock_out_town&selection=0&pos=15	2026-12-07
+stock	Stadtlager	Mithril-Plattenhelm	100	+1	2		stock_out_town&selection=0&pos=15	2026-12-07
+stock	Stadtlager	Mithril-Plattenhelm	100	+1	1		stock_out_town&selection=0&pos=15	2026-12-07
+stock	Stadtlager	Mithril-Plattenhelm	100	+1	1		stock_out_town&selection=0&pos=15	2026-12-07
+stock	Stadtlager	Mithril-Plattenpanzer	100	+1	2		stock_out_town&selection=0&pos=15	2026-12-07
+stock	Stadtlager	Mithril-Plattenpanzer	100	+1	2		stock_out_town&selection=0&pos=15	2026-12-07
+stock	Stadtlager	Mithril-Plattenpanzer	100	+1	2		stock_out_town&selection=0&pos=15	2026-12-07
+stock	Stadtlager	Mithril-Plattenpanzer	100	+1	2		stock_out_town&selection=0&pos=15	2026-12-07
+stock	Stadtlager	Mithril-Plattenpanzer	100	+1	2		stock_out_town&selection=0&pos=15	2026-12-07
+stock	Stadtlager	Mithril-Plattenpanzer	100	+1	2		stock_out_town&selection=0&pos=15	2026-12-07
+stock	Stadtlager	Mithril-Plattenhandschuhe	100	+1	2		stock_out_town&selection=0&pos=15	2026-12-07
+stock	Stadtlager	Mithril-Plattenhandschuhe	100	+1	2		stock_out_town&selection=0&pos=15	2026-12-07
+stock	Stadtlager	Mithril-Plattenhandschuhe	100	+1	2		stock_out_town&selection=0&pos=16	2026-12-07
+stock	Stadtlager	Mithril-Plattenhandschuhe	100	+1	2		stock_out_town&selection=0&pos=16	2026-12-07
+stock	Stadtlager	Mithril-Plattenhandschuhe	100	+1	1		stock_out_town&selection=0&pos=16	2026-12-07
+stock	Stadtlager	Mithril-Plattenhandschuhe	100	+1	1		stock_out_town&selection=0&pos=16	2026-12-07
+stock	Stadtlager	Mithril-Plattenbeinlinge	100	+1	2		stock_out_town&selection=0&pos=16	2026-12-07
+stock	Stadtlager	Mithril-Plattenbeinlinge	100	+1	2		stock_out_town&selection=0&pos=16	2026-12-07
+stock	Stadtlager	Mithril-Plattenbeinlinge	100	+1	2		stock_out_town&selection=0&pos=16	2026-12-07
+stock	Stadtlager	Mithril-Plattenbeinlinge	100	+1	1		stock_out_town&selection=0&pos=16	2026-12-07
+stock	Stadtlager	Mithril-Plattenbeinlinge	100	+1	1		stock_out_town&selection=0&pos=16	2026-12-07
+stock	Stadtlager	Mithril-Plattenbeinlinge	100	+1	1		stock_out_town&selection=0&pos=16	2026-12-07
+stock	Stadtlager	Mithril-Plattenstiefel	100	+1	3		stock_out_town&selection=0&pos=16	2026-12-07
+stock	Stadtlager	Mithril-Plattenstiefel	100	+1	2		stock_out_town&selection=0&pos=16	2026-12-07
+stock	Stadtlager	Mithril-Plattenstiefel	100	+1	2		stock_out_town&selection=0&pos=16	2026-12-07
+stock	Stadtlager	Mithril-Plattenstiefel	100	+1	1		stock_out_town&selection=0&pos=16	2026-12-07
+stock	Stadtlager	Mithril-Plattenstiefel	100	+1	1		stock_out_town&selection=0&pos=16	2026-12-07
+stock	Stadtlager	Mithril-Plattenstiefel	100	+1	1		stock_out_town&selection=0&pos=16	2026-12-07
+stock	Stadtlager	Lederschild	100	+1	1		stock_out_town&selection=0&pos=16	2026-12-07
+stock	Stadtlager	Rundschild	100	+1	1		stock_out_town&selection=0&pos=16	2026-12-07
+stock	Stadtlager	Zirkelschild	100	+1	1		stock_out_town&selection=0&pos=16	2026-12-07
+stock	Stadtlager	Stachelschild	100	+1	2		stock_out_town&selection=0&pos=16	2026-12-07
+stock	Stadtlager	Beschützer	100	+1	2		stock_out_town&selection=0&pos=17	2026-12-07
+stock	Stadtlager	Dornenschild	100	+1	1		stock_out_town&selection=0&pos=17	2026-12-07
+stock	Stadtlager	Nietenschild	100	+1	1		stock_out_town&selection=0&pos=17	2026-12-07
+stock	Stadtlager	Verteidiger	100	+1	1		stock_out_town&selection=0&pos=17	2026-12-07
+stock	Stadtlager	Nebelschild	100	+1	2		stock_out_town&selection=0&pos=17	2026-12-07
+stock	Stadtlager	Nebelschild	100	+1	1		stock_out_town&selection=0&pos=17	2026-12-07
+stock	Stadtlager	Nebelschild	24		1		stock_out_town&selection=0&pos=17	2026-12-07
+stock	Stadtlager	Nebelschild	23		1		stock_out_town&selection=0&pos=17	2026-12-07
+stock	Stadtlager	Nebelschild	19		1		stock_out_town&selection=0&pos=17	2026-12-07
+stock	Stadtlager	Eckschild	100	+1	2		stock_out_town&selection=0&pos=17	2026-12-07
+stock	Stadtlager	Kampfschild	100	+1	2		stock_out_town&selection=0&pos=17	2026-12-07
+stock	Stadtlager	Drachenschild	100	+1	2		stock_out_town&selection=0&pos=17	2026-12-07
+stock	Stadtlager	Pavese	100	+1	2		stock_out_town&selection=0&pos=17	2026-12-07
+stock	Stadtlager	Prunkschild	100	+1	2		stock_out_town&selection=0&pos=17	2026-12-07
+stock	Stadtlager	Wappenschild	100	+1	2		stock_out_town&selection=0&pos=17	2026-12-07
+stock	Stadtlager	Turmschild	100	+1	2		stock_out_town&selection=0&pos=17	2026-12-07
+stock	Stadtlager	Wall	100	+1	2		stock_out_town&selection=0&pos=17	2026-12-07
+stock	Stadtlager	Monarchenschild	100	+1	2		stock_out_town&selection=0&pos=17	2026-12-07
+stock	Stadtlager	Monarchenschild	100	+1	2		stock_out_town&selection=0&pos=17	2026-12-07
+stock	Stadtlager	Monarchenschild	100	+1	1		stock_out_town&selection=0&pos=17	2026-12-07
+stock	Stadtlager	Monarchenschild	100	+1	1		stock_out_town&selection=0&pos=18	2026-12-07
+stock	Stadtlager	Kupfererz			9883	Rohstoff	stock_out_town&selection=0&pos=18	2026-12-07
+stock	Stadtlager	Kupferbarren			2878	Rohstoff	stock_out_town&selection=0&pos=18	2026-12-07
+stock	Stadtlager	Kalkstein			3654	Rohstoff	stock_out_town&selection=0&pos=18	2026-12-07
+stock	Stadtlager	Kalkziegel			2638	Rohstoff	stock_out_town&selection=0&pos=18	2026-12-07
+stock	Stadtlager	Buchenholz			21794	Rohstoff	stock_out_town&selection=0&pos=18	2026-12-07
+stock	Stadtlager	Buchenbretter			823	Rohstoff	stock_out_town&selection=0&pos=18	2026-12-07
+stock	Stadtlager	Leinen			23893	Rohstoff	stock_out_town&selection=0&pos=18	2026-12-07
+stock	Stadtlager	Leinentuch			991	Rohstoff	stock_out_town&selection=0&pos=18	2026-12-07
+stock	Stadtlager	Weichpelze			23051	Rohstoff	stock_out_town&selection=0&pos=18	2026-12-07
+stock	Stadtlager	Weichleder			1398	Rohstoff	stock_out_town&selection=0&pos=18	2026-12-07
+stock	Stadtlager	Magiestaub			24105	Rohstoff	stock_out_town&selection=0&pos=18	2026-12-07
+stock	Stadtlager	Eisenerz			9077	Rohstoff	stock_out_town&selection=0&pos=18	2026-12-07
+stock	Stadtlager	Eisenbarren			10034	Rohstoff	stock_out_town&selection=0&pos=18	2026-12-07
+stock	Stadtlager	Sandstein			2336	Rohstoff	stock_out_town&selection=0&pos=18	2026-12-07
+stock	Stadtlager	Sandziegel			3568	Rohstoff	stock_out_town&selection=0&pos=18	2026-12-07
+stock	Stadtlager	Birkenholz			21063	Rohstoff	stock_out_town&selection=0&pos=18	2026-12-07
+stock	Stadtlager	Birkenbretter			142	Rohstoff	stock_out_town&selection=0&pos=18	2026-12-07
+stock	Stadtlager	Wolle			25530	Rohstoff	stock_out_town&selection=0&pos=18	2026-12-07
+stock	Stadtlager	Wolltuch			1253	Rohstoff	stock_out_town&selection=0&pos=18	2026-12-07
+stock	Stadtlager	Pelze			23921	Rohstoff	stock_out_town&selection=0&pos=19	2026-12-07
+stock	Stadtlager	Leder			1773	Rohstoff	stock_out_town&selection=0&pos=19	2026-12-07
+stock	Stadtlager	Todesstaub			23983	Rohstoff	stock_out_town&selection=0&pos=19	2026-12-07
+stock	Stadtlager	Sorandilerz			11979	Rohstoff	stock_out_town&selection=0&pos=19	2026-12-07
+stock	Stadtlager	Sorandilbarren			3820	Rohstoff	stock_out_town&selection=0&pos=19	2026-12-07
+stock	Stadtlager	Schiefer			3479	Rohstoff	stock_out_town&selection=0&pos=19	2026-12-07
+stock	Stadtlager	Schieferziegel			1597	Rohstoff	stock_out_town&selection=0&pos=19	2026-12-07
+stock	Stadtlager	Eichenholz			9643	Rohstoff	stock_out_town&selection=0&pos=19	2026-12-07
+stock	Stadtlager	Eichenbretter			1	Rohstoff	stock_out_town&selection=0&pos=19	2026-12-07
+stock	Stadtlager	Baumwolle			24313	Rohstoff	stock_out_town&selection=0&pos=19	2026-12-07
+stock	Stadtlager	Baumwolltuch			1277	Rohstoff	stock_out_town&selection=0&pos=19	2026-12-07
+stock	Stadtlager	Hartpelz			23968	Rohstoff	stock_out_town&selection=0&pos=19	2026-12-07
+stock	Stadtlager	Hartleder			1572	Rohstoff	stock_out_town&selection=0&pos=19	2026-12-07
+stock	Stadtlager	Schattenstaub			23817	Rohstoff	stock_out_town&selection=0&pos=19	2026-12-07
+stock	Stadtlager	Adamanterz			9463	Rohstoff	stock_out_town&selection=0&pos=19	2026-12-07
+stock	Stadtlager	Adamantbarren			3827	Rohstoff	stock_out_town&selection=0&pos=19	2026-12-07
+stock	Stadtlager	Granit			2790	Rohstoff	stock_out_town&selection=0&pos=19	2026-12-07
+stock	Stadtlager	Granitziegel			1143	Rohstoff	stock_out_town&selection=0&pos=19	2026-12-07
+stock	Stadtlager	Eschenholz			4597	Rohstoff	stock_out_town&selection=0&pos=19	2026-12-07
+stock	Stadtlager	Seide			23473	Rohstoff	stock_out_town&selection=0&pos=19	2026-12-07
+stock	Stadtlager	Seidentuch			1478	Rohstoff	stock_out_town&selection=0&pos=20	2026-12-07
+stock	Stadtlager	Riesenhaut			23330	Rohstoff	stock_out_town&selection=0&pos=20	2026-12-07
+stock	Stadtlager	Riesenleder			1318	Rohstoff	stock_out_town&selection=0&pos=20	2026-12-07
+stock	Stadtlager	Mondstaub			27222	Rohstoff	stock_out_town&selection=0&pos=20	2026-12-07
+stock	Stadtlager	Mithrilerz			3642	Rohstoff	stock_out_town&selection=0&pos=20	2026-12-07
+stock	Stadtlager	Mithrilbarren			4447	Rohstoff	stock_out_town&selection=0&pos=20	2026-12-07
+stock	Stadtlager	Marmor			31381	Rohstoff	stock_out_town&selection=0&pos=20	2026-12-07
+stock	Stadtlager	Marmorziegel			12140	Rohstoff	stock_out_town&selection=0&pos=20	2026-12-07
+stock	Stadtlager	Eibenholz			11267	Rohstoff	stock_out_town&selection=0&pos=20	2026-12-07
+stock	Stadtlager	Eibenbretter			1393	Rohstoff	stock_out_town&selection=0&pos=20	2026-12-07
+stock	Stadtlager	Ätherfäden			36498	Rohstoff	stock_out_town&selection=0&pos=20	2026-12-07
+stock	Stadtlager	Äthertuch			2605	Rohstoff	stock_out_town&selection=0&pos=20	2026-12-07
+stock	Stadtlager	Drachenhaut			36207	Rohstoff	stock_out_town&selection=0&pos=20	2026-12-07
+stock	Stadtlager	Drachenleder			1920	Rohstoff	stock_out_town&selection=0&pos=20	2026-12-07
+stock	Stadtlager	Sternenstaub			36518	Rohstoff	stock_out_town&selection=0&pos=20	2026-12-07
+stock	Stadtlager	Schmiedeöl			805	Handwerksmaterial	stock_out_town&selection=0&pos=20	2026-12-07
+stock	Stadtlager	Bogensalbe			516	Handwerksmaterial	stock_out_town&selection=0&pos=20	2026-12-07
+stock	Stadtlager	Harz			826	Handwerksmaterial	stock_out_town&selection=0&pos=20	2026-12-07
+stock	Stadtlager	Zwirn			1084	Handwerksmaterial	stock_out_town&selection=0&pos=20	2026-12-07
+stock	Stadtlager	Steinkohle			566	Handwerksmaterial	stock_out_town&selection=0&pos=20	2026-12-07
+stock	Stadtlager	Nähgarn			775	Handwerksmaterial	stock_out_town&selection=0&pos=21	2026-12-07
+stock	Stadtlager	Lederfett			956	Handwerksmaterial	stock_out_town&selection=0&pos=21	2026-12-07
+stock	Stadtlager	Magiesplitter			1708	Handwerksmaterial	stock_out_town&selection=0&pos=21	2026-12-07
+stock	Stadtlager	Federn			178	Handwerksmaterial	stock_out_town&selection=0&pos=21	2026-12-07
+stock	Stadtlager	Salz			874	Handwerksmaterial	stock_out_town&selection=0&pos=21	2026-12-07
+stock	Stadtlager	Mörtel			689	Handwerksmaterial	stock_out_town&selection=0&pos=21	2026-12-07
+stock	Stadtlager	Schleifstein			1215	Handwerksmaterial	stock_out_town&selection=0&pos=21	2026-12-07
+stock	Stadtlager	Elbenhaar			627	Handwerksmaterial	stock_out_town&selection=0&pos=21	2026-12-07
+stock	Stadtlager	Wattierung			193	Handwerksmaterial	stock_out_town&selection=0&pos=21	2026-12-07
+stock	Stadtlager	Granitharz			527	Handwerksmaterial	stock_out_town&selection=0&pos=21	2026-12-07
+stock	Stadtlager	Glaszwirn			713	Handwerksmaterial	stock_out_town&selection=0&pos=21	2026-12-07
+stock	Stadtlager	Drachenzunder			48	Handwerksmaterial	stock_out_town&selection=0&pos=21	2026-12-07
+stock	Stadtlager	Schutzpolster			440	Handwerksmaterial	stock_out_town&selection=0&pos=21	2026-12-07
+stock	Stadtlager	Ledernieten			427	Handwerksmaterial	stock_out_town&selection=0&pos=21	2026-12-07
+stock	Stadtlager	Phasenkraut			391	Handwerksmaterial	stock_out_town&selection=0&pos=21	2026-12-07
+stock	Stadtlager	Pfeilharz			521	Handwerksmaterial	stock_out_town&selection=0&pos=21	2026-12-07
+stock	Stadtlager	Kristallat			509	Handwerksmaterial	stock_out_town&selection=0&pos=21	2026-12-07
+stock	Stadtlager	Edelmörtel			831	Handwerksmaterial	stock_out_town&selection=0&pos=21	2026-12-07
+stock	Stadtlager	Griffband			443	Handwerksmaterial	stock_out_town&selection=0&pos=21	2026-12-07
+stock	Stadtlager	Nieten			509	Handwerksmaterial	stock_out_town&selection=0&pos=21	2026-12-07
+stock	Stadtlager	Vulkandraht			389	Handwerksmaterial	stock_out_town&selection=0&pos=22	2026-12-07
+stock	Stadtlager	Beschläge			220	Handwerksmaterial	stock_out_town&selection=0&pos=22	2026-12-07
+stock	Stadtlager	Erdenblut			386	Handwerksmaterial	stock_out_town&selection=0&pos=22	2026-12-07
+stock	Stadtlager	Drachinschneiden			316	Handwerksmaterial	stock_out_town&selection=0&pos=22	2026-12-07
+stock	Stadtlager	Eiben-Dachkonstrukt			2	Bauteil	stock_out_town&selection=0&pos=22	2026-12-07
+stock	Stadtlager	Kristall			1	Edelstein	stock_out_town&selection=0&pos=22	2026-12-07
+stock	Stadtlager	Achat			1	Edelstein	stock_out_town&selection=0&pos=22	2026-12-07
+stock	Stadtlager	Pyrit			3	Edelstein	stock_out_town&selection=0&pos=22	2026-12-07
+stock	Stadtlager	Quarz			1	Edelstein	stock_out_town&selection=0&pos=22	2026-12-07
+stock	Stadtlager	Topas			2	Edelstein	stock_out_town&selection=0&pos=22	2026-12-07
+stock	Stadtlager	Jaspis			2	Edelstein	stock_out_town&selection=0&pos=22	2026-12-07
+stock	Stadtlager	Smaragd			1	Edelstein	stock_out_town&selection=0&pos=22	2026-12-07
+stock	Stadtlager	Saphir			1	Edelstein	stock_out_town&selection=0&pos=22	2026-12-07
+stock	Stadtlager	Onyx			2	Edelstein	stock_out_town&selection=0&pos=22	2026-12-07
+stock	Stadtlager	Smaragd-Prunkaxt (Plan)			1	Bauplan	stock_out_town&selection=0&pos=22	2026-12-07
+stock	Stadtlager	Jade-Feuerstab (Plan)			1	Bauplan	stock_out_town&selection=0&pos=22	2026-12-07
+stock	Stadtlager	Improvisierte Leinenbinde			50		stock_out_town&selection=0&pos=22	2026-12-07
+stock	Stadtlager	Improvisierte Leinenbinde		+1	28		stock_out_town&selection=0&pos=22	2026-12-07
+stock	Stadtlager	Mystische Bandagen			3403		stock_out_town&selection=0&pos=22	2026-12-07
+stock	Stadtlager	Einfacher Wollverband		+1	1480		stock_out_town&selection=0&pos=22	2026-12-07
+stock	Stadtlager	Gute Baumwollbinde		+1	870		stock_out_town&selection=0&pos=23	2026-12-07
+stock	Stadtlager	Heilsamer Seidenverband		+1	850		stock_out_town&selection=0&pos=23	2026-12-07
+stock	Stadtlager	Magische Ätherbinde		+1	1700		stock_out_town&selection=0&pos=23	2026-12-07
+stock	Stadtlager	Magische Ätherbinde		+1	400		stock_out_town&selection=0&pos=23	2026-12-07
+stock	Stadtlager	Mystischer Pfeil			11500		stock_out_town&selection=0&pos=23	2026-12-07
+stock	Stadtlager	Pfeile			69500		stock_out_town&selection=0&pos=23	2026-12-07
+stock	Stadtlager	Jagdpfeile		+1	41725		stock_out_town&selection=0&pos=23	2026-12-07
+stock	Stadtlager	Kriegspfeile		+1	37272		stock_out_town&selection=0&pos=23	2026-12-07
+stock	Stadtlager	Götterstich		+1	4560		stock_out_town&selection=0&pos=23	2026-12-07
+stock	Stadtlager	Panzerbrecher		+1	15228		stock_out_town&selection=0&pos=23	2026-12-07
+stock	Stadtlager	Mystischer Bolzen			962		stock_out_town&selection=0&pos=23	2026-12-07
+stock	Stadtlager	Bolzen			2356		stock_out_town&selection=0&pos=23	2026-12-07
+stock	Stadtlager	Dämonendorn		+1	17820		stock_out_town&selection=0&pos=23	2026-12-07
+stock	Stadtlager	Steinbrecher		+1	19456		stock_out_town&selection=0&pos=23	2026-12-07
+stock	Stadtlager	Mystische Essenz			12200		stock_out_town&selection=0&pos=23	2026-12-07
+stock	Stadtlager	Magieessenz			25330		stock_out_town&selection=0&pos=23	2026-12-07
+stock	Stadtlager	Magieessenz		+1	8003		stock_out_town&selection=0&pos=23	2026-12-07
+stock	Stadtlager	Schattenessenz		+1	10835		stock_out_town&selection=0&pos=23	2026-12-07
+stock	Stadtlager	Mondessenz		+1	22712		stock_out_town&selection=0&pos=23	2026-12-07
+stock	Stadtlager	Sternenessenz		+1	315304		stock_out_town&selection=0&pos=23	2026-12-07
+stock	Gildenlager	Kristall			250	Edelstein	stock_out_guild&selection=0&pos=1	2026-12-07
+stock	Gildenlager	Achat			203	Edelstein	stock_out_guild&selection=0&pos=1	2026-12-07
+stock	Gildenlager	Pyrit			253	Edelstein	stock_out_guild&selection=0&pos=1	2026-12-07
+stock	Gildenlager	Quarz			175	Edelstein	stock_out_guild&selection=0&pos=1	2026-12-07
+stock	Gildenlager	Topas			158	Edelstein	stock_out_guild&selection=0&pos=1	2026-12-07
+stock	Gildenlager	Jaspis			203	Edelstein	stock_out_guild&selection=0&pos=1	2026-12-07
+stock	Gildenlager	Smaragd			189	Edelstein	stock_out_guild&selection=0&pos=1	2026-12-07
+stock	Gildenlager	Saphir			196	Edelstein	stock_out_guild&selection=0&pos=1	2026-12-07
+stock	Gildenlager	Perlmutt			203	Edelstein	stock_out_guild&selection=0&pos=1	2026-12-07
+stock	Gildenlager	Rubin			233	Edelstein	stock_out_guild&selection=0&pos=1	2026-12-07
+stock	Gildenlager	Lapis			215	Edelstein	stock_out_guild&selection=0&pos=1	2026-12-07
+stock	Gildenlager	Jade			236	Edelstein	stock_out_guild&selection=0&pos=1	2026-12-07
+stock	Gildenlager	Obsidian			252	Edelstein	stock_out_guild&selection=0&pos=1	2026-12-07
+stock	Gildenlager	Diamant			264	Edelstein	stock_out_guild&selection=0&pos=1	2026-12-07
+stock	Gildenlager	Onyx			242	Edelstein	stock_out_guild&selection=0&pos=1	2026-12-07
+stock	Gildenlager	Kristall-Schwert (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=1	2026-12-07
+stock	Gildenlager	Kristall-Dolch (Plan)			5	Bauplan	stock_out_guild&selection=0&pos=1	2026-12-07
+stock	Gildenlager	Kristall-Axt (Plan)			4	Bauplan	stock_out_guild&selection=0&pos=1	2026-12-07
+stock	Gildenlager	Kristall-Hammer (Plan)			5	Bauplan	stock_out_guild&selection=0&pos=1	2026-12-07
+stock	Gildenlager	Kristall-Pike (Plan)			3	Bauplan	stock_out_guild&selection=0&pos=1	2026-12-07
+stock	Gildenlager	Achat-Bogen (Plan)			3	Bauplan	stock_out_guild&selection=0&pos=2	2026-12-07
+stock	Gildenlager	Achat-Armbrust (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=2	2026-12-07
+stock	Gildenlager	Achat-Lederhelm (Plan)			3	Bauplan	stock_out_guild&selection=0&pos=2	2026-12-07
+stock	Gildenlager	Achat-Lederharnisch (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=2	2026-12-07
+stock	Gildenlager	Kristall-Plattenhelm (Plan)			3	Bauplan	stock_out_guild&selection=0&pos=2	2026-12-07
+stock	Gildenlager	Kristall-Plattenpanzer (Plan)			4	Bauplan	stock_out_guild&selection=0&pos=2	2026-12-07
+stock	Gildenlager	Achat-Rundschild (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=2	2026-12-07
+stock	Gildenlager	Pyrit-Feuerstab (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=2	2026-12-07
+stock	Gildenlager	Pyrit-Erdenstab (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=2	2026-12-07
+stock	Gildenlager	Pyrit-Luftstab (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=2	2026-12-07
+stock	Gildenlager	Pyrit-Hose (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=2	2026-12-07
+stock	Gildenlager	Achat-Lederstulpen (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=2	2026-12-07
+stock	Gildenlager	Achat-Lederstiefel (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=2	2026-12-07
+stock	Gildenlager	Kristall-Plattenhandschuhe (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=2	2026-12-07
+stock	Gildenlager	Kristall-Plattenbeinlinge (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=2	2026-12-07
+stock	Gildenlager	Kristall-Plattenstiefel (Plan)			3	Bauplan	stock_out_guild&selection=0&pos=2	2026-12-07
+stock	Gildenlager	Quarz-Schwert (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=2	2026-12-07
+stock	Gildenlager	Quarz-Dolch (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=2	2026-12-07
+stock	Gildenlager	Quarz-Axt (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=2	2026-12-07
+stock	Gildenlager	Quarz-Hammer (Plan)			5	Bauplan	stock_out_guild&selection=0&pos=2	2026-12-07
+stock	Gildenlager	Quarz-Pike (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=3	2026-12-07
+stock	Gildenlager	Topas-Lederharnisch (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=3	2026-12-07
+stock	Gildenlager	Quarz-Plattenpanzer (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=3	2026-12-07
+stock	Gildenlager	Jaspis-Feuerstab (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=3	2026-12-07
+stock	Gildenlager	Jaspis-Wasserstab (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=3	2026-12-07
+stock	Gildenlager	Jaspis-Luftstab (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=3	2026-12-07
+stock	Gildenlager	Quarz-Prunkschwert (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=3	2026-12-07
+stock	Gildenlager	Quarz-Prunkaxt (Plan)			4	Bauplan	stock_out_guild&selection=0&pos=3	2026-12-07
+stock	Gildenlager	Quarz-Kriegshammer (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=3	2026-12-07
+stock	Gildenlager	Quarz-Plattenhandschuhe (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=3	2026-12-07
+stock	Gildenlager	Quarz-Plattenbeinlinge (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=3	2026-12-07
+stock	Gildenlager	Quarz-Prunkschild (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=3	2026-12-07
+stock	Gildenlager	Smaragd-Schwert (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=3	2026-12-07
+stock	Gildenlager	Smaragd-Dolch (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=3	2026-12-07
+stock	Gildenlager	Smaragd-Axt (Plan)			3	Bauplan	stock_out_guild&selection=0&pos=3	2026-12-07
+stock	Gildenlager	Smaragd-Hammer (Plan)			4	Bauplan	stock_out_guild&selection=0&pos=3	2026-12-07
+stock	Gildenlager	Smaragd-Pike (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=3	2026-12-07
+stock	Gildenlager	Saphir-Bogen (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=3	2026-12-07
+stock	Gildenlager	Saphir-Armbrust (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=3	2026-12-07
+stock	Gildenlager	Perlmutt-Robe (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=3	2026-12-07
+stock	Gildenlager	Smaragd-Plattenhelm (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=4	2026-12-07
+stock	Gildenlager	Saphir-Rundschild (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=4	2026-12-07
+stock	Gildenlager	Perlmutt-Wasserstab (Plan)			3	Bauplan	stock_out_guild&selection=0&pos=4	2026-12-07
+stock	Gildenlager	Smaragd-Prunkschwert (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=4	2026-12-07
+stock	Gildenlager	Smaragd-Prunkaxt (Plan)			5	Bauplan	stock_out_guild&selection=0&pos=4	2026-12-07
+stock	Gildenlager	Smaragd-Kriegshammer (Plan)			5	Bauplan	stock_out_guild&selection=0&pos=4	2026-12-07
+stock	Gildenlager	Perlmutt-Hose (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=4	2026-12-07
+stock	Gildenlager	Perlmutt-Schuhe (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=4	2026-12-07
+stock	Gildenlager	Saphir-Lederbeinlinge (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=4	2026-12-07
+stock	Gildenlager	Smaragd-Plattenhandschuhe (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=4	2026-12-07
+stock	Gildenlager	Smaragd-Plattenbeinlinge (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=4	2026-12-07
+stock	Gildenlager	Smaragd-Plattenstiefel (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=4	2026-12-07
+stock	Gildenlager	Rubin-Schwert (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=4	2026-12-07
+stock	Gildenlager	Rubin-Dolch (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=4	2026-12-07
+stock	Gildenlager	Rubin-Axt (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=4	2026-12-07
+stock	Gildenlager	Rubin-Hammer (Plan)			5	Bauplan	stock_out_guild&selection=0&pos=4	2026-12-07
+stock	Gildenlager	Rubin-Pike (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=4	2026-12-07
+stock	Gildenlager	Lapis-Armbrust (Plan)			4	Bauplan	stock_out_guild&selection=0&pos=4	2026-12-07
+stock	Gildenlager	Jade-Haube (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=4	2026-12-07
+stock	Gildenlager	Lapis-Lederhelm (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=4	2026-12-07
+stock	Gildenlager	Rubin-Plattenhelm (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=5	2026-12-07
+stock	Gildenlager	Rubin-Plattenpanzer (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=5	2026-12-07
+stock	Gildenlager	Lapis-Rundschild (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=5	2026-12-07
+stock	Gildenlager	Jade-Feuerstab (Plan)			5	Bauplan	stock_out_guild&selection=0&pos=5	2026-12-07
+stock	Gildenlager	Jade-Wasserstab (Plan)			6	Bauplan	stock_out_guild&selection=0&pos=5	2026-12-07
+stock	Gildenlager	Jade-Luftstab (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=5	2026-12-07
+stock	Gildenlager	Rubin-Kriegshammer (Plan)			6	Bauplan	stock_out_guild&selection=0&pos=5	2026-12-07
+stock	Gildenlager	Jade-Handschuhe (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=5	2026-12-07
+stock	Gildenlager	Jade-Hose (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=5	2026-12-07
+stock	Gildenlager	Lapis-Lederstiefel (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=5	2026-12-07
+stock	Gildenlager	Rubin-Plattenhandschuhe (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=5	2026-12-07
+stock	Gildenlager	Rubin-Plattenbeinlinge (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=5	2026-12-07
+stock	Gildenlager	Rubin-Plattenstiefel (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=5	2026-12-07
+stock	Gildenlager	Obsidian-Schwert (Plan)			7	Bauplan	stock_out_guild&selection=0&pos=5	2026-12-07
+stock	Gildenlager	Obsidian-Prunkschwert (Plan)			7	Bauplan	stock_out_guild&selection=0&pos=5	2026-12-07
+stock	Gildenlager	Obsidian-Dolch (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=5	2026-12-07
+stock	Gildenlager	Obsidian-Axt (Plan)			9	Bauplan	stock_out_guild&selection=0&pos=5	2026-12-07
+stock	Gildenlager	Obsidian-Prunkaxt (Plan)			3	Bauplan	stock_out_guild&selection=0&pos=5	2026-12-07
+stock	Gildenlager	Obsidian-Hammer (Plan)			4	Bauplan	stock_out_guild&selection=0&pos=5	2026-12-07
+stock	Gildenlager	Obsidian-Kriegshammer (Plan)			11	Bauplan	stock_out_guild&selection=0&pos=5	2026-12-07
+stock	Gildenlager	Obsidian-Pike (Plan)			8	Bauplan	stock_out_guild&selection=0&pos=6	2026-12-07
+stock	Gildenlager	Diamant-Bogen (Plan)			5	Bauplan	stock_out_guild&selection=0&pos=6	2026-12-07
+stock	Gildenlager	Diamant-Armbrust (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=6	2026-12-07
+stock	Gildenlager	Onyx-Handschuhe (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=6	2026-12-07
+stock	Gildenlager	Onyx-Hose (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=6	2026-12-07
+stock	Gildenlager	Onyx-Schuhe (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=6	2026-12-07
+stock	Gildenlager	Obsidian-Plattenhandschuhe (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=6	2026-12-07
+stock	Gildenlager	Obsidian-Plattenstiefel (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=6	2026-12-07
+stock	Gildenlager	Onyx-Feuerstab (Plan)			2	Bauplan	stock_out_guild&selection=0&pos=6	2026-12-07
+stock	Gildenlager	Onyx-Wasserstab (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=6	2026-12-07
+stock	Gildenlager	Onyx-Erdenstab (Plan)			4	Bauplan	stock_out_guild&selection=0&pos=6	2026-12-07
+stock	Gildenlager	Onyx-Luftstab (Plan)			1	Bauplan	stock_out_guild&selection=0&pos=6	2026-12-07
+stock	Gildenlager	Mystischer Bolzen			330		stock_out_guild&selection=0&pos=6	2026-12-07
+stock	Gildenlager	Mystische Essenz			4500		stock_out_guild&selection=0&pos=6	2026-12-07
+balance	Gildenkasse				124009471		bank_guild	2026-12-07

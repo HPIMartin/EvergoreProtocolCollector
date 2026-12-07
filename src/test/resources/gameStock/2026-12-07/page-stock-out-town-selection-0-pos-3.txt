@@ -1,0 +1,190 @@
+https://evergore.de/zyrthania?page=stock_out_town&selection=0&pos=3
+
+Kyllburg
+Übersicht
+Karte
+Stadt verlassen
+Stadt
+Handwerk
+Heiler
+Wachhaus
+Taverne
+Akademie
+Tempel
+Wirtschaft
+Auktionshaus
+Marktplatz
+Bank
+Tauschhandel
+Unterhaltung
+Duellplatz
+(0)
+Ergebnisse
+Verwaltung
+Verwaltung
+Infrastruktur
+Lager
+Protokoll
+Zurück
+Weltenportal
+Jorun
+Mensch
+Level 3
+LP: 244 / 244
+AP: 750 / 750
+EXP: 1171
+1098 Gold
+Charakter
+Eigenschaften
+Inventar
+Fähigkeiten
+Diplomatie
+Darstellung
+Kampfverhalten
+Wissen
+Handwerk
+Magie
+Allgemeines
+Nachrichten
+Aufgaben
+Forum
+Support
+Wiki
+Suche
+Einstellungen
+Charaktere
+Ranglisten
+Gilde
+Neuigkeiten
+Organisation
+Darstellung
+Protokoll
+Führung
+Zyrthania, Montag 07. Dezember 2026, 21:33:21
+Lager - Waren entnehmen
+Eure maximale Traglast ist überschritten (Traglast: 145.260 kg, max. 130 kg).
+Eure Gilde hat Neuigkeiten! (Neuigkeit lesen)
+Ihr habt ungelesene Nachrichten (2): Neue Nachrichten
+
+Waren entnehmen Lagerzugriff Waren einlagern Limit: 60000 Gold
+
+Alle Lager Stadtlager Gildenlager Lager durchsuchen
+
+Auswahl der Kategorie (alle anzeigen)
+Schwerter (12)
+Schwerter [2H] (9)
+Dolche (8)
+Äxte (12)
+Äxte [2H] (10)
+Keulen (10)
+Keulen [2H] (8)
+Stangenwaffen [2H] (13)
+Bögen (2)
+Armbrüste (1)
+Feuerstäbe (4)
+Wasserstäbe (2)
+Erdstäbe (9)
+Luftstäbe (8)
+Munition - Bögen (6)
+Munition - Armbrüste (4)
+Munition - Magiestäbe (6)
+Leichte Rüstung (Stoff) (56)
+Leichte Rüstung (Leder) (77)
+Schwere Rüstung (Metall) (75)
+Leichte Schilde (13)
+Schwere Schilde (12)
+Rohstoffe (54)
+Handwerksmaterial (29)
+Bauteile (1)
+Edelsteine (9)
+Baupläne (2)
+Sprengstoffe (0)
+Dietriche (0)
+Bandagen (8)
+Lagerstand 240174.909 kg (max. 640000 kg)
+
+<< 41 bis 60 >>   (Gesamt: 460)
+1 Franziska (16)
+58-87 Schaden, normal (ø 217 Schaden pro Runde)
+3.400 kg, Äxte, Stufe 25 5504 Gold
+Lagerzugriff Merrin Eschental
+2 Bidenaxt [2H] (100) +1
+35-57 Schaden, langsam (ø 92 Schaden pro Runde)
+9.600 kg, Äxte, Stufe 7 4600 Gold
+Lagerzugriff Varrin
+1 Bidenaxt des Wegelagerers [2H] (100) +1
+35-57 Schaden, langsam (ø 92 Schaden pro Runde), +10 kg Traglast
+4.800 kg, Äxte, Stufe 7 4600 Gold
+Lagerzugriff Ilvar
+2 Felsenspalter [2H] (100) +1
+44-72 Schaden, langsam (ø 116 Schaden pro Runde)
+10.200 kg, Äxte, Stufe 10 7000 Gold
+Lagerzugriff Varrin
+2 Prunkaxt [2H] (100) +1
+51-83 Schaden, langsam (ø 134 Schaden pro Runde)
+10.000 kg, Äxte, Stufe 12 9300 Gold
+Lagerzugriff Varrin
+1 Prunkaxt der Entschlossenheit [2H] (100) +1
+51-83 Schaden, langsam (ø 134 Schaden pro Runde), +0.3% Treffsicherheit
+5.000 kg, Äxte, Stufe 12 9300 Gold
+Lagerzugriff Ilvar
+2 Heldenaxt [2H] (100) +1
+61-101 Schaden, langsam (ø 162 Schaden pro Runde)
+10.600 kg, Äxte, Stufe 15 14200 Gold
+Lagerzugriff Varrin
+2 Sonnensichel [2H] (100) +1
+69-113 Schaden, langsam (ø 182 Schaden pro Runde)
+9.800 kg, Äxte, Stufe 17 18700 Gold
+Lagerzugriff Varrin
+2 Kampfschnitter [2H] (100) +1
+80-133 Schaden, langsam (ø 213 Schaden pro Runde)
+10.200 kg, Äxte, Stufe 20 28500 Gold
+Lagerzugriff Varrin
+2 Berserkeraxt [2H] (100) +1
+89-146 Schaden, langsam (ø 235 Schaden pro Runde)
+10.800 kg, Äxte, Stufe 22 37600 Gold
+Lagerzugriff Varrin
+1 Tyrannenaxt [2H] (100) +1
+101-168 Schaden, langsam (ø 269 Schaden pro Runde)
+5.200 kg, Äxte, Stufe 25 57300 Gold
+Lagerzugriff Varrin
+1 Knüppel (100) +1
+8-18 Schaden, normal (ø 39 Schaden pro Runde)
+3.000 kg, Keulen, Stufe 1 1200 Gold
+Lagerzugriff Kein Besitzer
+1 Hammer (100) +1
+12-27 Schaden, normal (ø 58 Schaden pro Runde)
+3.200 kg, Keulen, Stufe 4 1800 Gold
+Lagerzugriff Kein Besitzer
+2 Streitkolben (100)
+14-32 Schaden, normal (ø 69 Schaden pro Runde)
+6.800 kg, Keulen, Stufe 6 2400 Gold
+Lagerzugriff Ilvar
+2 Flegel (100)
+18-42 Schaden, normal (ø 90 Schaden pro Runde)
+6.200 kg, Keulen, Stufe 9 3700 Gold
+Lagerzugriff Ilvar
+2 Morgenstern (100)
+21-49 Schaden, normal (ø 105 Schaden pro Runde)
+6.800 kg, Keulen, Stufe 11 4900 Gold
+Lagerzugriff Ilvar
+2 Kriegskolben (100)
+26-60 Schaden, normal (ø 129 Schaden pro Runde)
+7.000 kg, Keulen, Stufe 14 7400 Gold
+Lagerzugriff Ilvar
+2 Ogerherde (100)
+29-68 Schaden, normal (ø 145 Schaden pro Runde)
+7.200 kg, Keulen, Stufe 16 9800 Gold
+Lagerzugriff Ilvar
+2 Kriegsknüppel (100)
+34-80 Schaden, normal (ø 171 Schaden pro Runde)
+6.400 kg, Keulen, Stufe 19 14900 Gold
+Lagerzugriff Ilvar
+2 Kriegszepter (100)
+40-93 Schaden, normal (ø 199 Schaden pro Runde)
+6.800 kg, Keulen, Stufe 22 22600 Gold
+Lagerzugriff Ilvar
+
+Hilfe & Informationen
+Besitzer, Mitbesitzer und die Gildenzugehörigkeit des Besitzers der Gegenstände befinden sich in der rechten Spalte. In der Spalte links daneben befinden sich der Marktwert und der eingestellte Lagerzugriff. Das Limit beschreibt das übrige Transaktionslimit für diesen Tag (in Gold). Der Lagerstand berechnet sich aus dem Gewicht der eingelagerten Gegenstände im Stadtlager und allen Gildenlagern sowie dem Goldgewicht der Stadtkasse. Pro Stufe des Lagerausbaus erhöht sich die kostenfrei einlagerbare Menge Gold um eine Mio.
+Impressum

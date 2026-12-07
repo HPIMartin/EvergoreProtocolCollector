@@ -1,0 +1,190 @@
+https://evergore.de/zyrthania?page=stock_out_town&selection=0&pos=4
+
+Kyllburg
+Übersicht
+Karte
+Stadt verlassen
+Stadt
+Handwerk
+Heiler
+Wachhaus
+Taverne
+Akademie
+Tempel
+Wirtschaft
+Auktionshaus
+Marktplatz
+Bank
+Tauschhandel
+Unterhaltung
+Duellplatz
+(0)
+Ergebnisse
+Verwaltung
+Verwaltung
+Infrastruktur
+Lager
+Protokoll
+Zurück
+Weltenportal
+Jorun
+Mensch
+Level 3
+LP: 244 / 244
+AP: 750 / 750
+EXP: 1171
+1098 Gold
+Charakter
+Eigenschaften
+Inventar
+Fähigkeiten
+Diplomatie
+Darstellung
+Kampfverhalten
+Wissen
+Handwerk
+Magie
+Allgemeines
+Nachrichten
+Aufgaben
+Forum
+Support
+Wiki
+Suche
+Einstellungen
+Charaktere
+Ranglisten
+Gilde
+Neuigkeiten
+Organisation
+Darstellung
+Protokoll
+Führung
+Zyrthania, Montag 07. Dezember 2026, 21:33:22
+Lager - Waren entnehmen
+Eure maximale Traglast ist überschritten (Traglast: 145.260 kg, max. 130 kg).
+Eure Gilde hat Neuigkeiten! (Neuigkeit lesen)
+Ihr habt ungelesene Nachrichten (2): Neue Nachrichten
+
+Waren entnehmen Lagerzugriff Waren einlagern Limit: 60000 Gold
+
+Alle Lager Stadtlager Gildenlager Lager durchsuchen
+
+Auswahl der Kategorie (alle anzeigen)
+Schwerter (12)
+Schwerter [2H] (9)
+Dolche (8)
+Äxte (12)
+Äxte [2H] (10)
+Keulen (10)
+Keulen [2H] (8)
+Stangenwaffen [2H] (13)
+Bögen (2)
+Armbrüste (1)
+Feuerstäbe (4)
+Wasserstäbe (2)
+Erdstäbe (9)
+Luftstäbe (8)
+Munition - Bögen (6)
+Munition - Armbrüste (4)
+Munition - Magiestäbe (6)
+Leichte Rüstung (Stoff) (56)
+Leichte Rüstung (Leder) (77)
+Schwere Rüstung (Metall) (75)
+Leichte Schilde (13)
+Schwere Schilde (12)
+Rohstoffe (54)
+Handwerksmaterial (29)
+Bauteile (1)
+Edelsteine (9)
+Baupläne (2)
+Sprengstoffe (0)
+Dietriche (0)
+Bandagen (8)
+Lagerstand 240174.909 kg (max. 640000 kg)
+
+<< 61 bis 80 >>   (Gesamt: 460)
+2 Zackenstern (100)
+46-107 Schaden, normal (ø 229 Schaden pro Runde)
+6.200 kg, Keulen, Stufe 25 34400 Gold
+Lagerzugriff Ilvar
+2 Vorschlaghammer [2H] (100) +1
+25-70 Schaden, langsam (ø 95 Schaden pro Runde)
+10.800 kg, Keulen, Stufe 7 4600 Gold
+Lagerzugriff Kein Besitzer
+2 Eisenkeule [2H] (100) +1
+31-89 Schaden, langsam (ø 120 Schaden pro Runde)
+11.600 kg, Keulen, Stufe 10 7000 Gold
+Lagerzugriff Kein Besitzer
+1 Stachelkeule [2H] (100) +1
+36-103 Schaden, langsam (ø 139 Schaden pro Runde)
+5.500 kg, Keulen, Stufe 12 9300 Gold
+Lagerzugriff Kein Besitzer
+2 Kriegshammer [2H] (100) +1
+43-125 Schaden, langsam (ø 168 Schaden pro Runde)
+11.200 kg, Keulen, Stufe 15 14200 Gold
+Lagerzugriff Varrin
+2 Knochenbrecher [2H] (100) +1
+48-140 Schaden, langsam (ø 188 Schaden pro Runde)
+11.400 kg, Keulen, Stufe 17 18700 Gold
+Lagerzugriff Varrin
+2 Kriegskeule [2H] (100)
+54-162 Schaden, langsam (ø 216 Schaden pro Runde)
+10.600 kg, Keulen, Stufe 20 28500 Gold
+Lagerzugriff Ilvar
+2 Stabzepter [2H] (100)
+60-179 Schaden, langsam (ø 239 Schaden pro Runde)
+11.800 kg, Keulen, Stufe 22 37600 Gold
+Lagerzugriff Ilvar
+2 Donnerhammer [2H] (100)
+69-206 Schaden, langsam (ø 275 Schaden pro Runde)
+11.600 kg, Keulen, Stufe 25 57300 Gold
+Lagerzugriff Ilvar
+2 Speer [2H] (100) +1
+13-22 Schaden, normal (ø 52 Schaden pro Runde)
+9.200 kg, Stangenwaffen, Stufe 1 2000 Gold
+Lagerzugriff Garrow
+2 Bauernsense [2H] (100) +1
+20-32 Schaden, normal (ø 78 Schaden pro Runde)
+9.800 kg, Stangenwaffen, Stufe 4 3000 Gold
+Lagerzugriff Kein Besitzer
+2 Jagdspeer [2H] (100) +1
+24-39 Schaden, normal (ø 94 Schaden pro Runde)
+8.400 kg, Stangenwaffen, Stufe 6 4000 Gold
+Lagerzugriff Garrow
+2 Sense [2H] (100) +1
+31-51 Schaden, normal (ø 123 Schaden pro Runde)
+9.200 kg, Stangenwaffen, Stufe 9 6100 Gold
+Lagerzugriff Garrow
+2 Pike [2H] (100) +1
+36-59 Schaden, normal (ø 142 Schaden pro Runde)
+8.800 kg, Stangenwaffen, Stufe 11 8100 Gold
+Lagerzugriff Garrow
+2 Lanze [2H] (100) +1
+44-72 Schaden, normal (ø 174 Schaden pro Runde)
+9.600 kg, Stangenwaffen, Stufe 14 12300 Gold
+Lagerzugriff Garrow
+1 Smaragd-Pike [2H] (100) +1
+52-86 Schaden, normal (ø 207 Schaden pro Runde)
+4.200 kg, Stangenwaffen, Stufe 14 22300 Gold
+Kein Lagerzugriff Garrow
+1 Dreizack [2H] (100) +1
+49-82 Schaden, normal (ø 196 Schaden pro Runde)
+4.300 kg, Stangenwaffen, Stufe 16 16300 Gold
+Lagerzugriff Garrow
+2 Hellebarde [2H] (100) +1
+58-96 Schaden, normal (ø 231 Schaden pro Runde)
+10.400 kg, Stangenwaffen, Stufe 19 24800 Gold
+Lagerzugriff Garrow
+1 Rubin-Pike [2H] (100) +1
+67-112 Schaden, normal (ø 268 Schaden pro Runde)
+4.600 kg, Stangenwaffen, Stufe 19 42300 Gold
+Kein Lagerzugriff Garrow
+3 Drescher [2H] (100) +1
+67-112 Schaden, normal (ø 268 Schaden pro Runde)
+15.300 kg, Stangenwaffen, Stufe 22 37600 Gold
+Lagerzugriff Garrow
+
+Hilfe & Informationen
+Besitzer, Mitbesitzer und die Gildenzugehörigkeit des Besitzers der Gegenstände befinden sich in der rechten Spalte. In der Spalte links daneben befinden sich der Marktwert und der eingestellte Lagerzugriff. Das Limit beschreibt das übrige Transaktionslimit für diesen Tag (in Gold). Der Lagerstand berechnet sich aus dem Gewicht der eingelagerten Gegenstände im Stadtlager und allen Gildenlagern sowie dem Goldgewicht der Stadtkasse. Pro Stufe des Lagerausbaus erhöht sich die kostenfrei einlagerbare Menge Gold um eine Mio.
+Impressum
