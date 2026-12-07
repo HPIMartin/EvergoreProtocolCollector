@@ -558,6 +558,8 @@ Read on 2026-12-07 through `GameCatalogScrapeCheck`, with the scraper's account 
   - a blueprint's ` (Plan)`: `2 Kristall-Schwert (Plan)` reads as 2 of `Kristall-Schwert` with no
     quality, the item the blueprint makes;
     - 99 rows were blueprints; the catalog holds no blueprint entry.
+    - Whether the stock keeps a blueprint apart from that item: [open-questions.md](../open-questions.md),
+      D-25.
 - **Names the catalog lacked**, matched as `CatalogLookup` matches (exact, alternative name, affix
   stripped): three blueprints, `Onyx-Hose (Plan)`, `Quarz-Prunkschwert (Plan)` and
   `Smaragd-Plattenhandschuhe (Plan)`.

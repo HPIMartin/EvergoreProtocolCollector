@@ -125,7 +125,7 @@ dependency bot's open updates.
 Slice: the service reads every night what the guild holds, and every member sees it with what needs
 restocking.
 
-- [ ] What the game's storage and bank pages show is read once and written down, before the reading
+- [x] What the game's storage and bank pages show is read once and written down, before the reading
       is built on it (backlog E39).
 - [ ] Every nightly collection keeps a reading of the storage's stock and the bank's balance with
       its instant (backlog E39).
