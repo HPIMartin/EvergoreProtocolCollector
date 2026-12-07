@@ -9,6 +9,8 @@ import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import dev.schoenberg.evergore.protocolParser.LoggerSpy;
 import dev.schoenberg.evergore.protocolParser.businessLogic.account.Account;
@@ -299,6 +301,95 @@ class AccountDatabaseRepositoryTest {
 		List<Optional<Account>> found = List.of(tested.findByNameKey("boreas"), tested.findByNameKey("aurora "));
 
 		assertThat(found).containsOnly(Optional.empty());
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"aurora\0", "aurora\0x", "\0aurora"})
+	void findsNoAccountOfANameKeyThatHoldsANulCharacter(String nameKey) {
+		tested.addIfAbsent(account("Aurora", "hash-1", PasswordState.ISSUED));
+
+		Optional<Account> found = tested.findByNameKey(nameKey);
+
+		assertThat(found).isEmpty();
+	}
+
+	@Test
+	void replacesNoPasswordOfTheAccountWhoseNameKeyIsTheOneBeforeANulCharacter() {
+		tested.addIfAbsent(account("Aurora", "hash-1", PasswordState.ISSUED));
+
+		tested.replacePassword("aurora\0", "hash-2", PasswordState.CHOSEN);
+
+		assertThat(tested.findByNameKey("aurora")).contains(account("Aurora", "hash-1", PasswordState.ISSUED));
+	}
+
+	@Test
+	void replacesNoIssuedPasswordOfTheAccountWhoseNameKeyIsTheOneBeforeANulCharacter() {
+		tested.addIfAbsent(account("Aurora", "hash-1", PasswordState.ISSUED));
+
+		boolean replaced = tested.replaceIssuedPassword("aurora\0", "hash-1", "hash-2");
+
+		assertThat(replaced).isFalse();
+		assertThat(tested.findByNameKey("aurora")).contains(account("Aurora", "hash-1", PasswordState.ISSUED));
+	}
+
+	@Test
+	void replacesNoRoleOfTheAccountWhoseNameKeyIsTheOneBeforeANulCharacter() {
+		tested.addIfAbsent(account("Aurora", "hash-1", PasswordState.CHOSEN));
+
+		boolean replaced = tested.replaceRole("aurora\0", Role.ADMIN);
+
+		assertThat(replaced).isFalse();
+		assertThat(tested.findByNameKey("aurora")).contains(account("Aurora", "hash-1", PasswordState.CHOSEN));
+	}
+
+	@Test
+	void recordsNoLastLoginOfTheAccountWhoseNameKeyIsTheOneBeforeANulCharacter() {
+		tested.addIfAbsent(account("Aurora", "hash-1", PasswordState.CHOSEN));
+
+		tested.recordLastLogin("aurora\0", LOGGED_IN);
+
+		assertThat(tested.findByNameKey("aurora")).contains(account("Aurora", "hash-1", PasswordState.CHOSEN));
+	}
+
+	@Test
+	void holdsAnAccountWhoseNameHoldsANulCharacterBesideTheOneWithoutIt() {
+		tested.addIfAbsent(account("Aurora", "hash-1", PasswordState.ISSUED));
+
+		boolean added = tested.addIfAbsent(account("Aurora\0", "hash-2", PasswordState.ISSUED));
+
+		assertThat(added).isTrue();
+		assertThat(tested.findByNameKey("aurora\0")).contains(account("Aurora\0", "hash-2", PasswordState.ISSUED));
+		assertThat(tested.findByNameKey("aurora")).contains(account("Aurora", "hash-1", PasswordState.ISSUED));
+	}
+
+	@Test
+	void createsFindsAndChangesAnAccountWhoseNameHoldsASingleQuote() {
+		tested.addIfAbsent(account("O'Brien", "hash-1", PasswordState.ISSUED));
+
+		tested.replacePassword("o'brien", "hash-2", PasswordState.CHOSEN);
+		tested.replaceRole("o'brien", Role.ADMIN);
+		tested.recordLastLogin("o'brien", LOGGED_IN);
+
+		assertThat(tested.findByNameKey("o'brien")).contains(new Account("O'Brien", "hash-2", PasswordState.CHOSEN, Role.ADMIN, Optional.of(LOGGED_IN)));
+	}
+
+	@Test
+	void replacesAnIssuedPasswordWhoseHashHoldsASingleQuote() {
+		tested.addIfAbsent(account("Aurora", "ha'sh-1", PasswordState.ISSUED));
+
+		boolean replaced = tested.replaceIssuedPassword("aurora", "ha'sh-1", "ha'sh-2");
+
+		assertThat(replaced).isTrue();
+		assertThat(tested.findByNameKey("aurora")).contains(account("Aurora", "ha'sh-2", PasswordState.CHOSEN));
+	}
+
+	@Test
+	void storesAPasswordHashThatHoldsASingleQuoteAsItIs() {
+		tested.addIfAbsent(account("Aurora", "hash-1", PasswordState.ISSUED));
+
+		tested.replacePassword("aurora", "ha'sh-2", PasswordState.CHOSEN);
+
+		assertThat(tested.findByNameKey("aurora")).contains(account("Aurora", "ha'sh-2", PasswordState.CHOSEN));
 	}
 
 	private static Account account(String avatar, String hash, PasswordState state) {

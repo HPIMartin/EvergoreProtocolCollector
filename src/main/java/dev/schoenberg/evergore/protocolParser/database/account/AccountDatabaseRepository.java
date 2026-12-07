@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 import com.j256.ormlite.dao.Dao;
+import com.j256.ormlite.stmt.SelectArg;
 import com.j256.ormlite.stmt.UpdateBuilder;
 
 import dev.schoenberg.evergore.protocolParser.application.AccountRepository;
@@ -52,7 +53,11 @@ public class AccountDatabaseRepository implements AccountRepository {
 	public void replacePassword(String nameKey, String passwordHash, PasswordState state) {
 		database.inTransaction(() -> {
 			UpdateBuilder<AccountEntry, String> update = accounts().updateBuilder();
-			update.updateColumnValue(PASSWORD_HASH_COLUMN, passwordHash).updateColumnValue(PASSWORD_STATE_COLUMN, state).where().eq(NAME_KEY_COLUMN, nameKey);
+			update
+					.updateColumnValue(PASSWORD_HASH_COLUMN, new SelectArg(passwordHash))
+					.updateColumnValue(PASSWORD_STATE_COLUMN, new SelectArg(state))
+					.where()
+					.eq(NAME_KEY_COLUMN, new SelectArg(nameKey));
 			return update.update();
 		});
 	}
@@ -62,14 +67,14 @@ public class AccountDatabaseRepository implements AccountRepository {
 		return database.inTransaction(() -> {
 			UpdateBuilder<AccountEntry, String> update = accounts().updateBuilder();
 			update
-					.updateColumnValue(PASSWORD_HASH_COLUMN, passwordHash)
-					.updateColumnValue(PASSWORD_STATE_COLUMN, PasswordState.CHOSEN)
+					.updateColumnValue(PASSWORD_HASH_COLUMN, new SelectArg(passwordHash))
+					.updateColumnValue(PASSWORD_STATE_COLUMN, new SelectArg(PasswordState.CHOSEN))
 					.where()
-					.eq(NAME_KEY_COLUMN, nameKey)
+					.eq(NAME_KEY_COLUMN, new SelectArg(nameKey))
 					.and()
-					.eq(PASSWORD_STATE_COLUMN, PasswordState.ISSUED)
+					.eq(PASSWORD_STATE_COLUMN, new SelectArg(PasswordState.ISSUED))
 					.and()
-					.eq(PASSWORD_HASH_COLUMN, issuedHash);
+					.eq(PASSWORD_HASH_COLUMN, new SelectArg(issuedHash));
 			return update.update() > 0;
 		});
 	}
@@ -78,7 +83,7 @@ public class AccountDatabaseRepository implements AccountRepository {
 	public boolean replaceRole(String nameKey, Role role) {
 		return database.inTransaction(() -> {
 			UpdateBuilder<AccountEntry, String> update = accounts().updateBuilder();
-			update.updateColumnValue(ROLE_COLUMN, role).where().eq(NAME_KEY_COLUMN, nameKey).and().ne(ROLE_COLUMN, role);
+			update.updateColumnValue(ROLE_COLUMN, new SelectArg(role)).where().eq(NAME_KEY_COLUMN, new SelectArg(nameKey)).and().ne(ROLE_COLUMN, new SelectArg(role));
 			return update.update() > 0;
 		});
 	}
@@ -87,13 +92,13 @@ public class AccountDatabaseRepository implements AccountRepository {
 	public void recordLastLogin(String nameKey, Instant at) {
 		database.inTransaction(() -> {
 			UpdateBuilder<AccountEntry, String> update = accounts().updateBuilder();
-			update.updateColumnValue(LAST_LOGIN_COLUMN, at.toEpochMilli()).where().eq(NAME_KEY_COLUMN, nameKey);
+			update.updateColumnValue(LAST_LOGIN_COLUMN, new SelectArg(at.toEpochMilli())).where().eq(NAME_KEY_COLUMN, new SelectArg(nameKey));
 			return update.update();
 		});
 	}
 
 	private Optional<AccountEntry> entryOf(String nameKey) {
-		return silentThrow(() -> accounts().queryBuilder().where().eq(NAME_KEY_COLUMN, nameKey).query()).stream().findFirst();
+		return silentThrow(() -> accounts().queryBuilder().where().eq(NAME_KEY_COLUMN, new SelectArg(nameKey)).query()).stream().findFirst();
 	}
 
 	private Dao<AccountEntry, String> accounts() {

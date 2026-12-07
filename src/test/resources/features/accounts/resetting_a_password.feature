@@ -7,7 +7,9 @@ Feature: Resetting a password on the admin page
   account held before and every login of the member stop working, an admin's own included, and the
   member chooses a new password at the next login ("Choosing a password"). A password lost or never
   sent is replaced by another reset. Only the admin role lists the accounts and resets a password,
-  the admin key included ("Accounts for the members, and the admin").
+  the admin key included ("Accounts for the members, and the admin"). A NUL character, an
+  invisible character, is part of the name it stands in, so "Aurora" followed by one is not
+  Aurora's name.
 
   Background:
     Given the guild bank ledger holds:
@@ -98,7 +100,6 @@ Feature: Resetting a password on the admin page
         | The role "admin" | the role "admin" for | "Zelda" |
         | The role "admin" | the role "admin" for | "admin" |
 
-      @wip
       Examples:
         | what             | request                      | name                                          |
         | A reset          | the reset of the password of | the name "Aurora" followed by a NUL character |

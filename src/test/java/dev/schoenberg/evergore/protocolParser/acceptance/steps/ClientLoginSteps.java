@@ -44,6 +44,8 @@ public class ClientLoginSteps {
 	private static final String ACCOUNTS = "/api/v1/admin/accounts";
 	private static final String COLLECTION = "/api/v1/admin/collection";
 	private static final String RESET_OF = "the reset of the password of";
+	private static final String NAME_WITH_A_NUL = "the name \"Aurora\" followed by a NUL character";
+	private static final String AURORA_WITH_A_NUL = "Aurora\0";
 	private static final String ROLE_FOR = "the role";
 	private static final String A_CLIENT = "198.51.100.1";
 	private static final String ADMIN = "admin";
@@ -70,6 +72,7 @@ public class ClientLoginSteps {
 	private final CollectionRuns runs;
 	private final ClientLogin clientLogin;
 	private Answer earlierLoginAnswer;
+	private Answer earlierChoiceAnswer;
 	private String copiedLogin;
 	private String returnTarget;
 	private Instant clientLoggedInAt;
@@ -96,8 +99,8 @@ public class ClientLoginSteps {
 
 	@ParameterType("the login page|a file the login page loads|the overview's figures|the movements of the bank ledger of \"Aurora\"|the admin's status figures|a file the dashboard loads"
 			+ "|the change of a password with the current one|the descriptions of the service's interface for programs \\(Swagger, ReDoc and RapiDoc\\)"
-			+ "|an interface address the service does not serve|the list of accounts|a collection|the reset of the password of \"[^\"]+\""
-			+ "|the name it is logged in under|the health check|the guild's usage figures|the role \"(?:member|admin|superuser)\" for \"[^\"]+\"|a report of a view a member's page showed|an answer to the notice about the usage records")
+			+ "|an interface address the service does not serve|the list of accounts|a collection|the reset of the password of (?:\"[^\"]+\"|the name \"Aurora\" followed by a NUL character)"
+			+ "|the name it is logged in under|the health check|the guild's usage figures|the role \"(?:member|admin|superuser)\" for (?:\"[^\"]+\"|the name \"Aurora\" followed by a NUL character)|a report of a view a member's page showed|an answer to the notice about the usage records")
 	public List<Asking> askedFor(String phrase) {
 		return switch (phrase) {
 			case "the login page" -> List.of(Asking.get("/login"));
@@ -134,6 +137,9 @@ public class ClientLoginSteps {
 	}
 
 	private static String nameIn(String phrase) {
+		if (phrase.endsWith(NAME_WITH_A_NUL)) {
+			return AURORA_WITH_A_NUL;
+		}
 		return phrase.substring(phrase.lastIndexOf('"', phrase.length() - 2) + 1, phrase.length() - 1);
 	}
 
@@ -228,6 +234,7 @@ public class ClientLoginSteps {
 	@Given("a client has tried to choose {string} as {word}'s new password, giving {givenPassword}")
 	public void aClientHasTriedToChooseTheNewPasswordGiving(String newPassword, String avatar, String issued) {
 		received.remember(logins.chooseNewPassword(avatar, issued, newPassword));
+		earlierChoiceAnswer = received.current();
 
 		assertThat(received.current().status()).as("the service's answer to the choice with a password it did not issue").isEqualTo(UNAUTHORIZED);
 	}
@@ -367,6 +374,27 @@ public class ClientLoginSteps {
 	@When("a client sets {string} as the new password with its login, giving {givenCurrent}, skipping the page")
 	public void aClientSetsTheNewPasswordWithItsLogin(String newPassword, Optional<String> current) {
 		received.remember(logins.changePassword(clientLogin.value(), current, newPassword));
+	}
+
+	@ParameterType("\"[^\"]*\"|the name \"Aurora\" followed by a NUL character")
+	public String loginName(String phrase) {
+		return NAME_WITH_A_NUL.equals(phrase) ? AURORA_WITH_A_NUL : phrase.substring(1, phrase.length() - 1);
+	}
+
+	@When("a client asks to log in as {loginName} with the password the reset issued to {word}")
+	public void aClientAsksToLogInWithThePasswordTheResetIssuedTo(String name, String avatar) {
+		received.remember(logins.logIn(name, accounts.issuedTo(avatar)));
+	}
+
+	@When("a client asks to choose {string} as the new password for {loginName}, giving the password the reset issued to {word}")
+	public void aClientAsksToChooseTheNewPasswordGivingThePasswordTheResetIssuedTo(String newPassword, String name, String avatar) {
+		received.remember(logins.chooseNewPassword(name, accounts.issuedTo(avatar), newPassword));
+	}
+
+	@Then("the operator finds the same status and message as for a choice for {string} giving a wrong password")
+	public void theOperatorFindsTheSameStatusAndMessageAsForAChoice(String name) {
+		assertThat(received.current().status()).as("the status of a choice for " + name + " giving a wrong password").isEqualTo(earlierChoiceAnswer.status());
+		assertThat(received.current().body()).isEqualTo(earlierChoiceAnswer.body());
 	}
 
 	@Then("the operator finds the request refused for a wrong current password")

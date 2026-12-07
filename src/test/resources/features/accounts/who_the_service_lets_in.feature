@@ -4,7 +4,9 @@ Feature: Who the service lets in
   check: its verdict" says; a page of the dashboard, one it does not have included, sends the
   browser to the login page, as "Access with a login" says, and every other address, one it does not
   serve included, is refused. Only a login the service issued, that has not ended, opens anything. A
-  login gives the same answer for a name without an account as for a wrong password. The service
+  login gives the same answer for a name without an account as for a wrong password, and so does the
+  choice of a new password; a NUL character, an invisible character, is part of the name it stands
+  in, so "Aurora" followed by one is not Aurora's name. The service
   keeps a login in the browser where no script of a page can read it, for 7 days from its arrival;
   the browser sends it along when a member follows a link from another site, such as the guild's
   chat, but with nothing another site's page sends on its own; logging out asks it to forget the
@@ -77,7 +79,6 @@ Feature: Who the service lets in
       When a client asks for the overview's figures with the guild's old token in the address
       Then the operator finds the request refused for lacking a login
 
-    @wip
     Scenario Outline: <request> for <name>, a name that has no account, gets the answer of a wrong password
       Given the admin has reset the password of "Aurora"
       And a client has <wrong>

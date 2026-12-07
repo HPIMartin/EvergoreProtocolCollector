@@ -66,11 +66,9 @@ Lane A:
 
 1. the release 0.5.1 (**F32**), after which the guild moves to the HTTPS address (**C16**);
 2. counting IPv6 clients by their /64 (**C25**);
-3. as one strand, the forged log lines and the NUL character in a name
-   (**C19**);
-4. the nightly stock reading (**E39**), whose look at the game the author takes on the PC while
+3. the nightly stock reading (**E39**), whose look at the game the author takes on the PC while
    0.5.1 is built;
-5. the stock page with restock warnings and the trader role (**E40**).
+4. the stock page with restock warnings and the trader role (**E40**).
 
 Lane B, each item landing only while lane A has nothing in its gate:
 
@@ -164,7 +162,6 @@ SOLID / hexagonal §1–§3, TDD §4, BDD §5, Definition of Done §8); not rest
 |----|------|-----|------------|--------|
 | **C1** | Make `Configuration` real via `@ConfigurationProperties` bound from `application.yml`/env (browser, server, db path). The conformance audit also flagged the **public mutable field** `DATABASE_TEMP_SQLITE` and the Windows `c:\evergore` default path: fold these in (immutable record/port, no host paths) | Hard-coded fields defeat config & deployability; mutable public config breaks "prefer immutable records" | No domain settings hard-coded in `.java`; overridable by env; config is immutable | M |
 | **C16** | **The guild moves to the HTTPS address** (seat: agent) (author decisions 2026-10-15 and 2026-12-04): after the release 0.5.1 (**F32**), the guild reaches the service through the reverse proxy over HTTPS, and the running container's port binding becomes `127.0.0.1:8080:8080`, so only the proxy reaches the service (open-questions.md, HTTPS as the release 0.5.1) | A password and a login cookie over plain HTTP protect nothing | The guild's address is the HTTPS one, the service answers only over HTTPS, and the risks.md row on clear text closes | M |
-| **C19** | **A name with a NUL character answers 500** (seat: agent): `AccountDatabaseRepository` builds its name lookups and updates as SQL text, and a NUL in the name cuts that text before its closing quote, so SQLite refuses the statement; the login (no login needed), the reset and the role change answer 500, and account creation skips such an avatar | Anyone can provoke a server error, and a scraped avatar with a NUL gets no account | A name with a NUL answers as an unknown name does (401 at the login, 404 on the admin routes), pinned by a test per route | S |
 | **C21** | **The role request's `role` is typed `Object`** (seat: agent): typing it so refuses a role sent as a list, but the record and its generated OpenAPI schema lose the string type | The API description no longer says the role is a string | `role` is a `String` again, a list is still refused with 400, and the OpenAPI schema names a string | S |
 | **C23** | **The login body limit filter is named after only part of what it limits** (seat: agent): `LoginBodyLimitFilter` bounds the body of the login paths, of the password change and of the page's usage reports at `/api/v1/usage/events`, so its name and its filter-order entry say less than it does | A reader of the filter list looks for the body limit of a usage report under the login and does not find it there | The filter, its order entry, its test and every doc that names it carry a name that covers each limited path; behavior unchanged | S |
 | **C25** | **Each IPv6 address counts on its own** (seat: agent): `ClientIp` answers the whole IPv6 address, the connection's or the one the reverse proxy names, and the rate limit keys its anonymous buckets and its pots on it, so a client holding a /64 changes its address per request and draws on a fresh bucket each time | Login attempts without a login are throttled by that bucket alone, so an IPv6 client escapes the throttle on guessing a password, directly as behind the proxy (risks.md, the row on an IPv6 client; open-questions.md, the answer on IPv6 of 2026-12-06) | The rate limit counts an IPv6 client by its /64 while the log keeps naming its whole address; the scenario row that serves `2001:db8::8` after `2001:db8::7` was turned away changes with it | M |

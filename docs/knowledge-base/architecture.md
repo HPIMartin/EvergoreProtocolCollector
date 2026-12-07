@@ -198,6 +198,10 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     - the port holds what the login needs: find by name key, add if absent, replace the password
       with its state, record the last login;
     - every write is one `SqliteDatabase` transaction, a read stays on the pooled connection;
+    - the rule for every repository: every value a repository puts into SQL is bound as ORMLite's
+      `SelectArg`, so a name with a NUL character or a single quote is a value and never cuts the
+      statement (author decision 2026-12-06); here that is the name key of each lookup and each
+      update and the new values included;
     - `last_login_epoch_millis` is the one nullable column (handbook §3, strict data): the entity
       holds it as a `Long` and the repository answers an `Optional<Instant>`, so a missing login
       never reads as the epoch;
