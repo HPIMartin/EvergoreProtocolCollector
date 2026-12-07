@@ -189,8 +189,10 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
       - why: a collation holds its connection, and any record would hold every connection the pool
         ever opened;
     - a test records them through the registration it hands the source instead.
-  - `database/metaInformation/*`, the meta store: a recompute's batch is written in one
-    `SqliteDatabase` transaction.
+  - `database/metaInformation/*`, the meta store:
+    - a recompute's batch is written in one `SqliteDatabase` transaction;
+    - the key of each lookup, built from a scraped avatar's name, is bound as ORMLite's
+      `SelectArg` (author decision 2026-12-07).
   - `database/account/*` implements the port `application/AccountRepository` over the `account`
     table (migration `V5`), one row per avatar the ledgers name:
     - columns: `id`, `avatar` (as the ledgers write it), `name_key` (the folded login name,

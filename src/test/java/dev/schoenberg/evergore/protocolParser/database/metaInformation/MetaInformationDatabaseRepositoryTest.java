@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import dev.schoenberg.evergore.protocolParser.LoggerSpy;
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformation;
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey;
+import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationSnapshot;
 import dev.schoenberg.evergore.protocolParser.database.SqliteDatabase;
 import dev.schoenberg.evergore.protocolParser.database.SqliteFile;
 import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
@@ -80,6 +81,37 @@ class MetaInformationDatabaseRepositoryTest {
 		Throwable lockRefusal = catchThrowable(databaseFile::takeAndReleaseTheExclusiveLockWithoutWaiting);
 
 		assertThat(lockRefusal).isNull();
+	}
+
+	@Test
+	void keepsTheValueOfAKeyBuiltFromAnAvatarThatContinuesAfterANulCharacterApartFromTheAvatarBeforeIt() {
+		MetaInformationDatabaseRepository repo = repositoryOnAFreshFile();
+		repo.add(List.of(bankPlacement("Aurora", 1L)));
+
+		repo.add(List.of(bankPlacement("Aurora\0", 2L)));
+		MetaInformationSnapshot snapshot = repo.snapshot();
+
+		assertThat(snapshot.get(MetaInformationKey.getBankPlacement("Aurora"))).contains(1L);
+		assertThat(snapshot.get(MetaInformationKey.getBankPlacement("Aurora\0"))).contains(2L);
+		assertThat(storedRowCount()).isEqualTo(2);
+	}
+
+	@Test
+	void keepsTheValueOfAKeyBuiltFromAnAvatarWhoseNameHoldsASingleQuoteApartFromTheOthers() {
+		MetaInformationDatabaseRepository repo = repositoryOnAFreshFile();
+		repo.add(List.of(bankPlacement("Aurora", 1L)));
+
+		repo.add(List.of(bankPlacement("O'Brien", 3L)));
+		repo.add(List.of(bankPlacement("O'Brien", 4L)));
+		MetaInformationSnapshot snapshot = repo.snapshot();
+
+		assertThat(snapshot.get(MetaInformationKey.getBankPlacement("Aurora"))).contains(1L);
+		assertThat(snapshot.get(MetaInformationKey.getBankPlacement("O'Brien"))).contains(4L);
+		assertThat(storedRowCount()).isEqualTo(2);
+	}
+
+	private static MetaInformation<Long> bankPlacement(String avatar, long value) {
+		return new MetaInformation<>(MetaInformationKey.getBankPlacement(avatar), value);
 	}
 
 	private static MetaInformation<Integer> entry(String id, int value) {

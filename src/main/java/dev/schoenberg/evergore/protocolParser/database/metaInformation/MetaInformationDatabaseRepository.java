@@ -3,6 +3,7 @@ package dev.schoenberg.evergore.protocolParser.database.metaInformation;
 import java.util.List;
 
 import com.j256.ormlite.dao.Dao;
+import com.j256.ormlite.stmt.SelectArg;
 
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformation;
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationRepository;
@@ -36,7 +37,7 @@ public class MetaInformationDatabaseRepository implements MetaInformationReposit
 	}
 
 	private List<MetaInformationEntry> getAllFor(String key) {
-		return silentThrow(() -> meta().queryBuilder().limit(1L).where().eq(KEY_COLUMN, key).query());
+		return silentThrow(() -> meta().queryBuilder().limit(1L).where().eq(KEY_COLUMN, new SelectArg(key)).query());
 	}
 
 	private <T> void storeInformation(MetaInformation<T> metainformation) {
