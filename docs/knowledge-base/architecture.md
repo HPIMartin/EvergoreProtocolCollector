@@ -144,7 +144,8 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     - so does the transfer-type conversion through `TransferTypeDatabaseVisitor` (enum ⇄ German DB
       strings "Einlagerung"/"Entnahme");
     - `database/{bank,storage}/*` add only their row and the mapping between that row and its entry
-      record.
+      record;
+    - the avatar of each lookup is bound as ORMLite's `SelectArg` (author decision 2026-12-06).
   - **A ledger write is one batch:**
     - `add` converts the whole list first, so an entry that cannot be converted stores nothing;
     - it then writes the list in one `SqliteDatabase` transaction with one commit;
@@ -212,6 +213,8 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
       `account_key`, `at_epoch_millis` (UTC epoch milliseconds), `what` (one of the
       fifteen kinds of `businessLogic/usage/UsageKind`, held by a `CHECK`) and `detail`;
     - `detail` is the one nullable column: the record holds it as an `Optional<String>`;
+    - the account key the repository counts the answers to the notice for is bound as ORMLite's
+      `SelectArg` (author decision 2026-12-06);
     - the port takes a batch of records, written in one `SqliteDatabase` transaction: a record the
       table refuses stores none of its batch;
     - the same adapter implements the read port `application/UsageRecordReader`, which the writer

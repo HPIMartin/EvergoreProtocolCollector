@@ -79,7 +79,7 @@ over HTTPS.
       on clear text closes (backlog C16).
 - [ ] Behind the proxy an IPv6 client counts by its /64 (backlog C25).
 - [x] No name forges a line of the service's log.
-- [ ] A name with a NUL character answers no 500.
+- [x] A name with a NUL character answers no 500.
 
 ## M18: 0.6.0, once 0.5.0 is stable
 

@@ -13,6 +13,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.j256.ormlite.dao.Dao;
+import com.j256.ormlite.stmt.SelectArg;
 
 import dev.schoenberg.evergore.protocolParser.application.UsageDetailCount;
 import dev.schoenberg.evergore.protocolParser.application.UsageRecordReader;
@@ -137,7 +138,7 @@ public class UsageRecordDatabaseRepository implements UsageRecordRepository, Usa
 	@Override
 	public boolean hasAnsweredTheNotice(String accountKey) {
 		Dao<UsageRecordEntry, String> records = database.dao(UsageRecordEntry.class);
-		long answers = silentThrow(() -> records.queryBuilder().where().eq(ACCOUNT_COLUMN, accountKey).and().eq(WHAT_COLUMN, UsageKind.NOTICE_UNDERSTOOD).countOf());
+		long answers = silentThrow(() -> records.queryBuilder().where().eq(ACCOUNT_COLUMN, new SelectArg(accountKey)).and().eq(WHAT_COLUMN, UsageKind.NOTICE_UNDERSTOOD).countOf());
 		return answers > 0;
 	}
 

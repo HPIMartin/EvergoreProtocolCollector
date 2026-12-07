@@ -7,6 +7,7 @@ import java.util.Map;
 import com.j256.ormlite.dao.Dao;
 import com.j256.ormlite.dao.GenericRawResults;
 import com.j256.ormlite.stmt.QueryBuilder;
+import com.j256.ormlite.stmt.SelectArg;
 
 import dev.schoenberg.evergore.protocolParser.LogText;
 import dev.schoenberg.evergore.protocolParser.businessLogic.base.LedgerRepository;
@@ -33,7 +34,7 @@ public abstract class LedgerDatabaseRepository<E, R extends LedgerDatabaseEntry,
 
 	@Override
 	public List<E> getAllFor(String avatar, LedgerSort<K> sort, long page, long size) {
-		List<R> result = silentThrow(() -> orderedBy(sort, rows().queryBuilder()).limit(size).offset(page * size).where().eq(AVATAR_COLUMN, avatar).query());
+		List<R> result = silentThrow(() -> orderedBy(sort, rows().queryBuilder()).limit(size).offset(page * size).where().eq(AVATAR_COLUMN, new SelectArg(avatar)).query());
 
 		if (result.isEmpty()) {
 			throw new NoElementFound(avatar);
@@ -44,14 +45,14 @@ public abstract class LedgerDatabaseRepository<E, R extends LedgerDatabaseEntry,
 
 	@Override
 	public List<E> getAllFor(String avatar) {
-		List<R> result = silentThrow(() -> rows().queryBuilder().where().eq(AVATAR_COLUMN, avatar).query());
+		List<R> result = silentThrow(() -> rows().queryBuilder().where().eq(AVATAR_COLUMN, new SelectArg(avatar)).query());
 
 		return toEntries(result);
 	}
 
 	@Override
 	public long countFor(String avatar) {
-		return silentThrow(() -> rows().queryBuilder().where().eq(AVATAR_COLUMN, avatar).countOf());
+		return silentThrow(() -> rows().queryBuilder().where().eq(AVATAR_COLUMN, new SelectArg(avatar)).countOf());
 	}
 
 	@Override

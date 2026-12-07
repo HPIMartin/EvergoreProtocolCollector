@@ -17,6 +17,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.base.LedgerSort;
 import dev.schoenberg.evergore.protocolParser.businessLogic.base.TransferType;
 import dev.schoenberg.evergore.protocolParser.database.SqliteDatabase;
 import dev.schoenberg.evergore.protocolParser.database.SqliteFile;
+import dev.schoenberg.evergore.protocolParser.exceptions.NoElementFound;
 import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.base.SortDirection.ASCENDING;
@@ -273,6 +274,49 @@ class BankDatabaseRepositoryTest {
 		long count = repo.countFor("Aurora");
 
 		assertThat(count).isEqualTo(2);
+	}
+
+	@Test
+	void countForAnAvatarWhoseNameContinuesAfterANulCharacterCountsNothingOfTheAvatarBeforeIt() {
+		BankDatabaseRepository repo = repository();
+		repo.add(List.of(bankEntry("Aurora", BOUNDARY, 100)));
+
+		long count = repo.countFor("Aurora\0");
+
+		assertThat(count).isZero();
+	}
+
+	@Test
+	void getAllForAnAvatarWhoseNameContinuesAfterANulCharacterHoldsNothingOfTheAvatarBeforeIt() {
+		BankDatabaseRepository repo = repository();
+		repo.add(List.of(bankEntry("Aurora", BOUNDARY, 100)));
+
+		List<BankEntry> found = repo.getAllFor("Aurora\0");
+
+		assertThat(found).isEmpty();
+	}
+
+	@Test
+	void aPageOfAnAvatarWhoseNameContinuesAfterANulCharacterFindsNoElementInsteadOfFailingTheStatement() {
+		BankDatabaseRepository repo = repository();
+		repo.add(List.of(bankEntry("Aurora", BOUNDARY, 100)));
+
+		Throwable refused = catchThrowable(() -> repo.getAllFor("Aurora\0", new LedgerSort<>(BankSortKey.TIMESTAMP, DESCENDING), 0, 10));
+
+		assertThat(refused).isInstanceOf(NoElementFound.class);
+	}
+
+	@Test
+	void holdsTheRowsOfAnAvatarWhoseNameHoldsASingleQuote() {
+		BankDatabaseRepository repo = repository();
+		BankEntry stored = bankEntry("O'Brien", BOUNDARY, 100);
+		repo.add(List.of(stored, bankEntry("Aurora", BOUNDARY, 200)));
+
+		long count = repo.countFor("O'Brien");
+		List<BankEntry> found = repo.getAllFor("O'Brien");
+
+		assertThat(count).isEqualTo(1);
+		assertThat(found).containsExactly(stored);
 	}
 
 	@Test

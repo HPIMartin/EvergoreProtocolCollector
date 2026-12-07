@@ -197,6 +197,28 @@ class UsageRecordDatabaseRepositoryTest {
 	}
 
 	@Test
+	void tellsNoNoticeAnsweredForAnAccountKeyThatContinuesAfterANulCharacterWhileTheAccountBeforeItAnswered() {
+		tested.addAll(List.of(record("aurora", OPENED, UsageKind.NOTICE_UNDERSTOOD)));
+
+		boolean answered = tested.hasAnsweredTheNotice("aurora\0");
+
+		assertThat(answered).isFalse();
+	}
+
+	@Test
+	void tellsTheNoticeAnsweredForAnAccountKeyWithANulCharacterAndForOneWithASingleQuote() {
+		tested.addAll(List.of(record("aurora\0", OPENED, UsageKind.NOTICE_UNDERSTOOD), record("o'brien", OPENED, UsageKind.NOTICE_UNDERSTOOD)));
+
+		boolean withTheNul = tested.hasAnsweredTheNotice("aurora\0");
+		boolean withTheQuote = tested.hasAnsweredTheNotice("o'brien");
+		boolean beforeTheNul = tested.hasAnsweredTheNotice("aurora");
+
+		assertThat(withTheNul).isTrue();
+		assertThat(withTheQuote).isTrue();
+		assertThat(beforeTheNul).isFalse();
+	}
+
+	@Test
 	void givesNoLatestUseAndNoFirstRecordWithoutRecords() {
 		Map<String, Instant> latest = tested.latestUses();
 		Optional<Instant> firstRecord = tested.firstRecord();
