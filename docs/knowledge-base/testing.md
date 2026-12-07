@@ -1294,6 +1294,32 @@ configuration-time `check` fails the build if it is ever set again.
   already fixed elsewhere, and twice removed once the suite was proven green in one JVM (decisions
   2026-06-20, 2026-08-01). The check is configuration-time on purpose: `forkEvery` is not a tracked
   task input, so a re-add leaves `test` UP-TO-DATE and an execution-time check would never run.
+- **What the one JVM must not hold: closed contexts.** The suite starts a context per scenario and
+  per boot test, about 840 in one `./verify all`, on Gradle's default `-Xmx512m`. Measured
+  2026-12-06 on the agent seat (8 cores, 31 GiB) at 99338e46, with the JDK's own `jcmd
+  GC.class_histogram` after a full GC every 15 s, JFR's old-object samples with GC-root paths and
+  a heap dump: the live set grew from 12 MB to 334 MB in a passing run of 7 min, and at its end
+  842 `DefaultApplicationContext` were still live beside 9 `NettyHttpServer`. Two paths held them:
+  - Micronaut 4.10.9 keeps a bean's executable methods in a static field of its generated
+    definition, shared by every context of the JVM, and on each context start wraps the
+    annotation metadata of a method with a property expression (`HealthResultFilter.doFilter`,
+    the health `monitor()`) around the previous wrapper, each holding its context's environment:
+    one chain through every context ever started, ~0.25 MB per context. The test bean
+    `ClosedContextRelease` rebuilds the wrapper around the declared metadata at each
+    `ShutdownEvent`.
+  - `EvergoreDataCollectorJob` sleeps its initial delay inside the scheduled method, a close only
+    cancels later runs, and the boot tests that keep the delay beyond the suite left one thread
+    asleep for good per context (46 to 68 threads). The test bean `ScheduledJobRelease` interrupts
+    the scheduled executor, where the context has built one, at each `ShutdownEvent`; the product
+    side stays the job that outlives its closed context (backlog **F10**).
+  - With both released the live set stays flat at ~150 MB from minute 3. The peaks above it are
+    transient: the ArchUnit import early in the run (~200 MB, freed after) and the Argon2 hashes of
+    the "as deployed" contexts (64 MiB each, up to four scenarios at once). The heap stays at the
+    default. `ClosedContextReleaseTest` starts and closes five contexts and allows at most one
+    still reachable; it collects for up to 20 s, a wait on the wall clock by author decision
+    2026-12-07, since a closed server's Netty event loops hold it and its context through their
+    quiet period, which ends after the close returns. With one bean alone, or neither, all five
+    stay reachable.
 
 ## Proving a run really executed
 

@@ -487,8 +487,9 @@ feature work, through the `/bdd-catch-up` skill (author decision 2026-11-23):
     of hanging.
   - Timeout/retry is mitigation, not fix; never "stabilise" a flake by bumping one
     ([testing.md](testing.md), boot-signal seam).
-  - **Exception: a test that must wait on real elapsed time** (the suite's two instances:
-    `ReadWaitsOutAWritersLockTest`, and the hang guard of the held answer in `GameProtocols`).
+  - **Exception: a test that must wait on real elapsed time** (the suite's three instances:
+    `ReadWaitsOutAWritersLockTest`, the hang guard of the held answer in `GameProtocols`, and
+    `ClosedContextReleaseTest`'s wait for Netty's quiet period).
     - The plan's test list names it, or a repair brings it;
     - the author decides it before its red.
     - A dated decision row in [`open-questions.md`](../open-questions.md) records it, and so does
