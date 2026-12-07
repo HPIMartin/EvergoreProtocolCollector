@@ -289,6 +289,8 @@ stakeholder's view (below), understandable without reading code:
   booked"), never a UI gesture ("click Save"); the step definition owns the *how*. Technical
   vocabulary (type names, hashes, endpoints) is a finding wherever the scenario's actor would not
   see it ("One actor per scenario", below).
+- **A step quotes a text in double quotes; a text that itself holds a double quote, such as a log
+  line with a quoted name, stands in single quotes.**
 - **One acceptance runner for the system:** cucumber-jvm drives the whole system, backend and SPA;
   the frontend keeps its Vitest unit tests only.
 - **A page of text keeps the scenarios a product owner asks for** (author decision 2026-10-15, on
