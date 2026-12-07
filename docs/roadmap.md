@@ -97,7 +97,7 @@ Slice: the admin link in the navigation, the rows the release did not wait for a
 dependency bot's open updates.
 
 - [x] The navigation offers „Admin“ to an admin's login and not to a member's.
-- [ ] Ten cold `./verify all` runs in a row pass.
+- [x] Ten cold `./verify all` runs in a row pass.
 - [ ] The dependency bot's minor and patch updates of the frontend and of the devcontainer features
       have landed (backlog H27).
 - [ ] The SPA builds on TypeScript 7, or the jump is rejected by decision (backlog H28).
