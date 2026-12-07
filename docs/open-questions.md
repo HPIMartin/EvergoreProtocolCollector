@@ -174,6 +174,7 @@ second copy.
 | 2026-12-07 | **A crafting good, whose stock the restock warnings watch, is an item of the game's category Handwerksmaterial (`selection=32`); a trader can still set a threshold on any other item** (author answer, the recommendation) → backlog, the stock page with restock warnings (**E40**) | It is what the guild's buyer buys: 29 goods at 25 to 500 gold a piece, the guild trader holding 26 of them on 2026-12-07. Alternatives offered: Handwerksmaterial and Rohstoffe; no category, only the items a trader gives a threshold |
 | 2026-12-07 | **The stock is read in the nightly run after the protocol collection and its recompute; a failed reading fails neither, leaves the protocols' verdict in `/health` as it is and leaves every earlier reading; a reading has one instant, the moment it starts, also when it runs past midnight; its hour follows the collection's, and until 0.6.0 its migrations only create tables** (author answer, the recommendation, and the author's brief of the strand) → backlog, the nightly stock reading (**E39**) | The game keeps the protocols 30 days and they cannot be fetched later, so they go first; the collection runs every 24 h counted from the container's start and has no fixed hour; no migration changes an existing table before 0.6.0. Alternatives offered: a run of its own at a fixed hour; the stock after the protocols, with the whole collection moved to a fixed hour |
 | 2026-12-07 | **D-11 answered: the service keeps scraping and stores the stock; it only reads, once a night, only the pages it needs (about 30 for the stock beside the protocols' about 40 on 2026-12-07), keeps no owner name in the stock, and serves its data only behind the guild's login; the author asked on Discord and has the written permission** (author answer, the recommendation, and the author's statement of the same day that the permission is given) → backlog, the nightly stock reading (**E39**) | Evergore's Nutzungsbedingungen (evergore.de/eula, of 10.06.2022, read on 2026-12-07) hold no clause against a tool reading pages: §4(12) bans software that changes the game, §4(14) page views beyond need, §4(10) publishing another player's data without consent, and §4(8) and §11 copying or storing the site's content without written permission, which the author obtained. Alternatives offered: written permission first, the code waiting for it; build it and ask no one |
+| 2026-12-07 | **A blueprint is an item of its own, named as the game lists it with ` (Plan)`, in the stock and in the protocols; the nightly stock reading makes the protocols' item-line reading keep ` (Plan)` from then on, and the stored protocol rows keep the cut name** (author answer on D-25, against the recommendation; author answer on where the protocols' change lands, the recommendation) → backlog, the nightly stock reading (**E39**); a blueprint's value: D-26 | One name, one way: the stock and the protocols read a name alike, so the protocols' change lands with the stock reading. Alternatives offered: a blueprint counts as the item it makes, as the protocols read it today, so the stock and the ledgers name it alike (the recommendation); the protocols' change in a strand of its own before the stock reading |
 
 ## Detail questions (lower priority, to confirm later)
 
@@ -228,15 +229,19 @@ second copy.
       included, must then read;
     - keep the file-based refs and the case check alone;
     - make the checkout's directory case-sensitive on the Windows host.
-- **D-25 (A blueprint in the stock):** the game lists a blueprint as `<n> <item> (Plan)`, priced at
-  the gold of the item it makes (99 rows on 2026-12-07); the protocols' item-line reading cuts
-  ` (Plan)`, so a blueprint reads as that item.
-  - It decides the names of the nightly stock reading (**E39**) and what the opening balance counts.
+- **D-26 (A blueprint's value):** a blueprint is an item of its own (decision of 2026-12-07) and the
+  catalog holds no blueprint entry, so once the protocols keep ` (Plan)` every blueprint movement
+  names an unknown item: valued 0 and listed in `/health`.
+  - The game's storage lists a blueprint at the gold per piece of the item it makes
+    (`Kristall-Schwert (Plan)` at `2800 Gold / Stk.`, the catalog value of `Kristall-Schwert`).
+  - The author's sense is ten times the value of the item it makes, a feeling and no fact; no
+    wiki page on a blueprint's value was found on 2026-12-07.
+  - It is decided before the nightly stock reading (**E39**) changes the protocols' reading, as
+    from then on a blueprint's deposit credits by it.
   - Options, recommended first:
-    - a blueprint counts as the item it makes, as the protocols read it, so the stock and the
-      ledgers name it alike;
-    - a blueprint is an item of its own, its name with ` (Plan)`, in the stock and from then on in
-      the protocols, whose stored rows keep the cut name.
+    - the gold the game's storage lists, the value of the item it makes;
+    - ten times the value of the item it makes;
+    - a catalog entry of its own per blueprint, each value read from the game.
 
 ## Assumptions currently baked into the plan (challenge if wrong)
 
