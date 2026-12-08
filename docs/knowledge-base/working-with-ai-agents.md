@@ -1464,6 +1464,46 @@ command) inside guardrails. Two files:
 - Number each question and letter each option in the text itself ("question 3", "3a"), never only
   as a list marker, which a page's styles can hide, so the author can answer in one line, "3a 4b"
   (author direction 2026-10-15, [open-questions.md](../open-questions.md)).
+- Each question carries its own short problem statement, enough to decide on.
+- A message that asks ends with a reply template the author fills in, such as `1: a / 2: b`.
+- The plan and its rationale stand below the questions as an appendix, never mixed into them.
+  - Why: a decision mixed into the plan leaves the author asking what is wanted.
+
+## Talking to the author (the author's preferences)
+
+- Messages are short and precise.
+- The chat is German.
+- English technical terms inside it are welcome, a strained translation is not.
+- Every backlog ID or decision shortcode in the chat carries a few words saying what it is, words
+  first, the ID as a pointer.
+  - Why: the author does not keep the IDs in mind.
+  - DOC-8 holds the same for the docs.
+- Clock times in the chat are Berlin time (CET, CEST in summer).
+  - Why: the container clock reads UTC.
+- **Deciding while the author is away:** only when the author signs off and asks for it, by
+  "Nachtmodus" or by asking for decisions by recommendation while away, the session takes its own
+  recommended option at each author decision inside the task and works on.
+  - It marks each such decision provisional, in its decision row or its dossier note.
+  - It lists them with their options for the author's review on return, where the author may
+    reverse them.
+  - It widens nothing.
+  - Landing stays the author's.
+  - Nothing destructive, refused or outside the task runs.
+  - Why: a correction costs less than idle hours.
+<!-- MODULE agent-seat -->
+- **Where a session runs is decided by capability, never by load.**
+  - The agent seat is the default.
+  - A plan names the PC only for work the seat cannot do (a deploy to the home server, a browser
+    login such as the game account), and says why.
+  - The seat's capacity is the author's scheduling, stated once as a constraint, never a reason
+    for a placement.
+- **The agent seat starts no release:** a release (version, comparison, tag, deploy) is the
+  author's, run in a context of its own.
+  - A strand's end names a pending release as information only.
+- **A step only the author may take on the agent seat goes to the author as options** (the
+  author's go for the agent's edit, the step deferred to the PC, the step dropped), never as a
+  command to run.
+<!-- /MODULE agent-seat -->
 
 ## Handing the author a review
 
@@ -1484,6 +1524,21 @@ command) inside guardrails. Two files:
 - **On the agent seat the branch is pushed (through `agent/push`) and its pull request open before
   the hand-off**, under the name the identity line gives (`claude/<topic>`), so the author can
   `git fetch` and review it in GitLens, or open the link, on any machine.
+- **When `main` moves under an open pull request**, the strand is rebased, gated again at the new
+  tip and pushed to the same branch (`agent/push <worktree> <old remote tip>`), so the same pull
+  request shows it.
+  - A fold after review feedback goes the same way.
+  - The pull request is never closed and reopened for it.
+  - Why: a pull request may change under feedback and a moving `main`.
+<!-- /MODULE agent-seat -->
+- **The author is shown only finished work:** a compare range, a review request or a "ready to
+  land" goes out only once the strand's review gate has passed (handbook §9).
+  - A status before then names the phase and what still runs, with nothing to act on.
+  - Why: the author acts on what is shown, so work shown mid-gate can land unreviewed.
+<!-- MODULE agent-seat -->
+- **On the agent seat the pull request's link counts as finished work too:** it is shown only at
+  the hand-off.
+  - The branch may be pushed earlier.
 <!-- /MODULE agent-seat -->
 - **On a local machine the branch stays local and unpushed** (handbook §7): the hand-off is the
   range statement and the identity line, which the author opens in GitLens on the same checkout.
