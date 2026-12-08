@@ -557,12 +557,12 @@ Read on 2026-12-07 through `GameCatalogScrapeCheck`, with the scraper's account 
   - the variant: it matches `+1` and keeps no trace of it, as the parser pin above intends for the
     protocols;
     - 7 keys of storage, item and quality stood both with and without `+1`, which that reading
-      merges;
-  - a blueprint's ` (Plan)`: `2 Kristall-Schwert (Plan)` reads as 2 of `Kristall-Schwert` with no
-    quality, the item the blueprint makes;
-    - 99 rows were blueprints; the catalog holds no blueprint entry.
-    - Decided for the nightly stock reading: a blueprint keeps ` (Plan)` as an item of its own:
-      [open-questions.md](../open-questions.md), 2026-12-07.
+      merges.
+- **A blueprint's ` (Plan)` stays on the protocols' item lines:** `2 Kristall-Schwert (Plan)` reads
+  as 2 of `Kristall-Schwert (Plan)`, an item of its own that `CatalogLookup` values as the item it
+  makes ([open-questions.md](../open-questions.md), 2026-12-07).
+  - A line `1 Kristall-Schwert (Plan)` and a line `1 Kristall-Schwert` of one entry stay two items.
+  - 99 stock rows were blueprints; the catalog holds no blueprint entry.
 - **Names the catalog lacked**, matched as `CatalogLookup` matches (exact, alternative name, affix
   stripped): three blueprints, `Onyx-Hose (Plan)`, `Quarz-Prunkschwert (Plan)` and
   `Smaragd-Plattenhandschuhe (Plan)`.

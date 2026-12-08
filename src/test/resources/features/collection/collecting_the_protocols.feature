@@ -177,7 +177,6 @@ Feature: Collecting the guild protocols from the game
     game no longer shows it; both rows stay in the ledger. What the game shows is what the last
     successful read of the protocols found.
 
-    @wip
     Scenario: A blueprint movement stored under the name without " (Plan)" is stored again when the game serves it with " (Plan)", and both rows stay once the game no longer shows it
       Today a member's ledger shows a blueprint under the name of the item it makes, "Kristall-Schwert"
       for "Kristall-Schwert (Plan)", and a stored movement keeps its name. A name with " (Plan)" is a

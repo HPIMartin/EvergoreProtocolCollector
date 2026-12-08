@@ -6,6 +6,7 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.When;
 
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.LedgerName;
+import dev.schoenberg.evergore.protocolParser.acceptance.world.CollectionRuns;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtocols;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.LedgerFaults;
 
@@ -15,11 +16,13 @@ public class ProtocolSteps {
 	private final GameProtocols protocols;
 	private final LedgerFaults faults;
 	private final CollectionSteps collection;
+	private final CollectionRuns runs;
 
-	public ProtocolSteps(GameProtocols protocols, LedgerFaults faults, CollectionSteps collection) {
+	public ProtocolSteps(GameProtocols protocols, LedgerFaults faults, CollectionSteps collection, CollectionRuns runs) {
 		this.protocols = protocols;
 		this.faults = faults;
 		this.collection = collection;
+		this.runs = runs;
 	}
 
 	@Given("the game's {ledger} protocol shows:")
@@ -30,6 +33,12 @@ public class ProtocolSteps {
 		} else {
 			protocols.storage().show(lines);
 		}
+	}
+
+	@Given("after that collection the game's {ledger} protocol shows:")
+	public void afterThatCollectionTheGamesProtocolShows(LedgerName protocol, String text) {
+		runs.lastStart();
+		theGamesProtocolShows(protocol, text);
 	}
 
 	@Given("the game's protocols show no entry")

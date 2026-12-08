@@ -2,7 +2,8 @@ Feature: A member's bank and storage ledgers
   Every member has two ledgers: the gold they moved through the guild bank and the goods they moved
   through the guild storage, newest first. Each movement shows its time, member, amount or quantity,
   item and quality as the collection read them from the game's protocol (see "Reading the entries
-  of the game's protocols"); its direction reads "Einlagerung" or "Entnahme" in the storage ledger.
+  of the game's protocols"; a blueprint keeps its " (Plan)" there); its direction reads
+  "Einlagerung" or "Entnahme" in the storage ledger.
   The bank ledger names a deposit "Einzahlung", as the game does. A member can check their own row
   of the overview against the two ledgers. A ledger that "shows exactly" some movements holds these
   and no others, newest first; movements of the same minute may stand in either order.

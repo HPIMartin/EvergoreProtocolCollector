@@ -1,7 +1,8 @@
 Feature: Recognising items by the names the game uses
   A storage movement names its item the way the game's protocol spells it. The price list the
-  service ships recognises that spelling, a magically named variant of an item, and a few fixed
-  second spellings the protocol uses for one item. A name it does not recognise is worth nothing
+  service ships recognises that spelling, a magically named variant of an item, a few fixed
+  second spellings the protocol uses for one item, and a blueprint, which is worth what the item
+  it makes is worth. A name it does not recognise is worth nothing
   and is reported to the admin on the admin page, so a gap in the price list is visible instead
   of silently costing members value.
 
@@ -40,7 +41,6 @@ Feature: Recognising items by the names the game uses
         | Obsidian-Pike [2H]                  | Obsidian-Pike     | Stangenwaffen [2H] | 82300        |
         | Smaragd-Pike                        | Smaragd-Pike [2H] | Stangenwaffen [2H] | 22300        |
 
-      @wip
       Examples: a blueprint
         | name                    | plain item       | kind      | market value |
         | Kristall-Schwert (Plan) | Kristall-Schwert | Schwerter | 2800         |
@@ -163,7 +163,6 @@ Feature: Recognising items by the names the game uses
 
   Rule: A blueprint is worth what the item it makes is worth
 
-    @wip
     Scenario: "Kristall-Schwert (Plan)" is valued as "Kristall-Schwert"
       Given the price list the service ships values:
         | item             | kind      | market value |
@@ -175,7 +174,6 @@ Feature: Recognising items by the names the game uses
       When a member opens the overview
       Then Aurora's "Entnahme" is 1.680
 
-    @wip
     Scenario: A blueprint of an item the price list does not know is reported as it stands
       Given the guild storage ledger holds:
         | Zeitpunkt        | Avatar | Menge | Gegenstand         | Qualität | Vorgang  |

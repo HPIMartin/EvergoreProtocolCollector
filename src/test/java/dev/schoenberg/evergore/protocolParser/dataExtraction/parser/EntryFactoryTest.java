@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import dev.schoenberg.evergore.protocolParser.LoggerSpy;
 import dev.schoenberg.evergore.protocolParser.domain.Entry;
+import dev.schoenberg.evergore.protocolParser.domain.Item;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -35,6 +36,27 @@ class EntryFactoryTest {
 		Entry e = tested.parseContent(input).orElseThrow();
 
 		assertThat(e.items()).hasSize(1);
+	}
+
+	@Test
+	void keepsTheBlueprintMarkOfAnItemLine() {
+		input.add("11.12.2001 13:37 TestName Einlagerung");
+		input.add("2 Kristall-Schwert (Plan)");
+
+		Entry entry = tested.parseContent(input).orElseThrow();
+
+		assertThat(entry.items()).containsExactly(new Item(2, "Kristall-Schwert (Plan)", 100));
+	}
+
+	@Test
+	void keepsABlueprintApartFromTheItemItMakes() {
+		input.add("11.12.2001 13:37 TestName Einlagerung");
+		input.add("1 Kristall-Schwert (Plan)");
+		input.add("1 Kristall-Schwert");
+
+		Entry entry = tested.parseContent(input).orElseThrow();
+
+		assertThat(entry.items()).containsExactlyInAnyOrder(new Item(1, "Kristall-Schwert (Plan)", 100), new Item(1, "Kristall-Schwert", 100));
 	}
 
 	@Test

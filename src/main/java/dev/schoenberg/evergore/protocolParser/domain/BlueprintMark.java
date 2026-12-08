@@ -1,7 +1,7 @@
 package dev.schoenberg.evergore.protocolParser.domain;
 
 public final class BlueprintMark {
-	private static final String MARK = " (Plan)";
+	public static final String MARK = " (Plan)";
 
 	private BlueprintMark() {}
 
