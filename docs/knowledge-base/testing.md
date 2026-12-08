@@ -116,7 +116,7 @@
     the earlier reading, also after a failed reading and for a reading kept before the run, and a newest reading it cannot
     fetch is logged and leaves the names as they were.
 - `GameSessionHolderTest`: it opens the session once and hands it out, holds none where opening fails and warns with the
-  quoted reason, closes it once and forgets it, logs a close that fails, and can open a fresh one after a close.
+  quoted reason, closes it once and forgets it, logs a close that fails, closes the one it still holds before it opens another, and can open a fresh one after a close.
 - `SeleniumGameSessionsTest`: the one sign-in, with the configured credentials, in one browser that stays open; a failed
   sign-in, a browser that cannot be started and an absent credential fail as a `GameSessionFailed` with the quoted reason, no
   credential in it, and quit the browser, a failing quit being logged.

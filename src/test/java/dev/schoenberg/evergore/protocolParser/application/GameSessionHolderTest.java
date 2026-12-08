@@ -103,8 +103,23 @@ class GameSessionHolderTest {
 
 		Optional<GameSession> current = tested.current();
 		assertThat(current).isEmpty();
-		assertThat(logger.errorMessages()).containsExactly("Failed to quit the WebDriver");
+		assertThat(logger.errorMessages()).containsExactly("Failed to close the game session");
 		assertThat(logger.errorThrowables()).containsExactly(closeFailure);
+	}
+
+	@Test
+	void closesTheSessionItStillHoldsBeforeItOpensAnother() {
+		tested.open();
+		RecordingGameSession first = session;
+		RecordingGameSession second = new RecordingGameSession();
+		session = second;
+
+		tested.open();
+
+		Optional<GameSession> current = tested.current();
+		assertThat(first.closed()).isEqualTo(1);
+		assertThat(second.closed()).isZero();
+		assertThat(current).containsSame(second);
 	}
 
 	@Test

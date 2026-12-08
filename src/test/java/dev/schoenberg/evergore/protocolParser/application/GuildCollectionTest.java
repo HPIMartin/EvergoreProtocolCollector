@@ -149,7 +149,7 @@ class GuildCollectionTest {
 		tested.run();
 
 		assertThat(hookRunCount.get()).isEqualTo(1);
-		assertThat(logger.errorMessages()).containsExactly("Failed to quit the WebDriver");
+		assertThat(logger.errorMessages()).containsExactly("Failed to close the game session");
 	}
 
 	@Test

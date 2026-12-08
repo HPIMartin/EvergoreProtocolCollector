@@ -19,6 +19,7 @@ public class GameSessionHolder {
 	}
 
 	public void open() {
+		close();
 		try {
 			held.set(sessions.open());
 		} catch (GameSessionFailed e) {
@@ -39,7 +40,7 @@ public class GameSessionHolder {
 		try {
 			closing.close();
 		} catch (RuntimeException e) {
-			logger.error("Failed to quit the WebDriver", e);
+			logger.error("Failed to close the game session", e);
 		}
 	}
 }
