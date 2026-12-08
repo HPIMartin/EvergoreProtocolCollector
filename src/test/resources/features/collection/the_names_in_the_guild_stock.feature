@@ -1,4 +1,3 @@
-@wip
 Feature: The names in the guild's stock
   A stock reading keeps each item under the name the game writes, a magic name such as "des
   Wegelagerers" and a blueprint's " (Plan)" included ("Reading the guild's stock with every

@@ -43,8 +43,8 @@ public class AdminStatusController {
 
 		return new AdminStatus(lastUpdated(recompute), snapshot.lastSuccessfulScrape().orElse(null), snapshot.lastScrapeFailure().orElse(null),
 				snapshot.lastSuccessfulRecompute().orElse(null), snapshot.lastRecomputeFailure().orElse(null), snapshot.lastStockReadingFailure().orElse(null),
-				GermanOrder.distinctSorted(snapshot.unknownItemNames()), GermanOrder.distinctSorted(snapshot.failedAvatarNames()), roundTripsOf(snapshot),
-				roundTripAbstentionsOf(snapshot), collectionState.runningSince().orElse(null), collectionState.nextStartByHandFrom().orElse(null));
+				snapshot.allUnknownItemNames(), GermanOrder.distinctSorted(snapshot.failedAvatarNames()), roundTripsOf(snapshot), roundTripAbstentionsOf(snapshot),
+				collectionState.runningSince().orElse(null), collectionState.nextStartByHandFrom().orElse(null));
 	}
 
 	private static List<RoundTripWire> roundTripsOf(LastRunStatus.Snapshot snapshot) {

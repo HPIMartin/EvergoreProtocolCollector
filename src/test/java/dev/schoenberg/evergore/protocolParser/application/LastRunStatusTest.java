@@ -218,6 +218,68 @@ class LastRunStatusTest {
 	}
 
 	@Test
+	void hasNoUnknownItemNamesOfTheStockInitially() {
+		assertThat(snapshot().allUnknownItemNames()).isEmpty();
+	}
+
+	@Test
+	void listsTheUnknownNamesOfTheStockBesideTheProtocolsInGermanOrderEachOnce() {
+		tested.recordSuccessfulRecompute(Instant.parse("2026-06-21T08:00:00Z"), new EvaluationResultFixture().unknownItemNames(List.of("Zunder", "Bernstaub", "Zunder")).build());
+
+		tested.recordStockNames(List.of("Marmorstein", "Zunder", "Äpfel"));
+
+		assertThat(snapshot().allUnknownItemNames()).containsExactly("Äpfel", "Bernstaub", "Marmorstein", "Zunder");
+	}
+
+	@Test
+	void keepsTheUnknownNamesOfTheProtocolsAsTheyWereWhenTheNamesOfTheStockAreRecorded() {
+		tested.recordSuccessfulRecompute(Instant.parse("2026-06-21T08:00:00Z"), new EvaluationResultFixture().unknownItemNames(List.of("Unobtainium", "Unobtainium")).build());
+
+		tested.recordStockNames(List.of("Marmorstein"));
+
+		assertThat(snapshot().unknownItemNames()).containsExactly("Unobtainium", "Unobtainium");
+	}
+
+	@Test
+	void replacesTheNamesOfTheStockAtEachRecording() {
+		tested.recordStockNames(List.of("Marmorstein", "Zunder"));
+
+		tested.recordStockNames(List.of("Zunder"));
+
+		assertThat(snapshot().allUnknownItemNames()).containsExactly("Zunder");
+	}
+
+	@Test
+	void keepsTheNamesOfTheStockWhenTheNextRecomputeSucceedsAndReplacesOnlyTheProtocolsNames() {
+		tested.recordSuccessfulRecompute(Instant.parse("2026-06-21T08:00:00Z"), new EvaluationResultFixture().unknownItemNames(List.of("Bernstaub")).build());
+		tested.recordStockNames(List.of("Marmorstein"));
+
+		tested.recordSuccessfulRecompute(Instant.parse("2026-06-22T08:00:00Z"), new EvaluationResultFixture().unknownItemNames(List.of("Zunder")).build());
+
+		assertThat(snapshot().allUnknownItemNames()).containsExactly("Marmorstein", "Zunder");
+	}
+
+	@Test
+	void keepsTheNamesOfTheStockWhenTheNextRecomputeFails() {
+		tested.recordStockNames(List.of("Marmorstein"));
+
+		tested.recordRecomputeFailure(Instant.parse("2026-06-22T08:00:00Z"));
+
+		assertThat(snapshot().allUnknownItemNames()).containsExactly("Marmorstein");
+	}
+
+	@Test
+	void keepsTheNamesOfTheStockWhenAStockReadingFailureAndAScrapeOutcomeAreRecorded() {
+		tested.recordStockNames(List.of("Marmorstein"));
+
+		tested.recordStockReadingFailure(Instant.parse("2026-06-22T08:00:00Z"));
+		tested.recordSuccessfulScrape(Instant.parse("2026-06-22T09:00:00Z"));
+		tested.recordScrapeFailure(Instant.parse("2026-06-22T10:00:00Z"));
+
+		assertThat(snapshot().allUnknownItemNames()).containsExactly("Marmorstein");
+	}
+
+	@Test
 	void keepsTheScrapeAndTheRecomputeOutcomesWhenAStockReadingFailureIsRecorded() {
 		Instant scrapeSuccess = Instant.parse("2026-06-21T08:00:00Z");
 		Instant scrapeFailure = Instant.parse("2026-06-21T09:00:00Z");

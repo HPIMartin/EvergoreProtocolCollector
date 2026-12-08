@@ -1000,7 +1000,10 @@ answered (measured on Micronaut 4.10.9).
   - a failed reading of the guild's stock is dated as `lastStockReadingFailure`, a date and no count, so it
     lists no finding, and it changes neither the verdict nor the other failure dates;
   - when the last run hit unknown catalog items, `unknownItemCount` and the distinct
-    `unknownItemNames`;
+    `unknownItemNames`, in German order, the unknown names of the newest kept reading of the guild's
+    stock (`GuildStockReading`, an item as the game writes it, a blueprint with its ` (Plan)`) joined
+    with those of the last recompute; the stock's names stay through a failed recompute and a failed
+    reading and are replaced at each stock step, in memory like the other outcomes;
   - when an avatar's ledger could not be read, `failedAvatarCount` and `failedAvatarNames` naming it;
   - when the `RoundTripDetector` reported a trader good withdrawn and deposited again within 48
     hours, `roundTripCount` and `roundTrips` naming the avatar/item/quantity;

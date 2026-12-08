@@ -218,7 +218,8 @@ Five top-level folders under `frontend/src/`:
     member's storage ledger (decision 2026-10-31).
   - The `Link` is followed inside the shell (`onFollow`).
   - Nothing else in an entry is a link.
-  - The unknown items ("Unbekannte Items") are plain text.
+  - The unknown items ("Unbekannte Items") are plain text; they are the recompute's and those of the
+    newest stock reading in one list, which the service builds (the SPA reads `unknownItemNames` as it is).
   - Each entry is a `span[data-testid=finding]` inside its list's `p`, joined by literal ", " text,
     so the `p`'s visible text stays `heading: entry, entry`.
 - **`/admin` lists the accounts** (decision 2026-10-26):

@@ -1,6 +1,7 @@
 Feature: The admin page: what the last recompute found
   Beside the dates, the admin page lists what the last successful recompute found that needs the
-  admin's attention: item names the price list does not know ("Unbekannte Items") and members whose
+  admin's attention: item names the price list does not know ("Unbekannte Items"), those of the
+  newest reading of the guild's stock too ("The names in the guild's stock"), and members whose
   figures could not be refreshed ("Nicht aktualisierte Avatare"). Suspected round trips are in
   "Suspected round trips of trader goods", and the pairs it could not judge ("Nicht beurteilbar
   (Rezept ungelesen)") in "Products of unread recipe". A list with nothing in it is not shown, and

@@ -1,8 +1,9 @@
 Feature: The health report: what the last recompute found
   Beside its verdict the health report names what the last successful recompute found that the
-  operator needs to act on: item names the price list does not know, items known to be worth
-  nothing, members whose figures could not be refreshed, suspected round trips and the pairs it
-  could not judge. Each finding is counted and listed; a finding with nothing in it is left out.
+  operator needs to act on: item names the price list does not know, those of the newest reading
+  of the guild's stock too ("The names in the guild's stock"), items known to be worth nothing,
+  members whose figures could not be refreshed, suspected round trips and the pairs it could not
+  judge. Each finding is counted and listed; a finding with nothing in it is left out.
   The members whose figures could not be refreshed are in "The admin page: what the last recompute
   found", the suspected round trips in "Suspected round trips of trader goods", and the pairs it
   could not judge in "Products of unread recipe". Where the admin page shows the same list, the

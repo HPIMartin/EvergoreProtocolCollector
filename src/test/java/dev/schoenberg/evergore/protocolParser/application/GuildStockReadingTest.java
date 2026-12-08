@@ -208,6 +208,59 @@ class GuildStockReadingTest {
 		assertThat(lastRunStatus.snapshot().lastStockReadingFailure()).contains(START);
 	}
 
+	@Test
+	void namesTheItemsOfTheKeptReadingTheCatalogDoesNotKnowEachOnceInGermanOrder() {
+		pages = new StockPages(storagePages(STADTLAGER, "12 Eisenbarren", "1 Zunder", "1 Unobtainium (Plan)", "1 Marmorstein"),
+				storagePages(GILDENLAGER, "3 Marmorstein", "1 Äpfelchen"), StockPageTexts.bank(0));
+
+		tested.run();
+
+		assertThat(lastRunStatus.snapshot().allUnknownItemNames()).containsExactly("Äpfelchen", "Marmorstein", "Unobtainium (Plan)", "Zunder");
+	}
+
+	@Test
+	void namesNoItemTheCatalogKnowsAsAMagicallyNamedItemOrAsABlueprintOfAnItemItKnows() {
+		pages = new StockPages(storagePages(STADTLAGER, "2 Streitaxt des Wegelagerers (100)", "1 Kristall-Schwert (Plan)"), storagePages(GILDENLAGER), StockPageTexts.bank(0));
+
+		tested.run();
+
+		assertThat(lastRunStatus.snapshot().allUnknownItemNames()).isEmpty();
+	}
+
+	@Test
+	void replacesTheNamesOfTheEarlierReadingWithThoseOfTheReadingItKeeps() {
+		pages = new StockPages(storagePages(STADTLAGER, "1 Marmorstein"), storagePages(GILDENLAGER), StockPageTexts.bank(0));
+		tested.run();
+		pages = new StockPages(storagePages(STADTLAGER, "12 Eisenbarren", "1 Zunder"), storagePages(GILDENLAGER), StockPageTexts.bank(0));
+
+		tested.run();
+
+		assertThat(lastRunStatus.snapshot().allUnknownItemNames()).containsExactly("Zunder");
+	}
+
+	@Test
+	void namesTheUnknownItemsOfTheNewestKeptReadingWhenTheReadingFailsAndNothingWasNamedYet() {
+		readings.kept.add(new StockReading(START_IN_MILLIS.minus(Duration.ofDays(1)), 0, List.of(holding(STADTLAGER, "Marmorstein", Optional.empty(), Optional.empty(), 1))));
+		loadFailure = new StockReadFailure(StockPart.STADTLAGER, Optional.empty());
+
+		tested.run();
+
+		assertThat(lastRunStatus.snapshot().allUnknownItemNames()).containsExactly("Marmorstein");
+	}
+
+	@Test
+	void doesNotThrowAndLeavesTheNamesAsTheyWereWhenTheNewestReadingCannotBeFetched() {
+		pages = new StockPages(storagePages(STADTLAGER, "1 Marmorstein"), storagePages(GILDENLAGER), StockPageTexts.bank(0));
+		tested.run();
+		readings.refuseTheNewest(new IllegalStateException("database is locked"));
+
+		Throwable thrown = catchThrowable(tested::run);
+
+		assertThat(thrown).isNull();
+		assertThat(logger.errorMessages()).containsExactly("Naming the unknown items of the guild's stock failed; the names stay as they were.");
+		assertThat(lastRunStatus.snapshot().allUnknownItemNames()).containsExactly("Marmorstein");
+	}
+
 	private static List<String> storagePages(Storage storage, String... itemLines) {
 		List<String> rows = new ArrayList<>();
 		for (String itemLine : itemLines) {
@@ -223,9 +276,14 @@ class GuildStockReadingTest {
 	private static final class KeptReadings implements StockReadings {
 		private final List<StockReading> kept = new ArrayList<>();
 		private RuntimeException refusal;
+		private RuntimeException newestRefusal;
 
 		void refuse(RuntimeException reason) {
 			refusal = reason;
+		}
+
+		void refuseTheNewest(RuntimeException reason) {
+			newestRefusal = reason;
 		}
 
 		@Override
@@ -238,6 +296,9 @@ class GuildStockReadingTest {
 
 		@Override
 		public Optional<StockReading> newest() {
+			if (newestRefusal != null) {
+				throw newestRefusal;
+			}
 			return kept.stream().reduce((first, second) -> second);
 		}
 

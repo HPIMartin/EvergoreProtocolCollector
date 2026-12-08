@@ -110,14 +110,21 @@
   - the session the holder holds is handed to the page source, none where it holds none;
   - a failure at any part keeps nothing, is logged as one error line naming the part and the row quoted on one line, and is
     dated at the moment it failed; a failure no part names, or a reading the store refuses, is logged with its cause and does
-    not leave the step.
+    not leave the step;
+  - after every run it names the items of the newest kept reading the catalog does not know (`CatalogLookup`, so a magic name
+    and a blueprint of a known item are known and `Unobtainium (Plan)` stands as written), each once, replacing the names of
+    the earlier reading, also after a failed reading and for a reading kept before the run, and a newest reading it cannot
+    fetch is logged and leaves the names as they were.
 - `GameSessionHolderTest`: it opens the session once and hands it out, holds none where opening fails and warns with the
   quoted reason, closes it once and forgets it, logs a close that fails, and can open a fresh one after a close.
 - `SeleniumGameSessionsTest`: the one sign-in, with the configured credentials, in one browser that stays open; a failed
   sign-in, a browser that cannot be started and an absent credential fail as a `GameSessionFailed` with the quoted reason, no
   credential in it, and quit the browser, a failing quit being logged.
 - `LastRunStatusTest`, the stock reading: its failure is dated apart from the scrape and the recompute, which it leaves as
-  they are and which leave it as it is.
+  they are and which leave it as it is; its unknown names join the protocols' in `allUnknownItemNames()` (distinct, German
+  order), are replaced at each recording and kept through a recompute, a failed recompute, a failed reading and a scrape
+  outcome, while `unknownItemNames()` stays the protocols' own list.
+- `LastRunHealthIndicatorTest` and `AdminStatusControllerTest` list the names of the stock with the protocols' in one list.
 - `GameSessionsWiringTest`: a context of the deployed service resolves `GameSessions` to `SeleniumGameSessions`; every `test`
   context resolves it to `NoGameInTests`, the guard that opens no browser (see "No test reaches the game").
 

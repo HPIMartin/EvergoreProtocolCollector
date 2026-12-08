@@ -16,6 +16,7 @@ import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPages;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.StockReadFailure;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.GildenkassePageReader;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.StockPageReader;
+import dev.schoenberg.evergore.protocolParser.domain.CatalogLookup;
 
 public class GuildStockReading {
 	private static final String FAILED = "Reading the guild's stock failed";
@@ -56,6 +57,20 @@ public class GuildStockReading {
 			logger.error(FAILED + NOTHING_KEPT, e);
 			lastRunStatus.recordStockReadingFailure(clock.instant());
 		}
+		nameTheUnknownItemsOfTheNewestReading();
+	}
+
+	private void nameTheUnknownItemsOfTheNewestReading() {
+		try {
+			List<String> unknown = readings.newest().map(GuildStockReading::unknownItemsOf).orElse(List.of());
+			lastRunStatus.recordStockNames(unknown);
+		} catch (RuntimeException e) {
+			logger.error("Naming the unknown items of the guild's stock failed; the names stay as they were.", e);
+		}
+	}
+
+	private static List<String> unknownItemsOf(StockReading reading) {
+		return reading.holdings().stream().map(StockHolding::item).filter(item -> CatalogLookup.itemFor(item).isEmpty()).distinct().toList();
 	}
 
 	private static String failureText(StockReadFailure failure) {

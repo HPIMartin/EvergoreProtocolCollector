@@ -195,6 +195,26 @@ class LastRunHealthIndicatorTest {
 	}
 
 	@Test
+	void listsTheUnknownItemsOfTheStockWithThoseOfTheProtocolsInOneListAndCountsEachNameOnce() {
+		lastRunStatus.recordSuccessfulRecompute(Instant.parse("2026-06-21T12:00:00Z"), new EvaluationResultFixture().unknownItemNames(List.of("Zunder")).build());
+		lastRunStatus.recordStockNames(List.of("Marmorstein", "Zunder"));
+
+		Map<String, Object> details = details();
+
+		assertThat(details).containsEntry("unknownItemNames", List.of("Marmorstein", "Zunder")).containsEntry("unknownItemCount", 2);
+	}
+
+	@Test
+	void reportsTheUnknownItemsOfTheStockWhenTheProtocolsHaveNone() {
+		lastRunStatus.recordSuccessfulRecompute(Instant.parse("2026-06-21T12:00:00Z"), new EvaluationResultFixture().build());
+		lastRunStatus.recordStockNames(List.of("Marmorstein"));
+
+		Map<String, Object> details = details();
+
+		assertThat(details).containsEntry("unknownItemNames", List.of("Marmorstein")).containsEntry("unknownItemCount", 1);
+	}
+
+	@Test
 	void reportsRoundTripCountAndDescriptionsWhenPresentInLastRun() {
 		lastRunStatus
 				.recordSuccessfulRecompute(Instant.parse("2026-06-21T12:00:00Z"), new EvaluationResultFixture().roundTrips(List.of(new RoundTrip("Alrik", FEDERN, 100))).build());

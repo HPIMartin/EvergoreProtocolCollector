@@ -79,6 +79,16 @@ class AdminStatusControllerTest {
 	}
 
 	@Test
+	void listsTheUnknownItemsOfTheStockWithThoseOfTheProtocolsInOneListInGermanOrderEachNameOnce() {
+		record(new EvaluationResultFixture().unknownItemNames(List.of("Zunder", "Bernstaub")));
+		lastRunStatus.recordStockNames(List.of("Marmorstein", "Zunder"));
+
+		AdminStatus status = tested.status();
+
+		assertThat(status.unknownItemNames()).containsExactly("Bernstaub", "Marmorstein", "Zunder");
+	}
+
+	@Test
 	void listsRoundTripsAndAbstentionsByAvatarInGermanOrderThenByItem() {
 		record(new EvaluationResultFixture()
 				.roundTrips(List.of(new RoundTrip("Zorn", FEDERN, 1), new RoundTrip("Ärger", FEDERN, 1), new RoundTrip("Ärger", ACHAT_ARMBRUST, 2)))
