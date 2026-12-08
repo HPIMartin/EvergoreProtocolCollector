@@ -71,28 +71,16 @@ public class EntryFactory {
 	}
 
 	private List<Item> parseItems(List<String> rawItems) {
-		String amount = "amount";
-		String itemName = "name";
-		String itemQuality = "quality";
-		String itemRegex = "^(?<" + amount + ">\\d*) (?<" + itemName + ">[^\\(+]*)(\\((?<" + itemQuality + ">\\d*)\\))?\\s?(\\+1)?";
-
-		// Matching entries:
-		// 200 Heilsamer Seidenverband +1
-		// 2 Kurzschwert (80) +1
-		// 5 Schattenstaub
-
-		Pattern pattern = Pattern.compile(itemRegex);
-
 		List<Item> items = new ArrayList<>();
-		for (String item : rawItems) {
-			if ("Impressum".equals(item)) {
+		for (String rawItem : rawItems) {
+			if ("Impressum".equals(rawItem)) {
 				break;
 			}
-			Matcher matcher = pattern.matcher(item);
-			if (matcher.find()) {
-				Optional<Item> parsed = toItem(matcher.group(amount), matcher.group(itemName), matcher.group(itemQuality));
+			Optional<ItemLine> line = ItemLine.parse(rawItem);
+			if (line.isPresent()) {
+				Optional<Item> parsed = toItem(line.get());
 				if (parsed.isEmpty()) {
-					logger.warn("Skipping item line with an unparseable number: " + LogText.quoted(item));
+					logger.warn("Skipping item line with an unparseable number: " + LogText.quoted(rawItem));
 				} else {
 					items.add(parsed.get());
 				}
@@ -102,9 +90,9 @@ public class EntryFactory {
 		return deduplicate(items);
 	}
 
-	private Optional<Item> toItem(String amount, String itemName, String itemQuality) {
+	private Optional<Item> toItem(ItemLine line) {
 		try {
-			return Optional.of(new Item(Integer.parseInt(amount), itemName.trim(), parseQuality(itemQuality)));
+			return Optional.of(new Item(Integer.parseInt(line.quantity()), line.name(), parseQuality(line.quality())));
 		} catch (NumberFormatException e) {
 			return Optional.empty();
 		}
@@ -127,10 +115,7 @@ public class EntryFactory {
 		return filtered;
 	}
 
-	private int parseQuality(String quality) {
-		if (quality == null || quality.isEmpty()) {
-			return 100;
-		}
-		return Integer.parseInt(quality);
+	private int parseQuality(Optional<String> quality) {
+		return quality.map(Integer::parseInt).orElse(100);
 	}
 }
