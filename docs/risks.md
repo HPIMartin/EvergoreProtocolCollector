@@ -52,4 +52,4 @@
 | Risk | L | I | Countermeasure |
 |------|---|---|----------------|
 | Micronaut 5 jump regressions | M | M | Deferred until 1:1 is re-proven; the acceptance net gates it (backlog H9, the ops and environment milestone, roadmap M12) |
-| The pending Dependabot major, TypeScript 6 to 7, rots unmerged | M | L | Revisited when TypeScript 7.1 turns stable or typescript-eslint's native path (typescript-eslint #12803) lands, which even then needs TypeScript 6 beside it; Oxlint is the alternative ([open-questions.md](open-questions.md), 2026-10-13) |
+| The pending Dependabot major, TypeScript 6 to 7, rots unmerged | M | L | Waits until typescript-eslint accepts a stable TypeScript 7 in its `typescript` peer range ([open-questions.md](open-questions.md), 2026-12-08); Oxlint is the alternative (2026-10-13) |
