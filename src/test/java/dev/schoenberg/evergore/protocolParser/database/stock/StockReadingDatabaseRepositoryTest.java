@@ -219,9 +219,12 @@ class StockReadingDatabaseRepositoryTest {
 
 		Throwable refusal = catchThrowable(() -> tested.keep(refused));
 
+		Optional<StockReading> newest = tested.newest();
+		List<Instant> moments = tested.moments();
+
 		assertThat(refusal).isNotNull();
-		assertThat(tested.newest()).contains(kept);
-		assertThat(tested.moments()).containsExactly(FIRST);
+		assertThat(newest).contains(kept);
+		assertThat(moments).containsExactly(FIRST);
 	}
 
 	@Test
@@ -232,8 +235,10 @@ class StockReadingDatabaseRepositoryTest {
 
 		Throwable refusal = catchThrowable(() -> tested.keep(again));
 
+		Optional<StockReading> found = tested.at(FIRST);
+
 		assertThat(refusal).isNotNull();
-		assertThat(tested.at(FIRST)).contains(kept);
+		assertThat(found).contains(kept);
 	}
 
 	private String firstReadingId() {
