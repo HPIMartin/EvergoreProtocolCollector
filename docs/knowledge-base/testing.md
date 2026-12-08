@@ -1201,6 +1201,11 @@ date, **per line**, so a later partial re-scrape re-dates only the rows it touch
   - Its 574 `stock` lines match the pages' totals, `(Gesamt: 460)` and `(Gesamt: 114)`.
 - `RecordedStockPagesTest` reads the pages of each storage with `StockPageReader` and holds the
   holdings it returns to the facts, summed per place, item, quality and variant.
+- `SeleniumStockPageSourceTest` serves the same pages per URL from a `RecordingWebDriver`
+  (`RecordedStockPages`), so the pages asked for are held to the pages of the read.
+- A storage that holds nothing is unrecorded: the tests serve it as a page with `(Gesamt: 0)`
+  (the assumption); a real empty storage whose page carries no paging line fails the reading and
+  names the storage.
 - **Re-reading the stock** names every page: the check auto-pages only `stock_out&selection=<n>`.
   - `stock_out_town` and `stock_out_guild` take `&selection=0&pos=<p>` per page, up to
     `ceil(N / 20)` for the first page's `(Gesamt: N)`.

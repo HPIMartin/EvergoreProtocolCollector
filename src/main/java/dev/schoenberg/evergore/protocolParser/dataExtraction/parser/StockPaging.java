@@ -7,9 +7,14 @@ import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
 public final class StockPaging {
+	private static final int ROWS_A_PAGE = 20;
 	private static final Pattern TOTAL = Pattern.compile("\\(Gesamt: (\\d{1,9})\\)\\s*$");
 
 	private StockPaging() {}
+
+	public static int pagesFor(int total) {
+		return (total + ROWS_A_PAGE - 1) / ROWS_A_PAGE;
+	}
 
 	public static OptionalInt totalOn(String page) {
 		return page.lines().map(TOTAL::matcher).filter(Matcher::find).mapToInt(matcher -> Integer.parseInt(matcher.group(1))).findFirst();

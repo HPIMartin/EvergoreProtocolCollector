@@ -101,9 +101,16 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   implements `PageSource`) · `PageContents` (DTO) · `parser/{EntityParser,EntryFactory,ItemLine}` (text ▶
   `Entry`, regex from `Constants`; `ApplicationFactory` builds the `EntityParser` around the `Logger`
   bean and injects it into the extractor) ·
+  `dataExtraction/website/SeleniumGameSession` (a signed-in browser, implements `GameSession`) ·
   `parser/{StockPageReader,StockPaging}` (the stock pages ▶ `StockHolding`) ·
   `parser/GildenkassePageReader` (the guild bank page ▶ gold). Coordinator `EvergoreDataExtractor` (delta filter) lives in
   `application`.
+  - `dataExtraction/website/SeleniumStockPageSource`, the Selenium adapter of the stock reading:
+    - implements `StockPageSource`: `StockPages`, the page texts of the Stadtlager, the Gildenlager and the guild bank, page by page through a `GameSession`;
+    - reads through the session handed to it;
+    - signs in on its own where none is handed in or the one handed in is unusable;
+    - quits only the browser it started itself;
+    - a failure is a `StockReadFailure` naming the part it could not get.
 - **Persistence:** six adapters implementing the businessLogic and application ports, all built on
   one database:
   - `database/SqliteDatabase`, one per context, opens the file once and hands out pooled

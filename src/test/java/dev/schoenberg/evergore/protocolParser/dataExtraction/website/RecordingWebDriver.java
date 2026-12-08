@@ -22,8 +22,12 @@ final class RecordingWebDriver implements WebDriver {
 	private final Map<By, List<String>> sentKeys = new HashMap<>();
 	private final List<By> clickOrder = new ArrayList<>();
 	private final Set<By> absentLocators = new HashSet<>();
+	private final Map<String, String> pageTexts = new HashMap<>();
+	private final Set<String> neverLoading = new HashSet<>();
+	private final List<String> navigatedUrls = new ArrayList<>();
 	private RuntimeException navigateFailure;
 	private RuntimeException quitFailure;
+	private RuntimeException currentUrlFailure;
 	private String currentUrl = "";
 	private boolean quitCalled;
 	private boolean navigating = true;
@@ -57,6 +61,22 @@ final class RecordingWebDriver implements WebDriver {
 		quitFailure = failure;
 	}
 
+	void failOnCurrentUrl(RuntimeException failure) {
+		currentUrlFailure = failure;
+	}
+
+	void serve(String url, String text) {
+		pageTexts.put(url, text);
+	}
+
+	void neverLoad(String url) {
+		neverLoading.add(url);
+	}
+
+	List<String> navigatedUrls() {
+		return List.copyOf(navigatedUrls);
+	}
+
 	boolean quitCalled() {
 		return quitCalled;
 	}
@@ -71,6 +91,9 @@ final class RecordingWebDriver implements WebDriver {
 
 	@Override
 	public String getCurrentUrl() {
+		if (currentUrlFailure != null) {
+			throw currentUrlFailure;
+		}
 		return currentUrl;
 	}
 
@@ -80,6 +103,10 @@ final class RecordingWebDriver implements WebDriver {
 			throw new NoSuchElementException("no element for " + by);
 		}
 		return new StubWebElement(by, this);
+	}
+
+	private String textOfTheBody(By locator) {
+		return By.tagName("body").equals(locator) ? pageTexts.getOrDefault(currentUrl, "") : "";
 	}
 
 	private void clicked(By locator) {
@@ -102,7 +129,8 @@ final class RecordingWebDriver implements WebDriver {
 				if (navigateFailure != null) {
 					throw navigateFailure;
 				}
-				if (navigating) {
+				navigatedUrls.add(url);
+				if (navigating && !neverLoading.contains(url)) {
 					currentUrl = url;
 				}
 			}
@@ -190,7 +218,7 @@ final class RecordingWebDriver implements WebDriver {
 
 		@Override
 		public String getText() {
-			return "";
+			return driver.textOfTheBody(locator);
 		}
 
 		@Override
