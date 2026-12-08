@@ -16,7 +16,8 @@ public final class CatalogLookup {
 	}
 
 	public static Stream<String> spellingsOf(String ingameName) {
-		return Stream.of(ingameName, withoutMagicAffix(ingameName)).distinct();
+		String made = BlueprintMark.withoutMark(ingameName);
+		return Stream.of(ingameName, withoutMagicAffix(ingameName), made, withoutMagicAffix(made)).distinct();
 	}
 
 	private static Optional<EvergoreItem> entryNamed(String ingameName) {

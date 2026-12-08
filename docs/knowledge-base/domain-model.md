@@ -103,6 +103,9 @@ EvergoreItem(String ingameName, int marketValue, Category category, Recipe recip
 - **One item, several spellings.**
   - A name is resolved against the catalog exactly first, then with a trailing magic affix
     (`des`/`der <X>`) stripped.
+  - A blueprint, a name with a trailing ` (Plan)`, resolves as the item it makes: the name without
+    the mark is tried the same way (`BlueprintMark`, `CatalogLookup`); a blueprint of an item the
+    catalog has never seen stays unknown, with its mark.
   - The affix is normalised away because its space is open, every base item times every affix, and
     because the game prices `Streitaxt des Wegelagerers` at exactly `Streitaxt`s `1800`.
   - A second **fixed** spelling, such as the ` [2H]` the ledger adds to `Obsidian-Pike` but not to
