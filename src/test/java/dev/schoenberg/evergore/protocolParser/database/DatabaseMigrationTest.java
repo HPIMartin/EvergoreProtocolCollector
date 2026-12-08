@@ -28,6 +28,7 @@ import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
 import static dev.schoenberg.evergore.protocolParser.helper.exceptionWrapper.ExceptionWrapper.silentThrow;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 class DatabaseMigrationTest {
 	private static final String RIGHT_TO_LEFT_OVERRIDE = String.valueOf((char) 0x202e);
@@ -81,6 +82,37 @@ class DatabaseMigrationTest {
 		assertThatThrownBy(() -> execute("INSERT INTO usage_record (account_key, at_epoch_millis, what) VALUES ('aurora', 1, 'VIEW_CASTLE')"))
 				.hasMessageContaining("CHECK constraint failed");
 		assertThat(dump("SELECT COUNT(*) FROM usage_record", 1)).containsExactly(kinds.size() + "|");
+	}
+
+	@Test
+	void createsTheShownBlueprintMovementTableWithItsColumns() {
+		migrate();
+
+		List<String> columns = dump("SELECT name, type FROM pragma_table_info('shown_blueprint_movement') ORDER BY cid", 2);
+
+		assertThat(columns)
+				.containsExactly("id|INTEGER|", "at_epoch_millis|INTEGER|", "avatar|VARCHAR|", "quantity|INTEGER|", "item|VARCHAR|", "quality|INTEGER|", "type|VARCHAR|");
+	}
+
+	@Test
+	void anEmptyDatabaseRefusesAShownBlueprintMovementWithoutAnyOfItsColumns() {
+		migrate();
+
+		assertRejectsNullInEveryColumn("shown_blueprint_movement", "at_epoch_millis, avatar, quantity, item, quality, type",
+				List.of("1", "'Aurora'", "1", "'Kristall-Schwert (Plan)'", "100", "'Entnahme'"));
+	}
+
+	@Test
+	void anEmptyDatabaseTakesAShownBlueprintMovementOfEveryStoredTransferTypeAndRefusesAnyOther() {
+		migrate();
+		List<String> types = List.of("Einlagerung", "Entnahme");
+		types.forEach(type -> execute(shownBlueprintMovementOfType(type)));
+
+		Throwable refusal = catchThrowable(() -> execute(shownBlueprintMovementOfType("AUSLAGERUNG")));
+		List<String> count = dump("SELECT COUNT(*) FROM shown_blueprint_movement", 1);
+
+		assertThat(refusal).hasMessageContaining("CHECK constraint failed");
+		assertThat(count).containsExactly(types.size() + "|");
 	}
 
 	@Test
@@ -370,8 +402,14 @@ class DatabaseMigrationTest {
 			return null;
 		});
 
-		assertThat(tableNames()).containsExactlyInAnyOrder("account", "bankEntries", "flyway_schema_history", "metaInformation", "storageEntries", "usage_record");
+		assertThat(tableNames())
+				.containsExactlyInAnyOrder("account", "bankEntries", "flyway_schema_history", "metaInformation", "shown_blueprint_movement", "storageEntries", "usage_record");
 		assertRejectsNullInEveryColumn("metaInformation", "key, value", List.of("'k'", "'v'"));
+	}
+
+	private static String shownBlueprintMovementOfType(String type) {
+		String insert = "INSERT INTO shown_blueprint_movement (at_epoch_millis, avatar, quantity, item, quality, type)";
+		return insert + " VALUES (1, 'Aurora', 1, 'Kristall-Schwert (Plan)', 100, '" + type + "')";
 	}
 
 	private void assertRejectsNullInEveryColumn(String table, String columns, List<String> values) {

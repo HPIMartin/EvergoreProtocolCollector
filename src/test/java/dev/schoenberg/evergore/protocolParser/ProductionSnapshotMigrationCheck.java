@@ -59,7 +59,13 @@ class ProductionSnapshotMigrationCheck {
 
 		assertThat(counts()).isEqualTo(countsBefore);
 		assertThat(digests()).isEqualTo(digestsBefore);
-		assertThat(tableNames()).containsExactlyInAnyOrder("account", "bankEntries", "flyway_schema_history", "metaInformation", "storageEntries", "usage_record");
+		assertThat(tableNames())
+				.containsExactlyInAnyOrder("account", "bankEntries", "flyway_schema_history", "metaInformation", "shown_blueprint_movement", "storageEntries", "usage_record");
+		List<String> shownMovements = query("SELECT COUNT(*) FROM shown_blueprint_movement");
+		List<String> shownMovementColumns = columnsOf("shown_blueprint_movement").stream().filter(column -> !column.equals("id")).toList();
+		assertThat(shownMovements).as("the movements the last read of the protocols showed, none before a read").containsExactly("0");
+		assertThat(shownMovementColumns)
+				.allSatisfy(column -> assertThat(isNotNull("shown_blueprint_movement", column)).describedAs("shown_blueprint_movement.%s is NOT NULL", column).isTrue());
 		EVERY_ROW
 				.keySet()
 				.forEach(table -> requiredColumnsOf(table).forEach(column -> assertThat(isNotNull(table, column)).describedAs("%s.%s is NOT NULL", table, column).isTrue()));
