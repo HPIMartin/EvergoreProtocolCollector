@@ -17,18 +17,21 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageRepos
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PageContents;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PageSource;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.EntityParser;
+import dev.schoenberg.evergore.protocolParser.domain.BlueprintMark;
 import dev.schoenberg.evergore.protocolParser.domain.Entry;
 
 public class EvergoreDataExtractor {
 	private final PageSource pageSource;
 	private final BankRepository bankRepo;
 	private final StorageRepository storageRepo;
+	private final ShownBlueprintMovements shownMovements;
 	private final EntityParser parser;
 
-	public EvergoreDataExtractor(PageSource pageSource, BankRepository bankRepo, StorageRepository storageRepo, EntityParser parser) {
+	public EvergoreDataExtractor(PageSource pageSource, BankRepository bankRepo, StorageRepository storageRepo, ShownBlueprintMovements shownMovements, EntityParser parser) {
 		this.pageSource = pageSource;
 		this.bankRepo = bankRepo;
 		this.storageRepo = storageRepo;
+		this.shownMovements = shownMovements;
 		this.parser = parser;
 	}
 
@@ -41,6 +44,7 @@ public class EvergoreDataExtractor {
 	private void updateLagerEntries(List<Entry> lager) {
 		List<StorageEntry> parsed = lager.stream().map(this::mapStorage).flatMap(List::stream).toList();
 		storageRepo.add(selectEntriesToIngest(parsed, StorageEntry::timeStamp, storageRepo::getAllSince));
+		shownMovements.replaceWith(parsed.stream().filter(movement -> BlueprintMark.isMarked(movement.name())).toList());
 	}
 
 	private void updateBankEntries(List<Entry> bank) {

@@ -5,8 +5,12 @@ public final class BlueprintMark {
 
 	private BlueprintMark() {}
 
+	public static boolean isMarked(String ingameName) {
+		return ingameName.endsWith(MARK);
+	}
+
 	public static String withoutMark(String ingameName) {
-		if (ingameName.endsWith(MARK)) {
+		if (isMarked(ingameName)) {
 			return ingameName.substring(0, ingameName.length() - MARK.length());
 		}
 		return ingameName;

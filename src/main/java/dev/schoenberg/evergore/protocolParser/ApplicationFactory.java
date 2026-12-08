@@ -35,6 +35,7 @@ import dev.schoenberg.evergore.protocolParser.application.PasswordGenerator;
 import dev.schoenberg.evergore.protocolParser.application.PasswordHasher;
 import dev.schoenberg.evergore.protocolParser.application.ResetPassword;
 import dev.schoenberg.evergore.protocolParser.application.RestingAccounts;
+import dev.schoenberg.evergore.protocolParser.application.ShownBlueprintMovements;
 import dev.schoenberg.evergore.protocolParser.application.SignedLogins;
 import dev.schoenberg.evergore.protocolParser.application.ThreadEnd;
 import dev.schoenberg.evergore.protocolParser.application.UsageFigures;
@@ -62,6 +63,7 @@ import dev.schoenberg.evergore.protocolParser.database.SqliteDatabase;
 import dev.schoenberg.evergore.protocolParser.database.account.AccountDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.bank.BankDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.metaInformation.MetaInformationDatabaseRepository;
+import dev.schoenberg.evergore.protocolParser.database.storage.ShownBlueprintMovementDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.storage.StorageDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.usage.UsageRecordDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.helper.concurrent.CollectionThreads;
@@ -87,8 +89,9 @@ public class ApplicationFactory {
 	}
 
 	@Singleton
-	public EvergoreDataExtractor evergoreDataExtractor(PageSource pageSource, BankRepository bankRepo, StorageRepository storageRepo, EntityParser parser) {
-		return new EvergoreDataExtractor(pageSource, bankRepo, storageRepo, parser);
+	public EvergoreDataExtractor evergoreDataExtractor(PageSource pageSource, BankRepository bankRepo, StorageRepository storageRepo, ShownBlueprintMovements shownMovements,
+			EntityParser parser) {
+		return new EvergoreDataExtractor(pageSource, bankRepo, storageRepo, shownMovements, parser);
 	}
 
 	@Singleton
@@ -149,6 +152,11 @@ public class ApplicationFactory {
 	@Singleton
 	public StorageDatabaseRepository storageDatabaseRepository(SqliteDatabase database) {
 		return new StorageDatabaseRepository(database);
+	}
+
+	@Singleton
+	public ShownBlueprintMovementDatabaseRepository shownBlueprintMovementDatabaseRepository(SqliteDatabase database) {
+		return new ShownBlueprintMovementDatabaseRepository(database);
 	}
 
 	@Singleton

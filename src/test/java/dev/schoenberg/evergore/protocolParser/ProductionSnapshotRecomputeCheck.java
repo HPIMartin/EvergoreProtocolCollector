@@ -237,7 +237,7 @@ class ProductionSnapshotRecomputeCheck {
 
 	public static class StubbedExtractor extends EvergoreDataExtractor {
 		public StubbedExtractor() {
-			super(null, null, null, null);
+			super(null, null, null, null, null);
 		}
 
 		@Override

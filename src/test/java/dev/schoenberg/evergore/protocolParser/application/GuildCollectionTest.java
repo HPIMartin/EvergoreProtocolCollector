@@ -175,7 +175,7 @@ class GuildCollectionTest {
 		boolean failOnLoad;
 
 		FailableExtractor() {
-			super(null, null, null, null);
+			super(null, null, null, null, null);
 		}
 
 		@Override

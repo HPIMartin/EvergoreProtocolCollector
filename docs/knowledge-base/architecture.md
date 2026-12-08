@@ -19,6 +19,9 @@
         │     identical same-minute rows both survive); heals a still-visible row an earlier, buggy
         │     scrape failed to store, regardless of how old it is relative to the stored max
         │  5. persist via BankRepository / StorageRepository
+        │  6. after the storage write, replace the movements of ShownBlueprintMovements with the
+        │     " (Plan)" movements this read found (all of them, stored before or not); a read that
+        │     fails before this step leaves the set of the last successful one
         ▼
    (scrape success ▶ LastRunStatus.recordSuccessfulScrape(...); scrape failure ▶ recordScrapeFailure(...),
     logged, not rethrown, so the recompute below runs regardless)
@@ -98,7 +101,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   implements `PageSource`) · `PageContents` (DTO) · `parser/{EntityParser,EntryFactory,ItemLine}` (text ▶
   `Entry`, regex from `Constants`; `ApplicationFactory` builds the `EntityParser` around the `Logger` bean and injects it into the extractor). Coordinator `EvergoreDataExtractor` (delta filter) lives in
   `application`.
-- **Persistence:** four adapters implementing the businessLogic and application ports, all built on
+- **Persistence:** five adapters implementing the businessLogic and application ports, all built on
   one database:
   - `database/SqliteDatabase`, one per context, opens the file once and hands out pooled
     connections:
@@ -229,6 +232,14 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
         so a quarter lies in one day, and the rows grow with the time, not with the use;
       - over all the time, each account's latest use, of the same kinds, and the moment of the
         first record of any kind.
+  - `database/storage/ShownBlueprintMovementDatabaseRepository` implements the port
+    `application/ShownBlueprintMovements` over the `shown_blueprint_movement` table (migration
+    `V7`): the `" (Plan)"` storage movements the last successful read of the protocols found:
+    - columns: `id`, `at_epoch_millis`, `avatar`, `quantity`, `item`, `quality` and `type`, the
+      German word the ledgers store, held by a `CHECK`; every column but `id` is `NOT NULL`;
+    - `replaceWith` empties the table and writes the new movements in one `SqliteDatabase`
+      transaction, so a refused movement leaves the movements of the read before;
+    - it puts no value into a statement's text: each value is an argument of the insert.
 - **Business logic (framework-free):** ports `BankRepository` and `StorageRepository` (each the
   generic `base/LedgerRepository` over its entry record, declaring nothing of its own),
   `MetaInformationRepository` · records `BankEntry`, `StorageEntry`, `MetaInformation` ·

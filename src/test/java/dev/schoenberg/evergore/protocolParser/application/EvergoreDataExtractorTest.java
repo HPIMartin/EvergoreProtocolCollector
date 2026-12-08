@@ -21,6 +21,7 @@ import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.EntryFactory
 import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.APP_ZONE;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.base.TransferType.EINLAGERUNG;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 class EvergoreDataExtractorTest {
 
@@ -34,13 +35,15 @@ class EvergoreDataExtractorTest {
 
 	private CapturingBankRepository bankRepo;
 	private CapturingStorageRepository storageRepo;
+	private CapturingShownBlueprintMovements shownMovements;
 	private EvergoreDataExtractor tested;
 
 	@BeforeEach
 	void setup() {
 		bankRepo = new CapturingBankRepository();
 		storageRepo = new CapturingStorageRepository();
-		tested = new EvergoreDataExtractor(new FakePageSource(), bankRepo, storageRepo, parser);
+		shownMovements = new CapturingShownBlueprintMovements();
+		tested = new EvergoreDataExtractor(new FakePageSource(), bankRepo, storageRepo, shownMovements, parser);
 	}
 
 	@Test
@@ -100,7 +103,7 @@ class EvergoreDataExtractorTest {
 
 	@Test
 	void ingestsOnlyTheSurplusWhenAnIdenticalPairHasOneAlreadyStored() {
-		tested = new EvergoreDataExtractor(new DuplicateBankLinePageSource(), bankRepo, storageRepo, parser);
+		tested = new EvergoreDataExtractor(new DuplicateBankLinePageSource(), bankRepo, storageRepo, shownMovements, parser);
 		BankEntry alreadyStored = new BankEntry(BOUNDARY_TIMESTAMP, "TestAvatar", 100, EINLAGERUNG);
 		bankRepo.expectedSinceArgument = BOUNDARY_TIMESTAMP;
 		bankRepo.storedSince = List.of(alreadyStored);
@@ -113,7 +116,7 @@ class EvergoreDataExtractorTest {
 	// Two identical entries at the same minute are legitimate (occurrence counting, not set semantics).
 	@Test
 	void ingestsBothIdenticalScrapedRowsWhenNeitherIsStoredYet() {
-		tested = new EvergoreDataExtractor(new DuplicateBankLinePageSource(), bankRepo, storageRepo, parser);
+		tested = new EvergoreDataExtractor(new DuplicateBankLinePageSource(), bankRepo, storageRepo, shownMovements, parser);
 
 		tested.loadData();
 
@@ -123,7 +126,7 @@ class EvergoreDataExtractorTest {
 
 	@Test // page source: newest entry first, as scraped
 	void ingestsTheScrapedEntriesOldestFirst() {
-		tested = new EvergoreDataExtractor(new NewestFirstPageSource(), bankRepo, storageRepo, parser);
+		tested = new EvergoreDataExtractor(new NewestFirstPageSource(), bankRepo, storageRepo, shownMovements, parser);
 
 		tested.loadData();
 
@@ -134,7 +137,7 @@ class EvergoreDataExtractorTest {
 
 	@Test // the dedup window must start at the OLDEST scraped timestamp, or older still-visible rows re-ingest forever
 	void usesTheOldestScrapedTimestampAsTheDedupWindowBoundary() {
-		tested = new EvergoreDataExtractor(new NewestFirstPageSource(), bankRepo, storageRepo, parser);
+		tested = new EvergoreDataExtractor(new NewestFirstPageSource(), bankRepo, storageRepo, shownMovements, parser);
 		BankEntry olderAlreadyStored = new BankEntry(BOUNDARY_TIMESTAMP, "TestAvatar", 100, EINLAGERUNG);
 		bankRepo.expectedSinceArgument = BOUNDARY_TIMESTAMP;
 		bankRepo.storedSince = List.of(olderAlreadyStored);
@@ -143,6 +146,89 @@ class EvergoreDataExtractorTest {
 
 		Instant newerTimestamp = LocalDateTime.of(2001, 12, 12, 13, 37).atZone(APP_ZONE).toInstant();
 		assertThat(bankRepo.added).containsExactly(new BankEntry(newerTimestamp, "TestAvatar", 100, EINLAGERUNG));
+	}
+
+	@Test
+	void keepsTheBlueprintMovementsTheReadFoundAsTheOnesTheGameShows() {
+		tested = new EvergoreDataExtractor(new BlueprintPageSource(), bankRepo, storageRepo, shownMovements, parser);
+
+		tested.loadData();
+
+		assertThat(shownMovements.shown).containsExactly(new StorageEntry(BOUNDARY_TIMESTAMP, "TestAvatar", 1, "Kristall-Schwert (Plan)", 100, EINLAGERUNG));
+	}
+
+	@Test
+	void keepsABlueprintMovementTheGameShowsThatIsAlreadyStored() {
+		tested = new EvergoreDataExtractor(new BlueprintPageSource(), bankRepo, storageRepo, shownMovements, parser);
+		StorageEntry alreadyStored = new StorageEntry(BOUNDARY_TIMESTAMP, "TestAvatar", 1, "Kristall-Schwert (Plan)", 100, EINLAGERUNG);
+		storageRepo.expectedSinceArgument = BOUNDARY_TIMESTAMP;
+		storageRepo.storedSince = List.of(alreadyStored);
+
+		tested.loadData();
+
+		assertThat(storageRepo.added).extracting(StorageEntry::name).containsExactly("Kristall-Schwert", "Drachenhaut");
+		assertThat(shownMovements.shown).containsExactly(alreadyStored);
+	}
+
+	@Test
+	void replacesTheShownBlueprintMovementsWithNoneWhenTheReadFoundNoBlueprint() {
+		shownMovements.shown = List.of(new StorageEntry(BOUNDARY_TIMESTAMP, "TestAvatar", 1, "Kristall-Schwert (Plan)", 100, EINLAGERUNG));
+
+		tested.loadData();
+
+		assertThat(shownMovements.shown).isEmpty();
+	}
+
+	@Test
+	void leavesTheShownBlueprintMovementsAloneWhenTheGameCannotBeRead() {
+		StorageEntry shown = new StorageEntry(BOUNDARY_TIMESTAMP, "TestAvatar", 1, "Kristall-Schwert (Plan)", 100, EINLAGERUNG);
+		shownMovements.shown = List.of(shown);
+		tested = new EvergoreDataExtractor(() -> {
+			throw new IllegalStateException("the game cannot be reached");
+		}, bankRepo, storageRepo, shownMovements, parser);
+
+		catchThrowable(tested::loadData);
+
+		assertThat(shownMovements.shown).containsExactly(shown);
+	}
+
+	@Test
+	void leavesTheShownBlueprintMovementsAloneWhenTheStorageEntriesCannotBeStored() {
+		StorageEntry shown = new StorageEntry(BOUNDARY_TIMESTAMP, "EarlierAvatar", 1, "Onyx-Hose (Plan)", 100, EINLAGERUNG);
+		shownMovements.shown = List.of(shown);
+		tested = new EvergoreDataExtractor(new BlueprintPageSource(), bankRepo, new RefusingStorageRepository(), shownMovements, parser);
+
+		catchThrowable(tested::loadData);
+
+		assertThat(shownMovements.shown).containsExactly(shown);
+	}
+
+	private static class BlueprintPageSource implements PageSource {
+		@Override
+		public PageContents load() {
+			return new PageContents(List.of("11.12.2001 13:37 TestAvatar Einlagerung", "1 Kristall-Schwert (Plan)", "1 Kristall-Schwert", "5 Drachenhaut"), List.of());
+		}
+	}
+
+	private static class RefusingStorageRepository extends StorageRepositoryStub {
+		@Override
+		public void add(List<StorageEntry> newEntries) {
+			throw new IllegalStateException("the storage entries cannot be stored");
+		}
+	}
+
+	private static class CapturingShownBlueprintMovements implements ShownBlueprintMovements {
+		List<StorageEntry> shown = List.of();
+
+		@Override
+		public List<StorageEntry> all() {
+			return shown;
+		}
+
+		@Override
+		public void replaceWith(List<StorageEntry> movements) {
+			shown = movements;
+		}
 	}
 
 	private static class NewestFirstPageSource implements PageSource {
