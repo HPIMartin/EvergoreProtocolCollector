@@ -7,7 +7,9 @@ import org.junit.jupiter.api.Test;
 import org.openqa.selenium.WebDriver;
 
 import dev.schoenberg.evergore.protocolParser.LoggerSpy;
+import dev.schoenberg.evergore.protocolParser.application.GameSessionHolder;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PageContents;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.RecordingGameSession;
 import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
 import dev.schoenberg.evergore.protocolParser.helper.config.CredentialsConfiguration;
 import dev.schoenberg.evergore.protocolParser.helper.selenium.Driver;
@@ -29,13 +31,21 @@ class SeleniumPageSourceTest {
 	private final RecordingWebDriver webDriver = new RecordingWebDriver();
 	private final MutableClock clock = new MutableClock();
 	private final CountingSleeper sleeper = new CountingSleeper(clock);
+	private final BrowserStarts browsers = new BrowserStarts(webDriver);
+	private final RecordingGameSession heldSession = new RecordingGameSession();
+	private GameSessionHolder holder;
 	private SeleniumPageSource tested;
 
 	@BeforeEach
 	void setup() {
 		webDriver.navigateOnClick(xpath("//input[@type=\"submit\"]"), SERVER + "/portal");
 		webDriver.navigateOnClick(xpath("//button[@type=\"submit\"]"), SERVER + "/" + config.server);
-		tested = new SeleniumPageSource(config, credentials, new FakeDriver(webDriver), new EvergoreSession(clock, sleeper), logger);
+		holder = new GameSessionHolder(() -> heldSession, logger);
+		tested = sourceFor(credentials, new EvergoreSession(clock, sleeper));
+	}
+
+	private SeleniumPageSource sourceFor(CredentialsConfiguration signInCredentials, EvergoreSession evergoreSession) {
+		return new SeleniumPageSource(config, new SeleniumGameSessions(config, signInCredentials, browsers, evergoreSession, logger), holder, logger);
 	}
 
 	@Test
@@ -54,8 +64,7 @@ class SeleniumPageSourceTest {
 
 	@Test
 	void anAbsentUsernameNeverReachesTheLoginForm() {
-		tested = new SeleniumPageSource(config, new CredentialsConfiguration(Optional.empty(), Optional.of(PASSWORD)), new FakeDriver(webDriver),
-				new EvergoreSession(clock, sleeper), logger);
+		tested = sourceFor(new CredentialsConfiguration(Optional.empty(), Optional.of(PASSWORD)), new EvergoreSession(clock, sleeper));
 
 		catchThrowable(tested::load);
 
@@ -64,8 +73,7 @@ class SeleniumPageSourceTest {
 
 	@Test
 	void anAbsentPasswordNeverReachesTheLoginForm() {
-		tested = new SeleniumPageSource(config, new CredentialsConfiguration(Optional.of(USERNAME), Optional.empty()), new FakeDriver(webDriver),
-				new EvergoreSession(clock, sleeper), logger);
+		tested = sourceFor(new CredentialsConfiguration(Optional.of(USERNAME), Optional.empty()), new EvergoreSession(clock, sleeper));
 
 		catchThrowable(tested::load);
 
@@ -99,7 +107,7 @@ class SeleniumPageSourceTest {
 				throw new IllegalStateException("Login refused\nINFO forged line");
 			}
 		};
-		tested = new SeleniumPageSource(config, credentials, new FakeDriver(webDriver), refusingSession, logger);
+		tested = sourceFor(credentials, refusingSession);
 
 		Throwable thrown = catchThrowable(tested::load);
 
@@ -177,8 +185,52 @@ class SeleniumPageSourceTest {
 
 		Throwable thrown = catchThrowable(() -> tested.load());
 
-		assertThat(logger.errorMessages()).containsExactly("Failed to scrape Evergore", "Failed to quit the WebDriver");
-		assertThat(logger.errorThrowables()).containsExactly(thrown, quitFailure);
+		assertThat(logger.errorMessages()).containsExactly("Failed to quit the WebDriver", "Failed to scrape Evergore");
+		assertThat(logger.errorThrowables()).containsExactly(quitFailure, thrown);
+	}
+
+	@Test
+	void readsBothProtocolsThroughTheSessionTheHolderHolds() {
+		holder.open();
+
+		tested.load();
+
+		assertThat(heldSession.pagesAsked()).containsExactly("guild_protocol&selection=2&pos=1", "town_protocol&selection=3&pos=1");
+		assertThat(browsers.started).isZero();
+		assertThat(webDriver.keysSentTo(id("nameInput"))).isEmpty();
+	}
+
+	@Test
+	void leavesTheHeldSessionOpen() {
+		holder.open();
+
+		tested.load();
+
+		assertThat(heldSession.closed()).isZero();
+	}
+
+	@Test
+	void leavesTheHeldSessionOpenWhenAPageDoesNotLoad() {
+		heldSession.failingToRead(new IllegalStateException("page did not load"));
+		holder.open();
+
+		catchThrowable(() -> tested.load());
+
+		assertThat(heldSession.closed()).isZero();
+		assertThat(logger.errorMessages()).containsExactly("Failed to scrape Evergore");
+	}
+
+	@Test
+	void signsInOnItsOwnAndQuitsOnlyItsOwnBrowserWhenTheHeldSessionIsUnusable() {
+		heldSession.unusable();
+		holder.open();
+
+		tested.load();
+
+		assertThat(heldSession.pagesAsked()).isEmpty();
+		assertThat(webDriver.keysSentTo(id("nameInput"))).containsExactly(USERNAME);
+		assertThat(webDriver.quitCalled()).isTrue();
+		assertThat(heldSession.closed()).isZero();
 	}
 
 	@Test
@@ -191,16 +243,18 @@ class SeleniumPageSourceTest {
 		assertThat(sleeper.callCount()).isGreaterThanOrEqualTo(100);
 	}
 
-	private static final class FakeDriver extends Driver {
+	private static final class BrowserStarts extends Driver {
 		private final WebDriver webDriver;
+		private int started;
 
-		private FakeDriver(WebDriver webDriver) {
+		private BrowserStarts(WebDriver webDriver) {
 			super(null, null);
 			this.webDriver = webDriver;
 		}
 
 		@Override
 		public WebDriver createWebDriver() {
+			started++;
 			return webDriver;
 		}
 	}

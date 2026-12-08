@@ -14,6 +14,8 @@ import dev.schoenberg.evergore.protocolParser.LoggerSpy;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockReading;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPageTexts;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.StockPageReader;
 import dev.schoenberg.evergore.protocolParser.database.SqliteDatabase;
 import dev.schoenberg.evergore.protocolParser.database.SqliteFile;
 import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
@@ -115,6 +117,18 @@ class StockReadingDatabaseRepositoryTest {
 	void givesBackAnItemOfQualityZeroApartFromTheSameItemWithNoQuality() {
 		StockReading reading = readingOf(FIRST, 1L, holding(STADTLAGER, "Zwirn", Optional.of(0), Optional.empty(), 5),
 				holding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 3));
+		tested.keep(reading);
+
+		Optional<StockReading> newest = tested.newest();
+
+		assertThat(newest).contains(reading);
+	}
+
+	@Test
+	void keepsWhatTheReaderReadsOfOneItemAtQualityZeroAndWithNoQuality() {
+		List<String> pages = StockPageTexts
+				.pages(List.of(StockPageTexts.row(STADTLAGER, "5 Zwirn (0)", "Lagerzugriff Nilda"), StockPageTexts.row(STADTLAGER, "3 Zwirn", "Lagerzugriff Nilda")));
+		StockReading reading = new StockReading(FIRST, 1L, new StockPageReader().read(STADTLAGER, pages));
 		tested.keep(reading);
 
 		Optional<StockReading> newest = tested.newest();

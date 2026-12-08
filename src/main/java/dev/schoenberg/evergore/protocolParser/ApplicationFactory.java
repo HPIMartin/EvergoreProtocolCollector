@@ -22,7 +22,9 @@ import dev.schoenberg.evergore.protocolParser.application.Collections;
 import dev.schoenberg.evergore.protocolParser.application.CreateAccounts;
 import dev.schoenberg.evergore.protocolParser.application.EvergoreDataEvaluator;
 import dev.schoenberg.evergore.protocolParser.application.EvergoreDataExtractor;
+import dev.schoenberg.evergore.protocolParser.application.GameSessionHolder;
 import dev.schoenberg.evergore.protocolParser.application.GuildCollection;
+import dev.schoenberg.evergore.protocolParser.application.GuildStockReading;
 import dev.schoenberg.evergore.protocolParser.application.LastRunStatus;
 import dev.schoenberg.evergore.protocolParser.application.ListAccounts;
 import dev.schoenberg.evergore.protocolParser.application.LogIn;
@@ -37,6 +39,7 @@ import dev.schoenberg.evergore.protocolParser.application.ResetPassword;
 import dev.schoenberg.evergore.protocolParser.application.RestingAccounts;
 import dev.schoenberg.evergore.protocolParser.application.ShownBlueprintMovements;
 import dev.schoenberg.evergore.protocolParser.application.SignedLogins;
+import dev.schoenberg.evergore.protocolParser.application.StockReadings;
 import dev.schoenberg.evergore.protocolParser.application.ThreadEnd;
 import dev.schoenberg.evergore.protocolParser.application.UsageFigures;
 import dev.schoenberg.evergore.protocolParser.application.UsageNotice;
@@ -54,15 +57,20 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.banking.BankReposito
 import dev.schoenberg.evergore.protocolParser.businessLogic.contribution.AvatarContributions;
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationRepository;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageRepository;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSessions;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PageSource;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PostCollectionHook;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPageSource;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.EntityParser;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.EntryFactory;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.GildenkassePageReader;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.StockPageReader;
 import dev.schoenberg.evergore.protocolParser.database.PreDatabaseConnectionHook;
 import dev.schoenberg.evergore.protocolParser.database.SqliteDatabase;
 import dev.schoenberg.evergore.protocolParser.database.account.AccountDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.bank.BankDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.metaInformation.MetaInformationDatabaseRepository;
+import dev.schoenberg.evergore.protocolParser.database.stock.StockReadingDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.storage.ShownBlueprintMovementDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.storage.StorageDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.usage.UsageRecordDatabaseRepository;
@@ -117,8 +125,18 @@ public class ApplicationFactory {
 
 	@Singleton
 	public GuildCollection guildCollection(EvergoreDataExtractor dataExtractor, EvergoreDataEvaluator evaluation, CreateAccounts createAccounts, PostCollectionHook hook,
-			LastRunStatus lastRunStatus, Clock clock, Logger logger) {
-		return new GuildCollection(dataExtractor, evaluation, createAccounts, hook, lastRunStatus, clock, logger);
+			GameSessionHolder session, GuildStockReading stockReading, LastRunStatus lastRunStatus, Clock clock, Logger logger) {
+		return new GuildCollection(dataExtractor, evaluation, createAccounts, hook, session, stockReading, lastRunStatus, clock, logger);
+	}
+
+	@Singleton
+	public GameSessionHolder gameSessionHolder(GameSessions sessions, Logger logger) {
+		return new GameSessionHolder(sessions, logger);
+	}
+
+	@Singleton
+	public GuildStockReading guildStockReading(StockPageSource source, GameSessionHolder session, StockReadings readings, LastRunStatus lastRunStatus, Clock clock, Logger logger) {
+		return new GuildStockReading(source, session, new StockPageReader(), new GildenkassePageReader(), readings, lastRunStatus, clock, logger);
 	}
 
 	@Singleton
@@ -157,6 +175,11 @@ public class ApplicationFactory {
 	@Singleton
 	public ShownBlueprintMovementDatabaseRepository shownBlueprintMovementDatabaseRepository(SqliteDatabase database) {
 		return new ShownBlueprintMovementDatabaseRepository(database);
+	}
+
+	@Singleton
+	public StockReadingDatabaseRepository stockReadingDatabaseRepository(SqliteDatabase database) {
+		return new StockReadingDatabaseRepository(database);
 	}
 
 	@Singleton

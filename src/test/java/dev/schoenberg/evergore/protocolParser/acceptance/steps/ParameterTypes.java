@@ -1,12 +1,14 @@
 package dev.schoenberg.evergore.protocolParser.acceptance.steps;
 
 import java.time.LocalDateTime;
+import java.util.Locale;
 
 import io.cucumber.java.ParameterType;
 
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.LedgerName;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.RosterName;
 import dev.schoenberg.evergore.protocolParser.acceptance.operator.ArrivalWay;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
 
 import static dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtocol.MINUTE;
 
@@ -24,6 +26,11 @@ public class ParameterTypes {
 	@ParameterType("the admin page|the health report")
 	public Surface surface(String text) {
 		return Surface.of(text);
+	}
+
+	@ParameterType("Stadtlager|Gildenlager")
+	public Storage stockStorage(String word) {
+		return Storage.valueOf(word.toUpperCase(Locale.ROOT));
 	}
 
 	@ParameterType("bank|storage")

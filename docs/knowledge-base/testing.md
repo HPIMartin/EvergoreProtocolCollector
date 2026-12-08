@@ -57,6 +57,11 @@
   - awaiting an answer nobody holds is refused;
   - the 120-second bound of a held read is a hang guard under a recorded wall-clock exception (decision 2026-11-26);
   - the bound never decides a verdict.
+- `GameStockTest`:
+  - an untouched `GameStock` serves empty storages and 0 Gold;
+  - the rows it serves are read back by `StockPageReader` as the scenario gave them, quality and variant included, the two
+    storages apart, more than twenty rows on pages that add up, and the rows of one item of several owners as one sum;
+  - it serves the balance `GildenkassePageReader` reads and the last state a scenario set.
 - `TrackedCollectionsTest`:
   - `awaitFinished()` returns only once the collections it was given finished;
   - a second thread awaits a held collection;
@@ -73,7 +78,29 @@
   - the run's unknown items and failed avatars go to `LastRunStatus` in the same `recordSuccessfulRecompute` call;
   - the accounts of every known avatar are created after the recompute and after a failed scrape too, none when the recompute fails;
   - a failure while creating the accounts is logged as an error, keeps the recompute's outcome and still lets the hook run;
-  - the read of the game is logged as `Extraction started...` and `Extraction finished!`, without calling the collection scheduled.
+  - the read of the game is logged as `Extraction started...` and `Extraction finished!`, without calling the collection scheduled;
+  - the stock is read after the protocols, the recompute and the accounts, also after a failed scrape and after a failed
+    recompute, which is still rethrown with no hook after it;
+  - one game session is opened before the scrape, held by both reads and closed once, after the stock reading and before the
+    hook, also when the recompute fails;
+  - where no session could be opened neither read is handed one, the run goes on, and a session that cannot be closed is
+    logged and lets the hook run.
+- `GuildStockReadingTest`:
+  - one reading keeps the holdings of the Stadtlager, then of the Gildenlager, and the Gildenkasse's gold, at the moment the
+    reading started, cut to milliseconds, not at the moment it ended, also where it runs past midnight;
+  - the session the holder holds is handed to the page source, none where it holds none;
+  - a failure at any part keeps nothing, is logged as one error line naming the part and the row quoted on one line, and is
+    dated at the moment it failed; a failure no part names, or a reading the store refuses, is logged with its cause and does
+    not leave the step.
+- `GameSessionHolderTest`: it opens the session once and hands it out, holds none where opening fails and warns with the
+  quoted reason, closes it once and forgets it, logs a close that fails, and can open a fresh one after a close.
+- `SeleniumGameSessionsTest`: the one sign-in, with the configured credentials, in one browser that stays open; a failed
+  sign-in, a browser that cannot be started and an absent credential fail as a `GameSessionFailed` with the quoted reason, no
+  credential in it, and quit the browser, a failing quit being logged.
+- `LastRunStatusTest`, the stock reading: its failure is dated apart from the scrape and the recompute, which it leaves as
+  they are and which leave it as it is.
+- `GameSessionsWiringTest`: a context of the deployed service resolves `GameSessions` to `SeleniumGameSessions`; every `test`
+  context resolves it to `NoGameInTests`, the guard that opens no browser (see "No test reaches the game").
 
 **The shell suites beside the build** (each leg and its refusals:
 [build-run-deploy.md](build-run-deploy.md), "Git hooks"):
@@ -151,9 +178,21 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
   `ServiceHooks`' `@Before` and closed in its `@After`. Environments `test` and `acceptance`; the
   test beans of the `acceptance.service` package carry `@Requires(env = "acceptance")`, so no
   `@MicronautTest` class sees them.
+- **No test reaches the game** (apart from the opt-in check): in the service `GameSessions` is the one place that starts a browser and
+  signs in, and the protocol read and the stock read both open their sessions through it; the opt-in
+  `GameCatalogScrapeCheck` is the one test that signs in to the live game, on purpose ("The game-catalog scrape"). A bean `NoGameInTests`
+  (`@Requires(env = "test")`, `@Requires(notEnv = "acceptance")`, `@Replaces(SeleniumGameSessions.class)`) answers
+  every session with a `GameSessionFailed`, so a collection a `@MicronautTest` runs fails its reads as an unreachable game
+  does and opens no browser; the acceptance context replaces `GameSessions` and the `StockPageSource` with the world's
+  (`GameStockTest`), and `GameSessionsWiringTest` pins both beans and that the deployed service has the browser adapter.
 - **The scenario's world** (`acceptance.world`) lives outside the context and is handed in with
   `ApplicationContextBuilder.singletons`, so it outlives any one context; cucumber-picocontainer
   shares it between the step classes of one scenario.
+  - `GameStock`: what the game's Stadtlager and Gildenlager hold and what its Gildenkasse holds, nothing and 0 Gold
+    until a scenario says otherwise; the `StockPageSource` bean serves it as the page texts of the game, 20 rows a page with
+    `(Gesamt: N)`, the owner and access mark of a row included, so the real readers read it (`GameStockTest`).
+    `the game's Stadtlager holds:` (or `Gildenlager`, `holds nothing`, `the game's Gildenkasse holds 2500 Gold`) sets it,
+    also as `after that collection …`; `the game's protocols cannot be read` cuts the protocols off and leaves the stock.
   - `GameProtocols`: the game's bank and storage protocol pages, newest entry first; the
     `PageSource` bean reads them in place of `SeleniumPageSource`. `the game's bank protocol
     shows:` (or `storage`) replaces that page with its text line for line, lines no entry can hold
@@ -491,7 +530,7 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
 `BankDatabaseRepository` / `StorageDatabaseRepository` (`getAllSince` inclusive boundary, `getAllFor(avatar)` materialised on return, every read leaving nothing open, `countFor` per avatar, one commit per `add`, a file database) · `SqliteDatabase` (a commit SQLite refuses and a rollback SQLite makes itself leave no transaction and none of the rows, a transaction takes the write lock when it begins) ·
 the **evaluate→overview pipeline end-to-end** via `ProtocolEvaluationAcceptanceTest` (the JSON contract byte-exact, plus its paging and error cases) ·
 `LastRunStatus` (record + read, incl. unknown item names) · `LastRunHealthIndicator` (UNKNOWN / UP / DOWN + detail, incl. the unknown-item detail) ·
-`GuildCollection` (records each successful and each failed scrape and recompute; forwards unknown items) ·
+`GuildCollection` (records each successful and each failed scrape and recompute; forwards unknown items; reads the stock after the recompute in one game session) · `GuildStockReading` (one reading at its start moment, a failure kept as nothing, logged and dated) ·
 `/health` endpoint + the paths it does not stand for via `HealthEndpointTest` ·
 the **access scope in both directions**: the default-deny rule itself (`PublicPathsTest`) and over HTTP incl. the traversal pair and an unmapped path (`AccessScopeTest`), on the canonicalized path (`PathCanonicalizerTest`) ·
 the **rename safety** of the JSON contract and the DB schema (`RenameSafetyTest`) ·
@@ -502,7 +541,7 @@ the pots of requests with a login (`LoginPotsTest`: no lost counts under 20 thre
 the client address and scheme behind the named reverse proxy (`ClientIpTest`, `ClientSchemeTest`, `NetworkAddressTextTest`, `ReverseProxyStartupValidatorTest`), the login cookie's `Secure` (`SessionCookieTest` and the three controller tests), the host resolved from `Host` alone (`HostResolutionTest`) and the framework's 403 on a foreign `Origin` to a local host (`ForeignOriginTest`) ·
 the SPA seam: history fallback vs. 404 in both directions (`SpaHistoryFallbackTest`, `SpaNavigationPathsTest`), bundle packaging (`SpaBundlePackagingTest`) and the bundled SPA painting real API data in a real browser (`DashboardBrowserSmokeTest`) ·
 `BankEntry`/`StorageEntry` value equality (load-bearing for the window dedup) ·
-`SeleniumPageSource`'s driver lifecycle (quit on success and failure, failure logging, deterministic wait timeout via injected clock/sleeper) and, in `EvergoreSession`, the sign-in both it and the catalog scrape use (the configured credentials reach the form, the consent banner is optional, the browser ends on the game; a failed login warns without leaking them) ·
+`SeleniumPageSource`'s driver lifecycle (quit on success and failure, a held session left open, failure logging, deterministic wait timeout via injected clock/sleeper) and, in `SeleniumGameSessions` and `EvergoreSession`, the sign-in both it and the catalog scrape use (the configured credentials reach the form, the consent banner is optional, the browser ends on the game; a failed login warns without leaking them) ·
 `BootSignalRecorder` (the boot-signal seam itself) ·
 and *indirectly* via `SmokeTest`: controllers, filters, repositories, the job.
 
@@ -1201,6 +1240,7 @@ date, **per line**, so a later partial re-scrape re-dates only the rows it touch
   - Its 574 `stock` lines match the pages' totals, `(Gesamt: 460)` and `(Gesamt: 114)`.
 - `RecordedStockPagesTest` reads the pages of each storage with `StockPageReader` and holds the
   holdings it returns to the facts, summed per place, item, quality and variant.
+  - The pages reach the reader as text, as the nightly stock reading (**E39**) hands them in.
 - `SeleniumStockPageSourceTest` serves the same pages per URL from a `RecordingWebDriver`
   (`RecordedStockPages`), so the pages asked for are held to the pages of the read.
 - A storage that holds nothing is unrecorded: the tests serve it as a page with `(Gesamt: 0)`

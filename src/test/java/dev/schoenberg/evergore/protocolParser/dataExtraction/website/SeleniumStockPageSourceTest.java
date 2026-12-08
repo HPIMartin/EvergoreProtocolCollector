@@ -57,7 +57,11 @@ class SeleniumStockPageSourceTest {
 		serveTheRecordedStock(ownDriver);
 		serveTheRecordedStock(handedDriver);
 		browsers = new CountingDriver(ownDriver);
-		tested = new SeleniumStockPageSource(config, credentials, browsers, evergoreSession, logger);
+		tested = sourceFor(credentials);
+	}
+
+	private SeleniumStockPageSource sourceFor(CredentialsConfiguration signInCredentials) {
+		return new SeleniumStockPageSource(new SeleniumGameSessions(config, signInCredentials, browsers, evergoreSession, logger), logger);
 	}
 
 	@Test
@@ -218,7 +222,7 @@ class SeleniumStockPageSourceTest {
 
 	@Test
 	void sendsNoKeysAndFailsTheWholeStockWhenTheUsernameIsAbsent() {
-		tested = new SeleniumStockPageSource(config, new CredentialsConfiguration(Optional.empty(), Optional.of(PASSWORD)), browsers, evergoreSession, logger);
+		tested = sourceFor(new CredentialsConfiguration(Optional.empty(), Optional.of(PASSWORD)));
 
 		Throwable thrown = catchThrowable(() -> tested.load(NONE));
 

@@ -11,24 +11,37 @@ public class GuildCollection {
 	private final EvergoreDataEvaluator evaluation;
 	private final CreateAccounts createAccounts;
 	private final PostCollectionHook hook;
+	private final GameSessionHolder session;
+	private final GuildStockReading stockReading;
 	private final LastRunStatus lastRunStatus;
 	private final Clock clock;
 
-	public GuildCollection(EvergoreDataExtractor dataExtractor, EvergoreDataEvaluator evaluation, CreateAccounts createAccounts, PostCollectionHook hook,
-			LastRunStatus lastRunStatus, Clock clock, Logger logger) {
+	public GuildCollection(EvergoreDataExtractor dataExtractor, EvergoreDataEvaluator evaluation, CreateAccounts createAccounts, PostCollectionHook hook, GameSessionHolder session,
+			GuildStockReading stockReading, LastRunStatus lastRunStatus, Clock clock, Logger logger) {
 		this.dataExtractor = dataExtractor;
 		this.evaluation = evaluation;
 		this.createAccounts = createAccounts;
 		this.hook = hook;
+		this.session = session;
+		this.stockReading = stockReading;
 		this.lastRunStatus = lastRunStatus;
 		this.clock = clock;
 		this.logger = logger;
 	}
 
 	public void run() {
-		scrape();
-		recompute();
-		createAccounts();
+		session.open();
+		try {
+			scrape();
+			try {
+				recompute();
+				createAccounts();
+			} finally {
+				stockReading.run();
+			}
+		} finally {
+			session.close();
+		}
 		hook.run();
 	}
 

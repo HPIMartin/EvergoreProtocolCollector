@@ -187,4 +187,55 @@ class LastRunStatusTest {
 		assertThat(snapshot.failedAvatarNames()).containsExactly("Zwerg");
 		assertThat(snapshot.recomputeHealthy()).isFalse();
 	}
+
+	@Test
+	void hasNoStockReadingFailureInitially() {
+		assertThat(snapshot().lastStockReadingFailure()).isEmpty();
+	}
+
+	@Test
+	void recordsTheStockReadingFailureInstant() {
+		Instant first = Instant.parse("2026-06-21T08:00:00Z");
+		Instant second = Instant.parse("2026-06-21T10:00:00Z");
+
+		tested.recordStockReadingFailure(first);
+		tested.recordStockReadingFailure(second);
+
+		assertThat(snapshot().lastStockReadingFailure()).contains(second);
+	}
+
+	@Test
+	void keepsTheStockReadingFailureWhenTheScrapeAndTheRecomputeAreRecorded() {
+		Instant failure = Instant.parse("2026-06-21T08:00:00Z");
+		tested.recordStockReadingFailure(failure);
+
+		tested.recordSuccessfulScrape(Instant.parse("2026-06-21T09:00:00Z"));
+		tested.recordScrapeFailure(Instant.parse("2026-06-21T09:30:00Z"));
+		tested.recordSuccessfulRecompute(Instant.parse("2026-06-21T10:00:00Z"), new EvaluationResultFixture().build());
+		tested.recordRecomputeFailure(Instant.parse("2026-06-21T11:00:00Z"));
+
+		assertThat(snapshot().lastStockReadingFailure()).contains(failure);
+	}
+
+	@Test
+	void keepsTheScrapeAndTheRecomputeOutcomesWhenAStockReadingFailureIsRecorded() {
+		Instant scrapeSuccess = Instant.parse("2026-06-21T08:00:00Z");
+		Instant scrapeFailure = Instant.parse("2026-06-21T09:00:00Z");
+		Instant recomputeSuccess = Instant.parse("2026-06-21T10:00:00Z");
+		Instant recomputeFailure = Instant.parse("2026-06-21T11:00:00Z");
+		tested.recordSuccessfulScrape(scrapeSuccess);
+		tested.recordScrapeFailure(scrapeFailure);
+		tested.recordSuccessfulRecompute(recomputeSuccess, new EvaluationResultFixture().unknownItemNames(List.of("Unobtainium")).build());
+		tested.recordRecomputeFailure(recomputeFailure);
+
+		tested.recordStockReadingFailure(Instant.parse("2026-06-21T12:00:00Z"));
+
+		LastRunStatus.Snapshot snapshot = snapshot();
+		assertThat(snapshot.lastSuccessfulScrape()).contains(scrapeSuccess);
+		assertThat(snapshot.lastScrapeFailure()).contains(scrapeFailure);
+		assertThat(snapshot.lastSuccessfulRecompute()).contains(recomputeSuccess);
+		assertThat(snapshot.lastRecomputeFailure()).contains(recomputeFailure);
+		assertThat(snapshot.unknownItemNames()).containsExactly("Unobtainium");
+		assertThat(snapshot.recomputeHealthy()).isFalse();
+	}
 }

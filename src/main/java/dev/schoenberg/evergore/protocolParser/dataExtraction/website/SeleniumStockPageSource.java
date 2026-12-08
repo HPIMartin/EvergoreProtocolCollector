@@ -6,19 +6,16 @@ import java.util.Optional;
 
 import jakarta.inject.Singleton;
 
-import org.openqa.selenium.WebDriver;
-
 import dev.schoenberg.evergore.protocolParser.LogText;
 import dev.schoenberg.evergore.protocolParser.Logger;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSession;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSessionFailed;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSessions;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPageSource;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPages;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPart;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.StockReadFailure;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.StockPaging;
-import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
-import dev.schoenberg.evergore.protocolParser.helper.config.CredentialsConfiguration;
-import dev.schoenberg.evergore.protocolParser.helper.selenium.Driver;
 
 @Singleton
 public class SeleniumStockPageSource implements StockPageSource {
@@ -26,17 +23,11 @@ public class SeleniumStockPageSource implements StockPageSource {
 	private static final String GILDENLAGER_PAGES = "stock_out_guild&selection=0&pos=";
 	private static final String GUILD_BANK_PAGE = "bank_guild";
 
-	private final Configuration config;
-	private final CredentialsConfiguration credentials;
-	private final Driver driver;
-	private final EvergoreSession session;
+	private final GameSessions sessions;
 	private final Logger logger;
 
-	public SeleniumStockPageSource(Configuration config, CredentialsConfiguration credentials, Driver driver, EvergoreSession session, Logger logger) {
-		this.config = config;
-		this.credentials = credentials;
-		this.driver = driver;
-		this.session = session;
+	public SeleniumStockPageSource(GameSessions sessions, Logger logger) {
+		this.sessions = sessions;
 		this.logger = logger;
 	}
 
@@ -56,28 +47,12 @@ public class SeleniumStockPageSource implements StockPageSource {
 	}
 
 	private GameSession openOwnSession() {
-		WebDriver webDriver = startBrowser();
-		GameSession own = new SeleniumGameSession(webDriver, session, config.server);
 		try {
-			session.signIn(webDriver, credentials.username().orElseThrow(), credentials.password().orElseThrow(), config.server);
-		} catch (RuntimeException e) {
-			quit(own);
-			throw wholeStockFailed(e);
+			return sessions.open();
+		} catch (GameSessionFailed e) {
+			logger.warn("Evergore login failed, so the stock reading reaches no page: " + e.reason());
+			throw new StockReadFailure(StockPart.STOCK, Optional.empty());
 		}
-		return own;
-	}
-
-	private WebDriver startBrowser() {
-		try {
-			return driver.createWebDriver();
-		} catch (RuntimeException e) {
-			throw wholeStockFailed(e);
-		}
-	}
-
-	private StockReadFailure wholeStockFailed(RuntimeException cause) {
-		logger.warn("Evergore login failed, so the stock reading reaches no page: " + LogText.quoted(cause.getMessage()));
-		return new StockReadFailure(StockPart.STOCK, Optional.empty());
 	}
 
 	private List<String> storagePages(GameSession gameSession, String pagesName, StockPart part) {

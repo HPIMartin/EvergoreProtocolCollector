@@ -10,8 +10,11 @@
 @Scheduled (24h)  EvergoreDataCollectorJob  ▶  Collections.runDaily()  ▶  GuildCollection.run()   (the steps below)
         │
         ▼
+   GameSessionHolder.open()   (one signed-in browser from the GameSessions port, SeleniumGameSessions; a
+        │                      failed sign-in is logged and leaves no session, and every read then signs in on its own)
+        ▼
    EvergoreDataExtractor.loadData()
-        │  1. PageSource (port) → SeleniumPageSource (Selenium adapter)  ──Selenium──▶  evergore.de (login, paginate bank + Lager protocols)
+        │  1. PageSource (port) → SeleniumPageSource (Selenium adapter)  ──Selenium──▶  evergore.de (reads through the held session, or signs in on its own; paginate bank + Lager protocols)
         │  2. EntityParser.parse → EntryFactory   (raw text ▶ domain Entry list, regex, dedup)
         │  3. map Entry ▶ BankEntry / StorageEntry
         │  4. dedup over the whole scraped window: fetch repo.getAllSince(min scraped timestamp) and
@@ -36,6 +39,14 @@
         ▼
    CreateAccounts.forEveryKnownAvatar()   (an account for every avatar the stored ledgers name that has
                                            none; a failure is logged and changes nothing above)
+        ▼
+   GuildStockReading.run()   (runs whatever became of the steps above, also when the recompute failed:
+        │                     the Stadtlager, the Gildenlager and the Gildenkasse through the held session, kept as
+        │                     one StockReading in StockReadings with the moment the reading started; a failure keeps
+        │                     nothing, is logged with the part it failed at, is dated in LastRunStatus
+        │                     (recordStockReadingFailure) and never leaves the step)
+        ▼
+   GameSessionHolder.close()   (in a finally, so also after a failed recompute)
         ▼
    PostCollectionHook   (no-op in prod; test seam, runs only after a successful recompute)
 
@@ -92,13 +103,19 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     `src/main/resources/db/migration` before it opens the connection source, so no caller can reach
     an unmigrated database.
 - **Application use-cases (framework-free):** `application/{EvergoreDataExtractor,EvergoreDataEvaluator}`
-  (collect + evaluate coordinators) · `application/LastRunStatus` (monitoring seam: what the
+  (collect + evaluate coordinators) · `application/GuildStockReading` (the stock reading of every
+  collection, above) · `application/GameSessionHolder` (opens the one game session of a collection
+  through `dataExtraction/GameSessions`, hands it to both reads and closes it) · `application/LastRunStatus` (monitoring seam: what the
   last run reached, see the pipeline above) · `application/CreateAccounts` (the account step of the
   pipeline) · `application/{LogIn,ChooseNewPassword,AdminKey}` (a login by name and password, its
   second step after a reset, and the console's admin key, below). Plain objects, wired in `ApplicationFactory`.
 - **Extraction pipeline:** `helper/selenium/{Browser,Driver,FileLoader}` ·
-  `dataExtraction/website/SeleniumPageSource` (Selenium adapter: login, cookie banner, pagination;
-  implements `PageSource`) · `PageContents` (DTO) · `parser/{EntityParser,EntryFactory,ItemLine}` (text ▶
+  `dataExtraction/website/SeleniumPageSource` (Selenium adapter: pagination; reads through the session
+  the `GameSessionHolder` holds and signs in on its own, quitting only its own browser, where none is
+  held or the one held is unusable; implements `PageSource`) ·
+  `dataExtraction/website/SeleniumGameSessions` (the one place that starts a browser and signs in,
+  login, cookie banner; implements `GameSessions`; a failure is a `GameSessionFailed` carrying the
+  quoted reason) · `PageContents` (DTO) · `parser/{EntityParser,EntryFactory,ItemLine}` (text ▶
   `Entry`, regex from `Constants`; `ApplicationFactory` builds the `EntityParser` around the `Logger`
   bean and injects it into the extractor) ·
   `dataExtraction/website/SeleniumGameSession` (a signed-in browser, implements `GameSession`) ·
@@ -107,8 +124,8 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   `application`.
   - `dataExtraction/website/SeleniumStockPageSource`, the Selenium adapter of the stock reading:
     - implements `StockPageSource`: `StockPages`, the page texts of the Stadtlager, the Gildenlager and the guild bank, page by page through a `GameSession`;
-    - reads through the session handed to it;
-    - signs in on its own where none is handed in or the one handed in is unusable;
+    - reads through the session handed to it (`GuildStockReading` hands in the one the `GameSessionHolder` holds);
+    - signs in on its own through `GameSessions` where none is handed in or the one handed in is unusable;
     - quits only the browser it started itself;
     - a failure is a `StockReadFailure` naming the part it could not get.
 - **Persistence:** six adapters implementing the businessLogic and application ports, all built on
@@ -688,7 +705,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
 | Persistence (bank / storage / meta) | ✅ Exists, done right |
 | File / driver access (`FileLoader`) | ✅ Exists, done right |
 | Logging (`Logger`) | ✅ Exists, done right |
-| **Page source (scrape raw protocol)** | ✅ `PageSource` interface in `dataExtraction`; `EvergoreDataExtractor` depends on it; `SeleniumPageSource` implements it with injected `Driver`. |
+| **Page source (scrape raw protocol)** | ✅ `PageSource` interface in `dataExtraction`; `EvergoreDataExtractor` depends on it; `SeleniumPageSource` implements it, opening a session through the injected `GameSessions` where none is held. |
 | Output / presentation | 🟡 Partial: the `api` controllers map repository records to `wire` records in place; no outbound presentation port. The rendering itself sits outside the service, in the SPA. |
 
 - **The open violation: `Configuration` is config in name only** (making it real: backlog C1):

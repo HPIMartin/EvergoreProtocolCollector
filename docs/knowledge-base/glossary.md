@@ -21,7 +21,8 @@
 | Stadtlager | The town's storage: the storage protocol the collection reads covers it; most of what the guild stores stands there |
 | Gildenlager | The guild's own storage in the town, shown beside the Stadtlager; it holds the guild's blueprints and most of its gems |
 | Bauplan (` (Plan)`) | Blueprint: an item the game names with ` (Plan)` behind the name of the item it makes (`Kristall-Schwert (Plan)`); the protocols keep the mark, and the price list values the blueprint as the item it makes |
-| Gildenkasse | The game's name for the guild bank, on the bank page's tab of that name with its balance |
+| Gildenkasse | The game's name for the guild bank, on the bank page's tab of that name with its balance; the nightly stock reading keeps that balance with the stock |
+| Lagerbestand | The stock: what the Stadtlager and the Gildenlager hold, read from the game's storage pages in every collection and kept as a reading with its moment |
 | Welt / Server (z.B. "zyrthania") | Game world / server shard |
 | Zugang | Access / login credentials (the game account the scraper signs in with) |
 | Impressum | "Imprint": page footer; used by the parser as an end-of-content marker |

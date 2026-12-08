@@ -1,14 +1,15 @@
 Feature: Starting a collection on the admin page
   Besides the daily collection, the admin starts a collection on the admin page with the button
-  "Jetzt sammeln": it reads the game, recomputes the figures and creates the accounts like the daily
-  one ("Collecting the guild protocols from the game", "Accounts for the members, and the admin"),
-  and the admin page and the health report date it like any other ("The admin page: how the
-  collections are going"). While a collection runs, daily or started by hand, the page says
-  "Sammlung läuft seit <its start>" in place of the button, and no second one starts: a start asked
-  for then is refused with "Es läuft bereits eine Sammlung.", and a daily collection falling due
-  then is skipped and counts as no start. Since every collection asks the game for its protocols, a
-  start by hand is accepted at the earliest an hour after the start of the last collection, daily or
-  by hand; until then the page says "Nächste Sammlung ab <that moment> möglich." in place of the
+  "Jetzt sammeln": it reads the game's protocols, recomputes the figures, creates the accounts and
+  reads the guild's stock like the daily one ("Collecting the guild protocols from the game",
+  "Accounts for the members, and the admin", "Reading the guild's stock with every collection"), and
+  the admin page and the health report date it like any other ("The admin page: how the collections
+  are going"). While a collection runs, daily or started by hand, the page says "Sammlung läuft seit
+  <its start>" in place of the button, and no second one starts: a start asked for then is refused
+  with "Es läuft bereits eine Sammlung.", and a daily collection falling due then is skipped and
+  counts as no start. Since every collection asks the game for its protocols and its stock, a start
+  by hand is accepted at the earliest an hour after the start of the last collection, daily or by
+  hand; until then the page says "Nächste Sammlung ab <that moment> möglich." in place of the
   button, and a start asked for is refused with that sentence. The daily collection keeps its own
   schedule and runs whenever no collection is running. After a restart the service knows no last
   start until its next collection. The page shows all this as it stands when the admin opens it, and

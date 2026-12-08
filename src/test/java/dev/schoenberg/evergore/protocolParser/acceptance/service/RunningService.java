@@ -15,6 +15,7 @@ import io.micronaut.http.server.exceptions.ServerStartupException;
 import io.micronaut.runtime.server.EmbeddedServer;
 
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtocols;
+import dev.schoenberg.evergore.protocolParser.acceptance.world.GameStock;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.LedgerFaults;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.OperatorSettings;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.ScenarioDatabase;
@@ -40,6 +41,7 @@ public class RunningService {
 	private static final Map<String, Object> ACCEPTANCE_PROPERTIES = Map.of(SERVER_PORT, -1, "micronaut.health.monitor.enabled", false);
 
 	private final GameProtocols protocols;
+	private final GameStock stock;
 	private final ScenarioTime time;
 	private final LedgerFaults faults;
 	private final ScenarioDatabase database;
@@ -53,9 +55,10 @@ public class RunningService {
 	private Thread dailyCollection;
 	private AtomicReference<Throwable> dailyCollectionFailure;
 
-	public RunningService(GameProtocols protocols, ScenarioTime time, LedgerFaults faults, ScenarioDatabase database, ServiceLog log, OperatorSettings settings,
+	public RunningService(GameProtocols protocols, GameStock stock, ScenarioTime time, LedgerFaults faults, ScenarioDatabase database, ServiceLog log, OperatorSettings settings,
 			ScenarioPasswords passwords) {
 		this.protocols = protocols;
+		this.stock = stock;
 		this.time = time;
 		this.faults = faults;
 		this.database = database;
@@ -135,7 +138,7 @@ public class RunningService {
 	}
 
 	private ApplicationContextBuilder builder(Map<String, Object> properties) {
-		return ApplicationContext.builder().deduceEnvironment(false).properties(properties).singletons(protocols, time, faults, database, log, settings, passwords);
+		return ApplicationContext.builder().deduceEnvironment(false).properties(properties).singletons(protocols, stock, time, faults, database, log, settings, passwords);
 	}
 
 	private void startHere(ApplicationContextBuilder builder) {

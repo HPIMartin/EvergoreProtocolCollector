@@ -712,7 +712,7 @@ Almost everything is hard-coded in `helper/config/Configuration.java` (⚠️ **
 |---------|---------------|-------|
 | `browser` | `"docker"` | Selenium driver selection (`Browser` enum: FIREFOX/CHROME/EDGE/DOCKER). |
 | `server` | `"zyrthania"` | **Target game world.** Scrape URL = `https://evergore.de/<server>?page=…` (`Constants.SERVER`). Switching worlds = change this. |
-| Evergore login | `evergore.credentials.username` / `.password`, **both required**, env-injected as `EVERGORE_CREDENTIALS_USERNAME` / `EVERGORE_CREDENTIALS_PASSWORD` (bound by the `CredentialsConfiguration` `@ConfigurationProperties` record) | The game account `SeleniumPageSource.tryToLogin` signs in with (startup rule: bullets below the table). |
+| Evergore login | `evergore.credentials.username` / `.password`, **both required**, env-injected as `EVERGORE_CREDENTIALS_USERNAME` / `EVERGORE_CREDENTIALS_PASSWORD` (bound by the `CredentialsConfiguration` `@ConfigurationProperties` record) | The game account `SeleniumGameSessions` signs in with (startup rule: bullets below the table). |
 | `evergoreFolder` | `c:\evergore` | Windows path; unused on the Linux container scrape path. |
 | DB path | `database/temp.sqlite` | JDBC `jdbc:sqlite:database/temp.sqlite`; under Docker → mounted `/database/temp.sqlite`. |
 | Public paths | `evergore.security.public-paths` in `application.yml`: `/login`, `/login/**`, `/api/v1/login`, `/api/v1/login/new-password`, `/health` (bound by the `SecurityConfiguration` `@ConfigurationProperties` record) | The **only** login-free surface; Ant patterns, matched against the canonicalized path by `PublicPaths`. Everything not listed needs a login, so a new controller is protected by default. Empty or unset ⇒ everything is protected (fail closed), which makes a misconfiguration a visible redirect to the login page on `/` rather than a silent hole. |
@@ -1185,10 +1185,21 @@ operator always has an admin login, also before any account holds the admin role
 
 - `EvergoreDataCollectorJob`: `@Scheduled(fixedDelay = "24h")`, configurable initial delay
   (`Configuration.getCollectorInitialDelaySeconds()`).
-- Runs, through `GuildCollection`, `EvergoreDataExtractor.loadData()` then `EvergoreDataEvaluator.evaluateData()`, recording each
-  step's own outcome in `LastRunStatus` (injected `Clock`) independently: a scrape failure is logged
-  and does not stop the recompute that follows it, but a recompute failure is rethrown, so the
-  `PostCollectionHook` only runs after a successful recompute.
+- Runs, through `GuildCollection`, the steps below, recording each step's own outcome in
+  `LastRunStatus` (injected `Clock`) independently:
+  - it opens one game session (`GameSessionHolder`): one browser, signed in once, that the protocols
+    and the stock are read through and that is closed after the stock reading, after a failed recompute
+    too; where it cannot be opened the failure is logged as a warning and each read signs in on its own
+    (the protocols fail as they do today, the stock reading is dated as a failed one);
+  - `EvergoreDataExtractor.loadData()`: a scrape failure is logged and does not stop the recompute
+    that follows it;
+  - `EvergoreDataEvaluator.evaluateData()`: a recompute failure is rethrown, so the
+    `PostCollectionHook` only runs after a successful recompute;
+  - `GuildStockReading.run()` after the recompute and the accounts, whether or not they succeeded: it
+    reads the Stadtlager, the Gildenlager and the Gildenkasse and keeps the reading with the moment
+    it started, in milliseconds; where any part cannot be read it keeps nothing, logs the part (and
+    the quoted row) at error level, records the failure's date in `LastRunStatus` as of the moment it
+    failed and never throws.
 - After a successful recompute it runs `CreateAccounts.forEveryKnownAvatar()` in a `try`/`catch` of
   its own: a failure there is logged as an error and neither stops the job nor changes what the
   recompute recorded.

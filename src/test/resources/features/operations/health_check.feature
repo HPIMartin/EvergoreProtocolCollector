@@ -3,7 +3,8 @@ Feature: The service's health check: its verdict
   verdict follows the last recompute of the guild's figures: unknown before any recompute was
   attempted since the service started, up while the last one succeeded, down once it failed. A
   failed read of the game alone does not bring the service down, since the figures are still
-  recomputed from the stored movements. The dates the report gives beside the verdict are in "The
+  recomputed from the stored movements, and a failed reading of the guild's stock does not either
+  ("A stock reading that fails"). The dates the report gives beside the verdict are in "The
   admin page: how the collections are going", and what it names is in "The health report: what
   the last recompute found". Those dates and findings are for a login with the admin's role: the
   operator asks with the admin key the service names in its log at every start, while without the

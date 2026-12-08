@@ -13,10 +13,16 @@ import io.micronaut.context.annotation.Requires;
 
 import dev.schoenberg.evergore.protocolParser.ApplicationFactory;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtocols;
+import dev.schoenberg.evergore.protocolParser.acceptance.world.GameStock;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.LedgerFaults;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.ScenarioTime;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSession;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSessions;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PageSource;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPageSource;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.website.SeleniumGameSessions;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.website.SeleniumPageSource;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.website.SeleniumStockPageSource;
 
 @Factory
 @Requires(env = AcceptanceEnvironment.NAME)
@@ -39,5 +45,32 @@ class AcceptanceBeans {
 	@Replaces(SeleniumPageSource.class)
 	PageSource pageSource(GameProtocols protocols) {
 		return protocols::pageContents;
+	}
+
+	@Singleton
+	@Replaces(SeleniumGameSessions.class)
+	GameSessions gameSessions() {
+		return StandInGameSession::new;
+	}
+
+	@Singleton
+	@Replaces(SeleniumStockPageSource.class)
+	StockPageSource stockPageSource(GameStock stock) {
+		return handedIn -> stock.pages();
+	}
+
+	private static final class StandInGameSession implements GameSession {
+		@Override
+		public String pageText(String page) {
+			throw new IllegalStateException("The acceptance scenarios serve their pages from the world, not from a session");
+		}
+
+		@Override
+		public boolean usable() {
+			return true;
+		}
+
+		@Override
+		public void close() {}
 	}
 }

@@ -1,0 +1,71 @@
+package dev.schoenberg.evergore.protocolParser.application;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
+
+import dev.schoenberg.evergore.protocolParser.LogText;
+import dev.schoenberg.evergore.protocolParser.Logger;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockReading;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPageSource;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPages;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.StockReadFailure;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.GildenkassePageReader;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.StockPageReader;
+
+public class GuildStockReading {
+	private static final String FAILED = "Reading the guild's stock failed";
+	private static final String NOTHING_KEPT = "; no reading is kept.";
+
+	private final StockPageSource source;
+	private final GameSessionHolder holder;
+	private final StockPageReader storageReader;
+	private final GildenkassePageReader bankReader;
+	private final StockReadings readings;
+	private final LastRunStatus lastRunStatus;
+	private final Clock clock;
+	private final Logger logger;
+
+	public GuildStockReading(StockPageSource source, GameSessionHolder holder, StockPageReader storageReader, GildenkassePageReader bankReader, StockReadings readings,
+			LastRunStatus lastRunStatus, Clock clock, Logger logger) {
+		this.source = source;
+		this.holder = holder;
+		this.storageReader = storageReader;
+		this.bankReader = bankReader;
+		this.readings = readings;
+		this.lastRunStatus = lastRunStatus;
+		this.clock = clock;
+		this.logger = logger;
+	}
+
+	public void run() {
+		Instant startedAt = clock.instant().truncatedTo(ChronoUnit.MILLIS);
+		try {
+			StockPages pages = source.load(holder.current());
+			List<StockHolding> holdings = new ArrayList<>(storageReader.read(Storage.STADTLAGER, pages.stadtlager()));
+			holdings.addAll(storageReader.read(Storage.GILDENLAGER, pages.gildenlager()));
+			readings.keep(new StockReading(startedAt, bankReader.read(pages.guildBank()), holdings));
+		} catch (StockReadFailure e) {
+			logger.error(failureText(e));
+			lastRunStatus.recordStockReadingFailure(clock.instant());
+		} catch (RuntimeException e) {
+			logger.error(FAILED + NOTHING_KEPT, e);
+			lastRunStatus.recordStockReadingFailure(clock.instant());
+		}
+	}
+
+	private static String failureText(StockReadFailure failure) {
+		String part = switch (failure.part()) {
+			case STOCK -> "";
+			case STADTLAGER -> " at the Stadtlager";
+			case GILDENLAGER -> " at the Gildenlager";
+			case GILDENKASSE -> " at the Gildenkasse";
+		};
+		String row = failure.row().map(text -> ", at the row " + LogText.quoted(text)).orElse("");
+		return FAILED + part + row + NOTHING_KEPT;
+	}
+}

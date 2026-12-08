@@ -2,19 +2,18 @@ package dev.schoenberg.evergore.protocolParser.dataExtraction.website;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import jakarta.inject.Singleton;
 
-import org.openqa.selenium.By;
-import org.openqa.selenium.WebDriver;
-
-import dev.schoenberg.evergore.protocolParser.LogText;
 import dev.schoenberg.evergore.protocolParser.Logger;
+import dev.schoenberg.evergore.protocolParser.application.GameSessionHolder;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSession;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSessionFailed;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSessions;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PageContents;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PageSource;
 import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
-import dev.schoenberg.evergore.protocolParser.helper.config.CredentialsConfiguration;
-import dev.schoenberg.evergore.protocolParser.helper.selenium.Driver;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.LAGER_EINTRAG_START;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.SERVER;
@@ -24,51 +23,61 @@ import static java.util.Arrays.asList;
 public class SeleniumPageSource implements PageSource {
 
 	private final Configuration config;
-	private final CredentialsConfiguration credentials;
-	private final Driver driver;
-	private final EvergoreSession session;
+	private final GameSessions sessions;
+	private final GameSessionHolder holder;
 	private final Logger logger;
 
-	public SeleniumPageSource(Configuration config, CredentialsConfiguration credentials, Driver driver, EvergoreSession session, Logger logger) {
+	public SeleniumPageSource(Configuration config, GameSessions sessions, GameSessionHolder holder, Logger logger) {
 		this.config = config;
-		this.credentials = credentials;
-		this.driver = driver;
-		this.session = session;
+		this.sessions = sessions;
+		this.holder = holder;
 		this.logger = logger;
 	}
 
 	@Override
 	public PageContents load() {
-		WebDriver webDriver = driver.createWebDriver();
+		Optional<GameSession> held = holder.current().filter(GameSession::usable);
+		GameSession game = held.orElseGet(this::openOwnSession);
 		try {
-			loadEvergore(webDriver);
-
-			List<String> bank = loadContent(webDriver, "guild_protocol&selection=2");
-			List<String> lager = loadContent(webDriver, "town_protocol&selection=3");
+			List<String> bank = loadContent(game, "guild_protocol&selection=2");
+			List<String> lager = loadContent(game, "town_protocol&selection=3");
 
 			return new PageContents(lager, bank);
 		} catch (RuntimeException e) {
 			logger.error("Failed to scrape Evergore", e);
 			throw e;
 		} finally {
-			quit(webDriver);
+			if (held.isEmpty()) {
+				quit(game);
+			}
 		}
 	}
 
-	private void quit(WebDriver webDriver) {
+	private GameSession openOwnSession() {
 		try {
-			webDriver.quit();
+			return sessions.open();
+		} catch (GameSessionFailed e) {
+			logger.warn("Evergore login failed, so the scrape reaches no protocol entries: " + e.reason());
+			IllegalStateException failure = new IllegalStateException("Evergore login failed: " + e.reason());
+			logger.error("Failed to scrape Evergore", failure);
+			throw failure;
+		}
+	}
+
+	private void quit(GameSession game) {
+		try {
+			game.close();
 		} catch (RuntimeException e) {
 			logger.error("Failed to quit the WebDriver", e);
 		}
 	}
 
-	private List<String> loadContent(WebDriver driver, String protocol) {
+	private List<String> loadContent(GameSession game, String protocol) {
 		List<String> content = new ArrayList<>();
 		int page = 1;
 		boolean hasContent = true;
 		do {
-			String text = loadStoragePage(driver, page, protocol);
+			String text = loadStoragePage(game, page, protocol);
 			List<String> lines = asList(text.split("\n"));
 			hasContent = checkForContent(lines);
 			if (hasContent) {
@@ -83,20 +92,8 @@ public class SeleniumPageSource implements PageSource {
 		return lines.stream().anyMatch(line -> line.matches(LAGER_EINTRAG_START));
 	}
 
-	private String loadStoragePage(WebDriver driver, int page, String protocol) {
-		String url = SERVER + "/" + config.server + "?page=" + protocol + "&pos=" + page;
-		logger.info("Waiting for: " + url);
-		session.openPage(driver, url);
-		return driver.findElement(By.tagName("body")).getText();
-	}
-
-	private void loadEvergore(WebDriver driver) {
-		try {
-			session.signIn(driver, credentials.username().orElseThrow(), credentials.password().orElseThrow(), config.server);
-		} catch (RuntimeException e) {
-			String reason = LogText.quoted(e.getMessage());
-			logger.warn("Evergore login failed, so the scrape reaches no protocol entries: " + reason);
-			throw new IllegalStateException("Evergore login failed: " + reason);
-		}
+	private String loadStoragePage(GameSession game, int page, String protocol) {
+		logger.info("Waiting for: " + SERVER + "/" + config.server + "?page=" + protocol + "&pos=" + page);
+		return game.pageText(protocol + "&pos=" + page);
 	}
 }
