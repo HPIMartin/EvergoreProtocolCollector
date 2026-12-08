@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import io.cucumber.datatable.DataTable;
+import io.cucumber.java.ParameterType;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -31,6 +32,7 @@ public class StockSteps {
 	private static final String ABSENT = "";
 	private static final String ROW_SEPARATOR = "|";
 	private static final int NOT_FOUND = 404;
+	private static final int BAD_REQUEST = 400;
 
 	private final GameStock stock;
 	private final GameProtocols protocols;
@@ -64,6 +66,11 @@ public class StockSteps {
 	@Given("the game's protocols cannot be read")
 	public void theGameProtocolsCannotBeRead() {
 		protocols.cutOff();
+	}
+
+	@ParameterType(StockQuestions.PHRASES)
+	public String stockQuestion(String phrase) {
+		return StockQuestions.of(phrase, () -> instantOf(runs.lastStart()));
 	}
 
 	@When("the operator asks the service for {stockQuestion}")
@@ -132,6 +139,14 @@ public class StockSteps {
 		List<String> expected = List.of(moments.split(", ")).stream().map(StockSteps::momentText).toList();
 
 		assertThat(StockAnswer.of(answer).moments()).as("the moments of the readings, newest first").containsExactlyElementsOf(expected);
+	}
+
+	@Then("the operator finds the answer that the moment cannot be read")
+	public void theOperatorFindsTheAnswerThatTheMomentCannotBeRead() {
+		Answer answer = received.current();
+
+		assertThat(answer.status()).as("the answer's status").isEqualTo(BAD_REQUEST);
+		assertThat(answer.body()).as("the answer's body").isEmpty();
 	}
 
 	@Then("the operator finds the answer that no such stock is kept")

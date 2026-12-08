@@ -11,7 +11,6 @@ import dev.schoenberg.evergore.protocolParser.acceptance.browser.LedgerName;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.RosterName;
 import dev.schoenberg.evergore.protocolParser.acceptance.operator.ArrivalWay;
 import dev.schoenberg.evergore.protocolParser.acceptance.operator.StockAsker;
-import dev.schoenberg.evergore.protocolParser.acceptance.operator.StockQuestions;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
 
 import static dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtocol.MINUTE;
@@ -37,11 +36,6 @@ public class ParameterTypes {
 	@ParameterType("Stadtlager|Gildenlager")
 	public Storage stockStorage(String word) {
 		return Storage.valueOf(word.toUpperCase(Locale.ROOT));
-	}
-
-	@ParameterType(StockQuestions.PHRASES)
-	public String stockQuestion(String phrase) {
-		return StockQuestions.of(phrase);
 	}
 
 	@ParameterType(StockAsker.PHRASES)

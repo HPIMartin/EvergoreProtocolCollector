@@ -1,14 +1,22 @@
 package dev.schoenberg.evergore.protocolParser.rest.controller.api;
 
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
+import java.util.Optional;
+
 import io.micronaut.http.annotation.Controller;
 import io.micronaut.http.annotation.Get;
 import io.micronaut.http.annotation.Produces;
+import io.micronaut.http.annotation.QueryValue;
+import io.micronaut.http.exceptions.HttpStatusException;
 
 import dev.schoenberg.evergore.protocolParser.application.StockReadings;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockReading;
 import dev.schoenberg.evergore.protocolParser.exceptions.NoElementFound;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.StockMomentsWire;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.StockWire;
 
+import static io.micronaut.http.HttpStatus.BAD_REQUEST;
 import static io.micronaut.http.MediaType.APPLICATION_JSON;
 
 @Controller(StockController.PATH)
@@ -23,13 +31,27 @@ public class StockController {
 
 	@Get
 	@Produces(APPLICATION_JSON)
-	public StockWire newest() {
-		return readings.newest().map(StockWire::of).orElseThrow(() -> new NoElementFound("the newest stock"));
+	public StockWire stock(@QueryValue("at") Optional<String> at) {
+		Optional<StockReading> found = at.map(this::startedAt).orElseGet(readings::newest);
+		return found.map(StockWire::of).orElseThrow(() -> new NoElementFound("the stock asked for"));
 	}
 
 	@Get("/moments")
 	@Produces(APPLICATION_JSON)
 	public StockMomentsWire moments() {
 		return new StockMomentsWire(readings.moments());
+	}
+
+	private Optional<StockReading> startedAt(String moment) {
+		Instant started = instantOf(moment);
+		return readings.at(started).filter(reading -> reading.readAt().equals(started));
+	}
+
+	private static Instant instantOf(String moment) {
+		try {
+			return Instant.parse(moment);
+		} catch (DateTimeParseException e) {
+			throw new HttpStatusException(BAD_REQUEST, "The moment cannot be read");
+		}
 	}
 }

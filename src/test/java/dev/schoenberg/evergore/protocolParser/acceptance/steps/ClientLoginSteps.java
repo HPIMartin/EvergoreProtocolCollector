@@ -21,6 +21,7 @@ import dev.schoenberg.evergore.protocolParser.acceptance.operator.BundledFiles;
 import dev.schoenberg.evergore.protocolParser.acceptance.operator.ClientAnswer;
 import dev.schoenberg.evergore.protocolParser.acceptance.operator.LoginRequests;
 import dev.schoenberg.evergore.protocolParser.acceptance.operator.ServiceRequests;
+import dev.schoenberg.evergore.protocolParser.acceptance.operator.StockQuestions;
 import dev.schoenberg.evergore.protocolParser.acceptance.service.RunningService;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.Accounts;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.ClientLogin;
@@ -49,6 +50,7 @@ public class ClientLoginSteps {
 	private static final String ROLE_FOR = "the role";
 	private static final String A_CLIENT = "198.51.100.1";
 	private static final String ADMIN = "admin";
+	private static final Instant A_MOMENT = Instant.parse("2026-01-02T04:00:00Z");
 	private static final String NOT_ISSUED = "Not-Issued-1!";
 	private static final int SERVED = 200;
 	private static final int ACCEPTED = 202;
@@ -100,7 +102,8 @@ public class ClientLoginSteps {
 	@ParameterType("the login page|a file the login page loads|the overview's figures|the movements of the bank ledger of \"Aurora\"|the admin's status figures|a file the dashboard loads"
 			+ "|the change of a password with the current one|the descriptions of the service's interface for programs \\(Swagger, ReDoc and RapiDoc\\)"
 			+ "|an interface address the service does not serve|the list of accounts|a collection|the reset of the password of (?:\"[^\"]+\"|the name \"Aurora\" followed by a NUL character)"
-			+ "|the name it is logged in under|the health check|the guild's usage figures|the role \"(?:member|admin|superuser)\" for (?:\"[^\"]+\"|the name \"Aurora\" followed by a NUL character)|a report of a view a member's page showed|an answer to the notice about the usage records")
+			+ "|the name it is logged in under|the health check|the guild's usage figures|the role \"(?:member|admin|superuser)\" for (?:\"[^\"]+\"|the name \"Aurora\" followed by a NUL character)|a report of a view a member's page showed|an answer to the notice about the usage records"
+			+ "|the guild's newest stock|the guild's stock read at a given moment|the moments of the guild's stock readings")
 	public List<Asking> askedFor(String phrase) {
 		return switch (phrase) {
 			case "the login page" -> List.of(Asking.get("/login"));
@@ -118,6 +121,9 @@ public class ClientLoginSteps {
 			case "a collection" -> List.of(Asking.post(COLLECTION));
 			case "a report of a view a member's page showed" -> List.of(Asking.post("/api/v1/usage/events", "{\"view\":\"overview\"}"));
 			case "an answer to the notice about the usage records" -> List.of(Asking.post("/api/v1/usage/notice"));
+			case "the guild's newest stock" -> List.of(Asking.get(StockQuestions.NEWEST));
+			case "the guild's stock read at a given moment" -> List.of(Asking.get(StockQuestions.at(A_MOMENT)));
+			case "the moments of the guild's stock readings" -> List.of(Asking.get(StockQuestions.MOMENTS));
 			default -> otherAskings(phrase);
 		};
 	}

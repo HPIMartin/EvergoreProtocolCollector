@@ -61,7 +61,6 @@ Feature: Who the service lets in
         | what         | answer  | result                      |
         | a collection | refuses | refused for lacking a login |
 
-      @wip
       Examples:
         | what                                      | answer  | result                      |
         | the guild's newest stock                  | refuses | refused for lacking a login |

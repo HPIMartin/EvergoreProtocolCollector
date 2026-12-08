@@ -1,4 +1,3 @@
-@wip
 Feature: Reading the guild's stock with every collection
   With every collection, the daily one and one the admin starts on the admin page, the service reads
   after the protocols and their recompute, whether or not they succeeded, what the game's two storages

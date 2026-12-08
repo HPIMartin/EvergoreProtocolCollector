@@ -21,6 +21,8 @@ import kong.unirest.json.JSONArray;
 import kong.unirest.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import dev.schoenberg.evergore.protocolParser.LoginCookie;
 import dev.schoenberg.evergore.protocolParser.application.EvergoreDataExtractor;
@@ -141,6 +143,60 @@ class StockControllerTest {
 	}
 
 	@Test
+	void answersTheReadingThatStartedAtTheMomentAskedFor() {
+		kept().kept.add(reading(FIRST, 2500, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 12)));
+		kept().kept.add(reading(SECOND, 3000, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 5)));
+
+		HttpResponse<String> response = Unirest.get(NEWEST).queryString("at", "2026-01-02T04:00:00Z").header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		JSONObject answer = new JSONObject(response.getBody());
+		assertThat(answer.getString("readAt")).isEqualTo("2026-01-02T04:00:00Z");
+		assertThat(answer.getLong("gildenkasse")).isEqualTo(2500);
+		assertThat(answer.getJSONArray("holdings").getJSONObject(0).getInt("quantity")).isEqualTo(12);
+	}
+
+	@Test
+	void findsAReadingByItsMomentToTheMillisecond() {
+		kept().kept.add(reading(Instant.parse("2026-01-02T04:00:00.123Z"), 2500));
+
+		HttpResponse<String> response = Unirest.get(NEWEST).queryString("at", "2026-01-02T04:00:00.123Z").header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		assertThat(new JSONObject(response.getBody()).getString("readAt")).isEqualTo("2026-01-02T04:00:00.123Z");
+	}
+
+	@Test
+	void answersABareNotFoundWhenNoReadingStartedAtTheMoment() {
+		kept().kept.add(reading(FIRST, 2500));
+
+		HttpResponse<String> response = Unirest.get(NEWEST).queryString("at", "2026-01-02T04:01:00Z").header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(404);
+		assertThat(response.getBody()).isEmpty();
+	}
+
+	@Test
+	void answersABareNotFoundForAMomentBetweenTwoMillisecondsOfAReading() {
+		kept().kept.add(reading(Instant.parse("2026-01-02T04:00:00.123Z"), 2500));
+
+		HttpResponse<String> response = Unirest.get(NEWEST).queryString("at", "2026-01-02T04:00:00.1234Z").header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(404);
+	}
+
+	@ParameterizedTest(name = "the moment \"{0}\" cannot be read")
+	@ValueSource(strings = {"gestern", "", "2026-01-02", "1767326400000", "02.01.2026 05:00"})
+	void answersABareBadRequestForAMomentThatCannotBeRead(String moment) {
+		kept().kept.add(reading(FIRST, 2500));
+
+		HttpResponse<String> response = Unirest.get(NEWEST).queryString("at", moment).header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(400);
+		assertThat(response.getBody()).isEmpty();
+	}
+
+	@Test
 	void listsTheMomentsOfTheReadingsNewestFirst() {
 		kept().kept.add(reading(FIRST, 0));
 		kept().kept.add(reading(SECOND, 0));
@@ -205,7 +261,7 @@ class StockControllerTest {
 
 		@Override
 		public Optional<StockReading> at(Instant readAt) {
-			return kept.stream().filter(reading -> reading.readAt().equals(readAt)).findFirst();
+			return kept.stream().filter(reading -> reading.readAt().toEpochMilli() == readAt.toEpochMilli()).findFirst();
 		}
 
 		@Override

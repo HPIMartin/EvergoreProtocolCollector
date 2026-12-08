@@ -60,6 +60,9 @@
 - `StockControllerTest`:
   - `GET /api/v1/stock` answers the newest reading by its moment with the moment, the gold and every holding, a quality and
     a variant only where a holding has them, and the moment to the millisecond;
+  - `?at=` finds the reading that started at that instant, also to the millisecond, a bare 404 where none did, also for an
+    instant between two milliseconds of a reading, and a bare 400 where it is no instant (the fake `StockReadings` finds by
+    the millisecond, as the adapter does);
   - an empty stock is a reading with no holding, and no reading is a bare 404;
   - `GET /api/v1/stock/moments` lists the moments newest first, empty before the first reading;
   - a member's login is answered, no login is answered 401.
