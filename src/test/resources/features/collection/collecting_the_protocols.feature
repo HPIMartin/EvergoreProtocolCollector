@@ -41,18 +41,27 @@ Feature: Collecting the guild protocols from the game
       | 01.01.2026 12:00 | Aurora | 100    |
     And the storage ledger of "Aurora" says "Für Aurora ist hier kein Vorgang gespeichert."
 
-  Scenario: Movements a run collected stay in the ledger when the guild's figures cannot be saved
+  Scenario Outline: Movements a run collected stay in the ledger when <trouble>
     Given the game's storage protocol shows:
       """
       01.01.2026 12:00 Aurora Einlagerung
       1 Eisenbarren
       """
-    And the guild's figures cannot be saved
+    And <trouble>
     And the daily collection ran at 02.01.2026 05:00
     When a member opens the storage ledger of "Aurora"
     Then the storage ledger of "Aurora" shows exactly:
       | Zeitpunkt        | Avatar | Menge | Gegenstand  | Qualität | Vorgang     |
       | 01.01.2026 12:00 | Aurora | 1     | Eisenbarren | 100      | Einlagerung |
+
+    Examples:
+      | trouble                             |
+      | the guild's figures cannot be saved |
+
+    @wip
+    Examples: a stock reading that fails ("A stock reading that fails")
+      | trouble                                                            |
+      | the game serves a stock page of the Stadtlager that cannot be read |
 
   Rule: Each movement the game shows is stored once, however often a run reads it
 
@@ -161,3 +170,97 @@ Feature: Collecting the guild protocols from the game
       And the storage ledger of "Aurora" shows exactly:
         | Zeitpunkt        | Avatar | Menge | Gegenstand  | Qualität | Vorgang     |
         | 01.01.2026 12:00 | Aurora | 1     | Eisenbarren | 100      | Einlagerung |
+
+  Rule: A blueprint movement stored under the name without " (Plan)" is a movement of its own once the game serves it with " (Plan)"
+    For the rule that each movement the game shows is stored once, the name with " (Plan)" and the
+    name without it are two movements. It counts twice while the game shows it and once when the
+    game no longer shows it; both rows stay in the ledger. What the game shows is what the last
+    successful read of the protocols found.
+
+    @wip
+    Scenario: A blueprint movement stored under the name without " (Plan)" is stored again when the game serves it with " (Plan)", and both rows stay once the game no longer shows it
+      Today a member's ledger shows a blueprint under the name of the item it makes, "Kristall-Schwert"
+      for "Kristall-Schwert (Plan)", and a stored movement keeps its name. A name with " (Plan)" is a
+      movement of its own. By the second collection the game's protocol has moved on: it shows
+      Boreas's later deposit and no longer Aurora's withdrawal.
+
+      Given the guild storage ledger holds:
+        | Zeitpunkt        | Avatar | Menge | Gegenstand       | Qualität | Vorgang  |
+        | 01.01.2026 12:00 | Aurora | 1     | Kristall-Schwert | 100      | Entnahme |
+      And the game's storage protocol shows:
+        """
+        01.01.2026 12:00 Aurora Entnahme
+        1 Kristall-Schwert (Plan)
+        """
+      And the daily collection ran at 02.01.2026 05:00
+      And after that collection the game's storage protocol shows:
+        """
+        02.01.2026 12:00 Boreas Einlagerung
+        1 Eisenbarren
+        """
+      And the daily collection ran at 03.01.2026 05:00
+      When a member opens the storage ledger of "Aurora"
+      Then the storage ledger of "Aurora" shows exactly:
+        | Zeitpunkt        | Avatar | Menge | Gegenstand              | Qualität | Vorgang  |
+        | 01.01.2026 12:00 | Aurora | 1     | Kristall-Schwert (Plan) | 100      | Entnahme |
+        | 01.01.2026 12:00 | Aurora | 1     | Kristall-Schwert        | 100      | Entnahme |
+
+    @wip
+    Scenario Outline: A blueprint movement stored under both names counts <count> <while>
+      In the second row the game's protocol has moved on: it shows Boreas's later deposit and no longer
+      Aurora's withdrawal.
+
+      Given the guild storage ledger holds:
+        | Zeitpunkt        | Avatar | Menge | Gegenstand              | Qualität | Vorgang  |
+        | 01.01.2026 12:00 | Aurora | 1     | Kristall-Schwert (Plan) | 100      | Entnahme |
+        | 01.01.2026 12:00 | Aurora | 1     | Kristall-Schwert        | 100      | Entnahme |
+      And the game's storage protocol shows:
+        """
+        <headline>
+        <line>
+        """
+      And the daily collection ran at <collected>
+      When a member opens the overview
+      Then Aurora's "Entnahme" is <withdrawal>
+
+      Examples:
+        | count | while                            | headline                            | line                      | collected        | withdrawal |
+        | twice | while the game shows it          | 01.01.2026 12:00 Aurora Entnahme    | 1 Kristall-Schwert (Plan) | 02.01.2026 05:00 | 3.360      |
+        | once  | when the game no longer shows it | 02.01.2026 12:00 Boreas Einlagerung | 1 Eisenbarren             | 03.01.2026 05:00 | 1.680      |
+
+    @wip
+    Scenario: A night whose read of the game fails leaves a blueprint movement under both names counting twice
+      Given the guild storage ledger holds:
+        | Zeitpunkt        | Avatar | Menge | Gegenstand              | Qualität | Vorgang  |
+        | 01.01.2026 12:00 | Aurora | 1     | Kristall-Schwert (Plan) | 100      | Entnahme |
+        | 01.01.2026 12:00 | Aurora | 1     | Kristall-Schwert        | 100      | Entnahme |
+      And the game's storage protocol shows:
+        """
+        01.01.2026 12:00 Aurora Entnahme
+        1 Kristall-Schwert (Plan)
+        """
+      And the daily collection ran at 02.01.2026 05:00
+      And the game cannot be reached
+      And the daily collection ran at 03.01.2026 05:00
+      When a member opens the overview
+      Then Aurora's "Entnahme" is 3.360
+
+    @wip
+    Scenario Outline: A blueprint's row under the name without " (Plan)" that no longer counts still names its item on <surface> where the price list does not know it
+      Given the guild storage ledger holds:
+        | Zeitpunkt        | Avatar | Menge | Gegenstand         | Qualität | Vorgang  |
+        | 01.01.2026 12:00 | Aurora | 1     | Unobtainium (Plan) | 100      | Entnahme |
+        | 01.01.2026 12:00 | Aurora | 1     | Unobtainium        | 100      | Entnahme |
+      And the game's storage protocol shows:
+        """
+        02.01.2026 12:00 Boreas Einlagerung
+        1 Eisenbarren
+        """
+      And the daily collection ran at 03.01.2026 05:00
+      When <reading>
+      Then <surface> lists the unknown items in this order: "Unobtainium", "Unobtainium (Plan)"
+
+      Examples:
+        | surface           | reading                                      |
+        | the health report | the operator asks the service for its health |
+        | the admin page    | the admin opens the admin page               |

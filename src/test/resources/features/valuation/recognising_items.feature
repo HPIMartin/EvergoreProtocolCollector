@@ -40,6 +40,11 @@ Feature: Recognising items by the names the game uses
         | Obsidian-Pike [2H]                  | Obsidian-Pike     | Stangenwaffen [2H] | 82300        |
         | Smaragd-Pike                        | Smaragd-Pike [2H] | Stangenwaffen [2H] | 22300        |
 
+      @wip
+      Examples: a blueprint
+        | name                    | plain item       | kind      | market value |
+        | Kristall-Schwert (Plan) | Kristall-Schwert | Schwerter | 2800         |
+
     Scenario Outline: A spelling the game does not use is not recognised: "<spelling>"
       Given the guild storage ledger holds:
         | Zeitpunkt        | Avatar | Menge | Gegenstand | Qualität | Vorgang  |
@@ -155,3 +160,26 @@ Feature: Recognising items by the names the game uses
         | Übungsstück-Kupferschwert | Schwerter      |
         | Mystische Bandagen        | Bandagen       |
         | Mystischer Pfeil          | Munition Bögen |
+
+  Rule: A blueprint is worth what the item it makes is worth
+
+    @wip
+    Scenario: "Kristall-Schwert (Plan)" is valued as "Kristall-Schwert"
+      Given the price list the service ships values:
+        | item             | kind      | market value |
+        | Kristall-Schwert | Schwerter | 2800         |
+      And the guild storage ledger holds:
+        | Zeitpunkt        | Avatar | Menge | Gegenstand              | Qualität | Vorgang  |
+        | 01.01.2026 12:00 | Aurora | 1     | Kristall-Schwert (Plan) | 100      | Entnahme |
+      And the daily collection has run
+      When a member opens the overview
+      Then Aurora's "Entnahme" is 1.680
+
+    @wip
+    Scenario: A blueprint of an item the price list does not know is reported as it stands
+      Given the guild storage ledger holds:
+        | Zeitpunkt        | Avatar | Menge | Gegenstand         | Qualität | Vorgang  |
+        | 01.01.2026 12:00 | Aurora | 1     | Unobtainium (Plan) | 100      | Entnahme |
+      And the daily collection has run
+      When the admin opens the admin page
+      Then the admin page reads "Unbekannte Items: Unobtainium (Plan)"

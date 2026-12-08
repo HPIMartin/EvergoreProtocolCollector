@@ -116,20 +116,25 @@ Feature: The admin page: how the collections are going
         | the admin page    | the admin opens the admin page               |
         | the health report | the operator asks the service for its health |
 
-    Scenario Outline: A failure stays dated on <surface> after the next successful collection
+    Scenario Outline: A <failure> stays dated on <surface> after the next successful collection
       Given the daily collection ran at 02.01.2026 05:00
-      And the game cannot be reached
-      And the guild's figures cannot be saved
+      And <trouble>
       And the daily collection ran at 03.01.2026 05:00
-      And the game can be reached again
-      And the guild's figures can be saved again
+      And <recovery>
       And the daily collection ran at 04.01.2026 05:00
       When <reading>
       Then <surface> dates the last successful scrape and the last successful recompute at 04.01.2026 05:00
-      And <surface> dates the last scrape failure at 03.01.2026 05:00
-      And <surface> dates the last recompute failure at 03.01.2026 05:00
+      And <surface> dates the last <failure> at 03.01.2026 05:00
 
       Examples:
-        | surface           | reading                                      |
-        | the admin page    | the admin opens the admin page               |
-        | the health report | the operator asks the service for its health |
+        | failure           | trouble                             | recovery                               | surface           | reading                                      |
+        | scrape failure    | the game cannot be reached          | the game can be reached again          | the admin page    | the admin opens the admin page               |
+        | scrape failure    | the game cannot be reached          | the game can be reached again          | the health report | the operator asks the service for its health |
+        | recompute failure | the guild's figures cannot be saved | the guild's figures can be saved again | the admin page    | the admin opens the admin page               |
+        | recompute failure | the guild's figures cannot be saved | the guild's figures can be saved again | the health report | the operator asks the service for its health |
+
+      @wip
+      Examples: a stock reading that fails ("A stock reading that fails")
+        | failure                             | trouble                                                            | recovery                                     | surface           | reading                                      |
+        | failed reading of the guild's stock | the game serves a stock page of the Stadtlager that cannot be read | the game serves the Stadtlager's stock again | the admin page    | the admin opens the admin page               |
+        | failed reading of the guild's stock | the game serves a stock page of the Stadtlager that cannot be read | the game serves the Stadtlager's stock again | the health report | the operator asks the service for its health |

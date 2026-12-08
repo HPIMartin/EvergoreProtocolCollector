@@ -35,12 +35,21 @@ Feature: The service's health check: its verdict
       When the operator asks the service for its health
       Then the service reports its health as "UNKNOWN"
 
-    Scenario: A collection that could not reach the game leaves the service up
+    Scenario Outline: A collection that <trouble> leaves the service up
       Given the daily collection ran at 02.01.2026 05:00
-      And the game cannot be reached
+      And <state>
       And the daily collection ran at 03.01.2026 05:00
       When the operator asks the service for its health
       Then the service reports its health as "UP"
+
+      Examples:
+        | trouble                  | state                      |
+        | could not reach the game | the game cannot be reached |
+
+      @wip
+      Examples: a stock reading that fails ("A stock reading that fails")
+        | trouble                          | state                                                              |
+        | could not read the guild's stock | the game serves a stock page of the Stadtlager that cannot be read |
 
     Scenario: A recompute that could not refresh one member leaves the service up
       Given the guild storage ledger holds:

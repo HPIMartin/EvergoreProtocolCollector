@@ -79,6 +79,11 @@ Feature: Reading the entries of the game's protocols
         | 200 Heilsamer Seidenverband +1 | 200      | Heilsamer Seidenverband | 100     |
         | 2 Kurzschwert (80) +1          | 2        | Kurzschwert             | 80      |
 
+      @wip
+      Examples:
+        | line                      | quantity | item                    | quality |
+        | 2 Kristall-Schwert (Plan) | 2        | Kristall-Schwert (Plan) | 100     |
+
     Scenario Outline: Lines of the same item in the same quality are added together
       An item marked "+1" counts as the same item without the mark.
 
