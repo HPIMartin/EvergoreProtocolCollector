@@ -15,8 +15,10 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.banking.BankEntry;
 import dev.schoenberg.evergore.protocolParser.businessLogic.banking.BankRepositoryStub;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageEntry;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageRepositoryStub;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSession;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PageContents;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PageSource;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.RecordingGameSession;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.EntityParser;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.EntryFactory;
 
@@ -38,6 +40,8 @@ class EvergoreDataExtractorTest {
 	private CapturingBankRepository bankRepo;
 	private CapturingStorageRepository storageRepo;
 	private CapturingShownBlueprintMovements shownMovements;
+	private RecordingGameSession session;
+	private GameSessionHolder sessions;
 	private EvergoreDataExtractor tested;
 
 	@BeforeEach
@@ -45,7 +49,37 @@ class EvergoreDataExtractorTest {
 		bankRepo = new CapturingBankRepository();
 		storageRepo = new CapturingStorageRepository();
 		shownMovements = new CapturingShownBlueprintMovements();
-		tested = new EvergoreDataExtractor(new FakePageSource(), bankRepo, storageRepo, shownMovements, parser);
+		session = new RecordingGameSession();
+		sessions = new GameSessionHolder(() -> session, new LoggerSpy());
+		tested = new EvergoreDataExtractor(new FakePageSource(), bankRepo, storageRepo, shownMovements, parser, sessions);
+	}
+
+	@Test
+	void readsThroughTheSessionTheHolderHolds() {
+		List<Optional<GameSession>> handedIn = new ArrayList<>();
+		tested = new EvergoreDataExtractor(given -> {
+			handedIn.add(given);
+			return new PageContents(List.of(), List.of());
+		}, bankRepo, storageRepo, shownMovements, parser, sessions);
+		sessions.open();
+
+		tested.loadData();
+
+		assertThat(handedIn).hasSize(1);
+		assertThat(handedIn.getFirst()).containsSame(session);
+	}
+
+	@Test
+	void handsNoSessionOnWhenTheHolderHoldsNone() {
+		List<Optional<GameSession>> handedIn = new ArrayList<>();
+		tested = new EvergoreDataExtractor(given -> {
+			handedIn.add(given);
+			return new PageContents(List.of(), List.of());
+		}, bankRepo, storageRepo, shownMovements, parser, sessions);
+
+		tested.loadData();
+
+		assertThat(handedIn).containsExactly(Optional.empty());
 	}
 
 	@Test
@@ -105,7 +139,7 @@ class EvergoreDataExtractorTest {
 
 	@Test
 	void ingestsOnlyTheSurplusWhenAnIdenticalPairHasOneAlreadyStored() {
-		tested = new EvergoreDataExtractor(new DuplicateBankLinePageSource(), bankRepo, storageRepo, shownMovements, parser);
+		tested = new EvergoreDataExtractor(new DuplicateBankLinePageSource(), bankRepo, storageRepo, shownMovements, parser, sessions);
 		BankEntry alreadyStored = new BankEntry(BOUNDARY_TIMESTAMP, "TestAvatar", 100, EINLAGERUNG);
 		bankRepo.expectedSinceArgument = BOUNDARY_TIMESTAMP;
 		bankRepo.storedSince = List.of(alreadyStored);
@@ -118,7 +152,7 @@ class EvergoreDataExtractorTest {
 	// Two identical entries at the same minute are legitimate (occurrence counting, not set semantics).
 	@Test
 	void ingestsBothIdenticalScrapedRowsWhenNeitherIsStoredYet() {
-		tested = new EvergoreDataExtractor(new DuplicateBankLinePageSource(), bankRepo, storageRepo, shownMovements, parser);
+		tested = new EvergoreDataExtractor(new DuplicateBankLinePageSource(), bankRepo, storageRepo, shownMovements, parser, sessions);
 
 		tested.loadData();
 
@@ -128,7 +162,7 @@ class EvergoreDataExtractorTest {
 
 	@Test // page source: newest entry first, as scraped
 	void ingestsTheScrapedEntriesOldestFirst() {
-		tested = new EvergoreDataExtractor(new NewestFirstPageSource(), bankRepo, storageRepo, shownMovements, parser);
+		tested = new EvergoreDataExtractor(new NewestFirstPageSource(), bankRepo, storageRepo, shownMovements, parser, sessions);
 
 		tested.loadData();
 
@@ -139,7 +173,7 @@ class EvergoreDataExtractorTest {
 
 	@Test // the dedup window must start at the OLDEST scraped timestamp, or older still-visible rows re-ingest forever
 	void usesTheOldestScrapedTimestampAsTheDedupWindowBoundary() {
-		tested = new EvergoreDataExtractor(new NewestFirstPageSource(), bankRepo, storageRepo, shownMovements, parser);
+		tested = new EvergoreDataExtractor(new NewestFirstPageSource(), bankRepo, storageRepo, shownMovements, parser, sessions);
 		BankEntry olderAlreadyStored = new BankEntry(BOUNDARY_TIMESTAMP, "TestAvatar", 100, EINLAGERUNG);
 		bankRepo.expectedSinceArgument = BOUNDARY_TIMESTAMP;
 		bankRepo.storedSince = List.of(olderAlreadyStored);
@@ -152,7 +186,7 @@ class EvergoreDataExtractorTest {
 
 	@Test
 	void keepsTheBlueprintMovementsTheReadFoundAsTheOnesTheGameShows() {
-		tested = new EvergoreDataExtractor(new BlueprintPageSource(), bankRepo, storageRepo, shownMovements, parser);
+		tested = new EvergoreDataExtractor(new BlueprintPageSource(), bankRepo, storageRepo, shownMovements, parser, sessions);
 
 		tested.loadData();
 
@@ -161,7 +195,7 @@ class EvergoreDataExtractorTest {
 
 	@Test
 	void keepsABlueprintMovementTheGameShowsThatIsAlreadyStored() {
-		tested = new EvergoreDataExtractor(new BlueprintPageSource(), bankRepo, storageRepo, shownMovements, parser);
+		tested = new EvergoreDataExtractor(new BlueprintPageSource(), bankRepo, storageRepo, shownMovements, parser, sessions);
 		StorageEntry alreadyStored = new StorageEntry(BOUNDARY_TIMESTAMP, "TestAvatar", 1, "Kristall-Schwert (Plan)", 100, EINLAGERUNG);
 		storageRepo.expectedSinceArgument = BOUNDARY_TIMESTAMP;
 		storageRepo.storedSince = List.of(alreadyStored);
@@ -221,9 +255,9 @@ class EvergoreDataExtractorTest {
 
 	@Test
 	void remembersNoBoundaryWhenTheGameCannotBeRead() {
-		tested = new EvergoreDataExtractor(() -> {
+		tested = new EvergoreDataExtractor(handedIn -> {
 			throw new IllegalStateException("the game cannot be reached");
-		}, bankRepo, storageRepo, shownMovements, parser);
+		}, bankRepo, storageRepo, shownMovements, parser, sessions);
 
 		catchThrowable(tested::loadData);
 
@@ -234,9 +268,9 @@ class EvergoreDataExtractorTest {
 	void leavesTheShownBlueprintMovementsAloneWhenTheGameCannotBeRead() {
 		StorageEntry shown = new StorageEntry(BOUNDARY_TIMESTAMP, "TestAvatar", 1, "Kristall-Schwert (Plan)", 100, EINLAGERUNG);
 		shownMovements.shown = List.of(shown);
-		tested = new EvergoreDataExtractor(() -> {
+		tested = new EvergoreDataExtractor(handedIn -> {
 			throw new IllegalStateException("the game cannot be reached");
-		}, bankRepo, storageRepo, shownMovements, parser);
+		}, bankRepo, storageRepo, shownMovements, parser, sessions);
 
 		catchThrowable(tested::loadData);
 
@@ -247,7 +281,7 @@ class EvergoreDataExtractorTest {
 	void leavesTheShownBlueprintMovementsAloneWhenTheStorageEntriesCannotBeStored() {
 		StorageEntry shown = new StorageEntry(BOUNDARY_TIMESTAMP, "EarlierAvatar", 1, "Onyx-Hose (Plan)", 100, EINLAGERUNG);
 		shownMovements.shown = List.of(shown);
-		tested = new EvergoreDataExtractor(new BlueprintPageSource(), bankRepo, new RefusingStorageRepository(), shownMovements, parser);
+		tested = new EvergoreDataExtractor(new BlueprintPageSource(), bankRepo, new RefusingStorageRepository(), shownMovements, parser, sessions);
 
 		catchThrowable(tested::loadData);
 
@@ -256,7 +290,7 @@ class EvergoreDataExtractorTest {
 
 	private static class BlueprintPageSource implements PageSource {
 		@Override
-		public PageContents load() {
+		public PageContents load(Optional<GameSession> handedIn) {
 			return new PageContents(List.of("11.12.2001 13:37 TestAvatar Einlagerung", "1 Kristall-Schwert (Plan)", "1 Kristall-Schwert", "5 Drachenhaut"), List.of());
 		}
 	}
@@ -297,21 +331,21 @@ class EvergoreDataExtractorTest {
 
 	private static class NewestFirstPageSource implements PageSource {
 		@Override
-		public PageContents load() {
+		public PageContents load(Optional<GameSession> handedIn) {
 			return new PageContents(List.of(), List.of("12.12.2001 13:37 TestAvatar Einzahlung", "100 Gold", "11.12.2001 13:37 TestAvatar Einzahlung", "100 Gold"));
 		}
 	}
 
 	private static class FakePageSource implements PageSource {
 		@Override
-		public PageContents load() {
+		public PageContents load(Optional<GameSession> handedIn) {
 			return new PageContents(LAGER_LINES, BANK_LINES);
 		}
 	}
 
 	private static class DuplicateBankLinePageSource implements PageSource {
 		@Override
-		public PageContents load() {
+		public PageContents load(Optional<GameSession> handedIn) {
 			List<String> duplicatedBankLines = List.of("11.12.2001 13:37 TestAvatar Einlagerung", "100 Gold", "11.12.2001 13:37 TestAvatar Einlagerung", "100 Gold");
 			return new PageContents(List.of(), duplicatedBankLines);
 		}

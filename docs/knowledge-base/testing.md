@@ -205,7 +205,7 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
   test beans of the `acceptance.service` package carry `@Requires(env = "acceptance")`, so no
   `@MicronautTest` class sees them.
 - **No test reaches the game** (apart from the opt-in check): in the service `GameSessions` is the one place that starts a browser and
-  signs in, and the protocol read and the stock read both open their sessions through it; the opt-in
+  signs in; `GameSessionHolder` opens the collection's session through it, and the stock reading opens its own through it where none is handed in; the opt-in
   `GameCatalogScrapeCheck` is the one test that signs in to the live game, on purpose ("The game-catalog scrape"). A bean `NoGameInTests`
   (`@Requires(env = "test")`, `@Requires(notEnv = "acceptance")`, `@Replaces(SeleniumGameSessions.class)`) answers
   every session with a `GameSessionFailed`, so a collection a `@MicronautTest` runs fails its reads as an unreachable game
@@ -587,9 +587,10 @@ and *indirectly* via `SmokeTest`: controllers, filters, repositories, the job.
 
 **Most important UNTESTED logic:**
 1. **`SeleniumPageSource`'s scrape itself**: navigation and pagination against the live site
-   (inherently hard), and whether the login the form submits is actually *accepted* there. The driver
-   *lifecycle* is covered by `SeleniumPageSourceTest` and the login *form interaction* by
-   `EvergoreSessionTest`, both against the fake driver; only the live round trip is not.
+   (inherently hard), and whether the login the form submits is actually *accepted* there. The
+   *session handling* is covered by `SeleniumPageSourceTest`, the sign-in's browser *lifecycle* by
+   `SeleniumGameSessionsTest` and the login *form interaction* by `EvergoreSessionTest`, all against
+   fakes; only the live round trip is not.
 2. **Repositories**: that `getAllFor` leaves out another avatar's rows has no adapter test.
    - It is pinned end to end only: by `ProtocolEvaluationAcceptanceTest` over the four-avatar fixture and by the ledger scenarios that store two members' movements (`ledgers/member_ledgers.feature`, `collection/reading_protocol_entries.feature`, `collection/unreadable_protocol_lines.feature`).
 

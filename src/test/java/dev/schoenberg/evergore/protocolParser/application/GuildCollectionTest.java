@@ -288,7 +288,7 @@ class GuildCollectionTest {
 		Runnable onLoad = () -> {};
 
 		FailableExtractor() {
-			super(null, null, null, null, null);
+			super(null, null, null, null, null, null);
 		}
 
 		@Override

@@ -24,7 +24,7 @@ public class GameSessionHolder {
 			held.set(sessions.open());
 		} catch (GameSessionFailed e) {
 			held.set(null);
-			logger.warn("No game session was opened, so every read signs in on its own: " + e.reason());
+			logger.warn("No game session was opened, so the protocols are not read and the stock reading signs in on its own: " + e.reason());
 		}
 	}
 

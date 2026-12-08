@@ -1199,8 +1199,9 @@ operator always has an admin login, also before any account holds the admin role
   `LastRunStatus` (injected `Clock`) independently:
   - it opens one game session (`GameSessionHolder`): one browser, signed in once, that the protocols
     and the stock are read through and that is closed after the stock reading, after a failed recompute
-    too; where it cannot be opened the failure is logged as a warning and each read signs in on its own
-    (the protocols fail as they do today, the stock reading is dated as a failed one);
+    too; where it cannot be opened the failure is logged as a warning, the protocols are not read (a
+    scrape failure) and only the stock reading signs in on its own, so the stock is read whatever
+    became of the protocols (a stock reading whose own sign-in fails too is dated as a failed one);
   - `EvergoreDataExtractor.loadData()`: a scrape failure is logged and does not stop the recompute
     that follows it;
   - `EvergoreDataEvaluator.evaluateData()`: a recompute failure is rethrown, so the
@@ -1306,5 +1307,6 @@ runner"). Test-only; the production scrape keeps its own browser.
 - Bundled `gecko-*-win.exe` drivers are Windows-only and version-pinned; the container uses its
   own Firefox/driver. Consider Selenium Manager / WebDriverManager.
 - A login that is *present but wrong* (typo, rotated password) still passes the startup check, which
-  only tests for a value. It then fails at scrape time: the login wait times out, `tryToLogin` logs
-  one `warn` naming the login, and the outer wait fails the run with `Failed to scrape Evergore`.
+  only tests for a value. It then fails at the sign-in: `SeleniumGameSessions` throws a `GameSessionFailed`
+  with the quoted reason, `GameSessionHolder` logs a warning naming the login, the protocols are not read
+  (a scrape failure), and the stock reading's own sign-in fails too and is dated as a failed reading.

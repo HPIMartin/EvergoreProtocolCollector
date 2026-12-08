@@ -45,7 +45,7 @@ class AcceptanceBeans {
 	@Singleton
 	@Replaces(SeleniumPageSource.class)
 	PageSource pageSource(GameProtocols protocols, ScenarioTime time) {
-		return () -> {
+		return handedIn -> {
 			PageContents contents = protocols.pageContents();
 			time.passes(protocols.readingTakes());
 			return contents;

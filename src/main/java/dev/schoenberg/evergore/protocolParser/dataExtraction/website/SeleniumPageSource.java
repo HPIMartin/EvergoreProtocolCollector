@@ -7,10 +7,7 @@ import java.util.Optional;
 import jakarta.inject.Singleton;
 
 import dev.schoenberg.evergore.protocolParser.Logger;
-import dev.schoenberg.evergore.protocolParser.application.GameSessionHolder;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSession;
-import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSessionFailed;
-import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSessions;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PageContents;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PageSource;
 import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
@@ -23,52 +20,28 @@ import static java.util.Arrays.asList;
 public class SeleniumPageSource implements PageSource {
 
 	private final Configuration config;
-	private final GameSessions sessions;
-	private final GameSessionHolder holder;
 	private final Logger logger;
 
-	public SeleniumPageSource(Configuration config, GameSessions sessions, GameSessionHolder holder, Logger logger) {
+	public SeleniumPageSource(Configuration config, Logger logger) {
 		this.config = config;
-		this.sessions = sessions;
-		this.holder = holder;
 		this.logger = logger;
 	}
 
 	@Override
-	public PageContents load() {
-		Optional<GameSession> held = holder.current().filter(GameSession::usable);
-		GameSession game = held.orElseGet(this::openOwnSession);
+	public PageContents load(Optional<GameSession> handedIn) {
+		Optional<GameSession> usable = handedIn.filter(GameSession::usable);
+		if (usable.isEmpty()) {
+			IllegalStateException failure = new IllegalStateException("No game session, so the scrape reaches no protocol entries");
+			logger.error("Failed to scrape Evergore", failure);
+			throw failure;
+		}
 		try {
-			List<String> bank = loadContent(game, "guild_protocol&selection=2");
-			List<String> lager = loadContent(game, "town_protocol&selection=3");
-
+			List<String> bank = loadContent(usable.get(), "guild_protocol&selection=2");
+			List<String> lager = loadContent(usable.get(), "town_protocol&selection=3");
 			return new PageContents(lager, bank);
 		} catch (RuntimeException e) {
 			logger.error("Failed to scrape Evergore", e);
 			throw e;
-		} finally {
-			if (held.isEmpty()) {
-				quit(game);
-			}
-		}
-	}
-
-	private GameSession openOwnSession() {
-		try {
-			return sessions.open();
-		} catch (GameSessionFailed e) {
-			logger.warn("Evergore login failed, so the scrape reaches no protocol entries: " + e.reason());
-			IllegalStateException failure = new IllegalStateException("Evergore login failed: " + e.reason());
-			logger.error("Failed to scrape Evergore", failure);
-			throw failure;
-		}
-	}
-
-	private void quit(GameSession game) {
-		try {
-			game.close();
-		} catch (RuntimeException e) {
-			logger.error("Failed to quit the WebDriver", e);
 		}
 	}
 

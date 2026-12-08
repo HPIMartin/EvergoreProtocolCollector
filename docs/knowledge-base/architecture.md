@@ -11,10 +11,11 @@
         │
         ▼
    GameSessionHolder.open()   (one signed-in browser from the GameSessions port, SeleniumGameSessions; a
-        │                      failed sign-in is logged and leaves no session, and every read then signs in on its own)
+        │                      failed sign-in is logged and leaves no session: the protocols are then not read and
+        │                      only the stock reading signs in on its own)
         ▼
    EvergoreDataExtractor.loadData()
-        │  1. PageSource (port) → SeleniumPageSource (Selenium adapter)  ──Selenium──▶  evergore.de (reads through the held session, or signs in on its own; paginate bank + Lager protocols)
+        │  1. PageSource.load(the holder's current session) (port) → SeleniumPageSource (Selenium adapter)  ──Selenium──▶  evergore.de (reads through the session handed in, signs in nowhere; paginate bank + Lager protocols)
         │  2. EntityParser.parse → EntryFactory   (raw text ▶ domain Entry list, regex, dedup)
         │  3. map Entry ▶ BankEntry / StorageEntry
         │  4. dedup over the whole scraped window: fetch repo.getAllSince(min scraped timestamp) and
@@ -105,14 +106,14 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
 - **Application use-cases (framework-free):** `application/{EvergoreDataExtractor,EvergoreDataEvaluator}`
   (collect + evaluate coordinators) · `application/GuildStockReading` (the stock reading of every
   collection, above) · `application/GameSessionHolder` (opens the one game session of a collection
-  through `dataExtraction/GameSessions`, hands it to both reads and closes it) · `application/LastRunStatus` (monitoring seam: what the
+  through `dataExtraction/GameSessions`, and closes it; `EvergoreDataExtractor` and `GuildStockReading` hand its session to their page sources) · `application/LastRunStatus` (monitoring seam: what the
   last run reached, see the pipeline above) · `application/CreateAccounts` (the account step of the
   pipeline) · `application/{LogIn,ChooseNewPassword,AdminKey}` (a login by name and password, its
   second step after a reset, and the console's admin key, below). Plain objects, wired in `ApplicationFactory`.
 - **Extraction pipeline:** `helper/selenium/{Browser,Driver,FileLoader}` ·
   `dataExtraction/website/SeleniumPageSource` (Selenium adapter: pagination; reads through the session
-  the `GameSessionHolder` holds and signs in on its own, quitting only its own browser, where none is
-  held or the one held is unusable; implements `PageSource`) ·
+  handed to `load` and never closes it, signs in nowhere, and fails the scrape where none is handed in
+  or the one handed in is unusable; implements `PageSource`) ·
   `dataExtraction/website/SeleniumGameSessions` (the one place that starts a browser and signs in,
   login, cookie banner; implements `GameSessions`; a failure is a `GameSessionFailed` carrying the
   quoted reason) · `PageContents` (DTO) · `parser/{EntityParser,EntryFactory,ItemLine}` (text ▶
@@ -690,8 +691,8 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
       reason of a failed login to the game and a stored `last_updated` that names no minute;
     - the message of an exception the log prints carries such a value only through it too: the
       avatar of a ledger row without its instant, the unknown transfer type a row holds and the
-      reason of a failed login to the game, which `SeleniumPageSource` rethrows as an
-      `IllegalStateException` with the quoted reason and without the game's own exception as its
+      reason of a failed login to the game, which `SeleniumGameSessions` throws as a
+      `GameSessionFailed` with the quoted reason and without the game's own exception as its
       cause (the trace of that exception is lost, its text is in the quoted reason; author
       decision 2026-12-07).
 
@@ -716,7 +717,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
 | Persistence (bank / storage / meta) | ✅ Exists, done right |
 | File / driver access (`FileLoader`) | ✅ Exists, done right |
 | Logging (`Logger`) | ✅ Exists, done right |
-| **Page source (scrape raw protocol)** | ✅ `PageSource` interface in `dataExtraction`; `EvergoreDataExtractor` depends on it; `SeleniumPageSource` implements it, opening a session through the injected `GameSessions` where none is held. |
+| **Page source (scrape raw protocol)** | ✅ `PageSource` interface in `dataExtraction`; `EvergoreDataExtractor` depends on it; `SeleniumPageSource` implements it, reading through the session `load` is handed (the one `GameSessionHolder` holds, which `EvergoreDataExtractor` passes) and signing in nowhere. |
 | Output / presentation | 🟡 Partial: the `api` controllers map repository records to `wire` records in place; no outbound presentation port. The rendering itself sits outside the service, in the SPA. |
 
 - **The open violation: `Configuration` is config in name only** (making it real: backlog C1):

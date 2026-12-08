@@ -26,17 +26,20 @@ public class EvergoreDataExtractor {
 	private final StorageRepository storageRepo;
 	private final ShownBlueprintMovements shownMovements;
 	private final EntityParser parser;
+	private final GameSessionHolder sessions;
 
-	public EvergoreDataExtractor(PageSource pageSource, BankRepository bankRepo, StorageRepository storageRepo, ShownBlueprintMovements shownMovements, EntityParser parser) {
+	public EvergoreDataExtractor(PageSource pageSource, BankRepository bankRepo, StorageRepository storageRepo, ShownBlueprintMovements shownMovements, EntityParser parser,
+			GameSessionHolder sessions) {
 		this.pageSource = pageSource;
 		this.bankRepo = bankRepo;
 		this.storageRepo = storageRepo;
 		this.shownMovements = shownMovements;
 		this.parser = parser;
+		this.sessions = sessions;
 	}
 
 	public void loadData() {
-		PageContents load = pageSource.load();
+		PageContents load = pageSource.load(sessions.current());
 		updateBankEntries(parser.parse(load.bank()));
 		updateLagerEntries(parser.parse(load.lager()));
 	}

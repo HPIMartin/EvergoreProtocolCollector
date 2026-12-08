@@ -58,7 +58,8 @@ class GameSessionHolderTest {
 
 		Optional<GameSession> current = tested.current();
 		assertThat(current).isEmpty();
-		assertThat(logger.warnMessages()).containsExactly("No game session was opened, so every read signs in on its own: \"Login refused\\u000aINFO forged line\"");
+		assertThat(logger.warnMessages())
+				.containsExactly("No game session was opened, so the protocols are not read and the stock reading signs in on its own: \"Login refused\\u000aINFO forged line\"");
 	}
 
 	@Test

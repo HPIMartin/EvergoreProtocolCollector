@@ -194,7 +194,7 @@ class SmokeTest {
 		private final BootSignalRecorder signals;
 
 		public TestEvergoreDataExtractor(BootSignalRecorder signals) {
-			super(null, null, null, null, null);
+			super(null, null, null, null, null, null);
 			this.signals = signals;
 		}
 

@@ -98,8 +98,8 @@ public class ApplicationFactory {
 
 	@Singleton
 	public EvergoreDataExtractor evergoreDataExtractor(PageSource pageSource, BankRepository bankRepo, StorageRepository storageRepo, ShownBlueprintMovements shownMovements,
-			EntityParser parser) {
-		return new EvergoreDataExtractor(pageSource, bankRepo, storageRepo, shownMovements, parser);
+			EntityParser parser, GameSessionHolder sessions) {
+		return new EvergoreDataExtractor(pageSource, bankRepo, storageRepo, shownMovements, parser, sessions);
 	}
 
 	@Singleton
