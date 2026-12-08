@@ -126,6 +126,26 @@ class StockPageReaderTest {
 		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.STADTLAGER).hasFieldOrPropertyWithValue("row", Optional.of(itemLine));
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = {"5 Kristall (abc)", "3 Ring +2", "2 Kurzschwert +1 (100)", "1 Kurzschwert (100) +1 kaputt", "3 Heiltrank (klein)"})
+	void failsNamingTheRowWhoseItemLineHoldsTextTheReaderDoesNotRead(String itemLine) {
+		List<String> pages = List.of(page(1, townRow(itemLine)));
+
+		Throwable thrown = catchThrowable(() -> tested.read(STADTLAGER, pages));
+
+		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.STADTLAGER).hasFieldOrPropertyWithValue("row", Optional.of(itemLine));
+	}
+
+	@ParameterizedTest(name = "the row \"{0}\" is named, as a row the game never shows")
+	@ValueSource(strings = {"0 Zwirn", "5  (3)", "3 X ()", "3 X (150)"})
+	void failsNamingTheRowOfAnItemLineTheGameNeverShows(String itemLine) {
+		List<String> pages = List.of(page(1, townRow(itemLine)));
+
+		Throwable thrown = catchThrowable(() -> tested.read(STADTLAGER, pages));
+
+		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.STADTLAGER).hasFieldOrPropertyWithValue("row", Optional.of(itemLine));
+	}
+
 	@Test
 	void failsNamingTheRowWhenThePageEndsBeforeItsAccessLine() {
 		List<String> pages = List.of(page(1, "1 Zwirn\nHandwerksmaterial (Verarbeitung ab Stufe 0)"));

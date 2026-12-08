@@ -14,6 +14,7 @@ import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPart;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.StockReadFailure;
 
 public class StockPageReader {
+	private static final int HIGHEST_QUALITY = 100;
 	private static final String END_OF_ROWS = "Hilfe & Informationen";
 	private static final List<String> ACCESS_LINE_STARTS = List.of("Lagerzugriff ", "Kein Lagerzugriff ");
 	private static final Pattern GUILD_TAG = Pattern.compile("^\\[.*\\]$");
@@ -70,13 +71,21 @@ public class StockPageReader {
 	}
 
 	private void add(Storage storage, String itemLine, Map<StockHolding, Integer> sums) {
+		ItemLine line = ItemLine.parseWhole(itemLine).orElseThrow(() -> unreadable(storage, itemLine));
 		try {
-			ItemLine line = ItemLine.parse(itemLine).orElseThrow(NumberFormatException::new);
-			StockHolding key = new StockHolding(storage, line.name(), line.quality().map(Integer::valueOf), line.variant(), 0);
-			sums.merge(key, Integer.parseInt(line.quantity()), Integer::sum);
+			int quantity = Integer.parseInt(line.quantity());
+			Optional<Integer> quality = line.quality().map(Integer::valueOf);
+			if (quantity == 0 || line.name().isEmpty() || quality.filter(value -> value > HIGHEST_QUALITY).isPresent()) {
+				throw unreadable(storage, itemLine);
+			}
+			sums.merge(new StockHolding(storage, line.name(), quality, line.variant(), 0), quantity, Integer::sum);
 		} catch (NumberFormatException e) {
-			throw new StockReadFailure(StockPart.of(storage), Optional.of(itemLine));
+			throw unreadable(storage, itemLine);
 		}
+	}
+
+	private StockReadFailure unreadable(Storage storage, String itemLine) {
+		return new StockReadFailure(StockPart.of(storage), Optional.of(itemLine));
 	}
 
 	private StockHolding withQuantity(StockHolding key, int quantity) {
