@@ -204,7 +204,6 @@ Feature: Collecting the guild protocols from the game
         | 01.01.2026 12:00 | Aurora | 1     | Kristall-Schwert (Plan) | 100      | Entnahme |
         | 01.01.2026 12:00 | Aurora | 1     | Kristall-Schwert        | 100      | Entnahme |
 
-    @wip
     Scenario Outline: A blueprint movement stored under both names counts <count> <while>
       In the second row the game's protocol has moved on: it shows Boreas's later deposit and no longer
       Aurora's withdrawal.
@@ -227,7 +226,6 @@ Feature: Collecting the guild protocols from the game
         | twice | while the game shows it          | 01.01.2026 12:00 Aurora Entnahme    | 1 Kristall-Schwert (Plan) | 02.01.2026 05:00 | 3.360      |
         | once  | when the game no longer shows it | 02.01.2026 12:00 Boreas Einlagerung | 1 Eisenbarren             | 03.01.2026 05:00 | 1.680      |
 
-    @wip
     Scenario: A night whose read of the game fails leaves a blueprint movement under both names counting twice
       Given the guild storage ledger holds:
         | Zeitpunkt        | Avatar | Menge | Gegenstand              | Qualität | Vorgang  |
@@ -244,7 +242,6 @@ Feature: Collecting the guild protocols from the game
       When a member opens the overview
       Then Aurora's "Entnahme" is 3.360
 
-    @wip
     Scenario Outline: A blueprint's row under the name without " (Plan)" that no longer counts still names its item on <surface> where the price list does not know it
       Given the guild storage ledger holds:
         | Zeitpunkt        | Avatar | Menge | Gegenstand         | Qualität | Vorgang  |

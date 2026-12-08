@@ -26,6 +26,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.roundTrip.RoundTrip;
 import dev.schoenberg.evergore.protocolParser.businessLogic.roundTrip.RoundTripAbstention;
 import dev.schoenberg.evergore.protocolParser.businessLogic.roundTrip.RoundTripDetector;
 import dev.schoenberg.evergore.protocolParser.businessLogic.roundTrip.RoundTripReport;
+import dev.schoenberg.evergore.protocolParser.businessLogic.storage.BlueprintTwins;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageEntry;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageRepository;
 import dev.schoenberg.evergore.protocolParser.domain.CatalogLookup;
@@ -49,15 +50,17 @@ public class EvergoreDataEvaluator {
 	private final BankRepository bankRepo;
 	private final StorageRepository storageRepo;
 	private final KnownAvatars knownAvatars;
+	private final ShownBlueprintMovements shownMovements;
 	private final Clock clock;
 	private final Logger logger;
 
-	public EvergoreDataEvaluator(MetaInformationRepository metaRepo, StorageRepository storageRepo, BankRepository bankRepo, KnownAvatars knownAvatars, Clock clock,
-			Logger logger) {
+	public EvergoreDataEvaluator(MetaInformationRepository metaRepo, StorageRepository storageRepo, BankRepository bankRepo, KnownAvatars knownAvatars,
+			ShownBlueprintMovements shownMovements, Clock clock, Logger logger) {
 		this.metaRepo = metaRepo;
 		this.bankRepo = bankRepo;
 		this.storageRepo = storageRepo;
 		this.knownAvatars = knownAvatars;
+		this.shownMovements = shownMovements;
 		this.clock = clock;
 		this.logger = logger;
 	}
@@ -74,7 +77,11 @@ public class EvergoreDataEvaluator {
 		List<String> guild = knownAvatars.sortedByName();
 		Optional<Instant> runBeforeThisOne = beforeThisRun.lastRecomputeOf(guild.stream().filter(beforeThisRun::storesSumsOf).toList());
 
-		guild.forEach(avatar -> collectInformationOf(avatar, runInstant, recomputed, unknownItemNames, zeroValuedItemNames, failedAvatarNames, roundTrips, roundTripAbstentions));
+		List<StorageEntry> shown = shownMovements.all();
+
+		guild
+				.forEach(avatar -> collectInformationOf(avatar, runInstant, shown, recomputed, unknownItemNames, zeroValuedItemNames, failedAvatarNames, roundTrips,
+						roundTripAbstentions));
 		failedAvatarNames.forEach(avatar -> seedRecomputeInstantOf(avatar, beforeThisRun, runBeforeThisOne, recomputed));
 		recomputed.add(new MetaInformation<>(getLastUpdatedKey(), LocalDateTime.ofInstant(runInstant, clock.getZone())));
 		recomputed.add(new MetaInformation<>(getLastUpdatedAtKey(), runInstant.truncatedTo(MINUTES)));
@@ -93,24 +100,25 @@ public class EvergoreDataEvaluator {
 		runBeforeThisOne.ifPresent(previousRun -> recomputed.add(new MetaInformation<>(key, previousRun)));
 	}
 
-	private void collectInformationOf(String avatar, Instant runInstant, List<MetaInformation<?>> recomputed, List<String> unknownItemNames, List<String> zeroValuedItemNames,
-			List<String> failedAvatarNames, List<RoundTrip> roundTrips, List<RoundTripAbstention> roundTripAbstentions) {
+	private void collectInformationOf(String avatar, Instant runInstant, List<StorageEntry> shown, List<MetaInformation<?>> recomputed, List<String> unknownItemNames,
+			List<String> zeroValuedItemNames, List<String> failedAvatarNames, List<RoundTrip> roundTrips, List<RoundTripAbstention> roundTripAbstentions) {
 		try {
-			recomputed.addAll(informationOf(avatar, runInstant, unknownItemNames, zeroValuedItemNames, roundTrips, roundTripAbstentions));
+			recomputed.addAll(informationOf(avatar, runInstant, shown, unknownItemNames, zeroValuedItemNames, roundTrips, roundTripAbstentions));
 		} catch (RuntimeException failure) {
 			logger.error("Unable to recompute the sums of " + LogText.quoted(avatar) + "; keeping the stored ones.", failure);
 			failedAvatarNames.add(avatar);
 		}
 	}
 
-	private List<MetaInformation<?>> informationOf(String avatar, Instant runInstant, List<String> unknownItemNames, List<String> zeroValuedItemNames, List<RoundTrip> roundTrips,
-			List<RoundTripAbstention> roundTripAbstentions) {
+	private List<MetaInformation<?>> informationOf(String avatar, Instant runInstant, List<StorageEntry> shown, List<String> unknownItemNames, List<String> zeroValuedItemNames,
+			List<RoundTrip> roundTrips, List<RoundTripAbstention> roundTripAbstentions) {
 		List<MetaInformation<?>> information = new ArrayList<>(bankInformationOf(avatar));
-		List<ResolvedStorageEntry> resolvedEntries = storageRepo
+		List<ResolvedStorageEntry> everyEntry = storageRepo
 				.getAllFor(avatar)
 				.stream()
 				.map(entry -> new ResolvedStorageEntry(entry, findItem(entry, unknownItemNames, zeroValuedItemNames)))
 				.toList();
+		List<ResolvedStorageEntry> resolvedEntries = BlueprintTwins.counting(everyEntry, ResolvedStorageEntry::entry, shown);
 		information.addAll(storageInformationOf(avatar, resolvedEntries));
 		RoundTripReport report = RoundTripDetector.detect(avatar, resolvedEntries);
 		roundTrips.addAll(report.roundTrips());

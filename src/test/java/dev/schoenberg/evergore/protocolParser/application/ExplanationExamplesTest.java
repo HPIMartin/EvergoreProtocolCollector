@@ -249,7 +249,8 @@ class ExplanationExamplesTest {
 		storageRepo.seedAvatars(List.copyOf(storage.keySet()));
 		KnownAvatars knownAvatars = new KnownAvatars(bankRepo, storageRepo);
 
-		new EvergoreDataEvaluator(metaRepo, storageRepo, bankRepo, knownAvatars, Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), new LoggerSpy()).evaluateData();
+		new EvergoreDataEvaluator(metaRepo, storageRepo, bankRepo, knownAvatars, new FakeShownBlueprintMovements(), Clock.fixed(Instant.EPOCH, ZoneOffset.UTC), new LoggerSpy())
+				.evaluateData();
 		return new AvatarContributions(knownAvatars, metaRepo, bankRepo, storageRepo).ofEveryKnownAvatar();
 	}
 

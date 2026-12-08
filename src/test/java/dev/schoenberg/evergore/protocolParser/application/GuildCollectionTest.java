@@ -217,7 +217,7 @@ class GuildCollectionTest {
 		List<String> zeroValuedItems = List.of();
 
 		FailableEvaluator() {
-			super(new FakeMetaInformationRepository(), new StorageRepositoryStub(), new BankRepositoryStub(), null, Clock.fixed(FIXED_NOW, ZoneOffset.UTC), new LoggerSpy());
+			super(new FakeMetaInformationRepository(), new StorageRepositoryStub(), new BankRepositoryStub(), null, null, Clock.fixed(FIXED_NOW, ZoneOffset.UTC), new LoggerSpy());
 		}
 
 		@Override

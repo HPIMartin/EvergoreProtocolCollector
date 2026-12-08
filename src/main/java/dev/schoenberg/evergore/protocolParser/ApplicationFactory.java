@@ -111,8 +111,8 @@ public class ApplicationFactory {
 
 	@Singleton
 	public EvergoreDataEvaluator evergoreDataEvaluator(MetaInformationRepository metaRepo, StorageRepository storageRepo, BankRepository bankRepo, KnownAvatars knownAvatars,
-			Clock clock, Logger logger) {
-		return new EvergoreDataEvaluator(metaRepo, storageRepo, bankRepo, knownAvatars, clock, logger);
+			ShownBlueprintMovements shownMovements, Clock clock, Logger logger) {
+		return new EvergoreDataEvaluator(metaRepo, storageRepo, bankRepo, knownAvatars, shownMovements, clock, logger);
 	}
 
 	@Singleton

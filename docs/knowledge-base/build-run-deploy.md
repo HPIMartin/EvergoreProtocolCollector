@@ -1270,6 +1270,10 @@ runner"). Test-only; the production scrape keeps its own browser.
   recompute never refreshes them, so they are inert; a **rollback to the previous jar would read
   them and serve stale values**, frozen at the last run before the upgrade. Clear them by hand if a
   rollback is ever kept rather than reverted.
+- **A blueprint movement stored under its cut name before this release counts twice for up to about
+  30 days.** The first collections of the release read the game's protocol again, which still shows
+  the movement, now with ` (Plan)`: the stored row under the cut name and the new row of the blueprint
+  both count until the game stops showing the movement (`BlueprintTwins`).
 - Scraping depends on live evergore.de markup/selectors and a valid login → brittle by nature.
 - Bundled `gecko-*-win.exe` drivers are Windows-only and version-pinned; the container uses its
   own Firefox/driver. Consider Selenium Manager / WebDriverManager.

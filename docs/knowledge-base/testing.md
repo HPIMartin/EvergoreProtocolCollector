@@ -670,6 +670,11 @@ The comparison is **scripted** (decision 2026-10-10) and **value-wise, not byte-
   - A field only the running side serves is never an expected addition.
 - **Expected deviations:** none beyond those additions (decision 2026-10-14).
   - Every other difference between the two sides is a finding.
+  - The release that carries the blueprint rule (`BlueprintTwins`) shows none over a snapshot read
+    before it: no stored row has a name with ` (Plan)`, so no row under a cut name has a twin.
+    - After its first collections, a blueprint movement stored under the cut name that the game
+      serves again with ` (Plan)` counts twice for as long as the game shows it, up to the 30
+      days it serves: [build-run-deploy.md](build-run-deploy.md), "Notable runtime risks", names it.
 - **Exit status:**
   - `0`: no finding.
   - `1`: at least one finding.

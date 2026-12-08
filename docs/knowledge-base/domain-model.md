@@ -329,9 +329,22 @@ per avatar, sums start at **zero** and aggregate over **every stored entry** for
     gold, never exactly half a gold.
   - That rests on the game alone: the parser and the valuation accept a quality on any item.
   - `EvergoreItemTest` keeps every equipment price a whole hundred.
+- **A blueprint movement stored under both names counts twice while the game shows it, once
+  after** (`BlueprintTwins`, author answer 2026-12-08, open-questions.md):
+  - a stored row under the cut name, such as `Kristall-Schwert`, whose twin under the name with
+    ` (Plan)` is stored too (same instant, avatar, quantity, quality and type) counts only while
+    that twin is among the ` (Plan)` movements the last successful read of the protocols found
+    (`ShownBlueprintMovements`);
+  - twins pair one to one: the n-th row under the cut name pairs with the n-th stored twin, and
+    a row without a twin always counts, as does every row under a name with ` (Plan)`;
+  - a night whose read fails leaves the shown movements as they were, so the rows keep counting as
+    the night before;
+  - both rows stay in the ledgers; only the sums and the round-trip detection read the rows that
+    count;
+  - a name no row of which counts still reaches the unknown names: they come from every stored row.
 - **The same resolved storage entries feed the round-trip detection.** Each avatar's ledger is
-  resolved into `ResolvedStorageEntry`s once, valued as above and handed to
-  `RoundTripDetector.detect(avatar, entries)`; its `RoundTripReport` is collected into the run's
+  resolved into `ResolvedStorageEntry`s once, valued as above and, the rows that count only,
+  handed to `RoundTripDetector.detect(avatar, entries)`; its `RoundTripReport` is collected into the run's
   `EvaluationResult` as `roundTrips` and `roundTripAbstentions`, per run, over the full recompute,
   the same way an unknown item or a failed avatar is. An avatar whose ledger read throws contributes
   neither, because the throw precedes both the valuation and the detection.

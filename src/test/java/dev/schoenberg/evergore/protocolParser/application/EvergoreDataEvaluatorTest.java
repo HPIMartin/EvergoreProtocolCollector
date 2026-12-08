@@ -66,6 +66,7 @@ class EvergoreDataEvaluatorTest {
 	private FakeMetaInformationRepository metaRepo;
 	private BankRepositoryStub bankRepo;
 	private StorageRepositoryStub storageRepo;
+	private FakeShownBlueprintMovements shownMovements;
 	private LoggerSpy logger;
 	private EvergoreDataEvaluator tested;
 
@@ -74,8 +75,10 @@ class EvergoreDataEvaluatorTest {
 		metaRepo = new FakeMetaInformationRepository();
 		bankRepo = new BankRepositoryStub();
 		storageRepo = new StorageRepositoryStub();
+		shownMovements = new FakeShownBlueprintMovements();
 		logger = new LoggerSpy();
-		tested = new EvergoreDataEvaluator(metaRepo, storageRepo, bankRepo, new KnownAvatars(bankRepo, storageRepo), Clock.fixed(FIXED_NOW, ZoneOffset.UTC), logger);
+		tested = new EvergoreDataEvaluator(metaRepo, storageRepo, bankRepo, new KnownAvatars(bankRepo, storageRepo), shownMovements, Clock.fixed(FIXED_NOW, ZoneOffset.UTC),
+				logger);
 	}
 
 	@Test
@@ -149,7 +152,8 @@ class EvergoreDataEvaluatorTest {
 	void stampsOneAndTheSameRecomputeInstantForEveryAvatarOfARunWhileTheClockKeepsTicking() {
 		bankRepo.seedAvatars(List.of(AVATAR, BANK_ONLY_AVATAR));
 		storageRepo.seedAvatars(List.of(STORAGE_ONLY_AVATAR));
-		EvergoreDataEvaluator ticking = new EvergoreDataEvaluator(metaRepo, storageRepo, bankRepo, new KnownAvatars(bankRepo, storageRepo), new TickingClock(), logger);
+		EvergoreDataEvaluator ticking = new EvergoreDataEvaluator(metaRepo, storageRepo, bankRepo, new KnownAvatars(bankRepo, storageRepo), shownMovements, new TickingClock(),
+				logger);
 
 		ticking.evaluateData();
 
@@ -319,7 +323,8 @@ class EvergoreDataEvaluatorTest {
 		storageRepo.seedAvatars(List.of());
 		bankRepo.failOn(UNREADABLE_AVATAR);
 
-		new EvergoreDataEvaluator(handEdited, storageRepo, bankRepo, new KnownAvatars(bankRepo, storageRepo), Clock.fixed(FIXED_NOW, ZoneOffset.UTC), logger).evaluateData();
+		new EvergoreDataEvaluator(handEdited, storageRepo, bankRepo, new KnownAvatars(bankRepo, storageRepo), shownMovements, Clock.fixed(FIXED_NOW, ZoneOffset.UTC), logger)
+				.evaluateData();
 
 		assertThat(handEdited.snapshot().get(getBankPlacement(AVATAR))).contains(0L);
 		assertThat(handEdited.snapshot().get(getSumsRecomputedAt(AVATAR))).contains(FIXED_NOW);
@@ -346,7 +351,8 @@ class EvergoreDataEvaluatorTest {
 		storageRepo.seedAvatars(List.of());
 		bankRepo.failOn(UNREADABLE_AVATAR);
 
-		new EvergoreDataEvaluator(handEdited, storageRepo, bankRepo, new KnownAvatars(bankRepo, storageRepo), Clock.fixed(FIXED_NOW, ZoneOffset.UTC), logger).evaluateData();
+		new EvergoreDataEvaluator(handEdited, storageRepo, bankRepo, new KnownAvatars(bankRepo, storageRepo), shownMovements, Clock.fixed(FIXED_NOW, ZoneOffset.UTC), logger)
+				.evaluateData();
 
 		assertThat(handEdited.snapshot().get(getSumsRecomputedAt(AVATAR))).contains(FIXED_NOW);
 	}
@@ -384,7 +390,8 @@ class EvergoreDataEvaluatorTest {
 	void stampsTheSecondRunsOwnInstantOnEveryAvatarItRefreshesAgain() {
 		bankRepo.seedAvatars(List.of(AVATAR, BANK_ONLY_AVATAR));
 		storageRepo.seedAvatars(List.of());
-		EvergoreDataEvaluator ticking = new EvergoreDataEvaluator(metaRepo, storageRepo, bankRepo, new KnownAvatars(bankRepo, storageRepo), new TickingClock(), logger);
+		EvergoreDataEvaluator ticking = new EvergoreDataEvaluator(metaRepo, storageRepo, bankRepo, new KnownAvatars(bankRepo, storageRepo), shownMovements, new TickingClock(),
+				logger);
 		ticking.evaluateData();
 
 		ticking.evaluateData();
@@ -736,7 +743,7 @@ class EvergoreDataEvaluatorTest {
 		flakyStorage.seedEntries(AVATAR, List.of(storagePlacement(LEINENTUCH.ingameName, 1, 100)));
 		flakyStorage.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
-		EvergoreDataEvaluator flakyEvaluator = new EvergoreDataEvaluator(metaRepo, flakyStorage, bankRepo, new KnownAvatars(bankRepo, flakyStorage),
+		EvergoreDataEvaluator flakyEvaluator = new EvergoreDataEvaluator(metaRepo, flakyStorage, bankRepo, new KnownAvatars(bankRepo, flakyStorage), shownMovements,
 				Clock.fixed(FIXED_NOW, ZoneOffset.UTC), logger);
 		flakyStorage.failOnNextCall = true;
 
@@ -752,7 +759,7 @@ class EvergoreDataEvaluatorTest {
 		FlakyStorageRepositoryStub flakyStorage = new FlakyStorageRepositoryStub();
 		flakyStorage.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
-		EvergoreDataEvaluator flakyEvaluator = new EvergoreDataEvaluator(metaRepo, flakyStorage, bankRepo, new KnownAvatars(bankRepo, flakyStorage),
+		EvergoreDataEvaluator flakyEvaluator = new EvergoreDataEvaluator(metaRepo, flakyStorage, bankRepo, new KnownAvatars(bankRepo, flakyStorage), shownMovements,
 				Clock.fixed(FIXED_NOW, ZoneOffset.UTC), logger);
 		flakyStorage.failOnNextCall = true;
 
@@ -779,7 +786,8 @@ class EvergoreDataEvaluatorTest {
 	@Test
 	void writesLastUpdatedInBerlinWallClockNotUtcAfterASuccessfulRun() {
 		Instant nearMidnightUtc = Instant.parse("2026-06-21T23:30:00Z");
-		tested = new EvergoreDataEvaluator(metaRepo, storageRepo, bankRepo, new KnownAvatars(bankRepo, storageRepo), Clock.fixed(nearMidnightUtc, APP_ZONE), logger);
+		tested = new EvergoreDataEvaluator(metaRepo, storageRepo, bankRepo, new KnownAvatars(bankRepo, storageRepo), shownMovements, Clock.fixed(nearMidnightUtc, APP_ZONE),
+				logger);
 		bankRepo.seedAvatars(List.of());
 		storageRepo.seedAvatars(List.of());
 
@@ -791,7 +799,8 @@ class EvergoreDataEvaluatorTest {
 	@Test
 	void writesTheRunsInstantToTheMinuteBesideItsBerlinWallClock() {
 		Instant inTheSecondPassOfTwoThirty = Instant.parse("2026-10-25T01:30:20Z");
-		tested = new EvergoreDataEvaluator(metaRepo, storageRepo, bankRepo, new KnownAvatars(bankRepo, storageRepo), Clock.fixed(inTheSecondPassOfTwoThirty, APP_ZONE), logger);
+		tested = new EvergoreDataEvaluator(metaRepo, storageRepo, bankRepo, new KnownAvatars(bankRepo, storageRepo), shownMovements,
+				Clock.fixed(inTheSecondPassOfTwoThirty, APP_ZONE), logger);
 		bankRepo.seedAvatars(List.of());
 		storageRepo.seedAvatars(List.of());
 
@@ -809,6 +818,53 @@ class EvergoreDataEvaluatorTest {
 	@Test
 	void carriesARoundTripDetectedOverTheLedgerInTheResult() {
 		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl(FEDERN.ingameName, 100, 100), storagePlacement(FEDERN.ingameName, 100, 100)));
+		storageRepo.seedAvatars(List.of(AVATAR));
+		bankRepo.seedAvatars(List.of());
+
+		EvaluationResult result = tested.evaluateData();
+
+		assertThat(result.roundTrips()).containsExactly(new RoundTrip(AVATAR, FEDERN, 100));
+	}
+
+	@Test
+	void sumsBothRowsOfABlueprintMovementStoredUnderBothNamesWhileTheGameShowsIt() {
+		StorageEntry twin = storageWithdrawl("Kristall-Schwert (Plan)", 1, 100);
+		storageRepo.seedEntries(AVATAR, List.of(twin, storageWithdrawl("Kristall-Schwert", 1, 100)));
+		storageRepo.seedAvatars(List.of(AVATAR));
+		bankRepo.seedAvatars(List.of());
+		shownMovements.replaceWith(List.of(twin));
+
+		tested.evaluateData();
+
+		assertThat(metaRepo.<Double>get(getStorageWithdrawl(AVATAR))).contains(2 * EvergoreItem.KRISTALL_SCHWERT.getWithdrawlValue());
+	}
+
+	@Test
+	void sumsOnlyTheRowUnderTheNameWithThePlanOnceTheGameNoLongerShowsTheMovement() {
+		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl("Kristall-Schwert (Plan)", 1, 100), storageWithdrawl("Kristall-Schwert", 1, 100)));
+		storageRepo.seedAvatars(List.of(AVATAR));
+		bankRepo.seedAvatars(List.of());
+
+		tested.evaluateData();
+
+		assertThat(metaRepo.<Double>get(getStorageWithdrawl(AVATAR))).contains(EvergoreItem.KRISTALL_SCHWERT.getWithdrawlValue());
+	}
+
+	@Test
+	void namesTheUnknownItemOfEveryRowEvenOfOneThatNoLongerCounts() {
+		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl("Unobtainium (Plan)", 1, 100), storageWithdrawl("Unobtainium", 1, 100)));
+		storageRepo.seedAvatars(List.of(AVATAR));
+		bankRepo.seedAvatars(List.of());
+
+		EvaluationResult result = tested.evaluateData();
+
+		assertThat(result.unknownItemNames()).containsExactly("Unobtainium (Plan)", "Unobtainium");
+	}
+
+	@Test
+	void leavesARoundTripToTheRowsThatCount() {
+		StorageEntry twin = storageWithdrawl("Federn (Plan)", 100, 100);
+		storageRepo.seedEntries(AVATAR, List.of(twin, storageWithdrawl("Federn", 100, 100), storagePlacement("Federn", 200, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 
@@ -902,7 +958,7 @@ class EvergoreDataEvaluatorTest {
 		bank.seedAvatars(List.of(AVATAR, UNREADABLE_AVATAR));
 		List.of(failing).forEach(bank::failOn);
 		storageRepo.seedAvatars(List.of());
-		new EvergoreDataEvaluator(metaRepo, storageRepo, bank, new KnownAvatars(bank, storageRepo), Clock.fixed(runInstant, ZoneOffset.UTC), logger).evaluateData();
+		new EvergoreDataEvaluator(metaRepo, storageRepo, bank, new KnownAvatars(bank, storageRepo), shownMovements, Clock.fixed(runInstant, ZoneOffset.UTC), logger).evaluateData();
 		return bank;
 	}
 
