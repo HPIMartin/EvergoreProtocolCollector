@@ -566,6 +566,12 @@ Read on 2026-12-07 through `GameCatalogScrapeCheck`, with the scraper's account 
 - **One holding, several rows:** a good stood on one row per storage; one gear item at one quality
   and variant stood on up to 9 rows, split by owner and maker.
   - A name can stand in both storages: gems, blueprints and `Mystische Essenz` did.
+- **What the stock reading keeps** (`StockPageReader`): a holding is the sum of the rows of one
+  storage, item, quality and variant.
+  - The item line is read as a protocol's is (`ItemLine`), the variant `+1` kept apart from the
+    item without it and a blueprint's ` (Plan)` in its name.
+  - A row it cannot read, or rows that do not add up to the page's `(Gesamt: N)`, fail the whole
+    reading and name the storage.
 - **What the protocols' item-line reading drops** (`EntryFactory`):
   - the variant: it matches `+1` and keeps no trace of it, as the parser pin above intends for the
     protocols;

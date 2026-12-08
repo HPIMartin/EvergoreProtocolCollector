@@ -1199,8 +1199,8 @@ date, **per line**, so a later partial re-scrape re-dates only the rows it touch
   - It was derived from the HTML of the same read, not from the committed text, so a reader of the
     text has an expectation made apart from it.
   - Its 574 `stock` lines match the pages' totals, `(Gesamt: 460)` and `(Gesamt: 114)`.
-- No test reads either yet; the nightly stock reading (**E39**) is to hold its reading of the pages
-  against them.
+- `RecordedStockPagesTest` reads the pages of each storage with `StockPageReader` and holds the
+  holdings it returns to the facts, summed per place, item, quality and variant.
 - **Re-reading the stock** names every page: the check auto-pages only `stock_out&selection=<n>`.
   - `stock_out_town` and `stock_out_guild` take `&selection=0&pos=<p>` per page, up to
     `ceil(N / 20)` for the first page's `(Gesamt: N)`.
