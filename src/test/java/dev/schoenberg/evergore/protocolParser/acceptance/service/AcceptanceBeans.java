@@ -18,6 +18,7 @@ import dev.schoenberg.evergore.protocolParser.acceptance.world.LedgerFaults;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.ScenarioTime;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSession;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSessions;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.PageContents;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PageSource;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPageSource;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.website.SeleniumGameSessions;
@@ -43,8 +44,12 @@ class AcceptanceBeans {
 
 	@Singleton
 	@Replaces(SeleniumPageSource.class)
-	PageSource pageSource(GameProtocols protocols) {
-		return protocols::pageContents;
+	PageSource pageSource(GameProtocols protocols, ScenarioTime time) {
+		return () -> {
+			PageContents contents = protocols.pageContents();
+			time.passes(protocols.readingTakes());
+			return contents;
+		};
 	}
 
 	@Singleton
@@ -55,8 +60,11 @@ class AcceptanceBeans {
 
 	@Singleton
 	@Replaces(SeleniumStockPageSource.class)
-	StockPageSource stockPageSource(GameStock stock) {
-		return handedIn -> stock.pages();
+	StockPageSource stockPageSource(GameStock stock, ScenarioTime time) {
+		return handedIn -> {
+			time.passes(stock.readingTakes());
+			return stock.pages();
+		};
 	}
 
 	private static final class StandInGameSession implements GameSession {

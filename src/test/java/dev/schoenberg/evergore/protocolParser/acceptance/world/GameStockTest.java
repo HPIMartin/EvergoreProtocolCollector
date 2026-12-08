@@ -1,5 +1,6 @@
 package dev.schoenberg.evergore.protocolParser.acceptance.world;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
@@ -91,6 +92,22 @@ class GameStockTest {
 		long balance = bankReader.read(pages.guildBank());
 
 		assertThat(balance).isEqualTo(2500);
+	}
+
+	@Test
+	void takesNoTimeToReadUntilTheScenarioSaysOtherwise() {
+		Duration takes = tested.readingTakes();
+
+		assertThat(takes).isZero();
+	}
+
+	@Test
+	void takesTheTimeToReadTheScenarioSet() {
+		tested.takes(Duration.ofMinutes(3));
+
+		Duration takes = tested.readingTakes();
+
+		assertThat(takes).isEqualTo(Duration.ofMinutes(3));
 	}
 
 	@Test

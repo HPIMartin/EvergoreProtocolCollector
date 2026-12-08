@@ -1,5 +1,6 @@
 package dev.schoenberg.evergore.protocolParser.acceptance.world;
 
+import java.time.Duration;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
@@ -11,6 +12,22 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 class GameProtocolsTest {
 	private final GameProtocols tested = new GameProtocols();
+
+	@Test
+	void takesNoTimeToReadUntilTheScenarioSaysOtherwise() {
+		Duration takes = tested.readingTakes();
+
+		assertThat(takes).isZero();
+	}
+
+	@Test
+	void takesTheTimeToReadTheScenarioSet() {
+		tested.takes(Duration.ofMinutes(2));
+
+		Duration takes = tested.readingTakes();
+
+		assertThat(takes).isEqualTo(Duration.ofMinutes(2));
+	}
 
 	@Test
 	void holdsTheAnswerBackUntilItIsReleased() throws InterruptedException {

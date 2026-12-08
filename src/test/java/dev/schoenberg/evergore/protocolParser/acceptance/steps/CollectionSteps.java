@@ -1,5 +1,6 @@
 package dev.schoenberg.evergore.protocolParser.acceptance.steps;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -9,6 +10,7 @@ import io.cucumber.java.en.Given;
 import dev.schoenberg.evergore.protocolParser.acceptance.service.RunningService;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.CollectionRuns;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtocols;
+import dev.schoenberg.evergore.protocolParser.acceptance.world.GameStock;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.LedgerFaults;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.ScenarioTime;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.ServiceLog;
@@ -23,13 +25,15 @@ public class CollectionSteps {
 
 	private final RunningService service;
 	private final GameProtocols protocols;
+	private final GameStock stock;
 	private final ScenarioTime time;
 	private final LedgerFaults faults;
 	private final ServiceLog log;
 	private final CollectionRuns runs;
 
-	public CollectionSteps(RunningService service, GameProtocols protocols, ScenarioTime time, LedgerFaults faults, ServiceLog log, CollectionRuns runs) {
+	public CollectionSteps(RunningService service, GameProtocols protocols, GameStock stock, ScenarioTime time, LedgerFaults faults, ServiceLog log, CollectionRuns runs) {
 		this.runs = runs;
+		this.stock = stock;
 		this.service = service;
 		this.protocols = protocols;
 		this.time = time;
@@ -59,6 +63,13 @@ public class CollectionSteps {
 		if (protocols.reachable()) {
 			assertThat(log.lines().subList(logged, log.lines().size())).as("the collection's log").contains(READ_THE_GAME);
 		}
+	}
+
+	@Given("the daily collection ran at {moment}, its protocols and their recompute taking {int} minutes and its reading of the stock {int} minutes")
+	public void theDailyCollectionRanAtTakingMinutes(LocalDateTime moment, int protocolMinutes, int stockMinutes) {
+		protocols.takes(Duration.ofMinutes(protocolMinutes));
+		stock.takes(Duration.ofMinutes(stockMinutes));
+		theDailyCollectionRanAt(moment);
 	}
 
 	@Given("a recompute failed at {moment}")

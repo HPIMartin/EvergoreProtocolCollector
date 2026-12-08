@@ -41,6 +41,7 @@ import dev.schoenberg.evergore.protocolParser.RawHttpClient;
 import dev.schoenberg.evergore.protocolParser.application.AccountRepository;
 import dev.schoenberg.evergore.protocolParser.application.EvergoreDataExtractor;
 import dev.schoenberg.evergore.protocolParser.application.PasswordHasher;
+import dev.schoenberg.evergore.protocolParser.application.StockReadings;
 import dev.schoenberg.evergore.protocolParser.businessLogic.account.Account;
 import dev.schoenberg.evergore.protocolParser.businessLogic.account.PasswordState;
 import dev.schoenberg.evergore.protocolParser.businessLogic.account.Role;
@@ -52,6 +53,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.base.LedgerSort;
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.FakeMetaInformationRepository;
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationRepository;
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationSnapshot;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockReading;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageEntry;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageRepository;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageRepositoryStub;
@@ -110,7 +112,7 @@ class ApiReadsOffTheEventLoopTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {AvatarSummariesController.PATH, BANK_ROUTE, "/api/v1/avatars/" + AVATAR + "/storage", AdminStatusController.PATH, AccountsController.PATH,
-			AdminUsageController.PATH})
+			AdminUsageController.PATH, StockController.PATH, StockController.PATH + "/moments"})
 	void readsTheDatabaseOnAPlatformThreadThatIsNoEventLoop(String route) {
 		int status = statusWithALogin(route);
 
@@ -379,6 +381,33 @@ class ApiReadsOffTheEventLoopTest {
 			public MetaInformationSnapshot snapshot() {
 				witnessRead();
 				return super.snapshot();
+			}
+		};
+	}
+
+	@MockBean(StockReadings.class)
+	StockReadings stockReadings() {
+		StockReading reading = new StockReading(Instant.parse("2026-01-10T04:00:00Z"), 2500L, List.of());
+		return new StockReadings() {
+			@Override
+			public void keep(StockReading kept) {}
+
+			@Override
+			public Optional<StockReading> newest() {
+				witnessRead();
+				return Optional.of(reading);
+			}
+
+			@Override
+			public Optional<StockReading> at(Instant readAt) {
+				witnessRead();
+				return Optional.of(reading);
+			}
+
+			@Override
+			public List<Instant> moments() {
+				witnessRead();
+				return List.of(reading.readAt());
 			}
 		};
 	}

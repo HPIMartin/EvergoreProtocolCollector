@@ -1,24 +1,49 @@
 package dev.schoenberg.evergore.protocolParser.acceptance.steps;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.Given;
+import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
 
+import dev.schoenberg.evergore.protocolParser.acceptance.operator.Answer;
+import dev.schoenberg.evergore.protocolParser.acceptance.operator.ClientAnswer;
+import dev.schoenberg.evergore.protocolParser.acceptance.operator.StockAnswer;
+import dev.schoenberg.evergore.protocolParser.acceptance.operator.StockAsker;
+import dev.schoenberg.evergore.protocolParser.acceptance.operator.StockQuestions;
+import dev.schoenberg.evergore.protocolParser.acceptance.operator.StockRequests;
+import dev.schoenberg.evergore.protocolParser.acceptance.world.CollectionRuns;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtocols;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameStock;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameStock.Row;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
 
+import static dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtocol.MINUTE;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.APP_ZONE;
+import static org.assertj.core.api.Assertions.assertThat;
+
 public class StockSteps {
+	private static final String ABSENT = "";
+	private static final String ROW_SEPARATOR = "|";
+	private static final int NOT_FOUND = 404;
+
 	private final GameStock stock;
 	private final GameProtocols protocols;
+	private final StockRequests requests;
+	private final ClientAnswer received;
+	private final CollectionRuns runs;
 
-	public StockSteps(GameStock stock, GameProtocols protocols) {
+	public StockSteps(GameStock stock, GameProtocols protocols, StockRequests requests, ClientAnswer received, CollectionRuns runs) {
 		this.stock = stock;
 		this.protocols = protocols;
+		this.requests = requests;
+		this.received = received;
+		this.runs = runs;
 	}
 
 	@Given("(after that collection )the game's {stockStorage} holds:")
@@ -41,6 +66,89 @@ public class StockSteps {
 		protocols.cutOff();
 	}
 
+	@When("the operator asks the service for {stockQuestion}")
+	public void theOperatorAsksTheServiceFor(String address) {
+		received.remember(requests.asTheOperator(address));
+	}
+
+	@When("a client logged in as {string} with the password {string} asks for {stockQuestion}")
+	public void aClientLoggedInAsAsksFor(String name, String password, String address) {
+		received.remember(requests.withTheLoginOf(name, password, address));
+	}
+
+	@Then("the operator finds the stock read at {moment} with {int} Gold in the Gildenkasse, holding exactly:")
+	public void theOperatorFindsTheStockReadAtHoldingExactly(LocalDateTime moment, int gold, DataTable expected) {
+		StockAnswer answer = theStockAnswer();
+
+		assertThat(answer.readAt()).as("the moment the reading started").isEqualTo(instantOf(moment).toString());
+		assertThat(answer.gildenkasse()).as("the Gildenkasse's gold").isEqualTo(gold);
+		assertThat(answer.holdingRows()).as("what the reading holds").containsExactlyInAnyOrderElementsOf(rowsOf(expected));
+	}
+
+	@Then("the operator finds the stock read at {moment} with {int} Gold in the Gildenkasse and no item")
+	public void theOperatorFindsTheStockReadAtWithNoItem(LocalDateTime moment, int gold) {
+		StockAnswer answer = theStockAnswer();
+
+		assertThat(answer.readAt()).as("the moment the reading started").isEqualTo(instantOf(moment).toString());
+		assertThat(answer.gildenkasse()).as("the Gildenkasse's gold").isEqualTo(gold);
+		assertThat(answer.holdingRows()).as("what the reading holds").isEmpty();
+	}
+
+	@Then("the operator finds the stock read {int} minutes after that collection started, with {int} Gold in the Gildenkasse, holding exactly:")
+	public void theOperatorFindsTheStockReadMinutesAfterThatCollectionStarted(int minutes, int gold, DataTable expected) {
+		Instant started = instantOf(runs.lastStart().plusMinutes(minutes));
+		StockAnswer answer = theStockAnswer();
+
+		assertThat(answer.readAt()).as("the moment the reading started").isEqualTo(started.toString());
+		assertThat(answer.gildenkasse()).as("the Gildenkasse's gold").isEqualTo(gold);
+		assertThat(answer.holdingRows()).as("what the reading holds").containsExactlyInAnyOrderElementsOf(rowsOf(expected));
+	}
+
+	@Then("the operator finds none of {namesWithAnd} in that answer")
+	public void theOperatorFindsNoneOfInThatAnswer(List<String> names) {
+		String body = received.current().body();
+
+		assertThat(body).as("the answer").doesNotContain(names);
+	}
+
+	@Then("the operator finds the moments {string}")
+	public void theOperatorFindsTheMoments(String moments) {
+		List<String> expected = List.of(moments.split(", ")).stream().map(StockSteps::momentText).toList();
+
+		assertThat(StockAnswer.of(received.current()).moments()).as("the moments of the readings, newest first").containsExactlyElementsOf(expected);
+	}
+
+	@Then("the operator finds no moment")
+	public void theOperatorFindsNoMoment() {
+		StockAnswer answer = StockAnswer.of(received.current());
+
+		assertThat(answer.status()).as("the answer's status: " + answer.body()).isEqualTo(200);
+		assertThat(answer.moments()).as("the moments of the readings").isEmpty();
+	}
+
+	@Then("the operator finds the moments of the guild's stock readings, asked for with {stockAsker}, to be {string}")
+	public void theOperatorFindsTheMomentsAskedForWithTheLoginToBe(StockAsker asker, String moments) {
+		Answer answer = asker.asks(requests, StockQuestions.MOMENTS);
+		List<String> expected = List.of(moments.split(", ")).stream().map(StockSteps::momentText).toList();
+
+		assertThat(StockAnswer.of(answer).moments()).as("the moments of the readings, newest first").containsExactlyElementsOf(expected);
+	}
+
+	@Then("the operator finds the answer that no such stock is kept")
+	public void theOperatorFindsTheAnswerThatNoSuchStockIsKept() {
+		Answer answer = received.current();
+
+		assertThat(answer.status()).as("the answer's status").isEqualTo(NOT_FOUND);
+		assertThat(answer.body()).as("the answer's body").isEmpty();
+	}
+
+	private StockAnswer theStockAnswer() {
+		StockAnswer answer = StockAnswer.of(received.current());
+
+		assertThat(answer.status()).as("the answer's status: " + answer.body()).isEqualTo(200);
+		return answer;
+	}
+
 	private static Row rowOf(Map<String, String> cells) {
 		Row row = Row.of(cell(cells, "Gegenstand"), cell(cells, "Qualität"), cell(cells, "Variante"), Integer.parseInt(cell(cells, "Menge")));
 		Optional<String> owner = Optional.of(cell(cells, "Besitzer")).filter(name -> !name.isBlank());
@@ -48,7 +156,23 @@ public class StockSteps {
 		return owner.isPresent() && access.isPresent() ? row.ownedBy(owner.get(), access.get()) : row;
 	}
 
+	private static List<String> rowsOf(DataTable expected) {
+		return expected
+				.asMaps()
+				.stream()
+				.map(cells -> String.join(ROW_SEPARATOR, cell(cells, "Lager"), cell(cells, "Gegenstand"), cell(cells, "Qualität"), cell(cells, "Variante"), cell(cells, "Menge")))
+				.toList();
+	}
+
 	private static String cell(Map<String, String> cells, String column) {
-		return Optional.ofNullable(cells.get(column)).orElse("");
+		return Optional.ofNullable(cells.get(column)).orElse(ABSENT);
+	}
+
+	private static Instant instantOf(LocalDateTime moment) {
+		return moment.atZone(APP_ZONE).toInstant();
+	}
+
+	private static String momentText(String moment) {
+		return instantOf(LocalDateTime.parse(moment, MINUTE)).toString();
 	}
 }

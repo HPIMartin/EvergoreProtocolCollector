@@ -1,5 +1,6 @@
 package dev.schoenberg.evergore.protocolParser.acceptance.world;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -16,6 +17,7 @@ public class GameStock {
 
 	private final Map<Storage, List<Row>> storages = new EnumMap<>(Storage.class);
 	private volatile long gildenkasse;
+	private volatile Duration readingTakes = Duration.ZERO;
 
 	public GameStock() {
 		for (Storage storage : Storage.values()) {
@@ -25,6 +27,14 @@ public class GameStock {
 
 	public void holds(Storage storage, List<Row> rows) {
 		storages.put(storage, List.copyOf(rows));
+	}
+
+	public void takes(Duration duration) {
+		readingTakes = duration;
+	}
+
+	public Duration readingTakes() {
+		return readingTakes;
 	}
 
 	public void gildenkasseHolds(long gold) {

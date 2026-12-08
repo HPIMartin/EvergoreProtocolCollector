@@ -1,18 +1,24 @@
 package dev.schoenberg.evergore.protocolParser.acceptance.steps;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 import io.cucumber.java.ParameterType;
 
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.LedgerName;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.RosterName;
 import dev.schoenberg.evergore.protocolParser.acceptance.operator.ArrivalWay;
+import dev.schoenberg.evergore.protocolParser.acceptance.operator.StockAsker;
+import dev.schoenberg.evergore.protocolParser.acceptance.operator.StockQuestions;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
 
 import static dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtocol.MINUTE;
 
 public class ParameterTypes {
+	private static final Pattern QUOTED_NAME = Pattern.compile("\"([^\"]+)\"");
+
 	@ParameterType("\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}")
 	public LocalDateTime moment(String text) {
 		return LocalDateTime.parse(text, MINUTE);
@@ -31,6 +37,21 @@ public class ParameterTypes {
 	@ParameterType("Stadtlager|Gildenlager")
 	public Storage stockStorage(String word) {
 		return Storage.valueOf(word.toUpperCase(Locale.ROOT));
+	}
+
+	@ParameterType(StockQuestions.PHRASES)
+	public String stockQuestion(String phrase) {
+		return StockQuestions.of(phrase);
+	}
+
+	@ParameterType(StockAsker.PHRASES)
+	public StockAsker stockAsker(String phrase) {
+		return StockAsker.of(phrase);
+	}
+
+	@ParameterType("\"[^\"]+\"(?:, \"[^\"]+\")* and \"[^\"]+\"")
+	public List<String> namesWithAnd(String phrase) {
+		return QUOTED_NAME.matcher(phrase).results().map(name -> name.group(1)).toList();
 	}
 
 	@ParameterType("bank|storage")

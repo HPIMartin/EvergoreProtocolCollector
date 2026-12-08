@@ -57,11 +57,22 @@
   - awaiting an answer nobody holds is refused;
   - the 120-second bound of a held read is a hang guard under a recorded wall-clock exception (decision 2026-11-26);
   - the bound never decides a verdict.
+- `StockControllerTest`:
+  - `GET /api/v1/stock` answers the newest reading by its moment with the moment, the gold and every holding, a quality and
+    a variant only where a holding has them, and the moment to the millisecond;
+  - an empty stock is a reading with no holding, and no reading is a bare 404;
+  - `GET /api/v1/stock/moments` lists the moments newest first, empty before the first reading;
+  - a member's login is answered, no login is answered 401.
+- `StockAnswerTest`, `StockQuestionsTest`, `StockAskerTest`: the acceptance steps' own helpers (the answer read as a
+  reading, the question's address, the login a scenario asks with).
 - `GameStockTest`:
   - an untouched `GameStock` serves empty storages and 0 Gold;
   - the rows it serves are read back by `StockPageReader` as the scenario gave them, quality and variant included, the two
     storages apart, more than twenty rows on pages that add up, and the rows of one item of several owners as one sum;
-  - it serves the balance `GildenkassePageReader` reads and the last state a scenario set.
+  - it serves the balance `GildenkassePageReader` reads and the last state a scenario set;
+  - it takes no time to read until a scenario says how long (`GameProtocols` likewise), and a scenario that does says it
+    with `the daily collection ran at …, its protocols and their recompute taking 2 minutes and its reading of the stock 3
+    minutes`.
 - `TrackedCollectionsTest`:
   - `awaitFinished()` returns only once the collections it was given finished;
   - a second thread awaits a held collection;
@@ -193,6 +204,8 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
     `(Gesamt: N)`, the owner and access mark of a row included, so the real readers read it (`GameStockTest`).
     `the game's Stadtlager holds:` (or `Gildenlager`, `holds nothing`, `the game's Gildenkasse holds 2500 Gold`) sets it,
     also as `after that collection …`; `the game's protocols cannot be read` cuts the protocols off and leaves the stock.
+    The operator asks the service for the stock with the admin key (`StockRequests`), a client with its own login, and the
+    answer is read by `StockAnswer`: the moment in UTC as the service writes it, the gold, the holdings as rows.
   - `GameProtocols`: the game's bank and storage protocol pages, newest entry first; the
     `PageSource` bean reads them in place of `SeleniumPageSource`. `the game's bank protocol
     shows:` (or `storage`) replaces that page with its text line for line, lines no entry can hold

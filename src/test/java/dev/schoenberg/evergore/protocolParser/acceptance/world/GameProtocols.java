@@ -16,6 +16,7 @@ public class GameProtocols {
 	private final GameProtocol bank = new GameProtocol();
 	private final GameProtocol storage = new GameProtocol();
 	private volatile boolean reachable = true;
+	private volatile Duration readingTakes = Duration.ZERO;
 	private volatile HeldAnswer held;
 
 	public GameProtocol bank() {
@@ -24,6 +25,14 @@ public class GameProtocols {
 
 	public GameProtocol storage() {
 		return storage;
+	}
+
+	public void takes(Duration duration) {
+		readingTakes = duration;
+	}
+
+	public Duration readingTakes() {
+		return readingTakes;
 	}
 
 	public void showNoEntry() {

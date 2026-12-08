@@ -1,0 +1,257 @@
+package dev.schoenberg.evergore.protocolParser.rest.controller.api;
+
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+
+import jakarta.inject.Inject;
+
+import io.micronaut.runtime.server.EmbeddedServer;
+import io.micronaut.test.annotation.MockBean;
+import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
+import kong.unirest.HttpResponse;
+import kong.unirest.Unirest;
+import kong.unirest.json.JSONArray;
+import kong.unirest.json.JSONObject;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import dev.schoenberg.evergore.protocolParser.LoginCookie;
+import dev.schoenberg.evergore.protocolParser.application.EvergoreDataExtractor;
+import dev.schoenberg.evergore.protocolParser.application.StockReadings;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockReading;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.PostCollectionHook;
+import dev.schoenberg.evergore.protocolParser.database.PreDatabaseConnectionHook;
+import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
+
+import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.GILDENLAGER;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.STADTLAGER;
+import static dev.schoenberg.evergore.protocolParser.helper.exceptionWrapper.ExceptionWrapper.silentThrow;
+import static org.assertj.core.api.Assertions.assertThat;
+
+@MicronautTest
+class StockControllerTest {
+	private static final Path WORKING_DB = Paths.get("build/tmp/stockController/stockController.sqlite");
+	private static final String NEWEST = "/api/v1/stock";
+	private static final String MOMENTS = "/api/v1/stock/moments";
+	private static final Instant FIRST = Instant.parse("2026-01-02T04:00:00Z");
+	private static final Instant SECOND = Instant.parse("2026-01-03T04:00:00Z");
+
+	static {
+		silentThrow(() -> {
+			Files.createDirectories(WORKING_DB.getParent());
+			Files.deleteIfExists(WORKING_DB);
+			try (InputStream src = StockControllerTest.class.getResourceAsStream("/testdata.sqlite")) {
+				Files.copy(src, WORKING_DB);
+			}
+		});
+	}
+
+	private @Inject EmbeddedServer server;
+	private @Inject StockReadings readings;
+
+	@BeforeEach
+	void setup() {
+		Unirest.config().verifySsl(false);
+		Unirest.config().defaultBaseUrl("http://localhost:" + server.getPort());
+		kept().kept.clear();
+	}
+
+	@Test
+	void answersTheNewestReadingWithItsMomentTheGildenkasseAndEveryHolding() {
+		kept().kept.add(reading(FIRST, 2500, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 12)));
+		kept().kept
+				.add(reading(SECOND, 3000, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 5),
+						new StockHolding(GILDENLAGER, "Kristall", Optional.empty(), Optional.empty(), 250)));
+
+		HttpResponse<String> response = Unirest.get(NEWEST).header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		JSONObject answer = new JSONObject(response.getBody());
+		assertThat(answer.getString("readAt")).isEqualTo("2026-01-03T04:00:00Z");
+		assertThat(answer.getLong("gildenkasse")).isEqualTo(3000);
+		JSONArray holdings = answer.getJSONArray("holdings");
+		assertThat(holdings.length()).isEqualTo(2);
+		assertThat(holdings.getJSONObject(0).getString("storage")).isEqualTo("stadtlager");
+		assertThat(holdings.getJSONObject(0).getString("item")).isEqualTo("Eisenbarren");
+		assertThat(holdings.getJSONObject(0).getInt("quantity")).isEqualTo(5);
+		assertThat(holdings.getJSONObject(1).getString("storage")).isEqualTo("gildenlager");
+		assertThat(holdings.getJSONObject(1).getString("item")).isEqualTo("Kristall");
+		assertThat(holdings.getJSONObject(1).getInt("quantity")).isEqualTo(250);
+	}
+
+	@Test
+	void givesTheQualityAndTheVariantOfAHoldingThatHasThem() {
+		kept().kept.add(reading(FIRST, 0, new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 2)));
+
+		HttpResponse<String> response = Unirest.get(NEWEST).header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		JSONObject holding = new JSONObject(response.getBody()).getJSONArray("holdings").getJSONObject(0);
+		assertThat(holding.getInt("quality")).isEqualTo(100);
+		assertThat(holding.getString("variant")).isEqualTo("+1");
+	}
+
+	@Test
+	void leavesOutTheQualityAndTheVariantOfAHoldingThatHasNone() {
+		kept().kept.add(reading(FIRST, 0, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 12)));
+
+		HttpResponse<String> response = Unirest.get(NEWEST).header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		JSONObject holding = new JSONObject(response.getBody()).getJSONArray("holdings").getJSONObject(0);
+		assertThat(holding.keySet()).containsExactlyInAnyOrder("storage", "item", "quantity");
+	}
+
+	@Test
+	void givesTheMomentOfAReadingToTheMillisecond() {
+		kept().kept.add(reading(Instant.parse("2026-01-02T04:00:00.123Z"), 0));
+
+		HttpResponse<String> response = Unirest.get(NEWEST).header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		assertThat(new JSONObject(response.getBody()).getString("readAt")).isEqualTo("2026-01-02T04:00:00.123Z");
+	}
+
+	@Test
+	void answersAReadingOfAnEmptyStockWithNoHolding() {
+		kept().kept.add(reading(FIRST, 2500));
+
+		HttpResponse<String> response = Unirest.get(NEWEST).header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		JSONObject answer = new JSONObject(response.getBody());
+		assertThat(answer.getLong("gildenkasse")).isEqualTo(2500);
+		assertThat(answer.getJSONArray("holdings").length()).isZero();
+	}
+
+	@Test
+	void answersABareNotFoundWhenNoReadingIsKept() {
+		HttpResponse<String> response = Unirest.get(NEWEST).header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(404);
+		assertThat(response.getBody()).isEmpty();
+	}
+
+	@Test
+	void listsTheMomentsOfTheReadingsNewestFirst() {
+		kept().kept.add(reading(FIRST, 0));
+		kept().kept.add(reading(SECOND, 0));
+
+		HttpResponse<String> response = Unirest.get(MOMENTS).header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		JSONObject answer = new JSONObject(response.getBody());
+		assertThat(answer.keySet()).containsExactly("moments");
+		JSONArray moments = answer.getJSONArray("moments");
+		assertThat(moments.length()).isEqualTo(2);
+		assertThat(moments.getString(0)).isEqualTo("2026-01-03T04:00:00Z");
+		assertThat(moments.getString(1)).isEqualTo("2026-01-02T04:00:00Z");
+	}
+
+	@Test
+	void listsNoMomentWhenNoReadingIsKept() {
+		HttpResponse<String> response = Unirest.get(MOMENTS).header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		assertThat(new JSONObject(response.getBody()).getJSONArray("moments").length()).isZero();
+	}
+
+	@Test
+	void answersEveryLoginAndNobodyWithoutOne() {
+		kept().kept.add(reading(FIRST, 0));
+
+		HttpResponse<String> withoutALogin = Unirest.get(NEWEST).asString();
+		HttpResponse<String> withAMembersLogin = Unirest.get(NEWEST).header("Cookie", LoginCookie.memberHeaderFor(server, "Aurora")).asString();
+		HttpResponse<String> momentsWithAMembersLogin = Unirest.get(MOMENTS).header("Cookie", LoginCookie.memberHeaderFor(server, "Aurora")).asString();
+
+		assertThat(withoutALogin.getStatus()).isEqualTo(401);
+		assertThat(withAMembersLogin.getStatus()).isEqualTo(200);
+		assertThat(momentsWithAMembersLogin.getStatus()).isEqualTo(200);
+	}
+
+	private KeptReadings kept() {
+		return (KeptReadings) readings;
+	}
+
+	private static StockReading reading(Instant readAt, long gildenkasse, StockHolding... holdings) {
+		return new StockReading(readAt, gildenkasse, List.of(holdings));
+	}
+
+	@MockBean(StockReadings.class)
+	KeptReadings keptReadings() {
+		return new KeptReadings();
+	}
+
+	public static class KeptReadings implements StockReadings {
+		final List<StockReading> kept = new ArrayList<>();
+
+		@Override
+		public void keep(StockReading reading) {
+			kept.add(reading);
+		}
+
+		@Override
+		public Optional<StockReading> newest() {
+			return kept.stream().max(Comparator.comparing(StockReading::readAt));
+		}
+
+		@Override
+		public Optional<StockReading> at(Instant readAt) {
+			return kept.stream().filter(reading -> reading.readAt().equals(readAt)).findFirst();
+		}
+
+		@Override
+		public List<Instant> moments() {
+			return kept.stream().map(StockReading::readAt).sorted(Comparator.reverseOrder()).toList();
+		}
+	}
+
+	@MockBean(Configuration.class)
+	Configuration configurationMock() {
+		return new TestConfiguration();
+	}
+
+	public static class TestConfiguration extends Configuration {
+		@Override
+		public String getDatabasePath() {
+			return WORKING_DB.toString();
+		}
+
+		@Override
+		public int getCollectorInitialDelaySeconds() {
+			return 3600;
+		}
+	}
+
+	@MockBean(EvergoreDataExtractor.class)
+	TestEvergoreDataExtractor testEvergoreDataExtractor() {
+		return new TestEvergoreDataExtractor();
+	}
+
+	public static class TestEvergoreDataExtractor extends EvergoreDataExtractor {
+		public TestEvergoreDataExtractor() {
+			super(null, null, null, null, null);
+		}
+
+		@Override
+		public void loadData() {}
+	}
+
+	@MockBean(PreDatabaseConnectionHook.class)
+	PreDatabaseConnectionHook databaseHook() {
+		return () -> {};
+	}
+
+	@MockBean(PostCollectionHook.class)
+	PostCollectionHook collectionHook() {
+		return () -> {};
+	}
+}
