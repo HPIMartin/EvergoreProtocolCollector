@@ -105,6 +105,15 @@ class AdminStatusEndpointTest {
 	}
 
 	@Test
+	void reportsAFailedStockReadingAsAnInstantOfItsOwn() {
+		lastRunStatus.recordStockReadingFailure(Instant.parse("2026-09-06T03:00:20Z"));
+
+		JSONObject body = adminStatus();
+
+		assertThat(body.getString("lastStockReadingFailure")).isEqualTo("2026-09-06T03:00:20Z");
+	}
+
+	@Test
 	void namesEveryUnknownItemAndFailedAvatarOfTheLastRunOnceAndInOrder() {
 		lastRunStatus
 				.recordSuccessfulRecompute(Instant.parse("2026-09-06T03:00:10Z"),

@@ -13,5 +13,7 @@ public interface RunReport {
 
 	Optional<Instant> lastRecomputeFailure();
 
+	Optional<Instant> lastStockReadingFailure();
+
 	Optional<List<String>> list(FindingList list);
 }

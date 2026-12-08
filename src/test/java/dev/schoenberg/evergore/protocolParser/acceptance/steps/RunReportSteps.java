@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class RunReportSteps {
 	private static final String STATUS = "Stand: ";
 	private static final List<String> DATE_LABELS = List
-			.of(STATUS, "Letzter Scrape: ", "Letzte Neuberechnung: ", "Letzter Scrape-Fehler: ", "Letzter Fehler bei der Neuberechnung: ");
+			.of(STATUS, "Letzter Scrape: ", "Letzte Neuberechnung: ", "Letzter Scrape-Fehler: ", "Letzter Fehler bei der Neuberechnung: ", "Letzter Fehler beim Lagerbestand: ");
 
 	private final AdminStatusSteps admin;
 	private final HealthReport health;
@@ -82,6 +82,11 @@ public class RunReportSteps {
 		assertThat(reportOn(surface).lastRecomputeFailure()).contains(instantOf(moment));
 	}
 
+	@Then("{surface} dates the last failed reading of the guild's stock at {moment}")
+	public void datesTheLastFailedReadingOfTheGuildsStock(Surface surface, LocalDateTime moment) {
+		assertThat(reportOn(surface).lastStockReadingFailure()).contains(instantOf(moment));
+	}
+
 	@Then("{surface} dates no successful recompute")
 	public void datesNoSuccessfulRecompute(Surface surface) {
 		assertThat(reportOn(surface).lastSuccessfulRecompute()).isEmpty();
@@ -93,6 +98,7 @@ public class RunReportSteps {
 
 		assertThat(report.lastScrapeFailure()).isEmpty();
 		assertThat(report.lastRecomputeFailure()).isEmpty();
+		assertThat(report.lastStockReadingFailure()).isEmpty();
 	}
 
 	@Then("{surface} names {string} as a member whose figures could not be refreshed")

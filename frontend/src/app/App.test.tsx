@@ -427,6 +427,7 @@ const ADMIN_STATUS_BODY = JSON.stringify({
   lastScrapeFailure: null,
   lastSuccessfulRecompute: '2026-08-05T10:15:30Z',
   lastRecomputeFailure: null,
+  lastStockReadingFailure: null,
   unknownItemNames: ['Unobtainium'],
   failedAvatarNames: ['Zwerg'],
   roundTrips: [{ avatar: 'Alrik', item: 'Federn', quantity: 100 }],
@@ -441,6 +442,22 @@ const FAILED_RUN_ADMIN_STATUS_BODY = JSON.stringify({
   lastScrapeFailure: '2026-08-05T10:15:20Z',
   lastSuccessfulRecompute: '2026-08-05T10:15:30Z',
   lastRecomputeFailure: null,
+  lastStockReadingFailure: null,
+  unknownItemNames: [],
+  failedAvatarNames: [],
+  roundTrips: [],
+  roundTripAbstentions: [],
+  collectionRunningSince: null,
+  nextCollectionFrom: null,
+})
+
+const FAILED_STOCK_READING_ADMIN_STATUS_BODY = JSON.stringify({
+  lastUpdated: '2026-08-05T10:15:00Z',
+  lastSuccessfulScrape: '2026-08-05T10:15:20Z',
+  lastScrapeFailure: null,
+  lastSuccessfulRecompute: '2026-08-05T10:15:30Z',
+  lastRecomputeFailure: null,
+  lastStockReadingFailure: '2026-08-04T09:40:00Z',
   unknownItemNames: [],
   failedAvatarNames: [],
   roundTrips: [],
@@ -455,6 +472,7 @@ const NEVER_COLLECTED_ADMIN_STATUS_BODY = JSON.stringify({
   lastScrapeFailure: null,
   lastSuccessfulRecompute: null,
   lastRecomputeFailure: null,
+  lastStockReadingFailure: null,
   unknownItemNames: [],
   failedAvatarNames: [],
   roundTrips: [],
@@ -1749,6 +1767,35 @@ describe('App', () => {
       lastSuccessfulRecompute: 'Letzte Neuberechnung: 05.08.2026 12:15',
       lastRecomputeFailure: null,
     })
+  })
+
+  it('dates a failed reading of the stock apart from the scrape and the recompute that went well', async () => {
+    await shellAt(
+      '/admin',
+      adminServing(FAILED_STOCK_READING_ADMIN_STATUS_BODY),
+    )
+
+    expect({
+      lastScrapeFailure: screen.queryByTestId('last-scrape-failure'),
+      lastRecomputeFailure: screen.queryByTestId('last-recompute-failure'),
+      lastStockReadingFailure: screen.getByTestId('last-stock-reading-failure')
+        .textContent,
+    }).toStrictEqual({
+      lastScrapeFailure: null,
+      lastRecomputeFailure: null,
+      lastStockReadingFailure:
+        'Letzter Fehler beim Lagerbestand: 04.08.2026 11:40',
+    })
+  })
+
+  it('shows no failed reading of the stock beside a failed scrape', async () => {
+    await shellAt('/admin', adminServing(FAILED_RUN_ADMIN_STATUS_BODY))
+
+    const lastStockReadingFailure = screen.queryByTestId(
+      'last-stock-reading-failure',
+    )
+
+    expect(lastStockReadingFailure).toBeNull()
   })
 
   it('has no view for a path it does not know', async () => {

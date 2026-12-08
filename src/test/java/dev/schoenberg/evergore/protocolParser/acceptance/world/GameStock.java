@@ -6,21 +6,26 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPageTexts;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPages;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPart;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.StockReadFailure;
 
 public class GameStock {
 	private static final String DEFAULT_OWNER = "Nilda";
 	private static final String DEFAULT_ACCESS = "Lagerzugriff";
 
 	private static final String UNREADABLE_PAGE = "Kyllburg\n1098 Gold\nLager - Waren entnehmen\n\nHilfe & Informationen";
+	private static final String UNREADABLE_BANK_PAGE = "Bankfach Gildenkasse Einstellungen\nCharakter 1098 Gold Gold";
 
 	private final Map<Storage, List<Row>> storages = new EnumMap<>(Storage.class);
-	private final Set<Storage> spoiled = ConcurrentHashMap.newKeySet();
+	private final Map<Storage, Fault> faults = new ConcurrentHashMap<>();
+	private final Map<Storage, String> unreadableRows = new ConcurrentHashMap<>();
+	private volatile Fault bankFault;
+	private volatile boolean reachable = true;
 	private volatile long gildenkasse;
 	private volatile Duration readingTakes = Duration.ZERO;
 
@@ -35,7 +40,32 @@ public class GameStock {
 	}
 
 	public void servesAnUnreadablePageOf(Storage storage) {
-		spoiled.add(storage);
+		faults.put(storage, Fault.UNREADABLE_PAGE);
+	}
+
+	public void doesNotServe(Storage storage) {
+		faults.put(storage, Fault.NOT_SERVED);
+	}
+
+	public void servesFewerRowsThanItAnnounces(Storage storage) {
+		faults.put(storage, Fault.FEWER_ROWS);
+	}
+
+	public void servesTheRowWithNoNumber(Storage storage, String row) {
+		unreadableRows.put(storage, row);
+	}
+
+	public void servesAgain(Storage storage) {
+		faults.remove(storage);
+		unreadableRows.remove(storage);
+	}
+
+	public void doesNotServeTheGildenkasse() {
+		bankFault = Fault.NOT_SERVED;
+	}
+
+	public void servesAnUnreadableBalance() {
+		bankFault = Fault.UNREADABLE_PAGE;
 	}
 
 	public void takes(Duration duration) {
@@ -50,19 +80,45 @@ public class GameStock {
 		gildenkasse = gold;
 	}
 
+	public void cutOff() {
+		reachable = false;
+	}
+
 	public StockPages pages() {
-		return new StockPages(pagesOf(Storage.STADTLAGER), pagesOf(Storage.GILDENLAGER), StockPageTexts.bank(gildenkasse));
+		if (!reachable) {
+			throw new StockReadFailure(StockPart.STOCK, Optional.empty());
+		}
+		return new StockPages(pagesOf(Storage.STADTLAGER), pagesOf(Storage.GILDENLAGER), bankPage());
 	}
 
 	private List<String> pagesOf(Storage storage) {
-		if (spoiled.contains(storage)) {
+		Fault fault = faults.get(storage);
+		if (fault == Fault.NOT_SERVED) {
+			throw new StockReadFailure(StockPart.of(storage), Optional.empty());
+		}
+		if (fault == Fault.UNREADABLE_PAGE) {
 			return List.of(UNREADABLE_PAGE);
 		}
 		List<String> rows = new ArrayList<>();
 		for (Row row : storages.get(storage)) {
 			rows.add(StockPageTexts.row(storage, row.itemLine(), row.accessLine()));
 		}
-		return StockPageTexts.pages(rows);
+		Optional.ofNullable(unreadableRows.get(storage)).ifPresent(text -> rows.add(StockPageTexts.row(storage, text, DEFAULT_ACCESS + " " + DEFAULT_OWNER)));
+		return StockPageTexts.pages(rows, fault == Fault.FEWER_ROWS ? rows.size() + 1 : rows.size());
+	}
+
+	private String bankPage() {
+		Fault fault = bankFault;
+		if (fault == Fault.NOT_SERVED) {
+			throw new StockReadFailure(StockPart.GILDENKASSE, Optional.empty());
+		}
+		return fault == Fault.UNREADABLE_PAGE ? UNREADABLE_BANK_PAGE : StockPageTexts.bank(gildenkasse);
+	}
+
+	private enum Fault {
+		NOT_SERVED,
+		FEWER_ROWS,
+		UNREADABLE_PAGE
 	}
 
 	public record Row(String item, String quality, String variant, int quantity, Optional<String> owner, Optional<String> access) {

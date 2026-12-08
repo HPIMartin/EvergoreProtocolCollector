@@ -1,4 +1,3 @@
-@wip
 Feature: A stock reading that fails
   A reading of the guild's stock is kept whole or not at all, so every kept reading counts as a
   complete inventory. When the game cannot be reached, does not serve a storage's stock or the

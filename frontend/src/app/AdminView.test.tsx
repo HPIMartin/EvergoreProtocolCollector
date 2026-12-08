@@ -29,6 +29,7 @@ const NO_FACTS: AdminStatus = {
   lastScrapeFailure: null,
   lastSuccessfulRecompute: null,
   lastRecomputeFailure: null,
+  lastStockReadingFailure: null,
   unknownItemNames: [],
   failedAvatarNames: [],
   roundTrips: [],

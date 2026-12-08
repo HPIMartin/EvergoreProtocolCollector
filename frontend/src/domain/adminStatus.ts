@@ -4,6 +4,7 @@ export interface AdminStatus {
   readonly lastScrapeFailure: Date | null
   readonly lastSuccessfulRecompute: Date | null
   readonly lastRecomputeFailure: Date | null
+  readonly lastStockReadingFailure: Date | null
   readonly unknownItemNames: readonly string[]
   readonly failedAvatarNames: readonly string[]
   readonly roundTrips: readonly RoundTrip[]

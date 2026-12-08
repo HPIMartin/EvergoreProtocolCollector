@@ -39,6 +39,11 @@ public record HealthFacts(HealthReport report) implements RunReport {
 	}
 
 	@Override
+	public Optional<Instant> lastStockReadingFailure() {
+		return moment("lastStockReadingFailure");
+	}
+
+	@Override
 	public Optional<List<String>> list(FindingList list) {
 		return present(list.detail()).map(names -> names.valueStream().map(JsonNode::asText).toList());
 	}

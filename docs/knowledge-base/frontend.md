@@ -189,8 +189,9 @@ Five top-level folders under `frontend/src/`:
     `app/explanation/explanation.approved.txt`, the text the author approved; a changed word fails
     until that file changes in the same commit (decision 2026-10-15).
 - **`/admin` shows the collection status** (`AdminView.tsx`): `lastUpdated` plus the last successful
-  scrape and recompute as freshness text (each with its own "never ran" wording), and the two failure
-  instants and two name lists from `/api/v1/admin/status`, each shown only when the server reports one.
+  scrape and recompute as freshness text (each with its own "never ran" wording), and the three failure
+  instants (scrape, recompute and „Letzter Fehler beim Lagerbestand“ for the reading of the guild's
+  stock) and two name lists from `/api/v1/admin/status`, each shown only when the server reports one.
   Two further lists, also shown only when non-empty, read the round-trip facts the same envelope
   carries: "Verdacht auf Warenkreislauf" lists each `avatar: quantity × item` round trip, and "Nicht
   beurteilbar (Rezept ungelesen)" lists each `avatar: item` the guild could not judge for lack of a
@@ -647,7 +648,7 @@ service's only read surface.
 | `GET /api/v1/admin/accounts` | Behind the admin role like the status; its shape is in build-run-deploy.md, "HTTP endpoints" (`accountsFrom` reads it; the page is under the views above). |
 | `GET /api/v1/admin/usage` | Behind the admin role like the status; its shape is in build-run-deploy.md, "HTTP endpoints". The API's `adminUsage` asks for it and `usageFrom` in `api/usageWire.ts` reads it into `Usage`. |
 | `POST /api/v1/admin/collection` | Starts a collection by hand, behind the admin role (`startCollection`): 202 accepted; 409 with `{"refusal": "running"}` or `{"refusal": "too-early"}` is thrown as the collection-refused error with that reason (a 409 naming another reason or no JSON is a malformed answer); 401 and 403 as everywhere. Shape in build-run-deploy.md, "HTTP endpoints". |
-| `GET /api/v1/admin/status` | Behind a login with the admin role (a member's login is answered 403, which the admin page shows as „Diese Seite ist dem Admin vorbehalten.“): `lastUpdated`, `lastSuccessfulScrape`, `lastScrapeFailure`, `lastSuccessfulRecompute`, `lastRecomputeFailure`, `unknownItemNames`, `failedAvatarNames`, `roundTrips`, `roundTripAbstentions`, `collectionRunningSince`, `nextCollectionFrom` (the last two are described in [build-run-deploy.md](build-run-deploy.md), "HTTP endpoints"), every key always rendered (the two round-trip arrays as `[]` rather than `null` when empty). The operator-facing facts; see below. |
+| `GET /api/v1/admin/status` | Behind a login with the admin role (a member's login is answered 403, which the admin page shows as „Diese Seite ist dem Admin vorbehalten.“): `lastUpdated`, `lastSuccessfulScrape`, `lastScrapeFailure`, `lastSuccessfulRecompute`, `lastRecomputeFailure`, `lastStockReadingFailure`, `unknownItemNames`, `failedAvatarNames`, `roundTrips`, `roundTripAbstentions`, `collectionRunningSince`, `nextCollectionFrom` (the last two are described in [build-run-deploy.md](build-run-deploy.md), "HTTP endpoints"), every key always rendered (the two round-trip arrays as `[]` rather than `null` when empty). The operator-facing facts; see below. |
 
 - **One envelope for every collection**: `page`, `size`, `totalCount`, `items`. `/api/v1/avatars`
   adds `totals`.

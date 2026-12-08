@@ -8,18 +8,21 @@ import io.cucumber.java.en.When;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.LedgerName;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.CollectionRuns;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtocols;
+import dev.schoenberg.evergore.protocolParser.acceptance.world.GameStock;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.LedgerFaults;
 
 import static dev.schoenberg.evergore.protocolParser.acceptance.browser.LedgerName.BANK;
 
 public class ProtocolSteps {
 	private final GameProtocols protocols;
+	private final GameStock stock;
 	private final LedgerFaults faults;
 	private final CollectionSteps collection;
 	private final CollectionRuns runs;
 
-	public ProtocolSteps(GameProtocols protocols, LedgerFaults faults, CollectionSteps collection, CollectionRuns runs) {
+	public ProtocolSteps(GameProtocols protocols, GameStock stock, LedgerFaults faults, CollectionSteps collection, CollectionRuns runs) {
 		this.protocols = protocols;
+		this.stock = stock;
 		this.faults = faults;
 		this.collection = collection;
 		this.runs = runs;
@@ -49,6 +52,7 @@ public class ProtocolSteps {
 	@Given("the game cannot be reached")
 	public void theGameCannotBeReached() {
 		protocols.cutOff();
+		stock.cutOff();
 	}
 
 	@Given("the game can be reached again")

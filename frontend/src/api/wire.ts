@@ -126,6 +126,10 @@ export function adminStatusFrom(body: unknown): AdminStatus {
       'lastSuccessfulRecompute',
     ),
     lastRecomputeFailure: optionalInstantFrom(envelope, 'lastRecomputeFailure'),
+    lastStockReadingFailure: optionalInstantFrom(
+      envelope,
+      'lastStockReadingFailure',
+    ),
     unknownItemNames: stringArrayFrom(envelope, 'unknownItemNames'),
     failedAvatarNames: stringArrayFrom(envelope, 'failedAvatarNames'),
     roundTrips: arrayFrom(envelope, 'roundTrips', roundTripFrom),

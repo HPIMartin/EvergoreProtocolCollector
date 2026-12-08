@@ -39,6 +39,11 @@ public record AdminReport(AdminPage page) implements RunReport {
 	}
 
 	@Override
+	public Optional<Instant> lastStockReadingFailure() {
+		return momentAfter("Letzter Fehler beim Lagerbestand");
+	}
+
+	@Override
 	public Optional<List<String>> list(FindingList list) {
 		return list.heading().flatMap(this::textAfter).map(names -> Arrays.asList(names.split(NAME_SEPARATOR)));
 	}

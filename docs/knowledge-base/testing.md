@@ -75,6 +75,9 @@
   - it serves the balance `GildenkassePageReader` reads and the last state a scenario set;
   - a storage whose page the scenario spoiled serves a page the reader refuses, naming that storage, and the other storage
     stays readable;
+  - a storage the game does not serve, the Gildenkasse it does not serve, a storage that announces one row more than it
+    serves, a row whose quantity is no number (named in the failure) and a bank page with no balance and a game that cannot be reached each fail as the
+    real source and readers fail; a storage served again is readable again;
   - it takes no time to read until a scenario says how long (`GameProtocols` likewise), and a scenario that does says it
     with `the daily collection ran at …, its protocols and their recompute taking 2 minutes and its reading of the stock 3
     minutes`.
@@ -209,7 +212,12 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
     `(Gesamt: N)`, the owner and access mark of a row included, so the real readers read it (`GameStockTest`).
     `the game's Stadtlager holds:` (or `Gildenlager`, `holds nothing`, `the game's Gildenkasse holds 2500 Gold`) sets it,
     also as `after that collection …`; `the game's protocols cannot be read` cuts the protocols off and leaves the stock;
-    `the game serves a stock page of the Stadtlager that cannot be read` spoils one storage's page.
+    `the game serves a stock page of the Stadtlager that cannot be read` spoils one storage's page, and the
+    other failure Givens (`does not serve`, `serves fewer rows … than its pages announce`, `serves the row "abc Kristall",
+    whose quantity is no number`, the Gildenkasse's two, `serves the Stadtlager's stock again`) do the rest; `the game
+    cannot be reached` cuts the stock off with the protocols, and its source then fails for the whole stock, as the real one
+    does (`the game's protocols cannot be read` leaves it). `the operator finds the failed
+    reading of … named in the service's log` reads the log from the start of the collection it names.
     The operator asks the service for the stock with the admin key (`StockRequests`), a client with its own login, and the
     answer is read by `StockAnswer`: the moment in UTC as the service writes it, the gold, the holdings as rows.
   - `GameProtocols`: the game's bank and storage protocol pages, newest entry first; the

@@ -38,6 +38,11 @@ public class ParameterTypes {
 		return Storage.valueOf(word.toUpperCase(Locale.ROOT));
 	}
 
+	@ParameterType("the stock|the (?:Stadtlager|Gildenlager|Gildenkasse)(?: with the row \"[^\"]*\")?")
+	public String stockPart(String phrase) {
+		return phrase;
+	}
+
 	@ParameterType(StockAsker.PHRASES)
 	public StockAsker stockAsker(String phrase) {
 		return StockAsker.of(phrase);

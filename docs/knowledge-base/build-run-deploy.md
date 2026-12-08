@@ -1010,8 +1010,11 @@ answered (measured on Micronaut 4.10.9).
   recompute ran, not that every avatar's sums refreshed, and the failed names beside it carry that
   second question.
 - **`/api/v1/admin/status`** answers `{lastUpdated, lastSuccessfulScrape, lastScrapeFailure,
-  lastSuccessfulRecompute, lastRecomputeFailure, unknownItemNames, failedAvatarNames, roundTrips,
-  roundTripAbstentions, collectionRunningSince, nextCollectionFrom}`:
+  lastSuccessfulRecompute, lastRecomputeFailure, lastStockReadingFailure, unknownItemNames,
+  failedAvatarNames, roundTrips, roundTripAbstentions, collectionRunningSince,
+  nextCollectionFrom}`:
+  - `lastStockReadingFailure` is the instant the last failed reading of the guild's stock failed,
+    `null` before one did, and the admin page shows it as „Letzter Fehler beim Lagerbestand“;
   - `collectionRunningSince` is the start of the collection that runs now, daily or by hand, else
     `null`;
   - `nextCollectionFrom` is the moment from which a start by hand is accepted, only while the hour

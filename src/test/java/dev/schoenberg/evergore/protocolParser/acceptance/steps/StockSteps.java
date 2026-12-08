@@ -22,6 +22,7 @@ import dev.schoenberg.evergore.protocolParser.acceptance.world.CollectionRuns;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtocols;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameStock;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameStock.Row;
+import dev.schoenberg.evergore.protocolParser.acceptance.world.ServiceLog;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
 
 import static dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtocol.MINUTE;
@@ -31,6 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class StockSteps {
 	private static final String ABSENT = "";
 	private static final String ROW_SEPARATOR = "|";
+	private static final String WHOLE_STOCK = "the stock";
 	private static final int NOT_FOUND = 404;
 	private static final int BAD_REQUEST = 400;
 
@@ -39,8 +41,10 @@ public class StockSteps {
 	private final StockRequests requests;
 	private final ClientAnswer received;
 	private final CollectionRuns runs;
+	private final ServiceLog log;
 
-	public StockSteps(GameStock stock, GameProtocols protocols, StockRequests requests, ClientAnswer received, CollectionRuns runs) {
+	public StockSteps(GameStock stock, GameProtocols protocols, StockRequests requests, ClientAnswer received, CollectionRuns runs, ServiceLog log) {
+		this.log = log;
 		this.stock = stock;
 		this.protocols = protocols;
 		this.requests = requests;
@@ -66,6 +70,36 @@ public class StockSteps {
 	@Given("the game serves a stock page of the {stockStorage} that cannot be read")
 	public void theGameServesAStockPageThatCannotBeRead(Storage storage) {
 		stock.servesAnUnreadablePageOf(storage);
+	}
+
+	@Given("the game does not serve the {stockStorage}'s stock")
+	public void theGameDoesNotServeTheStorage(Storage storage) {
+		stock.doesNotServe(storage);
+	}
+
+	@Given("the game serves fewer rows of the {stockStorage}'s stock than its pages announce")
+	public void theGameServesFewerRowsThanItsPagesAnnounce(Storage storage) {
+		stock.servesFewerRowsThanItAnnounces(storage);
+	}
+
+	@Given("the game's {stockStorage} serves the row {string}, whose quantity is no number")
+	public void theGameServesARowWhoseQuantityIsNoNumber(Storage storage, String row) {
+		stock.servesTheRowWithNoNumber(storage, row);
+	}
+
+	@Given("the game does not serve the Gildenkasse")
+	public void theGameDoesNotServeTheGildenkasse() {
+		stock.doesNotServeTheGildenkasse();
+	}
+
+	@Given("the Gildenkasse's balance cannot be read")
+	public void theGildenkassesBalanceCannotBeRead() {
+		stock.servesAnUnreadableBalance();
+	}
+
+	@Given("the game serves the {stockStorage}'s stock again")
+	public void theGameServesTheStorageAgain(Storage storage) {
+		stock.servesAgain(storage);
 	}
 
 	@Given("the game's protocols cannot be read")
@@ -146,6 +180,14 @@ public class StockSteps {
 		assertThat(StockAnswer.of(answer).moments()).as("the moments of the readings, newest first").containsExactlyElementsOf(expected);
 	}
 
+	@Then("the operator finds the failed reading of {stockPart} at {moment} named in the service's log")
+	public void theOperatorFindsTheFailedReadingNamedInTheLog(String part, LocalDateTime moment) {
+		List<String> lines = log.lines();
+		List<String> sinceThatCollectionStarted = lines.subList(runs.logSizeAtStartOf(moment), lines.size());
+
+		assertThat(sinceThatCollectionStarted).as("the log since the collection of " + moment).contains(failureLine(part));
+	}
+
 	@Then("the operator finds the answer that the moment cannot be read")
 	public void theOperatorFindsTheAnswerThatTheMomentCannotBeRead() {
 		Answer answer = received.current();
@@ -167,6 +209,11 @@ public class StockSteps {
 
 		assertThat(answer.status()).as("the answer's status: " + answer.body()).isEqualTo(200);
 		return answer;
+	}
+
+	private static String failureLine(String part) {
+		String place = part.equals(WHOLE_STOCK) ? "" : " at " + part.replace(" with the row ", ", at the row ");
+		return "Reading the guild's stock failed" + place + "; no reading is kept.";
 	}
 
 	private static Row rowOf(Map<String, String> cells) {

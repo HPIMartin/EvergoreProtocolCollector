@@ -17,9 +17,13 @@ public final class StockPageTexts {
 	}
 
 	public static List<String> pages(List<String> rows) {
+		return pages(rows, rows.size());
+	}
+
+	public static List<String> pages(List<String> rows, int announced) {
 		int pages = Math.max(1, (rows.size() + ROWS_A_PAGE - 1) / ROWS_A_PAGE);
 		List<String> texts = new ArrayList<>();
-		IntStream.range(0, pages).forEach(page -> texts.add(pageOf(rows, page)));
+		IntStream.range(0, pages).forEach(page -> texts.add(pageOf(rows, page, announced)));
 		return texts;
 	}
 
@@ -27,10 +31,10 @@ public final class StockPageTexts {
 		return "Bankfach Gildenkasse Einstellungen\nGildenkasse " + gold + " Gold Gold\nCharakter 1098 Gold Gold";
 	}
 
-	private static String pageOf(List<String> rows, int page) {
+	private static String pageOf(List<String> rows, int page, int announced) {
 		int from = page * ROWS_A_PAGE;
 		List<String> shown = rows.subList(Math.min(from, rows.size()), Math.min(from + ROWS_A_PAGE, rows.size()));
-		return "Kyllburg\n1098 Gold\nLager - Waren entnehmen\n\nLagerstand 240174.909 kg (max. 640000 kg)\n\n<< 1 bis 20 >>   (Gesamt: " + rows.size() + ")\n"
+		return "Kyllburg\n1098 Gold\nLager - Waren entnehmen\n\nLagerstand 240174.909 kg (max. 640000 kg)\n\n<< 1 bis 20 >>   (Gesamt: " + announced + ")\n"
 				+ String.join("\n", shown) + "\n\nHilfe & Informationen\nBesitzer, Mitbesitzer und die Gildenzugehörigkeit\nImpressum";
 	}
 }

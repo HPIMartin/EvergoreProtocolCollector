@@ -80,6 +80,11 @@ export function AdminView({ api, onFollow }: AdminViewProps) {
               heading="Letzter Fehler bei der Neuberechnung"
               instant={status.lastRecomputeFailure}
             />
+            <Failure
+              testId="last-stock-reading-failure"
+              heading="Letzter Fehler beim Lagerbestand"
+              instant={status.lastStockReadingFailure}
+            />
             <NameList
               testId="unknown-item-names"
               heading="Unbekannte Items"

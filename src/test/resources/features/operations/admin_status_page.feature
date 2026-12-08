@@ -1,8 +1,10 @@
 Feature: The admin page: how the collections are going
   The admin page tells the admin how the collections, daily or started on the admin page, are going:
   the date of the figures on show ("Stand"), when the game was last read ("Letzter Scrape") and the
-  figures last recomputed ("Letzte Neuberechnung"), and when either last failed. The health report
-  gives the operator the same dates, so the scenarios dating the runs speak for both. What the last
+  figures last recomputed ("Letzte Neuberechnung"), and when either last failed, and when the
+  reading of the guild's stock last failed ("Letzter Fehler beim Lagerbestand", "A stock reading
+  that fails"). The health report gives the operator the same dates, so the scenarios dating the
+  runs speak for both. What the last
   recompute found is in "The admin page: what the last recompute found". The page states facts;
   judging the service healthy or not is the health check's job. The run outcomes are kept only while
   the service runs; the figures' date is stored with the figures. All times are German wall-clock
@@ -133,7 +135,6 @@ Feature: The admin page: how the collections are going
         | recompute failure | the guild's figures cannot be saved | the guild's figures can be saved again | the admin page    | the admin opens the admin page               |
         | recompute failure | the guild's figures cannot be saved | the guild's figures can be saved again | the health report | the operator asks the service for its health |
 
-      @wip
       Examples: a stock reading that fails ("A stock reading that fails")
         | failure                             | trouble                                                            | recovery                                     | surface           | reading                                      |
         | failed reading of the guild's stock | the game serves a stock page of the Stadtlager that cannot be read | the game serves the Stadtlager's stock again | the admin page    | the admin opens the admin page               |

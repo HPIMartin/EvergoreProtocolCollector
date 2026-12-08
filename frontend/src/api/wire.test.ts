@@ -684,6 +684,7 @@ const adminStatusBody = {
   lastScrapeFailure: '2026-08-04T10:15:20Z',
   lastSuccessfulRecompute: '2026-08-05T10:15:30Z',
   lastRecomputeFailure: '2026-08-04T10:15:30Z',
+  lastStockReadingFailure: '2026-08-04T10:15:40Z',
   unknownItemNames: ['Unobtainium'],
   failedAvatarNames: ['Alrik', 'Zwerg'],
   roundTrips: [{ avatar: 'Alrik', item: 'Federn', quantity: 100 }],
@@ -693,7 +694,7 @@ const adminStatusBody = {
 }
 
 describe('the admin status wire shape', () => {
-  it('reads the stamp, all four outcome instants and both name lists', () => {
+  it('reads the stamp, all five outcome instants and both name lists', () => {
     const status = adminStatusFrom(adminStatusBody)
 
     expect(status).toStrictEqual({
@@ -702,6 +703,7 @@ describe('the admin status wire shape', () => {
       lastScrapeFailure: new Date('2026-08-04T10:15:20Z'),
       lastSuccessfulRecompute: new Date('2026-08-05T10:15:30Z'),
       lastRecomputeFailure: new Date('2026-08-04T10:15:30Z'),
+      lastStockReadingFailure: new Date('2026-08-04T10:15:40Z'),
       unknownItemNames: ['Unobtainium'],
       failedAvatarNames: ['Alrik', 'Zwerg'],
       roundTrips: [{ avatar: 'Alrik', item: 'Federn', quantity: 100 }],
@@ -718,6 +720,7 @@ describe('the admin status wire shape', () => {
       lastScrapeFailure: null,
       lastSuccessfulRecompute: null,
       lastRecomputeFailure: null,
+      lastStockReadingFailure: null,
       unknownItemNames: [],
       failedAvatarNames: [],
       roundTrips: [],
@@ -732,6 +735,7 @@ describe('the admin status wire shape', () => {
       lastScrapeFailure: null,
       lastSuccessfulRecompute: null,
       lastRecomputeFailure: null,
+      lastStockReadingFailure: null,
       unknownItemNames: [],
       failedAvatarNames: [],
       roundTrips: [],
@@ -760,6 +764,26 @@ describe('the admin status wire shape', () => {
   it('refuses a body whose collection start is no instant', () => {
     const reading = () =>
       adminStatusFrom({ ...adminStatusBody, collectionRunningSince: 'gestern' })
+
+    expect(reading).toThrow(MalformedResponse)
+  })
+
+  it('refuses a body without the moment the stock reading last failed', () => {
+    const reading = () =>
+      adminStatusFrom({
+        ...adminStatusBody,
+        lastStockReadingFailure: undefined,
+      })
+
+    expect(reading).toThrow(MalformedResponse)
+  })
+
+  it('refuses a body whose stock reading failure is no instant', () => {
+    const reading = () =>
+      adminStatusFrom({
+        ...adminStatusBody,
+        lastStockReadingFailure: 'gestern',
+      })
 
     expect(reading).toThrow(MalformedResponse)
   })

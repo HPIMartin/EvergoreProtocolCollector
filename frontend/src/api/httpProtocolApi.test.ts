@@ -92,6 +92,7 @@ const ADMIN_STATUS_BODY = JSON.stringify({
   lastScrapeFailure: null,
   lastSuccessfulRecompute: '2026-08-05T10:15:30Z',
   lastRecomputeFailure: null,
+  lastStockReadingFailure: null,
   unknownItemNames: ['Unobtainium'],
   failedAvatarNames: [],
   roundTrips: [],
