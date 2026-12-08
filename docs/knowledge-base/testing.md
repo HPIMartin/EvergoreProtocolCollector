@@ -73,6 +73,8 @@
   - the rows it serves are read back by `StockPageReader` as the scenario gave them, quality and variant included, the two
     storages apart, more than twenty rows on pages that add up, and the rows of one item of several owners as one sum;
   - it serves the balance `GildenkassePageReader` reads and the last state a scenario set;
+  - a storage whose page the scenario spoiled serves a page the reader refuses, naming that storage, and the other storage
+    stays readable;
   - it takes no time to read until a scenario says how long (`GameProtocols` likewise), and a scenario that does says it
     with `the daily collection ran at …, its protocols and their recompute taking 2 minutes and its reading of the stock 3
     minutes`.
@@ -206,7 +208,8 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
     until a scenario says otherwise; the `StockPageSource` bean serves it as the page texts of the game, 20 rows a page with
     `(Gesamt: N)`, the owner and access mark of a row included, so the real readers read it (`GameStockTest`).
     `the game's Stadtlager holds:` (or `Gildenlager`, `holds nothing`, `the game's Gildenkasse holds 2500 Gold`) sets it,
-    also as `after that collection …`; `the game's protocols cannot be read` cuts the protocols off and leaves the stock.
+    also as `after that collection …`; `the game's protocols cannot be read` cuts the protocols off and leaves the stock;
+    `the game serves a stock page of the Stadtlager that cannot be read` spoils one storage's page.
     The operator asks the service for the stock with the admin key (`StockRequests`), a client with its own login, and the
     answer is read by `StockAnswer`: the moment in UTC as the service writes it, the gold, the holdings as rows.
   - `GameProtocols`: the game's bank and storage protocol pages, newest entry first; the

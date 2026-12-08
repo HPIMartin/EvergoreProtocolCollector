@@ -47,7 +47,6 @@ Feature: The service's health check: its verdict
         | trouble                  | state                      |
         | could not reach the game | the game cannot be reached |
 
-      @wip
       Examples: a stock reading that fails ("A stock reading that fails")
         | trouble                          | state                                                              |
         | could not read the guild's stock | the game serves a stock page of the Stadtlager that cannot be read |

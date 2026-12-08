@@ -63,6 +63,11 @@ public class StockSteps {
 		stock.gildenkasseHolds(gold);
 	}
 
+	@Given("the game serves a stock page of the {stockStorage} that cannot be read")
+	public void theGameServesAStockPageThatCannotBeRead(Storage storage) {
+		stock.servesAnUnreadablePageOf(storage);
+	}
+
 	@Given("the game's protocols cannot be read")
 	public void theGameProtocolsCannotBeRead() {
 		protocols.cutOff();

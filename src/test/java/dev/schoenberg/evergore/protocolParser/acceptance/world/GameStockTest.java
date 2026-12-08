@@ -10,12 +10,15 @@ import org.junit.jupiter.api.Test;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameStock.Row;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPages;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPart;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.StockReadFailure;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.GildenkassePageReader;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.StockPageReader;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.GILDENLAGER;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.STADTLAGER;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 class GameStockTest {
 	private final StockPageReader storageReader = new StockPageReader();
@@ -92,6 +95,29 @@ class GameStockTest {
 		long balance = bankReader.read(pages.guildBank());
 
 		assertThat(balance).isEqualTo(2500);
+	}
+
+	@Test
+	void servesAStockPageTheReaderCannotReadForTheStorageTheScenarioSpoiled() {
+		tested.holds(STADTLAGER, List.of(Row.of("Eisenbarren", "", "", 12)));
+		tested.servesAnUnreadablePageOf(STADTLAGER);
+		StockPages pages = tested.pages();
+
+		StockReadFailure failure = catchThrowableOfType(StockReadFailure.class, () -> storageReader.read(STADTLAGER, pages.stadtlager()));
+
+		assertThat(failure.part()).isEqualTo(StockPart.STADTLAGER);
+		assertThat(failure.row()).isEmpty();
+	}
+
+	@Test
+	void keepsTheOtherStorageReadableWhenOneStoragePageIsSpoiled() {
+		tested.holds(GILDENLAGER, List.of(Row.of("Kristall", "", "", 250)));
+		tested.servesAnUnreadablePageOf(STADTLAGER);
+		StockPages pages = tested.pages();
+
+		List<StockHolding> gildenlager = storageReader.read(GILDENLAGER, pages.gildenlager());
+
+		assertThat(gildenlager).containsExactly(new StockHolding(GILDENLAGER, "Kristall", Optional.empty(), Optional.empty(), 250));
 	}
 
 	@Test

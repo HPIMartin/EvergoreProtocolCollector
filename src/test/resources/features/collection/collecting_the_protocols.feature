@@ -58,7 +58,6 @@ Feature: Collecting the guild protocols from the game
       | trouble                             |
       | the guild's figures cannot be saved |
 
-    @wip
     Examples: a stock reading that fails ("A stock reading that fails")
       | trouble                                                            |
       | the game serves a stock page of the Stadtlager that cannot be read |

@@ -173,6 +173,28 @@ class LastRunHealthIndicatorTest {
 	}
 
 	@Test
+	void datesAFailedStockReadingWithoutCountingItAsAFinding() {
+		lastRunStatus.recordSuccessfulRecompute(Instant.parse("2026-06-21T12:00:00Z"), new EvaluationResultFixture().build());
+		lastRunStatus.recordStockReadingFailure(Instant.parse("2026-06-22T12:00:00Z"));
+
+		Map<String, Object> details = details();
+
+		assertThat(details).containsEntry("lastStockReadingFailure", "2026-06-22T12:00:00Z");
+		assertThat(details.keySet()).noneMatch(key -> key.endsWith("Count"));
+	}
+
+	@Test
+	void leavesTheVerdictAndTheOtherFailureDatesAloneWhenOnlyTheStockReadingFailed() {
+		lastRunStatus.recordSuccessfulRecompute(Instant.parse("2026-06-21T12:00:00Z"), new EvaluationResultFixture().build());
+		lastRunStatus.recordStockReadingFailure(Instant.parse("2026-06-22T12:00:00Z"));
+
+		HealthResult result = singleResult();
+
+		assertThat(result.getStatus()).isEqualTo(HealthStatus.UP);
+		assertThat(details()).doesNotContainKeys("lastScrapeFailure", "lastRecomputeFailure");
+	}
+
+	@Test
 	void reportsRoundTripCountAndDescriptionsWhenPresentInLastRun() {
 		lastRunStatus
 				.recordSuccessfulRecompute(Instant.parse("2026-06-21T12:00:00Z"), new EvaluationResultFixture().roundTrips(List.of(new RoundTrip("Alrik", FEDERN, 100))).build());

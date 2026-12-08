@@ -61,6 +61,7 @@ public class LastRunHealthIndicator implements HealthIndicator {
 		snapshot.lastSuccessfulScrape().ifPresent(scrape -> details.put("lastSuccessfulScrape", scrape.toString()));
 		snapshot.lastScrapeFailure().ifPresent(failure -> details.put("lastScrapeFailure", failure.toString()));
 		snapshot.lastRecomputeFailure().ifPresent(failure -> details.put("lastRecomputeFailure", failure.toString()));
+		snapshot.lastStockReadingFailure().ifPresent(failure -> details.put("lastStockReadingFailure", failure.toString()));
 
 		putNames(details, "unknownItemCount", "unknownItemNames", snapshot.unknownItemNames());
 		putNames(details, "zeroValuedItemCount", "zeroValuedItemNames", snapshot.zeroValuedItemNames());

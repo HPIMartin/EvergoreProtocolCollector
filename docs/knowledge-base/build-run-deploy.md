@@ -997,6 +997,8 @@ answered (measured on Micronaut 4.10.9).
     recompute that follows it, so the `lastRun` detail also carries
     `lastSuccessfulScrape`/`lastScrapeFailure`/`lastRecomputeFailure` when present, telling "could
     not scrape" apart from "could not recompute";
+  - a failed reading of the guild's stock is dated as `lastStockReadingFailure`, a date and no count, so it
+    lists no finding, and it changes neither the verdict nor the other failure dates;
   - when the last run hit unknown catalog items, `unknownItemCount` and the distinct
     `unknownItemNames`;
   - when an avatar's ledger could not be read, `failedAvatarCount` and `failedAvatarNames` naming it;
