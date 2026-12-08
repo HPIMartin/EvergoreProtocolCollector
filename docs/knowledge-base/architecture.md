@@ -341,7 +341,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     `AvatarEntriesController`, `AdminStatusController`, `AdminUsageController`, `LoginController`,
     `StockController` (the newest stock reading, the one that started at an instant and the moments of
     the readings, from the port `application/StockReadings`, behind any login; no stock is a
-    `NoElementFound`, a bare 404, an instant that cannot be read a bare 400);
+    `NoElementFound`, a bare 404, an instant that cannot be read, or lies beyond the range of milliseconds, a bare 400);
   - `AdminStatusController` keeps the operator's facts apart from the login-protected member-facing
     overview;
   - `rest/controller/api/wire/*` holds the published contract types plus `TransferTypeWireNames`;

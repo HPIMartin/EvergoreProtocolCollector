@@ -196,6 +196,27 @@ class StockControllerTest {
 		assertThat(response.getBody()).isEmpty();
 	}
 
+	@ParameterizedTest(name = "the moment \"{0}\" lies beyond the moments a reading can have")
+	@ValueSource(strings = {"+1000000000-12-31T23:59:59Z", "-1000000000-01-01T00:00:00Z", "+292278994-08-17T07:12:55.808Z", "-292275055-05-16T16:47:04.191Z"})
+	void answersABareBadRequestForAMomentBeyondTheMomentsAReadingCanHave(String moment) {
+		kept().kept.add(reading(FIRST, 2500));
+
+		HttpResponse<String> response = Unirest.get(NEWEST).queryString("at", moment).header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(400);
+		assertThat(response.getBody()).isEmpty();
+	}
+
+	@ParameterizedTest(name = "the moment \"{0}\" is the edge of the moments a reading can have")
+	@ValueSource(strings = {"+292278994-08-17T07:12:55.807Z", "-292275055-05-16T16:47:04.192Z"})
+	void answersABareNotFoundForAMomentAtTheEdgeOfTheMomentsAReadingCanHave(String moment) {
+		kept().kept.add(reading(FIRST, 2500));
+
+		HttpResponse<String> response = Unirest.get(NEWEST).queryString("at", moment).header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(404);
+	}
+
 	@Test
 	void listsTheMomentsOfTheReadingsNewestFirst() {
 		kept().kept.add(reading(FIRST, 0));

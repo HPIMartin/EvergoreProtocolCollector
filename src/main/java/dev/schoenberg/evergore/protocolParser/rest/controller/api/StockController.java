@@ -22,6 +22,8 @@ import static io.micronaut.http.MediaType.APPLICATION_JSON;
 @Controller(StockController.PATH)
 public class StockController {
 	public static final String PATH = "/api/v1/stock";
+	private static final Instant EARLIEST_MOMENT = Instant.ofEpochMilli(Long.MIN_VALUE);
+	private static final Instant LATEST_MOMENT = Instant.ofEpochMilli(Long.MAX_VALUE);
 
 	private final StockReadings readings;
 
@@ -49,9 +51,17 @@ public class StockController {
 
 	private static Instant instantOf(String moment) {
 		try {
-			return Instant.parse(moment);
+			Instant parsed = Instant.parse(moment);
+			if (parsed.isBefore(EARLIEST_MOMENT) || parsed.isAfter(LATEST_MOMENT)) {
+				throw momentCannotBeRead();
+			}
+			return parsed;
 		} catch (DateTimeParseException e) {
-			throw new HttpStatusException(BAD_REQUEST, "The moment cannot be read");
+			throw momentCannotBeRead();
 		}
+	}
+
+	private static HttpStatusException momentCannotBeRead() {
+		return new HttpStatusException(BAD_REQUEST, "The moment cannot be read");
 	}
 }
