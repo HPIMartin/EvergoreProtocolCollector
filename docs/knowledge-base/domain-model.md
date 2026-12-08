@@ -335,6 +335,10 @@ per avatar, sums start at **zero** and aggregate over **every stored entry** for
     ` (Plan)` is stored too (same instant, avatar, quantity, quality and type) counts only while
     that twin is among the ` (Plan)` movements the last successful read of the protocols found
     (`ShownBlueprintMovements`);
+  - only a row of a movement at or before the newest one stored when the first read of the
+    release that keeps ` (Plan)` starts (the instant the meta store holds as
+    `legacy_movements_until`, author decisions 2026-12-08 and 2026-12-09) pairs: a row of a later
+    movement, the night before that first read included, is a real item and always counts;
   - twins pair one to one: the n-th row under the cut name pairs with the n-th stored twin, and
     a row without a twin always counts, as does every row under a name with ` (Plan)`;
   - a night whose read fails leaves the shown movements as they were, so the rows keep counting as

@@ -221,6 +221,11 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     - a test records them through the registration it hands the source instead.
   - `database/metaInformation/*`, the meta store:
     - a recompute's batch is written in one `SqliteDatabase` transaction;
+    - the first read of the release that keeps a blueprint's ` (Plan)` adds a row
+      `legacy_movements_until`, the newest movement instant already stored when that read starts
+      (the epoch where none was), through `ShownBlueprintMovementDatabaseRepository`, and no later
+      read changes it; the row is only added, no migration touches an existing table for it, and
+      `BlueprintTwins` pairs only rows of movements at or before it;
     - the key of each lookup, built from a scraped avatar's name, is bound as ORMLite's
       `SelectArg` (author decision 2026-12-07).
   - `database/account/*` implements the port `application/AccountRepository` over the `account`
@@ -266,7 +271,10 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
       German word the ledgers store, held by a `CHECK`; every column but `id` is `NOT NULL`;
     - `replaceWith` empties the table and writes the new movements in one `SqliteDatabase`
       transaction, so a refused movement leaves the movements of the read before;
-    - it puts no value into a statement's text: each value is an argument of the insert.
+    - it puts no value into a statement's text: each value is an argument of the insert;
+    - it keeps the legacy boundary through the `MetaInformationRepository` it is given, which
+      `ApplicationFactory` builds as an instance of its own over the same database, not the
+      context's bean, so the boundary stays out of what wraps the guild's figures.
   - `database/stock/StockReadingDatabaseRepository` implements the port `application/StockReadings`
     (`keep`, `newest`, `at`, `moments`) over the tables `stock_reading` and `stock_holding`
     (migration `V8`), which hold the nightly readings of the guild's stock:

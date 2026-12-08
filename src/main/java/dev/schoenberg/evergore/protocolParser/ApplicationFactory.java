@@ -174,7 +174,7 @@ public class ApplicationFactory {
 
 	@Singleton
 	public ShownBlueprintMovementDatabaseRepository shownBlueprintMovementDatabaseRepository(SqliteDatabase database) {
-		return new ShownBlueprintMovementDatabaseRepository(database);
+		return new ShownBlueprintMovementDatabaseRepository(database, new MetaInformationDatabaseRepository(database));
 	}
 
 	@Singleton

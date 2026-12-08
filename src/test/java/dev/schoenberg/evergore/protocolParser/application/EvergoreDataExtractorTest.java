@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -180,6 +182,55 @@ class EvergoreDataExtractorTest {
 	}
 
 	@Test
+	void remembersTheNewestMovementAlreadyStoredAsTheEndOfTheLegacyMovements() {
+		Instant newest = Instant.parse("2026-01-01T11:00:00Z");
+		storageRepo.latest = Map.of("Aurora", newest.minusSeconds(3600), "Boreas", newest);
+
+		tested.loadData();
+
+		assertThat(shownMovements.legacyUntil()).contains(newest);
+	}
+
+	@Test
+	void remembersTheEpochWhenNoMovementIsStoredYet() {
+		tested.loadData();
+
+		assertThat(shownMovements.legacyUntil()).contains(Instant.EPOCH);
+	}
+
+	@Test
+	void remembersTheBoundaryBeforeItStoresTheEntriesOfTheRead() {
+		List<Boolean> rememberedWhenStoring = new ArrayList<>();
+		storageRepo.onAdd = () -> rememberedWhenStoring.add(shownMovements.legacyUntil().isPresent());
+
+		tested.loadData();
+
+		assertThat(rememberedWhenStoring).containsExactly(true);
+	}
+
+	@Test
+	void keepsTheFirstBoundaryWhenALaterReadFindsNewerMovementsStored() {
+		storageRepo.latest = Map.of("Aurora", Instant.parse("2026-01-01T11:00:00Z"));
+		tested.loadData();
+		storageRepo.latest = Map.of("Aurora", Instant.parse("2026-01-02T11:00:00Z"));
+
+		tested.loadData();
+
+		assertThat(shownMovements.legacyUntil()).contains(Instant.parse("2026-01-01T11:00:00Z"));
+	}
+
+	@Test
+	void remembersNoBoundaryWhenTheGameCannotBeRead() {
+		tested = new EvergoreDataExtractor(() -> {
+			throw new IllegalStateException("the game cannot be reached");
+		}, bankRepo, storageRepo, shownMovements, parser);
+
+		catchThrowable(tested::loadData);
+
+		assertThat(shownMovements.legacyUntil()).isEmpty();
+	}
+
+	@Test
 	void leavesTheShownBlueprintMovementsAloneWhenTheGameCannotBeRead() {
 		StorageEntry shown = new StorageEntry(BOUNDARY_TIMESTAMP, "TestAvatar", 1, "Kristall-Schwert (Plan)", 100, EINLAGERUNG);
 		shownMovements.shown = List.of(shown);
@@ -219,6 +270,7 @@ class EvergoreDataExtractorTest {
 
 	private static class CapturingShownBlueprintMovements implements ShownBlueprintMovements {
 		List<StorageEntry> shown = List.of();
+		private Optional<Instant> legacyUntil = Optional.empty();
 
 		@Override
 		public List<StorageEntry> all() {
@@ -228,6 +280,18 @@ class EvergoreDataExtractorTest {
 		@Override
 		public void replaceWith(List<StorageEntry> movements) {
 			shown = movements;
+		}
+
+		@Override
+		public Optional<Instant> legacyUntil() {
+			return legacyUntil;
+		}
+
+		@Override
+		public void rememberLegacyUntil(Instant newestStored) {
+			if (legacyUntil.isEmpty()) {
+				legacyUntil = Optional.of(newestStored);
+			}
 		}
 	}
 
@@ -275,10 +339,18 @@ class EvergoreDataExtractorTest {
 		final List<StorageEntry> added = new ArrayList<>();
 		Instant expectedSinceArgument;
 		List<StorageEntry> storedSince = List.of();
+		Map<String, Instant> latest = Map.of();
+		Runnable onAdd = () -> {};
 
 		@Override
 		public void add(List<StorageEntry> newEntries) {
+			onAdd.run();
 			added.addAll(newEntries);
+		}
+
+		@Override
+		public Map<String, Instant> latestTimestampPerAvatar() {
+			return latest;
 		}
 
 		// A mutant that passes the wrong argument (e.g. Instant.EPOCH) gets an empty result here,

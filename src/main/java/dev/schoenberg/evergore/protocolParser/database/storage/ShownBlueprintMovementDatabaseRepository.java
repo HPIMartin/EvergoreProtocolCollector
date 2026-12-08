@@ -2,22 +2,28 @@ package dev.schoenberg.evergore.protocolParser.database.storage;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import com.j256.ormlite.dao.Dao;
 
 import dev.schoenberg.evergore.protocolParser.application.ShownBlueprintMovements;
+import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformation;
+import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationRepository;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageEntry;
 import dev.schoenberg.evergore.protocolParser.database.SqliteDatabase;
 import dev.schoenberg.evergore.protocolParser.database.TransferTypeDatabaseVisitor;
 
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getLegacyMovementsUntil;
 import static dev.schoenberg.evergore.protocolParser.helper.exceptionWrapper.ExceptionWrapper.silentThrow;
 
 public class ShownBlueprintMovementDatabaseRepository implements ShownBlueprintMovements {
 	private final SqliteDatabase database;
+	private final MetaInformationRepository meta;
 	private final TransferTypeDatabaseVisitor transferTypes = new TransferTypeDatabaseVisitor();
 
-	public ShownBlueprintMovementDatabaseRepository(SqliteDatabase database) {
+	public ShownBlueprintMovementDatabaseRepository(SqliteDatabase database, MetaInformationRepository meta) {
 		this.database = database;
+		this.meta = meta;
 	}
 
 	@Override
@@ -36,6 +42,18 @@ public class ShownBlueprintMovementDatabaseRepository implements ShownBlueprintM
 			}
 			return movements.size();
 		});
+	}
+
+	@Override
+	public Optional<Instant> legacyUntil() {
+		return meta.snapshot().get(getLegacyMovementsUntil());
+	}
+
+	@Override
+	public void rememberLegacyUntil(Instant newestStored) {
+		if (legacyUntil().isEmpty()) {
+			meta.add(List.of(new MetaInformation<>(getLegacyMovementsUntil(), newestStored)));
+		}
 	}
 
 	private StorageEntry movementOf(ShownBlueprintMovementEntry entry) {

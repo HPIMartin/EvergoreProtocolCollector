@@ -241,6 +241,12 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
     protocol and stores them through the real `EvergoreDataExtractor` at once: "the ledger holds"
     means the stored ledger, whether or not a collection follows. A later collection reads the
     same pages, and the extractor's dedup keeps them stored once.
+  - The storage ledger's table (`the guild storage ledger holds:`) writes its rows into the
+    protocol too, but adds them straight through the `StorageRepository`, with no extractor run, so
+    no legacy boundary (`legacy_movements_until`) is set or overwritten. The rows stand for the
+    ledger of the release before the blueprint rule: the first collection takes the boundary as
+    production does, the newest movement stored when it starts, which is what pairs a cut-name row
+    with its ` (Plan)` twin.
   - `ScenarioTime`: the one clock, in Berlin wall-clock time; `the daily collection ran at` sets
     it, `has run` sets it to 05:00 the morning after the newest movement (TIME-4), unless a `the
     clocks of the service and of the member's/admin's browser read` step pinned it: then the
@@ -745,7 +751,8 @@ The comparison is **scripted** (decision 2026-10-10) and **value-wise, not byte-
   - Every other difference between the two sides is a finding.
   - The release that carries the blueprint rule (`BlueprintTwins`) shows none over a snapshot read
     before it: no stored row has a name with ` (Plan)`, so no row under a cut name has a twin.
-    - After its first collections, a blueprint movement stored under the cut name that the game
+    - After its first collections, a blueprint movement stored under the cut name (one at or before
+      the newest stored when the first collection starts) that the game
       serves again with ` (Plan)` counts twice for as long as the game shows it, up to the 30
       days it serves: [build-run-deploy.md](build-run-deploy.md), "Notable runtime risks", names it.
 - **Exit status:**

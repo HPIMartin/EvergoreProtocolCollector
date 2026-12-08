@@ -1,6 +1,8 @@
 package dev.schoenberg.evergore.protocolParser.acceptance.steps;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
 
@@ -36,11 +38,12 @@ public class LedgerSteps {
 
 	@Given("the guild storage ledger (also )holds:")
 	public void theGuildStorageLedgerHolds(DataTable movements) {
+		List<String> protocolLines = new ArrayList<>();
 		for (Map<String, String> movement : movements.asMaps()) {
 			String line = movement.get("Menge") + " " + movement.get("Gegenstand") + " (" + movement.get("Qualität") + ")";
-			protocols.storage().record(minuteOf(movement), avatarOf(movement), movement.get("Vorgang"), line);
+			protocolLines.addAll(protocols.storage().record(minuteOf(movement), avatarOf(movement), movement.get("Vorgang"), line));
 		}
-		service.storeWhatTheGameProtocolsShow();
+		service.storeInTheStorageLedger(protocolLines);
 	}
 
 	@Given("the guild ledgers hold no movement yet")

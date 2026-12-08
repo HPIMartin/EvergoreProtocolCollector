@@ -4,6 +4,7 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,10 +14,12 @@ import dev.schoenberg.evergore.protocolParser.LoggerSpy;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageEntry;
 import dev.schoenberg.evergore.protocolParser.database.SqliteDatabase;
 import dev.schoenberg.evergore.protocolParser.database.SqliteFile;
+import dev.schoenberg.evergore.protocolParser.database.metaInformation.MetaInformationDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.base.TransferType.EINLAGERUNG;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.base.TransferType.ENTNAHME;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getLegacyMovementsUntil;
 import static dev.schoenberg.evergore.protocolParser.helper.exceptionWrapper.ExceptionWrapper.silentThrow;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -29,13 +32,50 @@ class ShownBlueprintMovementDatabaseRepositoryTest {
 
 	private final SqliteFile databaseFile = new SqliteFile(FRESH_DB_PATH);
 	private SqliteDatabase database;
+	private MetaInformationDatabaseRepository meta;
 	private ShownBlueprintMovementDatabaseRepository tested;
 
 	@BeforeEach
 	void openAFreshDatabase() {
 		silentThrow(() -> Files.deleteIfExists(Paths.get(FRESH_DB_PATH)));
 		database = SqliteDatabase.open(configurationFor(FRESH_DB_PATH), () -> {}, new LoggerSpy());
-		tested = new ShownBlueprintMovementDatabaseRepository(database);
+		meta = new MetaInformationDatabaseRepository(database);
+		tested = new ShownBlueprintMovementDatabaseRepository(database, meta);
+	}
+
+	@Test
+	void remembersNoLegacyBoundaryBeforeOneWasGiven() {
+		Optional<Instant> legacyUntil = tested.legacyUntil();
+
+		assertThat(legacyUntil).isEmpty();
+	}
+
+	@Test
+	void givesBackTheLegacyBoundaryItWasGivenToTheMillisecond() {
+		tested.rememberLegacyUntil(TAKEN);
+
+		Optional<Instant> legacyUntil = tested.legacyUntil();
+
+		assertThat(legacyUntil).contains(TAKEN);
+	}
+
+	@Test
+	void keepsTheFirstLegacyBoundaryWhenGivenAnotherOne() {
+		tested.rememberLegacyUntil(TAKEN);
+		tested.rememberLegacyUntil(PUT);
+
+		Optional<Instant> legacyUntil = tested.legacyUntil();
+
+		assertThat(legacyUntil).contains(TAKEN);
+	}
+
+	@Test
+	void keepsTheLegacyBoundaryAsARowOfTheMetaStore() {
+		tested.rememberLegacyUntil(TAKEN);
+
+		Optional<Instant> inTheMetaStore = meta.snapshot().get(getLegacyMovementsUntil());
+
+		assertThat(inTheMetaStore).contains(TAKEN);
 	}
 
 	@AfterEach

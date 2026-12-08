@@ -43,6 +43,7 @@ public class EvergoreDataExtractor {
 
 	private void updateLagerEntries(List<Entry> lager) {
 		List<StorageEntry> parsed = lager.stream().map(this::mapStorage).flatMap(List::stream).toList();
+		shownMovements.rememberLegacyUntil(storageRepo.latestTimestampPerAvatar().values().stream().max(Comparator.naturalOrder()).orElse(Instant.EPOCH));
 		storageRepo.add(selectEntriesToIngest(parsed, StorageEntry::timeStamp, storageRepo::getAllSince));
 		shownMovements.replaceWith(parsed.stream().filter(movement -> BlueprintMark.isMarked(movement.name())).toList());
 	}

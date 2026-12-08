@@ -20,11 +20,13 @@ public class GameProtocol {
 	private final List<ProtocolEntry> entries = new CopyOnWriteArrayList<>();
 	private volatile List<String> text = List.of();
 
-	public void record(LocalDateTime minute, String avatar, String kind, String line) {
+	public List<String> record(LocalDateTime minute, String avatar, String kind, String line) {
 		if (!text.isEmpty()) {
 			throw new IllegalStateException("The scenario records a movement into a protocol it already showed as text");
 		}
-		entries.add(new ProtocolEntry(minute, List.of(MINUTE.format(minute) + " " + avatar + " " + kind, line)));
+		List<String> lines = List.of(MINUTE.format(minute) + " " + avatar + " " + kind, line);
+		entries.add(new ProtocolEntry(minute, lines));
+		return lines;
 	}
 
 	public int movements() {

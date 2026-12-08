@@ -1299,7 +1299,9 @@ runner"). Test-only; the production scrape keeps its own browser.
 - **A blueprint movement stored under its cut name before this release counts twice for up to about
   30 days.** The first collections of the release read the game's protocol again, which still shows
   the movement, now with ` (Plan)`: the stored row under the cut name and the new row of the blueprint
-  both count until the game stops showing the movement (`BlueprintTwins`).
+  both count until the game stops showing the movement (`BlueprintTwins`). A movement after the
+  newest one stored when the first collection of the release starts is never paired, so a real item
+  moved beside its blueprint after it, that night included, keeps its count.
 - Scraping depends on live evergore.de markup/selectors and a valid login → brittle by nature.
 - Bundled `gecko-*-win.exe` drivers are Windows-only and version-pinned; the container uses its
   own Firefox/driver. Consider Selenium Manager / WebDriverManager.

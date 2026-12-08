@@ -3,6 +3,7 @@ package dev.schoenberg.evergore.protocolParser.acceptance.service;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
@@ -28,6 +29,9 @@ import dev.schoenberg.evergore.protocolParser.application.PasswordHasher;
 import dev.schoenberg.evergore.protocolParser.application.UsageRecordQueue;
 import dev.schoenberg.evergore.protocolParser.businessLogic.account.LoginName;
 import dev.schoenberg.evergore.protocolParser.businessLogic.account.PasswordState;
+import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageEntry;
+import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageRepository;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.EntityParser;
 
 import static dev.schoenberg.evergore.protocolParser.helper.exceptionWrapper.ExceptionWrapper.silentThrow;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -211,6 +215,16 @@ public class RunningService {
 
 	public void storeWhatTheGameProtocolsShow() {
 		OwnThread.run(context.getBean(EvergoreDataExtractor.class)::loadData);
+	}
+
+	public void storeInTheStorageLedger(List<String> protocolLines) {
+		List<StorageEntry> entries = context
+				.getBean(EntityParser.class)
+				.parse(protocolLines)
+				.stream()
+				.flatMap(entry -> entry.items().stream().map(item -> new StorageEntry(entry.date(), entry.avatar(), item.quantity(), item.name(), item.quality(), entry.type())))
+				.toList();
+		OwnThread.run(() -> context.getBean(StorageRepository.class).add(entries));
 	}
 
 	public void storeTheChosenPassword(String avatar, String password) {

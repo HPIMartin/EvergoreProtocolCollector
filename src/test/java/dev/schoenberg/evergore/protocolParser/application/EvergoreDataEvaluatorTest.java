@@ -833,6 +833,7 @@ class EvergoreDataEvaluatorTest {
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 		shownMovements.replaceWith(List.of(twin));
+		shownMovements.rememberLegacyUntil(Instant.EPOCH);
 
 		tested.evaluateData();
 
@@ -844,6 +845,7 @@ class EvergoreDataEvaluatorTest {
 		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl("Kristall-Schwert (Plan)", 1, 100), storageWithdrawl("Kristall-Schwert", 1, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
+		shownMovements.rememberLegacyUntil(Instant.EPOCH);
 
 		tested.evaluateData();
 
@@ -851,10 +853,34 @@ class EvergoreDataEvaluatorTest {
 	}
 
 	@Test
+	void sumsBothRowsOfAMovementAfterTheNewestOneStoredBeforeTheMarkWasKeptOnceTheGameNoLongerShowsIt() {
+		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl("Kristall-Schwert (Plan)", 1, 100), storageWithdrawl("Kristall-Schwert", 1, 100)));
+		storageRepo.seedAvatars(List.of(AVATAR));
+		bankRepo.seedAvatars(List.of());
+		shownMovements.rememberLegacyUntil(Instant.EPOCH.minusSeconds(1));
+
+		tested.evaluateData();
+
+		assertThat(metaRepo.<Double>get(getStorageWithdrawl(AVATAR))).contains(2 * EvergoreItem.KRISTALL_SCHWERT.getWithdrawlValue());
+	}
+
+	@Test
+	void sumsBothRowsOfAMovementWhenNoLegacyBoundaryWasRememberedYet() {
+		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl("Kristall-Schwert (Plan)", 1, 100), storageWithdrawl("Kristall-Schwert", 1, 100)));
+		storageRepo.seedAvatars(List.of(AVATAR));
+		bankRepo.seedAvatars(List.of());
+
+		tested.evaluateData();
+
+		assertThat(metaRepo.<Double>get(getStorageWithdrawl(AVATAR))).contains(2 * EvergoreItem.KRISTALL_SCHWERT.getWithdrawlValue());
+	}
+
+	@Test
 	void namesTheUnknownItemOfEveryRowEvenOfOneThatNoLongerCounts() {
 		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl("Unobtainium (Plan)", 1, 100), storageWithdrawl("Unobtainium", 1, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
+		shownMovements.rememberLegacyUntil(Instant.EPOCH);
 
 		EvaluationResult result = tested.evaluateData();
 
@@ -867,6 +893,7 @@ class EvergoreDataEvaluatorTest {
 		storageRepo.seedEntries(AVATAR, List.of(twin, storageWithdrawl("Federn", 100, 100), storagePlacement("Federn", 200, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
+		shownMovements.rememberLegacyUntil(Instant.EPOCH);
 
 		EvaluationResult result = tested.evaluateData();
 

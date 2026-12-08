@@ -14,14 +14,14 @@ import dev.schoenberg.evergore.protocolParser.domain.BlueprintMark;
 public final class BlueprintTwins {
 	private BlueprintTwins() {}
 
-	public static <T> List<T> counting(List<T> stored, Function<T, StorageEntry> entryOf, List<StorageEntry> shown) {
+	public static <T> List<T> counting(List<T> stored, Function<T, StorageEntry> entryOf, List<StorageEntry> shown, Instant legacyUntil) {
 		Map<Twin, Long> storedUnderTheMark = occurrencesUnderTheMark(stored.stream().map(entryOf).toList());
 		Map<Twin, Long> shownUnderTheMark = occurrencesUnderTheMark(shown);
 		Map<Twin, Integer> cutRowsSeen = new HashMap<>();
 		List<T> counting = new ArrayList<>();
 		for (T row : stored) {
 			StorageEntry entry = entryOf.apply(row);
-			if (BlueprintMark.isMarked(entry.name())) {
+			if (BlueprintMark.isMarked(entry.name()) || entry.timeStamp().isAfter(legacyUntil)) {
 				counting.add(row);
 				continue;
 			}

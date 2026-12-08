@@ -260,7 +260,6 @@ Feature: Collecting the guild protocols from the game
         | the health report | the operator asks the service for its health |
         | the admin page    | the admin opens the admin page               |
 
-  @wip
   Rule: A real item moved beside its blueprint keeps its own count beside the blueprint, whatever the game shows
     Only a movement at or before the newest one stored when the first collection that serves the
     name with " (Plan)" starts is held to the name without it as its twin; a movement after it is a
