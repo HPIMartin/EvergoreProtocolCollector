@@ -595,6 +595,8 @@ Read on 2026-12-07 through `GameCatalogScrapeCheck`, with the scraper's account 
 - **The guild bank's balance** stands on `bank_guild`, the bank's "Gildenkasse" tab, on the line
   that opens with `Gildenkasse` and a number: `Gildenkasse 124009471 Gold Gold`.
   - `Gildenkasse` also stands in the page's heading, its tab line and its help text.
+  - `GildenkassePageReader` takes that line alone; a page with none or with two fails the reading
+    and names the Gildenkasse.
   - The reading character's own gold stands on a line of the same shape: `Charakter 1098 Gold Gold`.
   - The town's finance page (`town_admin`) shows the same balance beside the town's.
   - `guild_leadership` is closed to the account: "Nur Gildenleiter und Stellvertreter".

@@ -101,7 +101,8 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   implements `PageSource`) · `PageContents` (DTO) · `parser/{EntityParser,EntryFactory,ItemLine}` (text ▶
   `Entry`, regex from `Constants`; `ApplicationFactory` builds the `EntityParser` around the `Logger`
   bean and injects it into the extractor) ·
-  `parser/{StockPageReader,StockPaging}` (the stock pages ▶ `StockHolding`). Coordinator `EvergoreDataExtractor` (delta filter) lives in
+  `parser/{StockPageReader,StockPaging}` (the stock pages ▶ `StockHolding`) ·
+  `parser/GildenkassePageReader` (the guild bank page ▶ gold). Coordinator `EvergoreDataExtractor` (delta filter) lives in
   `application`.
 - **Persistence:** five adapters implementing the businessLogic and application ports, all built on
   one database:
