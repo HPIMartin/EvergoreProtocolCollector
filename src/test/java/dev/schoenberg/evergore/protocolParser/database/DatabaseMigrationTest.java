@@ -38,6 +38,9 @@ class DatabaseMigrationTest {
 	private static final String LAX_STORAGE = "CREATE TABLE `storageEntries` (`id` VARCHAR , `timeStamp` VARCHAR , `avatar` VARCHAR , `quantity` INTEGER , `name` VARCHAR , `quality` INTEGER , `type` VARCHAR , PRIMARY KEY (`id`) )";
 	private static final String LAX_META = "CREATE TABLE `metaInformation` (`key` VARCHAR , `value` VARCHAR , PRIMARY KEY (`key`) )";
 
+	private static final String STOCK_HOLDING_COLUMNS = "reading_id, storage, item, quality, variant, quantity";
+	private static final List<String> STOCK_HOLDING_VALUES = List.of("1", "'STADTLAGER'", "'Zwirn'", "100", "''", "1084");
+
 	private final LoggerSpy logger = new LoggerSpy();
 
 	@BeforeEach
@@ -113,6 +116,109 @@ class DatabaseMigrationTest {
 
 		assertThat(refusal).hasMessageContaining("CHECK constraint failed");
 		assertThat(count).containsExactly(types.size() + "|");
+	}
+
+	@Test
+	void createsTheStockReadingTableWithItsColumns() {
+		migrate();
+
+		List<String> columns = dump("SELECT name, type FROM pragma_table_info('stock_reading') ORDER BY cid", 2);
+
+		assertThat(columns).containsExactly("id|INTEGER|", "read_at_epoch_millis|INTEGER|", "gildenkasse_gold|INTEGER|");
+	}
+
+	@Test
+	void createsTheStockHoldingTableWithItsColumns() {
+		migrate();
+
+		List<String> columns = dump("SELECT name, type FROM pragma_table_info('stock_holding') ORDER BY cid", 2);
+
+		assertThat(columns).containsExactly("id|INTEGER|", "reading_id|INTEGER|", "storage|VARCHAR|", "item|VARCHAR|", "quality|INTEGER|", "variant|VARCHAR|", "quantity|INTEGER|");
+	}
+
+	@Test
+	void anEmptyDatabaseRefusesAStockReadingWithoutItsInstantOrItsGold() {
+		migrate();
+
+		assertRejectsNullInEveryColumn("stock_reading", "read_at_epoch_millis, gildenkasse_gold", List.of("1", "124009471"));
+	}
+
+	@Test
+	void anEmptyDatabaseRefusesAStockHoldingWithoutAnyOfItsColumns() {
+		migrate();
+		execute(stockReadingAt("1"));
+
+		assertRejectsNullInEveryColumn("stock_holding", STOCK_HOLDING_COLUMNS, STOCK_HOLDING_VALUES);
+	}
+
+	@Test
+	void anEmptyDatabaseTakesAnEmptyGildenkasse() {
+		migrate();
+		execute("INSERT INTO stock_reading (read_at_epoch_millis, gildenkasse_gold) VALUES (1, 0)");
+
+		List<String> count = dump("SELECT COUNT(*) FROM stock_reading", 1);
+
+		assertThat(count).containsExactly("1|");
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', quoteCharacter = '"', value = {"storage|'KELLER'", "variant|'+2'", "quality|-2", "quantity|0", "quantity|-3"})
+	void anEmptyDatabaseRefusesAStockHoldingThatBreaksOneOfItsChecks(String column, String value) {
+		migrate();
+		execute(stockReadingAt("1"));
+		String insert = stockHoldingInsertWith(column, value);
+
+		Throwable thrown = catchThrowable(() -> execute(insert));
+
+		assertThat(thrown).hasMessageContaining("CHECK constraint failed");
+	}
+
+	@Test
+	void anEmptyDatabaseRefusesAGildenkasseBelowNothing() {
+		migrate();
+
+		Throwable thrown = catchThrowable(() -> execute("INSERT INTO stock_reading (read_at_epoch_millis, gildenkasse_gold) VALUES (1, -1)"));
+
+		assertThat(thrown).hasMessageContaining("CHECK constraint failed");
+	}
+
+	@Test
+	void anEmptyDatabaseTakesAStockHoldingOfEachStorageEachVariantAndNoQualityApartFromQualityZero() {
+		migrate();
+		execute(stockReadingAt("1"));
+		execute(stockHoldingInsertWith("item", "'Zwirn'"));
+		execute(stockHoldingInsertWith("storage", "'GILDENLAGER'"));
+		execute(stockHoldingInsertWith("variant", "'+1'"));
+		execute(stockHoldingInsertWith("quality", "0"));
+		execute(stockHoldingInsertWith("quality", "-1"));
+
+		List<String> count = dump("SELECT COUNT(*) FROM stock_holding", 1);
+
+		assertThat(count).containsExactly("5|");
+	}
+
+	@Test
+	void anEmptyDatabaseRefusesASecondStockReadingAtOneInstant() {
+		migrate();
+		execute(stockReadingAt("1"));
+
+		Throwable thrown = catchThrowable(() -> execute(stockReadingAt("1")));
+
+		assertThat(thrown).hasMessageContaining("UNIQUE constraint failed");
+	}
+
+	@Test
+	void anEmptyDatabaseRefusesAHoldingTwiceInOneReadingButTakesItInAnother() {
+		migrate();
+		execute(stockReadingAt("1"));
+		execute(stockReadingAt("2"));
+		execute(stockHoldingInsertWith("reading_id", "1"));
+
+		Throwable thrown = catchThrowable(() -> execute(stockHoldingInsertWith("reading_id", "1")));
+		execute(stockHoldingInsertWith("reading_id", "2"));
+
+		assertThat(thrown).hasMessageContaining("UNIQUE constraint failed");
+		assertThat(dump("SELECT reading_id FROM stock_holding ORDER BY reading_id", 1)).containsExactly("1|", "2|");
 	}
 
 	@Test
@@ -403,8 +509,20 @@ class DatabaseMigrationTest {
 		});
 
 		assertThat(tableNames())
-				.containsExactlyInAnyOrder("account", "bankEntries", "flyway_schema_history", "metaInformation", "shown_blueprint_movement", "storageEntries", "usage_record");
+				.containsExactlyInAnyOrder("account", "bankEntries", "flyway_schema_history", "metaInformation", "shown_blueprint_movement", "stock_holding", "stock_reading",
+						"storageEntries", "usage_record");
 		assertRejectsNullInEveryColumn("metaInformation", "key, value", List.of("'k'", "'v'"));
+	}
+
+	private static String stockReadingAt(String instant) {
+		return "INSERT INTO stock_reading (id, read_at_epoch_millis, gildenkasse_gold) VALUES (" + instant + ", " + instant + ", 124009471)";
+	}
+
+	private static String stockHoldingInsertWith(String column, String value) {
+		List<String> columns = List.of(STOCK_HOLDING_COLUMNS.split(",\\s*"));
+		List<String> values = new ArrayList<>(STOCK_HOLDING_VALUES);
+		values.set(columns.indexOf(column), value);
+		return "INSERT INTO stock_holding (" + STOCK_HOLDING_COLUMNS + ") VALUES (" + String.join(", ", values) + ")";
 	}
 
 	private static String shownBlueprintMovementOfType(String type) {

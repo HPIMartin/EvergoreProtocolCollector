@@ -243,6 +243,17 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     - `replaceWith` empties the table and writes the new movements in one `SqliteDatabase`
       transaction, so a refused movement leaves the movements of the read before;
     - it puts no value into a statement's text: each value is an argument of the insert.
+  - The tables `stock_reading` and `stock_holding` (migration `V8`) hold the nightly readings of the
+    guild's stock:
+    - `stock_reading`: `id`, the instant the reading started in `read_at_epoch_millis`, unique, and
+      `gildenkasse_gold`, not below 0;
+    - `stock_holding`: `id`, `reading_id`, `storage` (`STADTLAGER` or `GILDENLAGER`), `item`, `quality`,
+      `variant` and `quantity`, above 0; a holding with no quality is stored with quality `-1`,
+      quality `0` is a quality of its own, and one with no variant is stored with the variant `''`;
+      one reading holds an item of a storage at a quality and variant once;
+    - `reading_id` names the `id` of the holding's reading and carries no foreign key, which SQLite
+      does not enforce while foreign keys are off: `keep` alone keeps a holding with its reading;
+    - every column but `id` is `NOT NULL`.
 - **Business logic (framework-free):** ports `BankRepository` and `StorageRepository` (each the
   generic `base/LedgerRepository` over its entry record, declaring nothing of its own),
   `MetaInformationRepository` · records `BankEntry`, `StorageEntry`, `MetaInformation` ·

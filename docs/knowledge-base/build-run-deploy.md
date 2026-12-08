@@ -592,8 +592,9 @@ docker images evergore-protocol-collector    # which tags are available to roll 
 **Database compatibility:** the `bankEntries` / `storageEntries` columns and the `last_updated`,
 `bank_placement_<avatar>` and `bank_withdrawl_<avatar>` meta keys are stable, and the
 `storage_placement_<avatar>` / `storage_withdrawl_<avatar>` keys, the `timeStampEpochMillis` columns
-(`V4`), the `last_updated_at` key, the `account` table (`V5`), the `usage_record` table (`V6`) and
-the `shown_blueprint_movement` table (`V7`) are additive.
+(`V4`), the `last_updated_at` key, the `account` table (`V5`), the `usage_record` table (`V6`), the
+`shown_blueprint_movement` table (`V7`) and the `stock_reading` and `stock_holding` tables (`V8`) are
+additive.
 
 **Schema migrations (Flyway):** `SqliteDatabase.open` runs `src/main/resources/db/migration` before
 it opens the connection source, so the first start of a new version migrates the live database. `V1` creates
@@ -605,7 +606,11 @@ with an index on `(avatar, timeStampEpochMillis)`, and touches no row; `V5` crea
 table with a unique index on its `name_key` and touches no other table; `V6` creates the empty
 `usage_record` table with an index on `(account_key, at_epoch_millis)` and touches no other table;
 `V7` creates the empty `shown_blueprint_movement` table, which holds the blueprint movements the last
-successful read of the protocols found, and touches no other table.
+successful read of the protocols found, and touches no other table; `V8` creates the empty
+`stock_reading` table (one row per nightly reading of the guild's stock: the instant it started,
+unique, and the Gildenkasse's gold) and the empty `stock_holding` table (the holdings of a reading
+per storage, item, quality and variant, the quality `0` where an item has none, the variant `''` or
+`+1`), and touches no other table.
 What this means for a deploy:
 
 - **Take the backup first** (step 1 of the deploy in [deploy-home-server.md](deploy-home-server.md) already does), because `V2` rewrites all three
