@@ -104,7 +104,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   `parser/{StockPageReader,StockPaging}` (the stock pages ▶ `StockHolding`) ·
   `parser/GildenkassePageReader` (the guild bank page ▶ gold). Coordinator `EvergoreDataExtractor` (delta filter) lives in
   `application`.
-- **Persistence:** five adapters implementing the businessLogic and application ports, all built on
+- **Persistence:** six adapters implementing the businessLogic and application ports, all built on
   one database:
   - `database/SqliteDatabase`, one per context, opens the file once and hands out pooled
     connections:
@@ -243,8 +243,16 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     - `replaceWith` empties the table and writes the new movements in one `SqliteDatabase`
       transaction, so a refused movement leaves the movements of the read before;
     - it puts no value into a statement's text: each value is an argument of the insert.
-  - The tables `stock_reading` and `stock_holding` (migration `V8`) hold the nightly readings of the
-    guild's stock:
+  - `database/stock/StockReadingDatabaseRepository` implements the port `application/StockReadings`
+    (`keep`, `newest`, `at`, `moments`) over the tables `stock_reading` and `stock_holding`
+    (migration `V8`), which hold the nightly readings of the guild's stock:
+    - `keep` writes a reading and its holdings in one `SqliteDatabase` transaction, so a refused
+      holding keeps nothing of its reading;
+    - `newest` and `moments` order by the reading's moment, newest first; `at` finds the reading
+      that started at exactly that millisecond;
+    - a holding comes back in the order it was kept in, with no quality (stored as `-1`) apart from
+      quality `0`;
+    - it puts no value into a statement's text: each value is an argument of the statement;
     - `stock_reading`: `id`, the instant the reading started in `read_at_epoch_millis`, unique, and
       `gildenkasse_gold`, not below 0;
     - `stock_holding`: `id`, `reading_id`, `storage` (`STADTLAGER` or `GILDENLAGER`), `item`, `quality`,
