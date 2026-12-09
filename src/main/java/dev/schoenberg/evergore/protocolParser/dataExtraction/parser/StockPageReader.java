@@ -14,6 +14,7 @@ import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPart;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.StockReadFailure;
 
 public class StockPageReader {
+	private static final int NO_TOTAL = -1;
 	private static final int HIGHEST_QUALITY = 100;
 	private static final String END_OF_ROWS = "Hilfe & Informationen";
 	private static final List<String> ACCESS_LINE_STARTS = List.of("Lagerzugriff ", "Kein Lagerzugriff ");
@@ -28,6 +29,9 @@ public class StockPageReader {
 		Map<StockHolding, Integer> sums = new LinkedHashMap<>();
 		int rows = 0;
 		for (String page : pages) {
+			if (StockPaging.totalOn(page).orElse(NO_TOTAL) != total) {
+				throw new StockReadFailure(part, Optional.empty());
+			}
 			rows += addRowsOf(storage, page, sums);
 		}
 		if (rows != total) {

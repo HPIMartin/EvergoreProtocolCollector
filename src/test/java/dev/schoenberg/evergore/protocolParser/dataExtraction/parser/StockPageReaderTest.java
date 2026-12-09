@@ -198,6 +198,15 @@ class StockPageReaderTest {
 	}
 
 	@Test
+	void failsNamingTheStorageWhenALaterPageNamesAnotherTotalThanTheFirst() {
+		List<String> pages = List.of(page(2, townRow("1 Zwirn")), page(3, townRow("1 Eisen")));
+
+		Throwable thrown = catchThrowable(() -> tested.read(STADTLAGER, pages));
+
+		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.STADTLAGER).hasFieldOrPropertyWithValue("row", Optional.empty());
+	}
+
+	@Test
 	void failsNamingTheStorageWhenNoPageWasRead() {
 		List<String> pages = List.of();
 

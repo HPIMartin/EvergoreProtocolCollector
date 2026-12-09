@@ -540,6 +540,8 @@ Read on 2026-12-07 through `GameCatalogScrapeCheck`, with the scraper's account 
 - **Paging:** 20 rows to a page, addressed as `&selection=<n>&pos=<p>`.
   - `selection=0` is every category.
   - Each page carries `(Gesamt: N)`, the row count of the selection.
+  - The stock reading takes `N` of the first page and fails the storage where a later page names
+    another `N`.
   - A complete read took 23 Stadtlager pages and 6 Gildenlager pages.
 - **Categories:** the three pages share the `selection` numbers, each link with its row count.
   - `31` Rohstoffe, `32` Handwerksmaterial, `33` Bauteile, `34` Edelsteine, `35` Baupläne,
