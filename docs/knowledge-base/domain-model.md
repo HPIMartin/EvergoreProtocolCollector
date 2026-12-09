@@ -575,8 +575,8 @@ Read on 2026-12-07 through `GameCatalogScrapeCheck`, with the scraper's account 
     after what `ItemLine` takes (`5 Kristall (abc)`, `3 Ring +2`) is no row it can read.
   - A row the game never shows is no row either: a quantity of 0 (`0 Zwirn`), no item name
     (`5  (3)`), empty parentheses (`3 X ()`) or a quality above 100 (`3 X (150)`).
-  - A row it cannot read, or rows that do not add up to the page's `(Gesamt: N)`, fail the whole
-    reading and name the storage.
+  - A row it cannot read, a quantity that adds up past the `int` range, or rows that do not add up
+    to the page's `(Gesamt: N)`, fail the whole reading and name the storage.
 - **What the protocols' item-line reading drops** (`EntryFactory`):
   - the variant: it matches `+1` and keeps no trace of it, as the parser pin above intends for the
     protocols;

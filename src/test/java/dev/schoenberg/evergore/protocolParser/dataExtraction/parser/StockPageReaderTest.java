@@ -207,6 +207,18 @@ class StockPageReaderTest {
 	}
 
 	@Test
+	void failsNamingTheRowWhoseQuantityAddsUpPastTheIntRange() {
+		List<String> pages = List.of(page(2, townRow("2000000000 Zwirn"), townRow("2000000000 Zwirn")));
+
+		Throwable thrown = catchThrowable(() -> tested.read(STADTLAGER, pages));
+
+		assertThat(thrown)
+				.isInstanceOf(StockReadFailure.class)
+				.hasFieldOrPropertyWithValue("part", StockPart.STADTLAGER)
+				.hasFieldOrPropertyWithValue("row", Optional.of("2000000000 Zwirn"));
+	}
+
+	@Test
 	void failsNamingTheStorageWhenNoPageWasRead() {
 		List<String> pages = List.of();
 

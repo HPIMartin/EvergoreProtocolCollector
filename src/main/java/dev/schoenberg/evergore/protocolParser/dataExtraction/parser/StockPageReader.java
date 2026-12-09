@@ -82,8 +82,8 @@ public class StockPageReader {
 			if (quantity == 0 || line.name().isEmpty() || quality.filter(value -> value > HIGHEST_QUALITY).isPresent()) {
 				throw unreadable(storage, itemLine);
 			}
-			sums.merge(new StockHolding(storage, line.name(), quality, line.variant(), 0), quantity, Integer::sum);
-		} catch (NumberFormatException e) {
+			sums.merge(new StockHolding(storage, line.name(), quality, line.variant(), 0), quantity, Math::addExact);
+		} catch (NumberFormatException | ArithmeticException e) {
 			throw unreadable(storage, itemLine);
 		}
 	}
