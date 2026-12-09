@@ -297,6 +297,17 @@ class SeleniumStockPageSourceTest {
 		return new SeleniumGameSession(handedDriver, evergoreSession, config.server);
 	}
 
+	@ParameterizedTest(name = "a first page of the {1} with a total beyond the bound of a read fails the {1} before its other pages are asked")
+	@CsvSource({"stock_out_town&selection=0&pos=1, STADTLAGER", "stock_out_guild&selection=0&pos=1, GILDENLAGER"})
+	void failsNamingTheStorageWhoseFirstPageNamesATotalBeyondTheBoundOfARead(String page, StockPart part) {
+		ownDriver.serve(pageUrl(page), pagedText(999_999_999));
+
+		Throwable thrown = catchThrowable(() -> tested.load(NONE));
+
+		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", part).hasFieldOrPropertyWithValue("row", Optional.empty());
+		assertThat(ownDriver.navigatedUrls()).last().isEqualTo(pageUrl(page));
+	}
+
 	private String pageUrl(String page) {
 		return SERVER + "/" + config.server + "?page=" + page;
 	}

@@ -3,6 +3,8 @@ package dev.schoenberg.evergore.protocolParser.dataExtraction.parser;
 import java.util.OptionalInt;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -23,6 +25,14 @@ class StockPagingTest {
 		OptionalInt total = StockPaging.totalOn(page);
 
 		assertThat(total).hasValue(0);
+	}
+
+	@ParameterizedTest(name = "a read takes a total of {0} rows: {1}")
+	@CsvSource({"0, true", "460, true", "10000, true", "10001, false", "999999999, false"})
+	void takesATotalOfRowsUpToTheBoundOfARead(int total, boolean taken) {
+		boolean within = StockPaging.isWithinReadBound(total);
+
+		assertThat(within).isEqualTo(taken);
 	}
 
 	@Test

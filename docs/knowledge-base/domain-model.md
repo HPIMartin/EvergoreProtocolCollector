@@ -542,6 +542,9 @@ Read on 2026-12-07 through `GameCatalogScrapeCheck`, with the scraper's account 
   - Each page carries `(Gesamt: N)`, the row count of the selection.
   - The stock reading takes `N` of the first page and fails the storage where a later page names
     another `N`.
+  - It refuses a first page whose `N` exceeds 10,000 rows before it asks another page: a bound the
+    reading chose (over twenty times the 460 of the larger storage, `StockPaging`), no limit of the
+    game.
   - A complete read took 23 Stadtlager pages and 6 Gildenlager pages.
 - **Categories:** the three pages share the `selection` numbers, each link with its row count.
   - `31` Rohstoffe, `32` Handwerksmaterial, `33` Bauteile, `34` Edelsteine, `35` Baupläne,

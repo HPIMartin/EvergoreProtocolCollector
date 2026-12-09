@@ -59,6 +59,9 @@ public class SeleniumStockPageSource implements StockPageSource {
 		List<String> pages = new ArrayList<>();
 		pages.add(page(gameSession, pagesName + 1, part));
 		int total = StockPaging.totalOn(pages.getFirst()).orElseThrow(() -> new StockReadFailure(part, Optional.empty()));
+		if (!StockPaging.isWithinReadBound(total)) {
+			throw new StockReadFailure(part, Optional.empty());
+		}
 		for (int position = 2; position <= StockPaging.pagesFor(total); position++) {
 			pages.add(page(gameSession, pagesName + position, part));
 		}
