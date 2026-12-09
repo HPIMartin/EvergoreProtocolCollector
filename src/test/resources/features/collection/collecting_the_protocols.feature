@@ -259,3 +259,54 @@ Feature: Collecting the guild protocols from the game
         | surface           | reading                                      |
         | the health report | the operator asks the service for its health |
         | the admin page    | the admin opens the admin page               |
+
+  @wip
+  Rule: A real item moved beside its blueprint keeps its own count beside the blueprint, whatever the game shows
+    Only a movement at or before the newest one stored when the first collection that serves the
+    name with " (Plan)" starts is held to the name without it as its twin; a movement after it is a
+    real item, counted for good.
+
+    Scenario: A real item moved beside its blueprint after the first collection keeps its count once the game no longer shows the movement
+      Given the game's storage protocol shows:
+        """
+        01.01.2026 12:00 Boreas Einlagerung
+        1 Eisenbarren
+        """
+      And the daily collection ran at 02.01.2026 05:00
+      And after that collection the game's storage protocol shows:
+        """
+        02.01.2026 12:00 Aurora Entnahme
+        1 Kristall-Schwert (Plan)
+        1 Kristall-Schwert (100)
+        """
+      And the daily collection ran at 03.01.2026 05:00
+      And after that collection the game's storage protocol shows:
+        """
+        03.01.2026 12:00 Boreas Einlagerung
+        1 Eisenbarren
+        """
+      And the daily collection ran at 04.01.2026 05:00
+      When a member opens the overview
+      Then Aurora's "Entnahme" is 3.360
+
+    Scenario: A real item moved beside its blueprint in the night before the first collection keeps its count once the game no longer shows the movement
+      Given the guild storage ledger holds:
+        | Zeitpunkt        | Avatar | Menge | Gegenstand  | Qualität | Vorgang     |
+        | 01.01.2026 12:00 | Boreas | 1     | Eisenbarren | 100      | Einlagerung |
+      And the game's storage protocol shows:
+        """
+        02.01.2026 02:00 Aurora Entnahme
+        1 Kristall-Schwert (Plan)
+        1 Kristall-Schwert (100)
+        01.01.2026 12:00 Boreas Einlagerung
+        1 Eisenbarren
+        """
+      And the daily collection ran at 02.01.2026 05:00
+      And after that collection the game's storage protocol shows:
+        """
+        03.01.2026 12:00 Boreas Einlagerung
+        1 Eisenbarren
+        """
+      And the daily collection ran at 03.01.2026 05:00
+      When a member opens the overview
+      Then Aurora's "Entnahme" is 3.360
