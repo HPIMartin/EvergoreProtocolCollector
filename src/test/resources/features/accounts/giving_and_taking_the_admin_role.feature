@@ -1,14 +1,14 @@
 Feature: Giving and taking the admin role on the admin page
-  Beside each account the admin page offers the field "Rolle" with "Mitglied" and "Admin"
-  ("The admin page lists the accounts"); choosing the other one gives the account the admin role or
-  takes it. A change of role ends every open login of that account, as a reset does, so the new role
+  Beside each account the admin page offers the field "Rolle" with "Mitglied", "Händler" and "Admin"
+  ("The admin page lists the accounts"); choosing another one gives the account that role, the
+  trader role under "Händler" ("The trader role"), and takes the one it held. A change of role ends every open login of that account, as a reset does, so the new role
   holds from the member's next login on; choosing the role the account already holds changes
   nothing. An admin cannot take their own admin role: beside their own account the page shows the
   role without a choice, and the service refuses such a change. Should no account hold the admin
   role any more, the admin key, which is no account, still logs in as the admin and gives it again.
   The service's log names each change and who made it, each name in double quotes; a refused change
   changes nothing and is not logged. On the admin page only the admin role changes a role
-  ("Accounts for the members, and the admin"), and only to "member" or "admin"; the operator may
+  ("Accounts for the members, and the admin"), and only to "member", "trader" or "admin"; the operator may
   still change it by hand. A role an account holds when a scenario begins was given by the operator
   by hand, which the service's log does not name. A role asked for a name without an account is
   refused as a reset is ("Resetting a password on the admin page"). In these scenarios "the admin"
@@ -25,13 +25,8 @@ Feature: Giving and taking the admin role on the admin page
     And Boreas has chosen the password "Winter-2026!"
     And the admin has logged in as "admin" with the admin key the service's log names
 
-  Rule: The admin gives and takes the admin role, and the new role holds from the next login
+  Rule: The admin gives and takes the admin role and the trader role, and the new role holds from the next login
 
-    Scenario: Beside an account the field "Rolle" offers exactly "Mitglied" and "Admin"
-      When the admin opens the admin page
-      Then the admin page offers exactly "Mitglied" and "Admin" as the role of "Aurora"
-
-    @wip
     Scenario: Beside an account the field "Rolle" offers exactly "Mitglied", "Händler" and "Admin"
       When the admin opens the admin page
       Then the admin page offers exactly "Mitglied", "Händler" and "Admin" as the role of "Aurora"
@@ -59,7 +54,6 @@ Feature: Giving and taking the admin role on the admin page
         | member | Admin    | the admin | opens the admin page   | the admin page on that browser reads "Stand: 04.01.2026 05:00"             |
         | admin  | Mitglied | a member  | is told it is reserved | the page on that browser says "Diese Seite ist dem Admin vorbehalten."     |
 
-      @wip
       Examples:
         | before | role     | who       | outcome                | result                                                                     |
         | admin  | Händler  | a member  | is told it is reserved | the page on that browser says "Diese Seite ist dem Admin vorbehalten."     |
@@ -78,7 +72,6 @@ Feature: Giving and taking the admin role on the admin page
         | admin | given  | member | Admin    |
         | admin | taken  | admin  | Mitglied |
 
-      @wip
       Examples:
         | kind   | change | before | role     |
         | trader | given  | member | Händler  |
@@ -204,7 +197,6 @@ Feature: Giving and taking the admin role on the admin page
         | the admin key's login | admin  | member | Aurora's account has the role "admin" and the admin has chosen "Mitglied" as the role of "Aurora" on the admin page                                    |
         | Boreas, an admin      | Boreas | admin  | Boreas, whose account has the role "admin", has chosen "Admin" as the role of "Aurora" on the admin page                                               |
 
-      @wip
       Examples:
         | who                   | by     | role   | change                                                                                                                                                 |
         | the admin key's login | admin  | trader | the admin has chosen "Händler" as the role of "Aurora" on the admin page                                                                               |

@@ -277,7 +277,37 @@ describe('AdminView', () => {
     expect(roles).toEqual(['Mitglied', 'Händler'])
   })
 
-  it("offers Mitglied and Admin under Rolle beside every account but the viewer's own", async () => {
+  it('shows Händler under Rolle beside another account holding the trader role', async () => {
+    await adminViewWith(apiListing([{ ...ALRIK, role: 'trader' }]))
+
+    const shown = shownRoleOf(rowOf('Alrik'))
+
+    expect(shown).toBe('Händler')
+  })
+
+  it('applies the trader role at once when it is chosen', async () => {
+    const chosen: [string, Role][] = []
+    const setRole = (name: string, role: Role): Promise<void> => {
+      chosen.push([name, role])
+
+      return Promise.resolve()
+    }
+    await adminViewWith(apiListing([ALRIK], unused, setRole))
+
+    await act(async () => {
+      fireEvent.change(within(rowOf('Alrik')).getByTestId('account-role'), {
+        target: { value: 'trader' },
+      })
+    })
+
+    const shown = shownRoleOf(rowOf('Alrik'))
+    expect({ chosen, shown }).toEqual({
+      chosen: [['Alrik', 'trader']],
+      shown: 'Händler',
+    })
+  })
+
+  it("offers Mitglied, Händler and Admin under Rolle beside every account but the viewer's own", async () => {
     const own: Account = { ...ZWERG, role: 'admin', own: true }
     await adminViewWith(apiListing([ALRIK, own]))
 
@@ -290,7 +320,7 @@ describe('AdminView', () => {
     const atTheOwn = within(rowOf('Zwerg')).queryAllByRole('combobox')
 
     expect({ options, atTheOwn }).toEqual({
-      options: ['Mitglied', 'Admin'],
+      options: ['Mitglied', 'Händler', 'Admin'],
       atTheOwn: [],
     })
   })

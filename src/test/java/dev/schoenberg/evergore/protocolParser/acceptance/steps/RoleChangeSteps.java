@@ -71,9 +71,9 @@ public class RoleChangeSteps {
 		assertThat(log.lines()).noneMatch(logged -> logged.startsWith(start));
 	}
 
-	@Then("the admin page offers exactly {string} and {string} as the role of {string}")
-	public void theAdminPageOffersExactlyAsTheRoleOf(String first, String second, String name) {
-		assertThat(shownOn(viewed.current()).accountNamed(name).roleChoices()).containsExactly(first, second);
+	@Then("the admin page offers exactly {string}, {string} and {string} as the role of {string}")
+	public void theAdminPageOffersExactlyAsTheRoleOf(String first, String second, String third, String name) {
+		assertThat(shownOn(viewed.current()).accountNamed(name).roleChoices()).containsExactly(first, second, third);
 	}
 
 	@Then("the admin page shows {string} without a choice beside {string}")
