@@ -5,6 +5,7 @@ import unittest
 from unittest import mock
 
 from compare_sides import main
+from release_step import RELEASE_STEP
 from sample_sides import side_of
 from temp_directories import temp_directory
 
@@ -36,9 +37,10 @@ def write_side(directory, name, side, stored_by_member):
 
 def candidate_of(stored_by_member):
     built = side_of(stored_by_member)
-    for served in built["overview"]["items"]:
-        served["active"] = True
-    built["admin"].update(collectionRunningSince=None, nextCollectionFrom=None)
+    for addition in RELEASE_STEP.additions:
+        served = built["overview"]["items"] if addition.scope == "row" else [built["admin"]]
+        for fields in served:
+            fields[addition.field] = None
     return built
 
 

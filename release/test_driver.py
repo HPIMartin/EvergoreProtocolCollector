@@ -648,40 +648,36 @@ class ExitCode(unittest.TestCase):
         self.layout.assert_no_process_left(self)
 
 
-THE_THREE_ADDITIONS = (
-    Addition(scope="row", field="active"),
-    Addition(scope="admin", field="collectionRunningSince"),
-    Addition(scope="admin", field="nextCollectionFrom"),
-)
+THE_STEPS_ADDITIONS = (Addition(scope="admin", field="lastStockReadingFailure"),)
 REPORTED_ADDITIONS = (
-    "Expected additions of the step from 0.4.0 to 0.5.0, each served by the candidate side only: "
-    "row field active, admin field collectionRunningSince, admin field nextCollectionFrom; "
+    "Expected additions of the step from 0.5.0 to 0.5.1, each served by the candidate side only: "
+    "admin field lastStockReadingFailure; "
     "every other difference between the two sides is a finding."
 )
 
 
-class TheStepFrom040To050(unittest.TestCase):
+class TheStepFrom050To051(unittest.TestCase):
     def setUp(self):
         self.layout = Layout(self)
 
-    def test_a_candidate_serving_the_three_fields_0_5_0_adds_passes_and_the_report_names_them_as_expected(self):
+    def test_a_candidate_serving_the_field_0_5_1_adds_passes_and_the_report_names_it_as_expected(self):
         tested = self.layout.run()
 
         self.assertEqual(0, tested.returncode, tested.stdout + tested.stderr)
         self.assertIn(REPORTED_ADDITIONS, tested.stdout.splitlines())
 
-    def test_a_candidate_serving_none_of_the_three_fields_fails_with_a_finding_for_each(self):
+    def test_a_candidate_not_serving_the_field_0_5_1_adds_fails_with_a_finding(self):
         tested = self.layout.run(STUB_ADDITIONS_SIDES="")
 
         self.assertEqual(1, tested.returncode, tested.stdout + tested.stderr)
-        for addition in THE_THREE_ADDITIONS:
+        for addition in THE_STEPS_ADDITIONS:
             self.assertIn(
-                f"{addition.scope}: field {addition.field}, an expected addition of the step from 0.4.0 to 0.5.0, "
+                f"{addition.scope}: field {addition.field}, an expected addition of the step from 0.5.0 to 0.5.1, "
                 "is not served by the candidate side",
                 tested.stdout,
             )
 
-    def test_a_fourth_row_field_only_the_candidate_serves_still_ends_the_comparison(self):
+    def test_another_row_field_only_the_candidate_serves_still_ends_the_comparison(self):
         tested = self.layout.run(STUB_EXTRA_FIELD="row:rank", STUB_TWEAK="bankDeposited")
 
         self.assertEqual(1, tested.returncode, tested.stdout + tested.stderr)
@@ -689,7 +685,7 @@ class TheStepFrom040To050(unittest.TestCase):
         self.assertIn(REPORTED_ADDITIONS, tested.stdout.splitlines())
         self.assertNotIn("bankDeposited differs", tested.stdout)
 
-    def test_a_fourth_admin_field_only_the_candidate_serves_is_a_finding_and_the_figures_are_still_compared(self):
+    def test_another_admin_field_only_the_candidate_serves_is_a_finding_and_the_figures_are_still_compared(self):
         tested = self.layout.run(STUB_EXTRA_FIELD="admin:rank", STUB_TWEAK="bankDeposited")
 
         self.assertEqual(1, tested.returncode, tested.stdout + tested.stderr)
@@ -697,13 +693,13 @@ class TheStepFrom040To050(unittest.TestCase):
         self.assertIn(REPORTED_ADDITIONS, tested.stdout.splitlines())
         self.assertIn("bankDeposited differs", tested.stdout)
 
-    def test_the_three_fields_served_by_both_sides_are_a_finding_each(self):
+    def test_the_field_served_by_both_sides_is_a_finding(self):
         tested = self.layout.run(STUB_ADDITIONS_SIDES="running,candidate")
 
         self.assertEqual(1, tested.returncode, tested.stdout + tested.stderr)
-        for addition in THE_THREE_ADDITIONS:
+        for addition in THE_STEPS_ADDITIONS:
             self.assertIn(
-                f"{addition.scope}: field {addition.field}, an expected addition of the step from 0.4.0 to 0.5.0, "
+                f"{addition.scope}: field {addition.field}, an expected addition of the step from 0.5.0 to 0.5.1, "
                 "is served by the running side too",
                 tested.stdout,
             )

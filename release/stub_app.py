@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 import candidate_rules
 from exact_sums import read_exact_sums
+from release_step import RELEASE_STEP
 from sample_sides import row, totals
 
 STARTED = time.time()
@@ -32,6 +33,10 @@ def recompute_shows():
     return after != "never" and time.time() - STARTED >= float(after)
 
 
+def additions_in(scope):
+    return {addition.field: None for addition in RELEASE_STEP.additions if addition.scope == scope}
+
+
 def figures_of_side():
     rows = [row(member, **candidate_rules.member_figures(stored)) for member, stored in STORED.items()]
     guild = totals(**candidate_rules.guild_figures(list(STORED.values())))
@@ -40,7 +45,7 @@ def figures_of_side():
         rows[0][tweak] += 1
     for member_row in rows:
         if SERVES_ADDITIONS:
-            member_row["active"] = True
+            member_row.update(additions_in("row"))
         if EXTRA_SCOPE == "row":
             member_row[EXTRA_FIELD] = 0
     return rows, guild
@@ -61,7 +66,7 @@ def admin_status():
         "roundTripAbstentions": [],
     }
     if SERVES_ADDITIONS:
-        status.update(collectionRunningSince=None, nextCollectionFrom="2026-10-10T09:00:00Z")
+        status.update(additions_in("admin"))
     if EXTRA_SCOPE == "admin":
         status[EXTRA_FIELD] = 0
     return status

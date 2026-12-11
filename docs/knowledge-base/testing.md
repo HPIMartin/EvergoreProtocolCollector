@@ -733,9 +733,8 @@ The comparison is **scripted** (decision 2026-10-10) and **value-wise, not byte-
   - the five run instants of the admin status differ by construction and are not compared (the
     report says so).
 - **Expected additions of the release step** (decision 2026-11-28):
-  - The step from `0.4.0` to `0.5.0` names three fields the candidate adds: the row field `active`
-    and the admin fields `collectionRunningSince` and `nextCollectionFrom` (`RELEASE_STEP` in
-    `release/release_step.py`).
+  - The step from `0.5.0` to `0.5.1` names one field the candidate adds: the admin field
+    `lastStockReadingFailure` (`RELEASE_STEP` in `release/release_step.py`).
   - Each is named by its scope (row, totals, admin or ledger entry) and its field.
   - A name the step lists twice counts once.
   - Such a field, served by the candidate side only, is no finding.
@@ -781,7 +780,7 @@ The comparison is **scripted** (decision 2026-10-10) and **value-wise, not byte-
   - The stub answers as a 0.5.0 side, with the key in its log and a login, where
     `STUB_LOGIN_SIDES` names it.
   - The stub answers as a 0.4.0 side, with the token, otherwise.
-  - The stub's candidate side serves the three fields the step adds.
+  - The stub's candidate side serves the fields the step adds, read from `RELEASE_STEP`.
   - Its running side serves none of them.
   - `STUB_ADDITIONS_SIDES` lists the sides that serve them instead (default `candidate`).
   - `STUB_EXTRA_FIELD` (`row:<field>` or `admin:<field>`) has the candidate side serve one more
