@@ -911,6 +911,23 @@ describe('the account list wire shape', () => {
     ])
   })
 
+  it('reads the trader role of an account', () => {
+    const accounts = accountsFrom([{ ...accountsBody[0], role: 'trader' }])
+
+    const roles = accounts.map(({ role }) => role)
+
+    expect(roles).toStrictEqual(['trader'])
+  })
+
+  it('names the three roles in the refusal of an account with any other role', () => {
+    const reading = () =>
+      accountsFrom([{ ...accountsBody[0], role: 'superuser' }])
+
+    expect(reading).toThrow(
+      'The API answered a role that is none of member, trader or admin',
+    )
+  })
+
   it('reads an empty list as no accounts', () => {
     const accounts = accountsFrom([])
 
@@ -931,7 +948,7 @@ describe('the account list wire shape', () => {
     ['a name that is no string', { ...accountsBody[0], name: 7 }],
     ['no name', { ...accountsBody[0], name: undefined }],
     [
-      'a role that is neither member nor admin',
+      'a role that is none of member, trader or admin',
       { ...accountsBody[0], role: 'superuser' },
     ],
     ['a role in capitals', { ...accountsBody[0], role: 'Admin' }],

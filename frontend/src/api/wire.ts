@@ -107,7 +107,7 @@ function roleFrom(source: WireObject, field: string): Role {
   const value = source[field]
   if (!isRole(value)) {
     throw new MalformedResponse(
-      `The API answered a ${field} that is neither member nor admin`,
+      `The API answered a ${field} that is none of member, trader or admin`,
     )
   }
 

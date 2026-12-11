@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import type { Account, Role } from '../domain'
-import { ADMIN, MEMBER, isRole } from '../domain'
+import { ADMIN, MEMBER, TRADER, isRole } from '../domain'
 import { formatTimestamp, LOAD_FAILED_MESSAGE, StatusPanel } from '../ui'
 
 export interface AccountListProps {
@@ -141,6 +141,7 @@ export function AccountList({ accounts, reset, setRole }: AccountListProps) {
 
 const ROLE_LABELS: Readonly<Record<Role, string>> = {
   [MEMBER]: 'Mitglied',
+  [TRADER]: 'Händler',
   [ADMIN]: 'Admin',
 }
 

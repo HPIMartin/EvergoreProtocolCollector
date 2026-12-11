@@ -224,7 +224,7 @@ Five top-level folders under `frontend/src/`:
     so the `p`'s visible text stays `heading: entry, entry`.
 - **`/admin` lists the accounts** (decision 2026-10-26):
   - Under „Konten“ a table with „Name“, „Rolle“, „Ruht“ and „Letzte Anmeldung“ holds one row per account.
-  - „Rolle“ shows „Mitglied“ for the role `member` and „Admin“ for `admin`.
+  - „Rolle“ shows „Mitglied“ for the role `member`, „Händler“ for `trader` and „Admin“ for `admin`.
   - Beside each account but the viewer's own, „Rolle“ is a `select` (`account-role`, `aria-label`
     „Rolle von <Name>“) that offers „Mitglied“ and „Admin“.
   - A choice applies at once, with no question first (decision 2026-10-31);
@@ -500,7 +500,7 @@ Five top-level folders under `frontend/src/`:
   - „Admin“, which leads to the admin page, stands right after „Übersicht“, on a ledger before
     that avatar's "Bank" and "Lager" (`navigationOf`).
   - It is offered only to a login whose `role` from `/me` is `"admin"`, the console admin key's
-    included.
+    included, and so not to a trader's login (`"trader"`).
   - It is marked as current on the admin route.
   - It is absent while `/me` is loading or failed.
   - The link is a hint; the guard on the admin paths stays on the service.
@@ -643,7 +643,7 @@ service's only read surface.
 | `GET /api/v1/avatars` | Overview: one `AvatarSummary` (`avatar`, the four ledger sums `bankWithdrawn`, `bankDeposited`, `storageWithdrawn`, `storageDeposited`, the derived `net`, the two flows `donation` and `craftSubsidy`, `balance` (the figure before the guild's share), plus `lastBankActivity`, `lastStorageActivity`, `staleSumsFrom` and the boolean `active`) per avatar **known to either ledger** (`KnownAvatars`, so a member who only ever moved items is listed too, with zero gold), sorted by **German collation** (`Ärger` before `Zorn`, the order the SPA's own text sorting uses); `totalCount` counts that union. |
 | `GET /api/v1/avatars/{avatar}/bank` | That avatar's bank entries, newest first unless `sort` names another order. |
 | `GET /api/v1/avatars/{avatar}/storage` | That avatar's storage entries, newest first unless `sort` names another order. |
-| `GET /api/v1/me` | Behind a login: `name`, the boolean `canChangePassword`, the boolean `notice`, whether the notice about the usage records still stands for the account, and `role`, `"member"` or `"admin"` (shape: build-run-deploy.md, "The login API"). `httpSessionApi` reads all four into `Me` and refuses an answer where one is missing or of another type, `role` that is no text included, as a malformed answer; a role name the SPA does not know is read as `unknown`, that is as not admin, with the name, the flags, the account area and the notice kept. |
+| `GET /api/v1/me` | Behind a login: `name`, the boolean `canChangePassword`, the boolean `notice`, whether the notice about the usage records still stands for the account, and `role`, `"member"`, `"trader"` or `"admin"` (shape: build-run-deploy.md, "The login API"). `httpSessionApi` reads all four into `Me` and refuses an answer where one is missing or of another type, `role` that is no text included, as a malformed answer; a role name the SPA does not know is read as `unknown`, that is as not admin, with the name, the flags, the account area and the notice kept. |
 | `POST /api/v1/usage/notice` | The member's answer to the notice, without a body, behind a login: **204** once kept (shape: build-run-deploy.md, "HTTP endpoints"). `httpSessionApi.understandNotice` posts it and rejects with the ended-login error on a 401 and with the failed-request error on any other failure; the page ignores both. |
 | `POST /api/v1/usage/events` | One report of a view or an option, one JSON object, behind a login (shapes: build-run-deploy.md, "HTTP endpoints"). The API's `report` takes a `UsageReport` of `domain/usageReport.ts`, posts it as it is and returns at once, waiting for no answer: a status the service answers, a failure of the network and a throw of the sending itself change nothing on the page and are told to nobody. |
 | `GET /api/v1/admin/accounts` | Behind the admin role like the status; its shape is in build-run-deploy.md, "HTTP endpoints" (`accountsFrom` reads it; the page is under the views above). |
