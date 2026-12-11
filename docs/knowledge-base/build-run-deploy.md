@@ -1235,7 +1235,7 @@ operator always has an admin login, also before any account holds the admin role
     it (author answer 16a, 2026-12-12).
   - A close of the context in the delay cancels the pending run, which then starts no
     collection. A run that is already running, or that starts while the context closes, is not
-    stopped.
+    stopped (the collection that runs at the close, backlog **F38**).
   - Why the scheduler and no wait inside the job: Micronaut's `ScheduledMethodProcessor` resolves
     the job on the scheduled thread at each run and never asks whether the context closes, so a job
     created while `close()` runs misses the destroy pass; a wait inside the job then outlived its
