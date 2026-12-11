@@ -129,7 +129,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     - signs in on its own through `GameSessions` where none is handed in or the one handed in is unusable;
     - quits only the browser it started itself;
     - a failure is a `StockReadFailure` naming the part it could not get.
-- **Persistence:** six adapters implementing the businessLogic and application ports, all built on
+- **Persistence:** the adapters implementing the businessLogic and application ports, all built on
   one database:
   - `database/SqliteDatabase`, one per context, opens the file once and hands out pooled
     connections:
@@ -145,6 +145,12 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
       rollback;
     - a transaction inside another one fails, since SQLite starts no transaction within a
       transaction;
+    - `inOneTransaction` runs the writes handed to it as one transaction, and each `inTransaction`
+      call inside them joins it instead of starting one:
+      - a flag of the thread marks the join while those writes run, and is set back to what it was
+        when they end, on success and on failure;
+      - a unit inside another one joins the outer one, which stays joinable after it;
+      - outside such a unit a transaction inside another one still fails;
     - the context closes the database when it stops.
   - **Lock waits:**
     - reads and write-first statements wait up to **10 s**
@@ -169,6 +175,9 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
         runs, so a second change of the same account waits behind it, wait included;
       - no other account's change and no read of a generation waits on that lock;
       - the job's own transactions likewise wait behind a login's, which lasts one update.
+  - `database/SqliteAtomicWrite` implements the port `application/AtomicWrite` (`run`) through
+    `SqliteDatabase.inOneTransaction`, so the writes handed to it, across repositories, commit
+    together or not at all.
   - `database/LedgerDatabaseRepository` is the one ledger base:
     - the seven ledger operations live here once, over the `LedgerDatabaseEntry` row (the columns
       both ledger rows share);

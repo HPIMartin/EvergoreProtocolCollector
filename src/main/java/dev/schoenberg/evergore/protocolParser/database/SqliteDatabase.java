@@ -18,6 +18,7 @@ import static java.nio.file.Files.createDirectories;
 
 public class SqliteDatabase implements AutoCloseable {
 	private final ConnectionSource connections;
+	private final ThreadLocal<Boolean> joinable = ThreadLocal.withInitial(() -> false);
 
 	SqliteDatabase(ConnectionSource connections) {
 		this.connections = connections;
@@ -42,7 +43,23 @@ public class SqliteDatabase implements AutoCloseable {
 		return silentThrow(() -> createDao(connections, type));
 	}
 
+	public void inOneTransaction(Runnable writes) {
+		inTransaction(() -> {
+			boolean joinedBefore = joinable.get();
+			joinable.set(true);
+			try {
+				writes.run();
+				return null;
+			} finally {
+				joinable.set(joinedBefore);
+			}
+		});
+	}
+
 	public <R> R inTransaction(Callable<R> work) {
+		if (joinable.get()) {
+			return silentThrow(work::call);
+		}
 		return silentThrow(() -> {
 			DatabaseConnection connection = connections.getReadWriteConnection(null);
 			connections.saveSpecialConnection(connection);
