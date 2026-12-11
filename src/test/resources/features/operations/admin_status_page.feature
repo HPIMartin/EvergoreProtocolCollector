@@ -72,9 +72,9 @@ Feature: The admin page: how the collections are going
         | daily collection | the daily collection ran at 02.01.2026 05:00 | 02.01.2026 05:00 | the health report | the operator asks the service for its health |
 
       Examples:
-        | which                                  | collection                                                                                             | moment           | surface           | reading                                      |
-        | collection started on the admin page   | the admin started a collection on the admin page at 02.01.2026 13:00 and that collection has finished | 02.01.2026 13:00 | the admin page    | the admin opens the admin page               |
-        | collection started on the admin page   | the admin started a collection on the admin page at 02.01.2026 13:00 and that collection has finished | 02.01.2026 13:00 | the health report | the operator asks the service for its health |
+        | which                                | collection                                                                                            | moment           | surface           | reading                                      |
+        | collection started on the admin page | the admin started a collection on the admin page at 02.01.2026 13:00 and that collection has finished | 02.01.2026 13:00 | the admin page    | the admin opens the admin page               |
+        | collection started on the admin page | the admin started a collection on the admin page at 02.01.2026 13:00 and that collection has finished | 02.01.2026 13:00 | the health report | the operator asks the service for its health |
 
     Scenario Outline: A collection that could not reach the game is dated as a scrape failure on <surface>, and the figures are still recomputed
       Given the daily collection ran at 02.01.2026 05:00

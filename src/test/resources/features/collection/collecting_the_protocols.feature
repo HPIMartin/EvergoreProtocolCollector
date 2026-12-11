@@ -145,8 +145,8 @@ Feature: Collecting the guild protocols from the game
       Then the overview lists "Aurora, Boreas"
 
       Examples:
-        | which                                  | collection                                                                                             |
-        | The next daily collection              | the daily collection ran at 03.01.2026 05:00                                                           |
+        | which                                  | collection                                                                                            |
+        | The next daily collection              | the daily collection ran at 03.01.2026 05:00                                                          |
         | A collection started on the admin page | the admin started a collection on the admin page at 02.01.2026 13:00 and that collection has finished |
 
     Scenario: A second run recomputes the figures instead of adding to them
