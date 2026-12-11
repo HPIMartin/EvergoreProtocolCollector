@@ -90,7 +90,6 @@ Feature: Request throttling and the request log
       When the member logs in as "Aurora" with the password "Sommer-2026!"
       Then the page is headed "Übersicht"
 
-  @wip
   Rule: Without a login, the addresses of one IPv6 network share one count, and the log names each whole address
     An IPv6 connection usually comes with a whole network of addresses, and the client may pick
     another of them for every request. The network is the first four of the eight groups an IPv6

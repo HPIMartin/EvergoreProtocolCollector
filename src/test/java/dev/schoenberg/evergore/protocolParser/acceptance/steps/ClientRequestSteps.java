@@ -32,6 +32,7 @@ public class ClientRequestSteps {
 	private static final String HEALTH_CHECK = "/health";
 	private static final String USER_AGENT = "User-Agent";
 	private static final int LONG_ADDRESS = 5000;
+	private static final int HEX = 16;
 
 	private final ClientTraffic traffic;
 	private final LoginRequests logins;
@@ -76,6 +77,21 @@ public class ClientRequestSteps {
 		sentAtOnce = count;
 
 		assertThat(traffic.send(count, LOGIN_PAGE, Map.of())).as("the requests the client was allowed to send").hasSize(count).containsOnly(SERVED);
+	}
+
+	@Given("a client without a login has sent {int} requests at once, one from each of the network addresses {string} to {string}")
+	public void aClientWithoutALoginHasSentRequestsAtOnceOneFromEachOfTheNetworkAddresses(int count, String from, String to) {
+		traffic.startOffTheClocksGrid();
+		List<String> addresses = addressesFrom(from, to);
+		assertThat(addresses).as("the network addresses from " + from + " to " + to).hasSize(count);
+
+		List<Integer> answered = new ArrayList<>();
+		for (String address : addresses) {
+			traffic.useClient(address, Optional.empty());
+			answered.addAll(traffic.send(1, LOGIN_PAGE, Map.of()));
+		}
+
+		assertThat(answered).as("the requests the clients were allowed to send").hasSize(count).containsOnly(SERVED);
 	}
 
 	@Given("a client at the network address {string} was turned away for sending too many requests without a login")
@@ -232,6 +248,20 @@ public class ClientRequestSteps {
 		List<Integer> expected = new ArrayList<>(Collections.nCopies(served, servedStatus));
 		expected.add(TOO_MANY_REQUESTS);
 		return expected;
+	}
+
+	private static List<String> addressesFrom(String from, String to) {
+		int lastGroup = from.lastIndexOf(':') + 1;
+		String network = from.substring(0, lastGroup);
+		if (!to.startsWith(network)) {
+			return List.of();
+		}
+		List<String> addresses = new ArrayList<>();
+		int last = Integer.parseInt(to.substring(lastGroup), HEX);
+		for (int group = Integer.parseInt(from.substring(lastGroup), HEX); group <= last; group++) {
+			addresses.add(network + Integer.toHexString(group));
+		}
+		return addresses;
 	}
 
 	private static String ordinalOf(int number) {
