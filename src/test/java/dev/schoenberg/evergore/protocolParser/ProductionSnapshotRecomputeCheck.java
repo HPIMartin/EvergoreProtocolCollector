@@ -10,6 +10,7 @@ import java.util.Map;
 
 import jakarta.inject.Inject;
 
+import io.micronaut.context.annotation.Property;
 import io.micronaut.runtime.server.EmbeddedServer;
 import io.micronaut.scheduling.DefaultTaskExceptionHandler;
 import io.micronaut.test.annotation.MockBean;
@@ -44,6 +45,7 @@ import static org.assertj.core.api.Assertions.within;
 
 @EnabledIfSystemProperty(named = "prodSnapshot.check", matches = "true", disabledReason = "on-demand: run with -DprodSnapshot.check=true and a local production snapshot")
 @MicronautTest
+@Property(name = "evergore.collector.initial-delay", value = "0s")
 class ProductionSnapshotRecomputeCheck {
 	private static final Path SNAPSHOT = Paths.get(System.getProperty("prodSnapshot.file", "temp.sqlite"));
 	private static final long FOUR_FIGURES_ROUNDED_BY_HALF_A_GOLD_EACH = 2;
@@ -222,11 +224,6 @@ class ProductionSnapshotRecomputeCheck {
 		@Override
 		public String getDatabasePath() {
 			return WORKING_DB.toString();
-		}
-
-		@Override
-		public int getCollectorInitialDelaySeconds() {
-			return 0;
 		}
 	}
 

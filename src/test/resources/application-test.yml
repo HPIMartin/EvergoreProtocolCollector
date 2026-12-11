@@ -1,7 +1,9 @@
 evergore:
   credentials:
     username: test-username
-    password: test-password
+    password: dummy
+  collector:
+    initial-delay: 3650d
   rate-limit:
     max-requests-per-interval: 100000
     anonymous-burst: 100000

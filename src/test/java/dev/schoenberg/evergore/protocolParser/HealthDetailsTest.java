@@ -7,6 +7,7 @@ import java.nio.file.Paths;
 
 import jakarta.inject.Inject;
 
+import io.micronaut.context.annotation.Property;
 import io.micronaut.runtime.server.EmbeddedServer;
 import io.micronaut.scheduling.DefaultTaskExceptionHandler;
 import io.micronaut.test.annotation.MockBean;
@@ -28,6 +29,7 @@ import static dev.schoenberg.evergore.protocolParser.helper.exceptionWrapper.Exc
 import static org.assertj.core.api.Assertions.assertThat;
 
 @MicronautTest
+@Property(name = "evergore.collector.initial-delay", value = "0s")
 class HealthDetailsTest {
 	private static final Path WORKING_DB = Paths.get("build/tmp/healthDetails/health.sqlite");
 	private static final String DETAILS = "details";
@@ -116,11 +118,6 @@ class HealthDetailsTest {
 		@Override
 		public String getDatabasePath() {
 			return WORKING_DB.toString();
-		}
-
-		@Override
-		public int getCollectorInitialDelaySeconds() {
-			return 0;
 		}
 	}
 

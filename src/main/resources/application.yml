@@ -43,6 +43,8 @@ netty:
     allocator:
       max-order: 3
 evergore:
+  collector:
+    initial-delay: 30s
   reverse-proxy:
     address: ${EVERGORE_REVERSE_PROXY_ADDRESS:}
   security:

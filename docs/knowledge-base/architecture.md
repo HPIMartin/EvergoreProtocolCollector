@@ -78,9 +78,9 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
 
 - **Entry/lifecycle:** `Application` (boots Micronaut) · `ApplicationFactory` (`@Factory` composition
   root: builds the one `SqliteDatabase` and the un-annotated repositories on it, the framework-free
-  `application` use-cases, `FileLoader`, no-op hooks) · `EvergoreDataCollectorJob` (`@Scheduled`, waits
-  the initial delay, then asks `Collections`, the one owner of the collection that runs, to run the
-  daily collection through `GuildCollection`).
+  `application` use-cases, `FileLoader`, no-op hooks) · `EvergoreDataCollectorJob` (`@Scheduled`,
+  its first run held by the scheduler for the initial delay, asks `Collections`, the one owner of
+  the collection that runs, to run the daily collection through `GuildCollection`).
   - `Collections` holds, in memory only, the start of the one running collection.
   - A start by hand runs on a background executor of its own (`ApplicationFactory`: one daemon thread
     named `collection`, `CollectionThreads`, shut down when the service stops).

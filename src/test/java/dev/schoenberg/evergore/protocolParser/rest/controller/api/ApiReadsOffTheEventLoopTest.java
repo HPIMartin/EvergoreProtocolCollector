@@ -422,11 +422,6 @@ class ApiReadsOffTheEventLoopTest {
 		public String getDatabasePath() {
 			return WORKING_DB.toString();
 		}
-
-		@Override
-		public int getCollectorInitialDelaySeconds() {
-			return 3600;
-		}
 	}
 
 	@MockBean(EvergoreDataExtractor.class)

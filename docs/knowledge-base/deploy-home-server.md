@@ -349,7 +349,7 @@ CLI targets that same daemon; on the agent seat against its own daemon (above). 
        is running?"), the binding is `127.0.0.1:8080:8080` and the reverse proxy's address is
        named.
    - **Timeline** (measured 2026-08-16 on both machines): the server answers after ~1 s, the first
-     collection starts 30 s after startup (`getCollectorInitialDelaySeconds`), and extraction plus
+     collection starts 30 s after startup (`evergore.collector.initial-delay`), and extraction plus
      evaluation together took **16 s** on the work machine and **42 s** on the home server. So
      `/health` turned `UP` **46 s** and **71 s** after container start. A wait of ~2.5 minutes
      is a conservative upper bound, not the expected value. `UNKNOWN` before that is the documented

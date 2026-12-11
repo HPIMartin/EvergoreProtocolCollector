@@ -748,6 +748,7 @@ Almost everything is hard-coded in `helper/config/Configuration.java` (⚠️ **
 | Host resolution | `micronaut.server.host-resolution.host-header: Host` in `application.yml` | The host Micronaut resolves for a request comes from its `Host` header alone, so a client's `X-Forwarded-Host`, `Forwarded`, `X-Forwarded-Proto` or `X-Forwarded-Port` does not change it; Micronaut's default (`DefaultHttpHostResolver` with `ProxyHeaderParser`) would read them from any client. `HostResolutionTest` pins it for `X-Forwarded-Host` and `Forwarded`. Nothing under `src/main` reads `X-Forwarded-Host`, `Forwarded` or `X-Real-IP`. |
 | Password hash | `evergore.password-hash.*`: `memory-kibibytes` `65536`, `iterations` `3`, `parallelism` `1`, `max-concurrent` `2` (bound by the `PasswordHashConfiguration` `@ConfigurationProperties` record, the defaults declared on the record, not in `application.yml`) | The Argon2id cost of `Argon2idPasswordHasher` (64 MiB, 3 iterations, one lane) and how many hashes or checks run at once: a further one waits for a permit and is never refused, so the heap holds at most `max-concurrent` times 64 MiB of them. A `max-concurrent` below `1` fails the start (`PasswordHashStartupValidator`), naming the property. The test profile sets `1024` and `1`. |
 | Usage writing | `evergore.usage-writing.*`: `capacity` `10000`, `batch-size` `500`, `close-bound` `10s` (bound by the `UsageWritingConfiguration` `@ConfigurationProperties` record, the defaults declared on the record, not in `application.yml`) | How many usage records wait for their write at most (one more is dropped and counted), how many one write takes, and how long the close of the context waits for the writer before it counts what is left as lost. |
+| Collector initial delay | `evergore.collector.initial-delay` `30s` in `application.yml` (read by the job's `@Scheduled(initialDelay = …)`, pinned by `CollectorInitialDelayTest`) | How long after the start the scheduler holds the first daily collection ("Scheduled job"). `application-test.yml` sets `3650d`, so no boot test scrapes; a boot test that awaits the first collection sets `0s` with `@Property`. |
 
 - **The Evergore login is mandatory at startup:** either value unset or blank and the app refuses to
   boot (`CredentialsStartupValidator` logs an error naming the variable and throws; an unset variable
@@ -809,9 +810,9 @@ Almost everything is hard-coded in `helper/config/Configuration.java` (⚠️ **
 - **Environment YAMLs hold overrides only** (author decision 2026-08-15). Micronaut merges the
   property sources, so `application-<env>.yml` is an overlay on `application.yml`, not a replacement:
   a key it repeats with the same value is duplication that silently rots when the base changes.
-  `application-test.yml` therefore carries the raised request budget and anonymous burst and the
-  small password-hash cost, `application-ratelimit.yml` the lowered budget and burst, and nothing
-  else.
+  `application-test.yml` therefore carries the raised request budget and anonymous burst, the
+  small password-hash cost and the collector's initial delay of `3650d`,
+  `application-ratelimit.yml` the lowered budget and burst, and nothing else.
 - **`application.yml`** holds Micronaut concerns (app name, Swagger static routes, Netty
   `max-order: 3`) plus the **rate-limit defaults** (`evergore.rate-limit.*`, bound to
   `RateLimitConfiguration`) and the **public-path list** (`evergore.security.public-paths`),
@@ -824,6 +825,7 @@ Almost everything is hard-coded in `helper/config/Configuration.java` (⚠️ **
   `application.yml`, so none lives in the repo; `application-test.yml` carries dummy values for the
   two secrets because every boot test would otherwise fail the startup validation.
   - It also sets the host resolution (`micronaut.server.host-resolution.host-header`, table above).
+  - It also sets the collector's initial delay (`evergore.collector.initial-delay`, table above).
   - It also sets the server's thread selection (`micronaut.server.thread-selection`) and the fixed
     IO pool (`micronaut.executors.io`), see [architecture.md](architecture.md), "Layers &
     responsibilities (condensed)".
@@ -1226,8 +1228,18 @@ operator always has an admin login, also before any account holds the admin role
 
 ## Scheduled job
 
-- `EvergoreDataCollectorJob`: `@Scheduled(fixedDelay = "24h")`, configurable initial delay
-  (`Configuration.getCollectorInitialDelaySeconds()`).
+- `EvergoreDataCollectorJob`: `@Scheduled(initialDelay = "${evergore.collector.initial-delay}",
+  fixedDelay = "24h")`; the setting is `30s` in `application.yml` ("Runtime configuration &
+  secrets").
+  - The scheduler holds the first run for the initial delay, so no thread waits on the job during
+    it (author answer 16a, 2026-12-12).
+  - A close of the context in the delay cancels the pending run, which then starts no
+    collection. A run that is already running, or that starts while the context closes, is not
+    stopped.
+  - Why the scheduler and no wait inside the job: Micronaut's `ScheduledMethodProcessor` resolves
+    the job on the scheduled thread at each run and never asks whether the context closes, so a job
+    created while `close()` runs misses the destroy pass; a wait inside the job then outlived its
+    context.
 - Runs, through `GuildCollection`, the steps below, recording each step's own outcome in
   `LastRunStatus` (injected `Clock`) independently:
   - it opens one game session (`GameSessionHolder`): one browser, signed in once, that the protocols

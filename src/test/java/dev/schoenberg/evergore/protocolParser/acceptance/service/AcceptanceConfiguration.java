@@ -22,9 +22,4 @@ class AcceptanceConfiguration extends Configuration {
 	public String getDatabasePath() {
 		return database.file().toString();
 	}
-
-	@Override
-	public int getCollectorInitialDelaySeconds() {
-		return 0;
-	}
 }

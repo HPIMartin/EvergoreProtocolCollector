@@ -8,6 +8,7 @@ import java.util.List;
 
 import jakarta.inject.Inject;
 
+import io.micronaut.context.annotation.Property;
 import io.micronaut.runtime.server.EmbeddedServer;
 import io.micronaut.scheduling.DefaultTaskExceptionHandler;
 import io.micronaut.test.annotation.MockBean;
@@ -43,6 +44,7 @@ import static kong.unirest.Unirest.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @MicronautTest
+@Property(name = "evergore.collector.initial-delay", value = "0s")
 class SmokeTest {
 	private static final Path TEST_DATABASE_PATH = Paths.get("build", "tmp", "smokeTest.sqlite");
 	private static final Instant SEEDED_TIME = Instant.parse("1900-05-04T12:37:00Z");
@@ -177,11 +179,6 @@ class SmokeTest {
 		@Override
 		public String getDatabasePath() {
 			return TEST_DATABASE_PATH.toString();
-		}
-
-		@Override
-		public int getCollectorInitialDelaySeconds() {
-			return 0;
 		}
 	}
 

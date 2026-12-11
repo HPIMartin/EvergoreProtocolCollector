@@ -1408,19 +1408,25 @@ configuration-time `check` fails the build if it is ever set again.
     one chain through every context ever started, ~0.25 MB per context. The test bean
     `ClosedContextRelease` rebuilds the wrapper around the declared metadata at each
     `ShutdownEvent`.
-  - `EvergoreDataCollectorJob` sleeps its initial delay inside the scheduled method, a close only
-    cancels later runs, and the boot tests that keep the delay beyond the suite left one thread
-    asleep for good per context (46 to 68 threads). The test bean `ScheduledJobRelease` interrupts
-    the scheduled executor, where the context has built one, at each `ShutdownEvent`; the product
-    side stays the job that outlives its closed context (backlog **F10**).
-  - With both released the live set stays flat at ~150 MB from minute 3. The peaks above it are
-    transient: the ArchUnit import early in the run (~200 MB, freed after) and the Argon2 hashes of
-    the "as deployed" contexts (64 MiB each, up to four scenarios at once). The heap stays at the
-    default. `ClosedContextReleaseTest` starts and closes five contexts and allows at most one
-    still reachable; it collects for up to 20 s, a wait on the wall clock by author decision
-    2026-12-07, since a closed server's Netty event loops hold it and its context through their
-    quiet period, which ends after the close returns. With one bean alone, or neither, all five
-    stay reachable.
+  - `EvergoreDataCollectorJob` waited out its initial delay inside the scheduled method, and the
+    boot tests keep that delay beyond the suite. At the measurement a close only cancelled later
+    runs, so each such context left one thread asleep for good (46 to 68 threads). The scheduler
+    now holds the first run for the delay ([build-run-deploy.md](build-run-deploy.md), "Scheduled
+    job"), so no thread waits during it, the close cancels the pending run, and no test bean is
+    needed for this path.
+    - A wait inside the job, ended by its `@PreDestroy`, still left a thread now and then: a job
+      that the scheduled thread created while `close()` ran missed the destroy pass, and its wait
+      held the closed context (author answer 16a, 2026-12-12).
+  - With both paths released the live set stays flat at ~150 MB from minute 3, measured before
+    the initial delay moved into the scheduler, and not measured again since. The peaks above it
+    are transient: the ArchUnit import early in the run (~200 MB, freed after) and the Argon2
+    hashes of the "as deployed" contexts (64 MiB each, up to four scenarios at once). The heap
+    stays at the default. `ClosedContextReleaseTest` starts and closes five contexts and allows at
+    most one still reachable; it collects for up to 20 s, a wait on the wall clock by author
+    decision 2026-12-07, since a closed server's Netty event loops hold it and its context through
+    their quiet period, which ends after the close returns. It pins the initial delay in the
+    scheduler together with `ClosedContextRelease`: with a job that sleeps the delay out inside
+    its scheduled method, as before the strand, five of five stay reachable.
 
 ## Proving a run really executed
 

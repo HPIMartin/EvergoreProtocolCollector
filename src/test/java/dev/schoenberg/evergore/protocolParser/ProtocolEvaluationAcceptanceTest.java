@@ -13,6 +13,7 @@ import java.util.stream.Stream;
 
 import jakarta.inject.Inject;
 
+import io.micronaut.context.annotation.Property;
 import io.micronaut.runtime.server.EmbeddedServer;
 import io.micronaut.scheduling.DefaultTaskExceptionHandler;
 import io.micronaut.test.annotation.MockBean;
@@ -47,6 +48,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.within;
 
 @MicronautTest
+@Property(name = "evergore.collector.initial-delay", value = "0s")
 class ProtocolEvaluationAcceptanceTest {
 	private static final Path WORKING_DB = Paths.get("build/tmp/acceptance/protocolEvaluation.sqlite");
 
@@ -291,11 +293,6 @@ class ProtocolEvaluationAcceptanceTest {
 		@Override
 		public String getDatabasePath() {
 			return WORKING_DB.toString();
-		}
-
-		@Override
-		public int getCollectorInitialDelaySeconds() {
-			return 0;
 		}
 	}
 

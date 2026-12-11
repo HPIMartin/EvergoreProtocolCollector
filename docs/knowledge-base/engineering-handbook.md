@@ -487,7 +487,7 @@ feature work, through the `/bdd-catch-up` skill (author decision 2026-11-23):
     of hanging.
   - Timeout/retry is mitigation, not fix; never "stabilise" a flake by bumping one
     ([testing.md](testing.md), boot-signal seam).
-  - **Exception: a test that must wait on real elapsed time** (the suite's three instances:
+  - **Exception: a test that must wait on real elapsed time** (the instances named so far:
     `ReadWaitsOutAWritersLockTest`, the hang guard of the held answer in `GameProtocols`, and
     `ClosedContextReleaseTest`'s wait for Netty's quiet period).
     - The plan's test list names it, or a repair brings it;
@@ -498,7 +498,8 @@ feature work, through the `/bdd-catch-up` skill (author decision 2026-11-23):
       way: one decision row and one entry in testing.md.
     - Its stated reason is its only licence.
     - A hang guard, a bounded wait that only stops a run that would otherwise hang, stands only
-      inside such an exception and never decides the verdict.
+      inside such an exception and never decides a pass; where the regression is the hang it
+      stops, its timeout is the red.
     - Why: some behavior shows only against real time, such as a read that waits out a lock
       another connection holds; deciding each case by name keeps the rule strict elsewhere.
 - **A production parameter that is slow on purpose is a setting whose default is the production

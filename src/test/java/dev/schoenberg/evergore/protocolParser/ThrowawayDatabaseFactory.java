@@ -14,8 +14,6 @@ import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
 public class ThrowawayDatabaseFactory {
 	public static final String THROWAWAY_DATABASE_PATH = "test.throwaway-database-path";
 
-	private static final int NO_SCRAPE_WHILE_THE_SUITE_RUNS = Integer.MAX_VALUE;
-
 	@Singleton
 	@Replaces(Configuration.class)
 	Configuration throwawayDatabaseConfiguration(@Value("${" + THROWAWAY_DATABASE_PATH + "}") String databasePath) {
@@ -23,11 +21,6 @@ public class ThrowawayDatabaseFactory {
 			@Override
 			public String getDatabasePath() {
 				return databasePath;
-			}
-
-			@Override
-			public int getCollectorInitialDelaySeconds() {
-				return NO_SCRAPE_WHILE_THE_SUITE_RUNS;
 			}
 		};
 	}

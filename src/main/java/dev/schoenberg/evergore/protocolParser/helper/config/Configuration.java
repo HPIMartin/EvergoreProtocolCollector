@@ -22,10 +22,6 @@ public class Configuration {
 		return DATABASE_TEMP_SQLITE;
 	}
 
-	public int getCollectorInitialDelaySeconds() {
-		return 30;
-	}
-
 	public Duration getDatabaseBusyTimeout() {
 		return Duration.ofSeconds(10);
 	}
