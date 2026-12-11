@@ -83,13 +83,15 @@ class AccountsControllerTest {
 	void answersTheRoleOfEachAccountInItsWireName() {
 		accounts.addIfAbsent(new Account("Verwalter", SECRET_HASH, PasswordState.CHOSEN, Role.ADMIN, Optional.empty()));
 		accounts.addIfAbsent(new Account("Gewoehnlich", SECRET_HASH, PasswordState.CHOSEN, Role.MEMBER, Optional.empty()));
+		accounts.addIfAbsent(new Account("Haendlerin", SECRET_HASH, PasswordState.CHOSEN, Role.TRADER, Optional.empty()));
 
 		HttpResponse<String> response = Unirest.get("/api/v1/admin/accounts").header("Cookie", LoginCookie.headerFor(server)).asString();
 
 		JSONArray listed = new JSONArray(response.getBody());
 		String adminRole = accountNamed(listed, "Verwalter").getString("role");
 		String memberRole = accountNamed(listed, "Gewoehnlich").getString("role");
-		assertThat(List.of(adminRole, memberRole)).containsExactly("admin", "member");
+		String traderRole = accountNamed(listed, "Haendlerin").getString("role");
+		assertThat(List.of(adminRole, memberRole, traderRole)).containsExactly("admin", "member", "trader");
 	}
 
 	@Test
@@ -161,9 +163,20 @@ class AccountsControllerTest {
 		assertThat(role).contains(Role.ADMIN);
 	}
 
+	@Test
+	void setsTheTraderRoleNamedInTheBodyAndAnswersNoContent() {
+		accounts.addIfAbsent(new Account("Zugewiesener", SECRET_HASH, PasswordState.CHOSEN, Role.MEMBER, Optional.empty()));
+
+		HttpResponse<String> response = postRole("Zugewiesener", "{\"role\":\"trader\"}", LoginCookie.headerFor(server));
+
+		Optional<Role> role = accounts.findByNameKey("zugewiesener").map(Account::role);
+		assertThat(response.getStatus()).isEqualTo(204);
+		assertThat(role).contains(Role.TRADER);
+	}
+
 	@ParameterizedTest
-	@ValueSource(strings = {"{\"role\":\"superuser\"}", "{\"role\":\"Admin\"}", "{\"role\":\"\"}", "{}", ""})
-	void refusesARoleOtherThanMemberOrAdmin(String body) {
+	@ValueSource(strings = {"{\"role\":\"superuser\"}", "{\"role\":\"Admin\"}", "{\"role\":\"Trader\"}", "{\"role\":\"\"}", "{}", ""})
+	void refusesARoleOtherThanMemberTraderOrAdmin(String body) {
 		accounts.addIfAbsent(new Account("Standhaft", SECRET_HASH, PasswordState.CHOSEN, Role.MEMBER, Optional.empty()));
 
 		HttpResponse<String> response = postRole("Standhaft", body, LoginCookie.headerFor(server));
@@ -200,6 +213,18 @@ class AccountsControllerTest {
 		accounts.addIfAbsent(new Account("Selbst", SECRET_HASH, PasswordState.CHOSEN, Role.ADMIN, Optional.empty()));
 
 		HttpResponse<String> response = postRole("Selbst", "{\"role\":\"member\"}", LoginCookie.adminHeaderFor(server, "Selbst"));
+
+		Optional<Role> role = accounts.findByNameKey("selbst").map(Account::role);
+		assertThat(response.getStatus()).isEqualTo(403);
+		assertThat(response.getBody()).isEqualTo("{\"refusal\":\"own-admin-role\"}");
+		assertThat(role).contains(Role.ADMIN);
+	}
+
+	@Test
+	void refusesChangingTheOwnAdminAccountToTheTraderRoleWithTheReasonOfTheOwnAdminRole() {
+		accounts.addIfAbsent(new Account("Selbst", SECRET_HASH, PasswordState.CHOSEN, Role.ADMIN, Optional.empty()));
+
+		HttpResponse<String> response = postRole("Selbst", "{\"role\":\"trader\"}", LoginCookie.adminHeaderFor(server, "Selbst"));
 
 		Optional<Role> role = accounts.findByNameKey("selbst").map(Account::role);
 		assertThat(response.getStatus()).isEqualTo(403);
