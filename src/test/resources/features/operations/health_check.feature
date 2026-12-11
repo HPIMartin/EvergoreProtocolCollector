@@ -98,3 +98,8 @@ Feature: The service's health check: its verdict
         | with a login altered to claim the admin's role        | a client logged in as "Aurora" asks the service for its health with its login altered to claim the admin's role           |
         | with a login signed by someone other than the service | a client asks the service for its health with a login that names "Aurora" but is signed by someone other than the service |
         | with a login of "Aurora" that has run its 7 days      | a client asks the service for its health with a login of "Aurora" that has run its 7 days                                 |
+
+      @wip
+      Examples:
+        | how                   | asking                                                                                                                          |
+        | with a trader's login | a client logged in as "Aurora", whose account has the role "trader", with the password "Sommer-2026!" asks the service for its health |

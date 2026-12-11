@@ -63,8 +63,9 @@ Feature: Finding one's way through the dashboard
     When a member opens a link to a page the dashboard does not have
     Then the page says there is no view for that link
 
-  Scenario Outline: A member's frame on <page> offers the overview as its only link, and no link on the page leads to the admin page
-    Given a member has logged in as "Aurora" with the password "Sommer-2026!"
+  Scenario Outline: The frame of a member whose account has the role "<role>" on <page> offers the overview as its only link, and no link on the page leads to the admin page
+    Given Aurora's account has the role "<role>"
+    And a member has logged in as "Aurora" with the password "Sommer-2026!"
     When the member opens <page>
     Then the page's frame offers exactly the links:
       | link      | leads to     | marked as current |
@@ -72,10 +73,17 @@ Feature: Finding one's way through the dashboard
     And no link on the page leads to the admin page
 
     Examples:
-      | page                 | current |
-      | the overview         | yes     |
-      | the explanation page | no      |
-      | the admin page       | no      |
+      | role   | page                 | current |
+      | member | the overview         | yes     |
+      | member | the explanation page | no      |
+      | member | the admin page       | no      |
+
+    @wip
+    Examples:
+      | role   | page                 | current |
+      | trader | the overview         | yes     |
+      | trader | the explanation page | no      |
+      | trader | the admin page       | no      |
 
   Rule: The frame offers "Admin" beside "Übersicht" to a login that holds the admin role, and to no other
     The admin key's login holds the admin role as an account with the admin role does. The link is a
