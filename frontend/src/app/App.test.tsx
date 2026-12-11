@@ -2918,6 +2918,26 @@ describe('App admin link in the frame', () => {
     expect(offered).toStrictEqual(['Übersicht /overview page'])
   })
 
+  it('shows the account area and no "Admin" to a login that holds the trader role', async () => {
+    const trader: Me = { ...ADMIN_LOGIN, name: 'Haendlerin', role: 'trader' }
+    await shellAt(
+      '/overview',
+      alwaysServing(200, OVERVIEW_BODY),
+      undefined,
+      sessionOf(trader),
+    )
+
+    const shown = {
+      account: screen.queryByTestId('logged-in-as')?.textContent,
+      offered: frameLinks(),
+    }
+
+    expect(shown).toStrictEqual({
+      account: 'Angemeldet als Haendlerin',
+      offered: ['Übersicht /overview page'],
+    })
+  })
+
   it('shows the account area and no "Admin" to a login whose role the page does not know', async () => {
     const unknownRole: Me = { ...ADMIN_LOGIN, role: 'unknown' }
     await shellAt(
