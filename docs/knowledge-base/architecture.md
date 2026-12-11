@@ -232,8 +232,8 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   - `database/account/*` implements the port `application/AccountRepository` over the `account`
     table (migration `V5`), one row per avatar the ledgers name:
     - columns: `id`, `avatar` (as the ledgers write it), `name_key` (the folded login name,
-      unique), `password_hash`, `password_state` (`ISSUED` or `CHOSEN`), `role` (`MEMBER` or
-      `ADMIN`, default `MEMBER`) and `last_login_epoch_millis`;
+      unique), `password_hash`, `password_state` (`ISSUED` or `CHOSEN`), `role` (`MEMBER`,
+      `TRADER` or `ADMIN`, default `MEMBER`; `V9` added `TRADER`) and `last_login_epoch_millis`;
     - the port holds what the login needs: find by name key, add if absent, replace the password
       with its state, record the last login;
     - every write is one `SqliteDatabase` transaction, a read stays on the pooled connection;
@@ -553,7 +553,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   - the role an account holds already changes nothing (`Unchanged`);
     - it ends no login;
     - it writes no log line.
-  - a change writes one line, `Role of "<Avatar>" set to <member|admin> by "<name of the login>".`,
+  - a change writes one line, `Role of "<Avatar>" set to <member|trader|admin> by "<name of the login>".`,
     at info;
   - both names go through `LogText.quoted`, so a name never breaks the line, is never read as an
     escape and never turns the text around;

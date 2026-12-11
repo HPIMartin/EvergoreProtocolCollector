@@ -594,7 +594,7 @@ docker images evergore-protocol-collector    # which tags are available to roll 
 `storage_placement_<avatar>` / `storage_withdrawl_<avatar>` keys, the `timeStampEpochMillis` columns
 (`V4`), the `last_updated_at` key, the `account` table (`V5`), the `usage_record` table (`V6`), the
 `shown_blueprint_movement` table (`V7`) and the `stock_reading` and `stock_holding` tables (`V8`) are
-additive.
+additive; `V9` rebuilds `account` with the wider `role` check, every column kept.
 
 **Schema migrations (Flyway):** `SqliteDatabase.open` runs `src/main/resources/db/migration` before
 it opens the connection source, so the first start of a new version migrates the live database. `V1` creates
@@ -610,7 +610,9 @@ successful read of the protocols found, and touches no other table; `V8` creates
 `stock_reading` table (one row per nightly reading of the guild's stock: the instant it started,
 unique, and the Gildenkasse's gold) and the empty `stock_holding` table (the holdings of a reading
 per storage, item, quality and variant, the quality `0` where an item has none, the variant `''` or
-`+1`), and touches no other table.
+`+1`), and touches no other table; `V9` rebuilds the `account` table (SQLite cannot alter a `CHECK`)
+so that `role` admits `'TRADER'` beside `'MEMBER'` and `'ADMIN'`, copying every row and recreating the
+unique index on `name_key`, and touches no other table (no table references `account`).
 What this means for a deploy:
 
 - **Take the backup first** (step 1 of the deploy in [deploy-home-server.md](deploy-home-server.md) already does), because `V2` rewrites all three
@@ -713,6 +715,12 @@ What this means for a deploy:
     under `0.5.1`.
   - With the row of `0.5.0` removed, it counted once.
     - That `0.5.0` stores such a movement again was proven by a unit run of its extractor.
+- `V9` (0.6.0) closes the way back to `0.5.x` for a database that holds a trader: a build before
+  `V9` cannot read the stored role `TRADER`, so after the first trader the way back is the copy the
+  deploy takes first ([deploy-home-server.md](deploy-home-server.md)), not a rollback over the live
+  file; the rollback from `0.5.1` to `0.5.0` above covers a database at `V8`.
+  - A rollback from `0.6.0` to `0.5.x` over a database at `V9` that holds no trader is not yet
+    proven; the release of `0.6.0` rehearses it.
 - The first boot migrates from whichever thread gets there first, the scheduled collector or an
   early request; `migrate()` serializes them, so the rebuild runs once and the other threads wait.
 - If `V2` does refuse, the log names the column. Find the rows on the backup with
@@ -984,10 +992,10 @@ answered (measured on Micronaut 4.10.9).
 | `GET /api/v1/stock`, `GET /api/v1/stock?at=<instant>` | JSON, behind any login (a member's too): the guild's newest stock reading, or with `at` the one that started at exactly that instant (an ISO instant as `Instant.parse` reads it, to the millisecond), `{readAt, gildenkasse, holdings}`: `readAt` is the instant the reading started, in UTC and to the millisecond (`2026-01-02T04:00:00Z`, `2026-01-02T04:00:00.123Z`), `gildenkasse` the Gildenkasse's gold, `holdings` `[{storage, item, quality, variant, quantity}]` with `storage` `"stadtlager"` or `"gildenlager"`, `item` as the game writes it (a blueprint with its ` (Plan)`), `quality` and `variant` (`"+1"`) left out where the game gives none and `quantity` summed over the game's rows; no owner and no access mark. A bare **404** while no reading is kept and where none started at the instant `at` names (one between two milliseconds included); a bare **400** where `at` is no instant (empty, a date, a number, text) or lies beyond the range a reading's moment can have in milliseconds (past about the year 292 million, either way). |
 | `GET /api/v1/stock/moments` | JSON `{"moments": [...]}`, behind any login: the `readAt` of every kept reading, newest first, empty before the first reading. |
 | `GET /api/v1/admin/status` | JSON admin status, behind a login with the admin role (a member's login is answered 403) (keys and semantics: bullets below the table). |
-| `GET /api/v1/admin/accounts` | JSON list `[{name, role, own, rests, lastLogin}]` of every account in German order of name, behind a login with the admin role (a member's login is answered 403): `role` is `"member"` or `"admin"`, `own` marks the account of the asking login (never one for the admin key's login, which is no account), `rests` marks an account whose avatar moved nothing for 30 days, `lastLogin` is an instant or `null` for an account that never logged in; no password and no hash. |
+| `GET /api/v1/admin/accounts` | JSON list `[{name, role, own, rests, lastLogin}]` of every account in German order of name, behind a login with the admin role (a member's login is answered 403): `role` is `"member"`, `"trader"` or `"admin"`, `own` marks the account of the asking login (never one for the admin key's login, which is no account), `rests` marks an account whose avatar moved nothing for 30 days, `lastLogin` is an instant or `null` for an account that never logged in; no password and no hash. |
 | `POST /api/v1/admin/accounts/{name}/reset` | Resets the password of one account, behind a login with the admin role (a member's login is answered 403): **200** with `{"password": "<the new password>"}` and `Cache-Control: no-store`, **404** for a name without an account (the name `admin` has none). The password is new and random, stored only as its hash with the state issued, and ends every login of that account. |
 | `POST /api/v1/admin/collection` | Starts a collection by hand, behind a login with the admin role (no login is answered 401, a member's login 403), no body: **202** once it is accepted, the collection then runs in the background; **409** `{"refusal": "running"}` while a collection, daily or by hand, runs; **409** `{"refusal": "too-early"}` within the hour after the start of the last collection, daily or by hand (a rate limit stays 429) |
-| `POST /api/v1/admin/accounts/{name}/role` | Gives or takes the admin role of one account, behind a login with the admin role (a member's login is answered 403), body `{"role": "member"}` or `{"role": "admin"}`: **204** once the account holds that role, **400** `{"refusal": "unknown-role"}` for a body that names no role, a list, or a role other than `member` and `admin` (`Admin` is refused), **404** for a name without an account (the name `admin` has none; none is created), **403** `{"refusal": "own-admin-role"}` for a login that asks to set its own account to member. A change of the role ends every login of that account; the role the account already holds changes nothing and ends no login. |
+| `POST /api/v1/admin/accounts/{name}/role` | Sets the role of one account, behind a login with the admin role (a member's login is answered 403), body `{"role": "member"}`, `{"role": "trader"}` or `{"role": "admin"}`: **204** once the account holds that role, **400** `{"refusal": "unknown-role"}` for a body that names no role, a list, or a role other than `member`, `trader` and `admin` (`Admin` is refused), **404** for a name without an account (the name `admin` has none; none is created), **403** `{"refusal": "own-admin-role"}` for a login that asks to set its own account to member. A change of the role ends every login of that account; the role the account already holds changes nothing and ends no login. |
 | `GET /api/v1/admin/usage` | JSON usage figures, behind a login with the admin role (a member's login is answered 403): `{lastThirtyDays, allTheTime, recordedSince, lostSinceStart}`; each window holds `accounts` (every account in German order of name, `{name, counts}`), `guild`, `adminKey` and `ledgersOfOthers` (`[{member, ledgers: [{ledger: "bank"\|"storage", avatar, count}]}]`: the members in German order who opened a ledger of another member, each with those ledgers by avatar in German order, the bank before the storage of an avatar; the member's own ledgers, a ledger of a name without an account and every ledger of the admin key are in none, and the admin key has no entry), each counts object `{logins, pageLoads, logouts, daysUsed, latestUse, overview, bankOwn, bankOthers, storageOwn, storageOthers, explanation, passwordChange, admin, noView, beforeDeductions, overviewSorted, ledgerSorted, ledgerPaged}`, the last thirteen counting the views and options reported (`POST /api/v1/usage/events`): a ledger is the member's own when the name the record kept folds to the account's and another's otherwise or without a name, `beforeDeductions` counts the switches to "Vor Abzügen" and none back, the sorts and the pages count whatever column or step; the last 30 days start at the same Berlin time 30 calendar days back, `daysUsed` counts Berlin days, so up to 31 in that window, `latestUse` is over all the time or `null`; `recordedSince` is the Berlin day of the first record or `null`, `lostSinceStart` the records lost since the start. |
 | `POST /api/v1/usage/events` | One report of what a member did on the page, behind a login (**401** without one, the admin key's report is recorded under `admin`): a JSON object of exactly one of these shapes, a view `{"view":"overview"}`, `"explanation"`, `"admin"`, `"password"` or `"none"`, `{"view":"bank","avatar":"<name>"}` or `"storage"` (a name of 1 to 64 code points without a control character, U+2028, U+2029, `<` or `>`), or an option `{"option":"lastColumn","figure":"balance"\|"contribution"}`, `{"option":"overviewSort","column":"<a column of the overview>","direction":"ascending"\|"descending"}`, `{"option":"ledgerSort","ledger":"bank"\|"storage","column":"<a column of that ledger>","direction":…}`, `{"option":"ledgerPage","step":"next"\|"previous"}`. **204** once it is taken; **413** above 4 KiB, with no declared length or under an encoding (the limit of the login, "The login API"); **400** for anything else (a missing, an extra or a non-text field, any other value, a body that is no JSON object, an empty body), with nothing recorded; the record carries the service's clock, nothing of the client's. For a ledger the record keeps the avatar as its account spells it, and nothing of a name that names no account; whether it is the member's own is decided when the figures are read. |
 | `POST /api/v1/usage/notice` | A member's answer to the notice about the usage records, without a body, behind a login (**401** without one): **204** once the answer is kept, a second answer of the same account included, which adds no record; **403**, bare, for the admin key, whose login has no account and sees no notice; a write that fails is a bare **500**, so the page does not take the answer for kept. The answer is a record of kind `NOTICE_UNDERSTOOD` that `GET /api/v1/me` reads back (`notice`, "The login API" below), written at once through `UsageRecordRepository`, not through the usage queue. |
@@ -998,7 +1006,7 @@ answered (measured on Micronaut 4.10.9).
 - **`/health`** shows its details to the admin role only:
   - an admin login, an account with the admin role or the console admin key's, sees everything
     below;
-  - every other caller, with no login, a member's login, a forged one or an ended one, gets the
+  - every other caller, with no login, a member's or a trader's login, a forged one or an ended one, gets the
     verdict alone: `{"status":"UP"}`;
   - the verdict carries no `name` and no `details` key, not even as null;
   - `HealthReportJsonModule` leaves out what is null and puts `status` first, `details` second;
@@ -1161,7 +1169,7 @@ The checks run in this order:
 - `GET /api/v1/me` answers `{"name":"Aurora","canChangePassword":true,"notice":true,"role":"member"}`: the
   account's name as the login names it, whether it can change a password, whether the notice about
   the usage records stands for it, and the login's role under the wire names of the admin page's
-  accounts list (`RoleWireNames`: `"member"`, `"admin"`):
+  accounts list (`RoleWireNames`: `"member"`, `"trader"`, `"admin"`):
   - `notice` is true while the account has no record of kind `NOTICE_UNDERSTOOD` (`UsageNotice`);
   - the console admin key's login has no account, cannot change a password and sees no notice
     (`{"name":"admin","canChangePassword":false,"notice":false,"role":"admin"}`);
@@ -1203,6 +1211,8 @@ operator always has an admin login, also before any account holds the admin role
   - the key gives it again should no account hold it;
 - the operator may still give it by hand on the production database:
   - the statement is `UPDATE account SET role = 'ADMIN' WHERE name_key = '<the folded name>'`;
+  - the trader role is given the same way with `'TRADER'`, the member role with `'MEMBER'`, and the
+    table's `CHECK` (widened by `V9`) refuses any other value;
   - the role is a claim of the signed login, so it takes effect at that member's next login;
   - a change by hand ends no login;
   - a change on the admin page ends every login of that account.

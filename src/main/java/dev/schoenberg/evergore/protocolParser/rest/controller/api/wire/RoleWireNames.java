@@ -6,6 +6,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.account.Role;
 
 public final class RoleWireNames {
 	public static final String MEMBER = "member";
+	public static final String TRADER = "trader";
 	public static final String ADMIN = "admin";
 
 	private RoleWireNames() {}
@@ -13,6 +14,7 @@ public final class RoleWireNames {
 	public static String of(Role role) {
 		return switch (role) {
 			case MEMBER -> MEMBER;
+			case TRADER -> TRADER;
 			case ADMIN -> ADMIN;
 		};
 	}
@@ -23,6 +25,7 @@ public final class RoleWireNames {
 		}
 		return switch (wireName) {
 			case MEMBER -> Optional.of(Role.MEMBER);
+			case TRADER -> Optional.of(Role.TRADER);
 			case ADMIN -> Optional.of(Role.ADMIN);
 			default -> Optional.empty();
 		};

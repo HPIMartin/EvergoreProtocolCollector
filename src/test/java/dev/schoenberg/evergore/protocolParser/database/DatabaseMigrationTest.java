@@ -245,6 +245,45 @@ class DatabaseMigrationTest {
 	}
 
 	@Test
+	void anExistingDatabaseKeepsEveryAccountWithItsRoleThroughTheMigration() {
+		migrateTo("8");
+		execute("INSERT INTO account (id, avatar, name_key, password_hash, password_state, role, last_login_epoch_millis) VALUES ('id-1', 'Aurora', 'aurora', 'hash-1', 'CHOSEN', 'ADMIN', 1700000000000)");
+		execute("INSERT INTO account (id, avatar, name_key, password_hash, password_state, role, last_login_epoch_millis) VALUES ('id-2', 'Boreas', 'boreas', 'hash-2', 'ISSUED', 'MEMBER', NULL)");
+		List<String> before = accountRows();
+
+		migrate();
+
+		List<String> after = accountRows();
+		assertThat(after).isEqualTo(before);
+	}
+
+	@Test
+	void anExistingDatabaseTakesTheTraderRoleAfterTheMigration() {
+		migrateTo("8");
+		migrate();
+
+		Throwable taking = catchThrowable(
+				() -> execute("INSERT INTO account (id, avatar, name_key, password_hash, password_state, role) VALUES ('id-1', 'Aurora', 'aurora', 'hash-1', 'CHOSEN', 'TRADER')"));
+
+		List<String> storedRoles = dump("SELECT role FROM account", 1);
+		assertThat(taking).isNull();
+		assertThat(storedRoles).containsExactly("TRADER|");
+	}
+
+	@Test
+	void anExistingDatabaseStillRefusesAnyOtherRoleAfterTheMigration() {
+		migrateTo("8");
+		migrate();
+
+		Throwable refusal = catchThrowable(
+				() -> execute("INSERT INTO account (id, avatar, name_key, password_hash, password_state, role) VALUES ('id-2', 'Boreas', 'boreas', 'hash-2', 'CHOSEN', 'OWNER')"));
+
+		List<String> storedRoles = dump("SELECT role FROM account", 1);
+		assertThat(refusal).hasMessageContaining("CHECK constraint failed");
+		assertThat(storedRoles).isEmpty();
+	}
+
+	@Test
 	void anExistingDatabaseRefusesANullAfterTheMigration() {
 		createLaxSchema();
 		execute("INSERT INTO bankEntries VALUES ('a', '2024-06-01 13:37:00.000000', 'Aurora', 1000, 'EINLAGERUNG')");
@@ -572,6 +611,10 @@ class DatabaseMigrationTest {
 		rows.addAll(dump("SELECT id, timeStamp, avatar, quantity, name, quality, type FROM storageEntries ORDER BY id", 7));
 		rows.addAll(dump("SELECT key, value FROM metaInformation ORDER BY key", 2));
 		return rows;
+	}
+
+	private static List<String> accountRows() {
+		return dump("SELECT id, avatar, name_key, password_hash, password_state, role, last_login_epoch_millis FROM account ORDER BY id", 7);
 	}
 
 	private static List<String> dump(String query, int columns) {
