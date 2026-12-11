@@ -19,9 +19,10 @@ import dev.schoenberg.evergore.protocolParser.acceptance.world.ViewedBrowser;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class RoleChangeSteps {
+	private static final String MEMBER = "member";
+	private static final String TRADER = "trader";
 	private static final String ADMIN = "admin";
 	private static final String ADMIN_PAGE = "/admin";
-	private static final String ADMIN_LABEL = "Admin";
 	private static final String READ_ADMIN = "read-admin.js";
 	private static final int SERVED = 200;
 
@@ -176,8 +177,17 @@ public class RoleChangeSteps {
 			}
 			browser.accountRoles().choose(name, label);
 		} else {
-			accounts.changeRole(name, ADMIN_LABEL.equals(label) ? ADMIN : "member");
+			accounts.changeRole(name, wireNameOf(label));
 		}
+	}
+
+	private static String wireNameOf(String label) {
+		return switch (label) {
+			case "Mitglied" -> MEMBER;
+			case "Händler" -> TRADER;
+			case "Admin" -> ADMIN;
+			default -> throw new IllegalArgumentException("The admin page labels no role \"" + label + "\"");
+		};
 	}
 
 	private static AdminPage shownOn(MemberBrowser on) {

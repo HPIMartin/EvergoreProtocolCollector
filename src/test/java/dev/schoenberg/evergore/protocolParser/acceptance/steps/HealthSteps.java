@@ -54,6 +54,12 @@ public class HealthSteps {
 		health.askWithTheLogin(loginOf(name, password));
 	}
 
+	@When("a client logged in as {string}, whose account has the role {string}, with the password {string} asks the service for its health")
+	public void aClientLoggedInAsWhoseAccountHasTheRoleAsksForItsHealth(String name, String role, String password) {
+		accounts.giveTheRoleNamed(name, role);
+		health.askWithTheLogin(loginOf(name, password));
+	}
+
 	@When("a client logged in as {string} asks the service for its health with its login altered to claim the admin's role")
 	public void aClientLoggedInAsAsksForItsHealthWithAnAlteredLogin(String avatar) {
 		health.askWithTheLogin(AlteredLogins.claimingTheAdminsRole(loginOf(avatar, accounts.chosenBy(avatar))));
