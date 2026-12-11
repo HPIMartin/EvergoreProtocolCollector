@@ -76,9 +76,9 @@ Feature: The admin page: how the collections are going
         | collection started on the admin page | the admin started a collection on the admin page at 02.01.2026 13:00 and that collection has finished | 02.01.2026 13:00 | the admin page    | the admin opens the admin page               |
         | collection started on the admin page | the admin started a collection on the admin page at 02.01.2026 13:00 and that collection has finished | 02.01.2026 13:00 | the health report | the operator asks the service for its health |
 
-    Scenario Outline: A collection that could not reach the game is dated as a scrape failure on <surface>, and the figures are still recomputed
+    Scenario Outline: A collection that <trouble> is dated as a scrape failure on <surface>, and the figures are still recomputed
       Given the daily collection ran at 02.01.2026 05:00
-      And the game cannot be reached
+      And <state>
       And the daily collection ran at 03.01.2026 05:00
       When <reading>
       Then <surface> dates the last successful scrape at 02.01.2026 05:00
@@ -86,9 +86,15 @@ Feature: The admin page: how the collections are going
       And <surface> dates the last scrape failure at 03.01.2026 05:00
 
       Examples:
-        | surface           | reading                                      |
-        | the admin page    | the admin opens the admin page               |
-        | the health report | the operator asks the service for its health |
+        | trouble                  | state                      | surface           | reading                                      |
+        | could not reach the game | the game cannot be reached | the admin page    | the admin opens the admin page               |
+        | could not reach the game | the game cannot be reached | the health report | the operator asks the service for its health |
+
+      @wip
+      Examples: a collection whose new storage movements cannot be saved
+        | trouble                                                | state                                                                                         | surface           | reading                                      |
+        | could not save the new movements of the storage ledger | the game's storage protocol shows a new movement and the guild storage ledger cannot be saved | the admin page    | the admin opens the admin page               |
+        | could not save the new movements of the storage ledger | the game's storage protocol shows a new movement and the guild storage ledger cannot be saved | the health report | the operator asks the service for its health |
 
     Scenario Outline: A recompute that failed as a whole is dated on <surface>, and the last successful recompute stays the run before
       Given the daily collection ran at 02.01.2026 05:00

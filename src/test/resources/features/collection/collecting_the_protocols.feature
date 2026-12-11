@@ -62,6 +62,44 @@ Feature: Collecting the guild protocols from the game
       | trouble                                                            |
       | the game serves a stock page of the Stadtlager that cannot be read |
 
+  @wip
+  Rule: A run stores the new movements of both guild ledgers or of neither
+    A run whose bank or storage ledger cannot be saved adds nothing to either ledger; both stay as
+    they were before the run, so the figures recomputed after it never count the new movements of one
+    ledger without those of the other.
+
+    Scenario Outline: A run whose guild <ledger> ledger cannot be saved stores the new movements of neither ledger
+      Given the guild bank ledger holds:
+        | Zeitpunkt        | Avatar | Betrag | Vorgang    |
+        | 01.01.2026 12:00 | Aurora | 100    | Einzahlung |
+      And the guild storage ledger holds:
+        | Zeitpunkt        | Avatar | Menge | Gegenstand  | Qualität | Vorgang     |
+        | 01.01.2026 12:00 | Aurora | 1     | Eisenbarren | 100      | Einlagerung |
+      And the game's bank protocol shows:
+        """
+        02.01.2026 12:00 Aurora Einzahlung
+        50 Gold
+        """
+      And the game's storage protocol shows:
+        """
+        02.01.2026 12:00 Aurora Einlagerung
+        1 Eisenbarren
+        """
+      And the guild <ledger> ledger cannot be saved
+      And the daily collection ran at 03.01.2026 05:00
+      When a member opens the bank ledger and the storage ledger of "Aurora"
+      Then the bank ledger of "Aurora" shows exactly:
+        | Zeitpunkt        | Avatar | Betrag |
+        | 01.01.2026 12:00 | Aurora | 100    |
+      And the storage ledger of "Aurora" shows exactly:
+        | Zeitpunkt        | Avatar | Menge | Gegenstand  | Qualität | Vorgang     |
+        | 01.01.2026 12:00 | Aurora | 1     | Eisenbarren | 100      | Einlagerung |
+
+      Examples:
+        | ledger  |
+        | storage |
+        | bank    |
+
   Rule: Each movement the game shows is stored once, however often a run reads it
 
     Scenario: A movement already stored is not stored again
@@ -225,7 +263,10 @@ Feature: Collecting the guild protocols from the game
         | twice | while the game shows it          | 01.01.2026 12:00 Aurora Entnahme    | 1 Kristall-Schwert (Plan) | 02.01.2026 05:00 | 3.360      |
         | once  | when the game no longer shows it | 02.01.2026 12:00 Boreas Einlagerung | 1 Eisenbarren             | 03.01.2026 05:00 | 1.680      |
 
-    Scenario: A night whose read of the game fails leaves a blueprint movement under both names counting twice
+    Scenario Outline: A night whose <trouble> leaves a blueprint movement under both names counting twice
+      The second night's protocol no longer shows Aurora's blueprint movement; it would count once had
+      that night's read been stored.
+
       Given the guild storage ledger holds:
         | Zeitpunkt        | Avatar | Menge | Gegenstand              | Qualität | Vorgang  |
         | 01.01.2026 12:00 | Aurora | 1     | Kristall-Schwert (Plan) | 100      | Entnahme |
@@ -236,10 +277,24 @@ Feature: Collecting the guild protocols from the game
         1 Kristall-Schwert (Plan)
         """
       And the daily collection ran at 02.01.2026 05:00
-      And the game cannot be reached
+      And after that collection the game's storage protocol shows:
+        """
+        02.01.2026 12:00 Boreas Einlagerung
+        1 Eisenbarren
+        """
+      And <state>
       And the daily collection ran at 03.01.2026 05:00
       When a member opens the overview
       Then Aurora's "Entnahme" is 3.360
+
+      Examples:
+        | trouble                | state                      |
+        | read of the game fails | the game cannot be reached |
+
+      @wip
+      Examples: a read that cannot be saved to the storage ledger
+        | trouble                                          | state                                    |
+        | read cannot be saved to the guild storage ledger | the guild storage ledger cannot be saved |
 
     Scenario Outline: A blueprint's row under the name without " (Plan)" that no longer counts still names its item on <surface> where the price list does not know it
       Given the guild storage ledger holds:
