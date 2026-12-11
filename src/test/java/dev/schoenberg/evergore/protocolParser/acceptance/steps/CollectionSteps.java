@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class CollectionSteps {
 	private static final LocalTime COLLECTION_TIME = LocalTime.of(5, 0);
 	private static final String READ_THE_GAME = "Extraction finished!";
+	private static final String SCRAPE_FAILED = "Scrape failed; the recompute still runs on the stored rows.";
 	private static final LocalDate FIRST_DAY = LocalDate.of(2026, 1, 1);
 
 	private final RunningService service;
@@ -61,7 +62,8 @@ public class CollectionSteps {
 
 		assertThat(collections).as("the daily collections the service scheduled").isEqualTo(1);
 		if (protocols.reachable()) {
-			assertThat(log.lines().subList(logged, log.lines().size())).as("the collection's log").contains(READ_THE_GAME);
+			String reachedTheIngest = faults.refusesToSaveALedger() ? SCRAPE_FAILED : READ_THE_GAME;
+			assertThat(log.lines().subList(logged, log.lines().size())).as("the collection's log").contains(reachedTheIngest);
 		}
 	}
 

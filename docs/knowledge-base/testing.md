@@ -255,7 +255,9 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
     `BeanCreatedEventListener`s (author choice 2026-09-28): a member's stored movements fail every
     read naming the member, only while a collection runs; withheld figures fail every read of the
     meta store outside one, and figures that cannot be saved fail every call on it inside one, so
-    the recompute fails as a whole. It knows the port types only, no method or schema.
+    the recompute fails as a whole. A ledger that cannot be saved, bank or storage, fails every
+    `add` of at least one row on it inside one, and lets its reads and an empty batch through. It
+    knows the port types and the method name `add` only, no schema.
   - `ServiceLog`: every line the service writes through its `Logger` port, recorded by
     `RecordedLog` (a `BeanCreatedEventListener` wrapping the port) before it reaches SLF4J. "The
     service's log" in a scenario is this record; the framework's own logging is not in it. A

@@ -6,6 +6,7 @@ import io.micronaut.context.annotation.Requires;
 import io.micronaut.context.event.BeanCreatedEvent;
 import io.micronaut.context.event.BeanCreatedEventListener;
 
+import dev.schoenberg.evergore.protocolParser.acceptance.browser.LedgerName;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.LedgerFaults;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageRepository;
 
@@ -20,6 +21,6 @@ class UnreadableStorageLedger implements BeanCreatedEventListener<StorageReposit
 
 	@Override
 	public StorageRepository onCreated(BeanCreatedEvent<StorageRepository> event) {
-		return faults.guardLedger(StorageRepository.class, event.getBean());
+		return faults.guardLedger(LedgerName.STORAGE, StorageRepository.class, event.getBean());
 	}
 }

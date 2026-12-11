@@ -12,8 +12,11 @@ import dev.schoenberg.evergore.protocolParser.acceptance.world.GameStock;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.LedgerFaults;
 
 import static dev.schoenberg.evergore.protocolParser.acceptance.browser.LedgerName.BANK;
+import static dev.schoenberg.evergore.protocolParser.acceptance.browser.LedgerName.STORAGE;
 
 public class ProtocolSteps {
+	private static final List<String> NEW_STORAGE_MOVEMENT = List.of("02.01.2026 12:00 Aurora Einlagerung", "1 Eisenbarren");
+
 	private final GameProtocols protocols;
 	private final GameStock stock;
 	private final LedgerFaults faults;
@@ -58,6 +61,18 @@ public class ProtocolSteps {
 	@Given("the game can be reached again")
 	public void theGameCanBeReachedAgain() {
 		protocols.reconnect();
+	}
+
+	@Given("the guild {ledger} ledger cannot be saved")
+	public void theGuildLedgerCannotBeSaved(LedgerName ledger) {
+		faults.refuseToSave(ledger);
+	}
+
+	@Given("the game's storage protocol shows a new movement and the guild storage ledger cannot be saved")
+	public void theGamesStorageProtocolShowsANewMovementAndTheGuildStorageLedgerCannotBeSaved() {
+		runs.lastStart();
+		protocols.storage().show(NEW_STORAGE_MOVEMENT);
+		faults.refuseToSave(STORAGE);
 	}
 
 	@Given("the guild's figures cannot be saved")

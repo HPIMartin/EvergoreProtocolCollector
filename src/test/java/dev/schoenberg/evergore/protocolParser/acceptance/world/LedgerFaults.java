@@ -4,12 +4,16 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
+import dev.schoenberg.evergore.protocolParser.acceptance.browser.LedgerName;
+
 public class LedgerFaults {
 	private final Set<String> unreadableMembers = ConcurrentHashMap.newKeySet();
+	private final Set<LedgerName> unsavableLedgers = ConcurrentHashMap.newKeySet();
 	private final ThreadLocal<Boolean> collecting = ThreadLocal.withInitial(() -> false);
 	private volatile boolean figuresWithheld;
 	private volatile boolean figuresRefused;
@@ -20,6 +24,14 @@ public class LedgerFaults {
 
 	public void makeReadable(String member) {
 		unreadableMembers.remove(member);
+	}
+
+	public void refuseToSave(LedgerName ledger) {
+		unsavableLedgers.add(ledger);
+	}
+
+	public boolean refusesToSaveALedger() {
+		return !unsavableLedgers.isEmpty();
 	}
 
 	public void withholdFigures() {
@@ -43,22 +55,26 @@ public class LedgerFaults {
 		}
 	}
 
-	public <T> T guardLedger(Class<T> port, T ledger) {
-		return guard(port, ledger, arguments -> collecting.get() && namesAnUnreadableMember(arguments));
+	public <T> T guardLedger(LedgerName name, Class<T> port, T ledger) {
+		return guard(port, ledger, (method, arguments) -> collecting.get() && (namesAnUnreadableMember(arguments) || writesToAnUnsavableLedger(name, method, arguments)));
 	}
 
 	public <T> T guardFigures(Class<T> port, T figures) {
-		return guard(port, figures, arguments -> collecting.get() ? figuresRefused : figuresWithheld);
+		return guard(port, figures, (method, arguments) -> collecting.get() ? figuresRefused : figuresWithheld);
 	}
 
 	private boolean namesAnUnreadableMember(Object[] arguments) {
 		return arguments != null && Arrays.stream(arguments).anyMatch(unreadableMembers::contains);
 	}
 
+	private boolean writesToAnUnsavableLedger(LedgerName name, Method method, Object[] arguments) {
+		return unsavableLedgers.contains(name) && method.getName().equals("add") && arguments[0] instanceof Collection<?> rows && !rows.isEmpty();
+	}
+
 	private static <T> T guard(Class<T> port, T target, Fault fault) {
 		return port.cast(Proxy.newProxyInstance(port.getClassLoader(), new Class<?>[]{port}, (proxy, method, arguments) -> {
-			if (fault.strikes(arguments)) {
-				throw new IllegalStateException("The acceptance scenario made this read fail: " + method.getName());
+			if (fault.strikes(method, arguments)) {
+				throw new IllegalStateException("The acceptance scenario made this call fail: " + method.getName());
 			}
 			return invoke(target, method, arguments);
 		}));
@@ -73,6 +89,6 @@ public class LedgerFaults {
 	}
 
 	private interface Fault {
-		boolean strikes(Object[] arguments);
+		boolean strikes(Method method, Object[] arguments);
 	}
 }
