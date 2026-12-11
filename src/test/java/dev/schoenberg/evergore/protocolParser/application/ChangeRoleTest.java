@@ -145,6 +145,18 @@ class ChangeRoleTest {
 	}
 
 	@Test
+	void refusesAnAdminsLoginChangingItsOwnAccountToTheTraderRole() {
+		accounts.hold(account("Boreas", Role.ADMIN));
+
+		RoleChangeOutcome outcome = tested.to("boreas", Role.TRADER, loginOf("Boreas", LoginSource.ACCOUNT));
+
+		assertThat(outcome).isInstanceOf(RoleChangeOutcome.OwnAdminRole.class);
+		assertThat(accounts.held("boreas")).isEqualTo(account("Boreas", Role.ADMIN));
+		assertThat(generations.of("boreas")).isZero();
+		assertThat(logger.infoMessages()).isEmpty();
+	}
+
+	@Test
 	void letsAnAdminsLoginTakeAnotherAdminsRole() {
 		accounts.hold(account("Boreas", Role.ADMIN));
 		accounts.hold(account("Calix", Role.ADMIN));
