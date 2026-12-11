@@ -239,6 +239,16 @@ class AccountDatabaseRepositoryTest {
 	}
 
 	@Test
+	void storesAndReadsBackTheTraderRole() {
+		tested.addIfAbsent(account("Aurora", "hash-1", PasswordState.CHOSEN));
+		tested.replaceRole("aurora", Role.TRADER);
+
+		Optional<Role> role = tested.findByNameKey("aurora").map(Account::role);
+
+		assertThat(role).contains(Role.TRADER);
+	}
+
+	@Test
 	void givesARowInsertedWithoutARoleTheMemberRole() {
 		databaseFile
 				.execute(
@@ -263,7 +273,7 @@ class AccountDatabaseRepositoryTest {
 	}
 
 	@Test
-	void refusesARoleOutsideTheTwoItKnows() {
+	void refusesARoleOutsideTheThreeItKnows() {
 		Throwable refusal = catchThrowable(() -> databaseFile
 				.execute(
 						"INSERT INTO account (id, avatar, name_key, password_hash, password_state, role) VALUES ('00000000-0000-0000-0000-000000000001', 'Aurora', 'aurora', 'hash-1', 'ISSUED', 'OWNER')"));

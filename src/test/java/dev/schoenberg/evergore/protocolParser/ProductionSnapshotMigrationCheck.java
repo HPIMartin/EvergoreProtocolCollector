@@ -29,6 +29,7 @@ import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformati
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getLastUpdatedKey;
 import static dev.schoenberg.evergore.protocolParser.helper.exceptionWrapper.ExceptionWrapper.silentThrow;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 @EnabledIfSystemProperty(named = "prodSnapshot.check", matches = "true", disabledReason = "on-demand: run with -DprodSnapshot.check=true and a local production snapshot")
 class ProductionSnapshotMigrationCheck {
@@ -36,6 +37,8 @@ class ProductionSnapshotMigrationCheck {
 	private static final Path WORKING_DB = Paths.get("build/tmp/prodSnapshotMigration/temp.sqlite");
 	private static final String SEPARATOR = "~|~";
 	private static final String INSTANT_COLUMN = "timeStampEpochMillis";
+	private static final String LAST_LOGIN_COLUMN = "last_login_epoch_millis";
+	private static final String ACCOUNT = "account";
 	private static final String LAST_UPDATED_AT = getLastUpdatedAtKey().id;
 	private static final List<String> LEDGERS = List.of("bankEntries", "storageEntries");
 	private static final DateTimeFormatter TO_THE_SECOND = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -45,20 +48,25 @@ class ProductionSnapshotMigrationCheck {
 		EVERY_ROW.put("bankEntries", "SELECT id, timeStamp, avatar, amount, type FROM bankEntries ORDER BY id");
 		EVERY_ROW.put("storageEntries", "SELECT id, timeStamp, avatar, quantity, name, quality, type FROM storageEntries ORDER BY id");
 		EVERY_ROW.put("metaInformation", "SELECT key, value FROM metaInformation WHERE key <> '" + LAST_UPDATED_AT + "' ORDER BY key");
+		EVERY_ROW.put(ACCOUNT, "SELECT id, avatar, name_key, password_hash, password_state, role, last_login_epoch_millis FROM account ORDER BY id");
 	}
 
 	@Test
 	void theMigrationKeepsEveryRowOfTheProductionSnapshotByteForByte() {
 		copyTheSnapshot();
 
-		Map<String, Integer> countsBefore = counts();
-		Map<String, String> digestsBefore = digests();
-		assertThat(countsBefore.values()).as("a snapshot with no rows would make any comparison vacuous").allSatisfy(count -> assertThat(count).isPositive());
+		List<String> tablesToKeep = tablesHeldNow();
+		Map<String, Integer> countsBefore = counts(tablesToKeep);
+		Map<String, String> digestsBefore = digests(tablesToKeep);
+		assertThat(countsBefore.entrySet())
+				.filteredOn(entry -> !entry.getKey().equals(ACCOUNT))
+				.as("a snapshot with no rows would make any comparison vacuous")
+				.allSatisfy(entry -> assertThat(entry.getValue()).isPositive());
 
 		migrate();
 
-		assertThat(counts()).isEqualTo(countsBefore);
-		assertThat(digests()).isEqualTo(digestsBefore);
+		assertThat(counts(tablesToKeep)).isEqualTo(countsBefore);
+		assertThat(digests(tablesToKeep)).isEqualTo(digestsBefore);
 		assertThat(tableNames())
 				.containsExactlyInAnyOrder("account", "bankEntries", "flyway_schema_history", "metaInformation", "shown_blueprint_movement", "stock_holding", "stock_reading",
 						"storageEntries", "usage_record");
@@ -76,8 +84,22 @@ class ProductionSnapshotMigrationCheck {
 
 		migrate();
 
-		assertThat(counts()).isEqualTo(countsBefore);
-		assertThat(digests()).isEqualTo(digestsBefore);
+		assertThat(counts(tablesToKeep)).isEqualTo(countsBefore);
+		assertThat(digests(tablesToKeep)).isEqualTo(digestsBefore);
+	}
+
+	@Test
+	void theMigratedProductionSnapshotsAccountTableTakesTheTraderRoleAndStillRefusesAnyOtherValue() {
+		copyTheSnapshot();
+
+		migrate();
+
+		execute("INSERT INTO account (id, avatar, name_key, password_hash, password_state, role) VALUES ('trader-check', 'Trader Check', 'trader-check', 'hash', 'CHOSEN', 'TRADER')");
+		List<String> storedRoles = query("SELECT role FROM account WHERE id = 'trader-check'");
+		Throwable refusal = catchThrowable(() -> execute(
+				"INSERT INTO account (id, avatar, name_key, password_hash, password_state, role) VALUES ('owner-check', 'Owner Check', 'owner-check', 'hash', 'CHOSEN', 'OWNER')"));
+		assertThat(storedRoles).containsExactly("TRADER");
+		assertThat(refusal).hasMessageContaining("CHECK constraint failed");
 	}
 
 	@Test
@@ -115,15 +137,20 @@ class ProductionSnapshotMigrationCheck {
 		new DatabaseMigration(configurationFor(WORKING_DB.toString()), new LoggerSpy()).migrate();
 	}
 
-	private static Map<String, Integer> counts() {
+	private static List<String> tablesHeldNow() {
+		List<String> held = tableNames();
+		return EVERY_ROW.keySet().stream().filter(held::contains).toList();
+	}
+
+	private static Map<String, Integer> counts(List<String> tables) {
 		Map<String, Integer> out = new LinkedHashMap<>();
-		EVERY_ROW.forEach((table, everyRow) -> out.put(table, query(everyRow).size()));
+		tables.forEach(table -> out.put(table, query(EVERY_ROW.get(table)).size()));
 		return out;
 	}
 
-	private static Map<String, String> digests() {
+	private static Map<String, String> digests(List<String> tables) {
 		Map<String, String> out = new LinkedHashMap<>();
-		EVERY_ROW.forEach((table, everyRow) -> out.put(table, digestOf(everyRow)));
+		tables.forEach(table -> out.put(table, digestOf(EVERY_ROW.get(table))));
 		return out;
 	}
 
@@ -171,7 +198,16 @@ class ProductionSnapshotMigrationCheck {
 	}
 
 	private static List<String> requiredColumnsOf(String table) {
-		return columnsOf(table).stream().filter(column -> !column.equals(INSTANT_COLUMN)).toList();
+		return columnsOf(table).stream().filter(column -> !column.equals(INSTANT_COLUMN) && !column.equals(LAST_LOGIN_COLUMN)).toList();
+	}
+
+	private static void execute(String sql) {
+		silentThrow(() -> {
+			try (Connection c = connection(); Statement s = c.createStatement()) {
+				s.executeUpdate(sql);
+			}
+			return null;
+		});
 	}
 
 	private static boolean isNotNull(String table, String column) {

@@ -14,6 +14,7 @@
 | Avatar | A player's character = a guild member (identified by name) |
 | Gilde | Guild |
 | Gildenhändler | Guild trader: a member who trades for the guild, taking stock from the guild storage and selling it on, at the market stall too |
+| Händler (Rolle) | Trader: the role `trader` of an account, between member (Mitglied) and admin, which the admin or the operator by hand gives an account; it names the role the service keeps, not the in-game trade of the Gildenhändler |
 | Marktstand | Market stall: the game's own trader, an NPC with fixed prices, endless stock and room to haggle |
 | Handwerksmaterial vom Marktstand | The "trader goods": crafting material (`HANDWERKSMATERIAL`) bought at the market stall |
 | Gildenbank / Bank | Guild bank (holds gold) |

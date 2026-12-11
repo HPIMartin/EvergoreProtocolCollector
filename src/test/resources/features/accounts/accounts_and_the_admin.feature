@@ -106,7 +106,6 @@ Feature: Accounts for the members, and the admin
         | role   |
         | member |
 
-      @wip
       Examples:
         | role   |
         | trader |
@@ -146,7 +145,6 @@ Feature: Accounts for the members, and the admin
         | role   | what         |
         | member | a collection |
 
-      @wip
       Examples:
         | role   | what                                  |
         | trader | the admin's status figures            |

@@ -6,7 +6,7 @@ Feature: Finding one's way through the dashboard
   content links, under the guild's four figures, to the explanation page, and from a member's name
   and last-activity dates to the ledgers behind them. To a login that holds the admin role, the admin
   key's included, the frame also offers "Admin", which leads to the admin page; a member's login sees
-  no link to the admin page anywhere.
+  no link to the admin page anywhere, and neither does a trader's ("The trader role").
 
   Background:
     Given the guild bank ledger holds:
@@ -78,7 +78,6 @@ Feature: Finding one's way through the dashboard
       | member | the explanation page | no      |
       | member | the admin page       | no      |
 
-    @wip
     Examples:
       | role   | page                 | current |
       | trader | the overview         | yes     |
