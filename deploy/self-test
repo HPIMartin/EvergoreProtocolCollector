@@ -1048,6 +1048,10 @@ if printf '%s' "$output" | grep -qF 'it starts on the database this release ran 
 check "and it says the older image starts on the database this release ran on" "$r"
 if printf '%s' "$output" | grep -qF 'This release added V7 and V8, which only add'; then r=0; else r=1; fi
 check "and it says the migrations of this release only add" "$r"
+if printf '%s' "$output" | grep -qF 'only add: the shown_blueprint_movement table and the'; then r=0; else r=1; fi
+check "and it names the table V7 adds" "$r"
+if printf '%s' "$output" | grep -qF '  stock_reading and stock_holding tables.'; then r=0; else r=1; fi
+check "and it names the tables V8 adds" "$r"
 if printf '%s' "$output" | grep -qF 'line leaves what they added unread and writes its own tables as before'; then r=0; else r=1; fi
 check "and it says the older line leaves the additions unread and writes its own tables" "$r"
 if printf '%s' "$output" | grep -qF 'It stores every blueprint movement the game still shows once more, under the name without (Plan)'; then r=0; else r=1; fi
@@ -1189,6 +1193,51 @@ EPC_STUB_ROLLBACK_VERSION='0.5.0|forged'
 run_rollback --backup "$(basename "$backup_path")" --yes
 if [ "$status" -ne 0 ] && nothing_destructive && database_intact; then r=0; else r=1; printf '%s\n' "$output"; fi
 check "a version label holding the separator is refused" "$r"
+
+new_case
+printf 'an older snapshot worth restoring\n' > "$backup_path"
+EPC_STUB_ROLLBACK_TAG_ID=sha256:old
+EPC_STUB_STARTED_IMAGE=sha256:old
+EPC_STUB_ROLLBACK_VERSION=' 0.5.0'
+run_rollback --backup "$(basename "$backup_path")" --yes
+if [ "$status" -ne 0 ] && nothing_destructive && database_intact; then r=0; else r=1; printf '%s\n' "$output"; fi
+check "a label with a blank in front of the line is refused" "$r"
+
+new_case
+printf 'an older snapshot worth restoring\n' > "$backup_path"
+EPC_STUB_ROLLBACK_TAG_ID=sha256:old
+EPC_STUB_STARTED_IMAGE=sha256:old
+EPC_STUB_ROLLBACK_VERSION='v0.5.0'
+run_rollback --backup "$(basename "$backup_path")" --yes
+if [ "$status" -ne 0 ] && nothing_destructive && database_intact; then r=0; else r=1; printf '%s\n' "$output"; fi
+check "a label with a letter in front of the line is refused" "$r"
+
+new_case
+printf 'an older snapshot worth restoring\n' > "$backup_path"
+EPC_STUB_ROLLBACK_TAG_ID=sha256:old
+EPC_STUB_STARTED_IMAGE=sha256:old
+EPC_STUB_ROLLBACK_VERSION='10.5.0'
+run_rollback --backup "$(basename "$backup_path")" --yes
+if [ "$status" -ne 0 ] && nothing_destructive && database_intact; then r=0; else r=1; printf '%s\n' "$output"; fi
+check "a label with one more digit in front of the line is refused" "$r"
+
+new_case
+printf 'an older snapshot worth restoring\n' > "$backup_path"
+EPC_STUB_ROLLBACK_TAG_ID=sha256:old
+EPC_STUB_STARTED_IMAGE=sha256:old
+EPC_STUB_ROLLBACK_VERSION='0.5'
+run_rollback --backup "$(basename "$backup_path")" --yes
+if [ "$status" -ne 0 ] && nothing_destructive && database_intact; then r=0; else r=1; printf '%s\n' "$output"; fi
+check "a label that stops short of the line is refused" "$r"
+
+new_case
+printf 'an older snapshot worth restoring\n' > "$backup_path"
+EPC_STUB_ROLLBACK_TAG_ID=sha256:old
+EPC_STUB_STARTED_IMAGE=sha256:old
+EPC_STUB_ROLLBACK_VERSION='0.5.1'
+run_rollback --backup "$(basename "$backup_path")" --yes
+if [ "$status" -ne 0 ] && nothing_destructive && database_intact; then r=0; else r=1; printf '%s\n' "$output"; fi
+check "the label of the release itself is refused" "$r"
 
 new_case
 printf 'an older snapshot worth restoring\n' > "$backup_path"
