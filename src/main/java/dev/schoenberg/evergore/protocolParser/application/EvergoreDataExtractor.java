@@ -25,11 +25,13 @@ public class EvergoreDataExtractor {
 	private final BankRepository bankRepo;
 	private final StorageRepository storageRepo;
 	private final ShownBlueprintMovements shownMovements;
+	private final AtomicWrite atomicWrite;
 	private final EntityParser parser;
 	private final GameSessionHolder sessions;
 
-	public EvergoreDataExtractor(PageSource pageSource, BankRepository bankRepo, StorageRepository storageRepo, ShownBlueprintMovements shownMovements, EntityParser parser,
-			GameSessionHolder sessions) {
+	public EvergoreDataExtractor(PageSource pageSource, BankRepository bankRepo, StorageRepository storageRepo, ShownBlueprintMovements shownMovements, AtomicWrite atomicWrite,
+			EntityParser parser, GameSessionHolder sessions) {
+		this.atomicWrite = atomicWrite;
 		this.pageSource = pageSource;
 		this.bankRepo = bankRepo;
 		this.storageRepo = storageRepo;
@@ -40,20 +42,18 @@ public class EvergoreDataExtractor {
 
 	public void loadData() {
 		PageContents load = pageSource.load(sessions.current());
-		updateBankEntries(parser.parse(load.bank()));
-		updateLagerEntries(parser.parse(load.lager()));
-	}
-
-	private void updateLagerEntries(List<Entry> lager) {
-		List<StorageEntry> parsed = lager.stream().map(this::mapStorage).flatMap(List::stream).toList();
-		shownMovements.rememberLegacyUntil(storageRepo.latestTimestampPerAvatar().values().stream().max(Comparator.naturalOrder()).orElse(Instant.EPOCH));
-		storageRepo.add(selectEntriesToIngest(parsed, StorageEntry::timeStamp, storageRepo::getAllSince));
-		shownMovements.replaceWith(parsed.stream().filter(movement -> BlueprintMark.isMarked(movement.name())).toList());
-	}
-
-	private void updateBankEntries(List<Entry> bank) {
-		List<BankEntry> parsed = bank.stream().map(this::mapBank).flatMap(List::stream).toList();
-		bankRepo.add(selectEntriesToIngest(parsed, BankEntry::timeStamp, bankRepo::getAllSince));
+		List<BankEntry> parsedBank = parser.parse(load.bank()).stream().map(this::mapBank).flatMap(List::stream).toList();
+		List<StorageEntry> parsedStorage = parser.parse(load.lager()).stream().map(this::mapStorage).flatMap(List::stream).toList();
+		List<BankEntry> newBank = selectEntriesToIngest(parsedBank, BankEntry::timeStamp, bankRepo::getAllSince);
+		Instant newestStored = storageRepo.latestTimestampPerAvatar().values().stream().max(Comparator.naturalOrder()).orElse(Instant.EPOCH);
+		List<StorageEntry> newStorage = selectEntriesToIngest(parsedStorage, StorageEntry::timeStamp, storageRepo::getAllSince);
+		List<StorageEntry> shownBlueprints = parsedStorage.stream().filter(movement -> BlueprintMark.isMarked(movement.name())).toList();
+		atomicWrite.run(() -> {
+			bankRepo.add(newBank);
+			shownMovements.rememberLegacyUntil(newestStored);
+			storageRepo.add(newStorage);
+			shownMovements.replaceWith(shownBlueprints);
+		});
 	}
 
 	// Dedup against the whole scraped window heals a still-visible entry an earlier scrape dropped.

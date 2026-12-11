@@ -1,6 +1,7 @@
 Feature: The admin page: how the collections are going
   The admin page tells the admin how the collections, daily or started on the admin page, are going:
-  the date of the figures on show ("Stand"), when the game was last read ("Letzter Scrape") and the
+  the date of the figures on show ("Stand"), when the game's protocols were last read and their new
+  movements stored ("Letzter Scrape") and the
   figures last recomputed ("Letzte Neuberechnung"), and when either last failed, and when the
   reading of the guild's stock last failed ("Letzter Fehler beim Lagerbestand", "A stock reading
   that fails"). The health report gives the operator the same dates, so the scenarios dating the
@@ -90,7 +91,6 @@ Feature: The admin page: how the collections are going
         | could not reach the game | the game cannot be reached | the admin page    | the admin opens the admin page               |
         | could not reach the game | the game cannot be reached | the health report | the operator asks the service for its health |
 
-      @wip
       Examples: a collection whose new storage movements cannot be saved
         | trouble                                                | state                                                                                         | surface           | reading                                      |
         | could not save the new movements of the storage ledger | the game's storage protocol shows a new movement and the guild storage ledger cannot be saved | the admin page    | the admin opens the admin page               |

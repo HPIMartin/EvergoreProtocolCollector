@@ -37,21 +37,25 @@ class EvergoreDataExtractorTest {
 
 	private final EntityParser parser = new EntityParser(new EntryFactory(new LoggerSpy()));
 
+	private final List<String> events = new ArrayList<>();
+
 	private CapturingBankRepository bankRepo;
 	private CapturingStorageRepository storageRepo;
 	private CapturingShownBlueprintMovements shownMovements;
+	private RecordingAtomicWrite atomicWrite;
 	private RecordingGameSession session;
 	private GameSessionHolder sessions;
 	private EvergoreDataExtractor tested;
 
 	@BeforeEach
 	void setup() {
-		bankRepo = new CapturingBankRepository();
-		storageRepo = new CapturingStorageRepository();
-		shownMovements = new CapturingShownBlueprintMovements();
+		bankRepo = new CapturingBankRepository(events);
+		storageRepo = new CapturingStorageRepository(events);
+		shownMovements = new CapturingShownBlueprintMovements(events);
+		atomicWrite = new RecordingAtomicWrite(events);
 		session = new RecordingGameSession();
 		sessions = new GameSessionHolder(() -> session, new LoggerSpy());
-		tested = new EvergoreDataExtractor(new FakePageSource(), bankRepo, storageRepo, shownMovements, parser, sessions);
+		tested = new EvergoreDataExtractor(new FakePageSource(), bankRepo, storageRepo, shownMovements, atomicWrite, parser, sessions);
 	}
 
 	@Test
@@ -60,7 +64,7 @@ class EvergoreDataExtractorTest {
 		tested = new EvergoreDataExtractor(given -> {
 			handedIn.add(given);
 			return new PageContents(List.of(), List.of());
-		}, bankRepo, storageRepo, shownMovements, parser, sessions);
+		}, bankRepo, storageRepo, shownMovements, atomicWrite, parser, sessions);
 		sessions.open();
 
 		tested.loadData();
@@ -75,7 +79,7 @@ class EvergoreDataExtractorTest {
 		tested = new EvergoreDataExtractor(given -> {
 			handedIn.add(given);
 			return new PageContents(List.of(), List.of());
-		}, bankRepo, storageRepo, shownMovements, parser, sessions);
+		}, bankRepo, storageRepo, shownMovements, atomicWrite, parser, sessions);
 
 		tested.loadData();
 
@@ -139,7 +143,7 @@ class EvergoreDataExtractorTest {
 
 	@Test
 	void ingestsOnlyTheSurplusWhenAnIdenticalPairHasOneAlreadyStored() {
-		tested = new EvergoreDataExtractor(new DuplicateBankLinePageSource(), bankRepo, storageRepo, shownMovements, parser, sessions);
+		tested = new EvergoreDataExtractor(new DuplicateBankLinePageSource(), bankRepo, storageRepo, shownMovements, atomicWrite, parser, sessions);
 		BankEntry alreadyStored = new BankEntry(BOUNDARY_TIMESTAMP, "TestAvatar", 100, EINLAGERUNG);
 		bankRepo.expectedSinceArgument = BOUNDARY_TIMESTAMP;
 		bankRepo.storedSince = List.of(alreadyStored);
@@ -152,7 +156,7 @@ class EvergoreDataExtractorTest {
 	// Two identical entries at the same minute are legitimate (occurrence counting, not set semantics).
 	@Test
 	void ingestsBothIdenticalScrapedRowsWhenNeitherIsStoredYet() {
-		tested = new EvergoreDataExtractor(new DuplicateBankLinePageSource(), bankRepo, storageRepo, shownMovements, parser, sessions);
+		tested = new EvergoreDataExtractor(new DuplicateBankLinePageSource(), bankRepo, storageRepo, shownMovements, atomicWrite, parser, sessions);
 
 		tested.loadData();
 
@@ -162,7 +166,7 @@ class EvergoreDataExtractorTest {
 
 	@Test // page source: newest entry first, as scraped
 	void ingestsTheScrapedEntriesOldestFirst() {
-		tested = new EvergoreDataExtractor(new NewestFirstPageSource(), bankRepo, storageRepo, shownMovements, parser, sessions);
+		tested = new EvergoreDataExtractor(new NewestFirstPageSource(), bankRepo, storageRepo, shownMovements, atomicWrite, parser, sessions);
 
 		tested.loadData();
 
@@ -173,7 +177,7 @@ class EvergoreDataExtractorTest {
 
 	@Test // the dedup window must start at the OLDEST scraped timestamp, or older still-visible rows re-ingest forever
 	void usesTheOldestScrapedTimestampAsTheDedupWindowBoundary() {
-		tested = new EvergoreDataExtractor(new NewestFirstPageSource(), bankRepo, storageRepo, shownMovements, parser, sessions);
+		tested = new EvergoreDataExtractor(new NewestFirstPageSource(), bankRepo, storageRepo, shownMovements, atomicWrite, parser, sessions);
 		BankEntry olderAlreadyStored = new BankEntry(BOUNDARY_TIMESTAMP, "TestAvatar", 100, EINLAGERUNG);
 		bankRepo.expectedSinceArgument = BOUNDARY_TIMESTAMP;
 		bankRepo.storedSince = List.of(olderAlreadyStored);
@@ -186,7 +190,7 @@ class EvergoreDataExtractorTest {
 
 	@Test
 	void keepsTheBlueprintMovementsTheReadFoundAsTheOnesTheGameShows() {
-		tested = new EvergoreDataExtractor(new BlueprintPageSource(), bankRepo, storageRepo, shownMovements, parser, sessions);
+		tested = new EvergoreDataExtractor(new BlueprintPageSource(), bankRepo, storageRepo, shownMovements, atomicWrite, parser, sessions);
 
 		tested.loadData();
 
@@ -195,7 +199,7 @@ class EvergoreDataExtractorTest {
 
 	@Test
 	void keepsABlueprintMovementTheGameShowsThatIsAlreadyStored() {
-		tested = new EvergoreDataExtractor(new BlueprintPageSource(), bankRepo, storageRepo, shownMovements, parser, sessions);
+		tested = new EvergoreDataExtractor(new BlueprintPageSource(), bankRepo, storageRepo, shownMovements, atomicWrite, parser, sessions);
 		StorageEntry alreadyStored = new StorageEntry(BOUNDARY_TIMESTAMP, "TestAvatar", 1, "Kristall-Schwert (Plan)", 100, EINLAGERUNG);
 		storageRepo.expectedSinceArgument = BOUNDARY_TIMESTAMP;
 		storageRepo.storedSince = List.of(alreadyStored);
@@ -257,7 +261,7 @@ class EvergoreDataExtractorTest {
 	void remembersNoBoundaryWhenTheGameCannotBeRead() {
 		tested = new EvergoreDataExtractor(handedIn -> {
 			throw new IllegalStateException("the game cannot be reached");
-		}, bankRepo, storageRepo, shownMovements, parser, sessions);
+		}, bankRepo, storageRepo, shownMovements, atomicWrite, parser, sessions);
 
 		catchThrowable(tested::loadData);
 
@@ -270,7 +274,7 @@ class EvergoreDataExtractorTest {
 		shownMovements.shown = List.of(shown);
 		tested = new EvergoreDataExtractor(handedIn -> {
 			throw new IllegalStateException("the game cannot be reached");
-		}, bankRepo, storageRepo, shownMovements, parser, sessions);
+		}, bankRepo, storageRepo, shownMovements, atomicWrite, parser, sessions);
 
 		catchThrowable(tested::loadData);
 
@@ -281,11 +285,57 @@ class EvergoreDataExtractorTest {
 	void leavesTheShownBlueprintMovementsAloneWhenTheStorageEntriesCannotBeStored() {
 		StorageEntry shown = new StorageEntry(BOUNDARY_TIMESTAMP, "EarlierAvatar", 1, "Onyx-Hose (Plan)", 100, EINLAGERUNG);
 		shownMovements.shown = List.of(shown);
-		tested = new EvergoreDataExtractor(new BlueprintPageSource(), bankRepo, new RefusingStorageRepository(), shownMovements, parser, sessions);
+		tested = new EvergoreDataExtractor(new BlueprintPageSource(), bankRepo, new RefusingStorageRepository(), shownMovements, atomicWrite, parser, sessions);
 
 		catchThrowable(tested::loadData);
 
 		assertThat(shownMovements.shown).containsExactly(shown);
+	}
+
+	@Test
+	void readsAndComparesWithTheStoredRowsBeforeTheUnitOpens() {
+		tested.loadData();
+
+		List<String> beforeTheUnit = events.stream().takeWhile(event -> !event.equals("unit opens")).toList();
+		assertThat(beforeTheUnit).containsExactly("bank getAllSince", "storage latestTimestampPerAvatar", "storage getAllSince");
+	}
+
+	@Test
+	void doesAllItsWritesInsideTheUnitInTheOrderOfTheRun() {
+		tested.loadData();
+
+		List<String> inTheUnit = events.stream().dropWhile(event -> !event.equals("unit opens")).toList();
+		assertThat(inTheUnit).containsExactly("unit opens", "bank add", "legacy boundary", "storage add", "shown replace", "unit closes");
+	}
+
+	@Test
+	void letsTheFailureOfTheUnitPassOutAndWritesNothingElse() {
+		IllegalStateException failure = new IllegalStateException("the ledgers cannot be saved");
+		atomicWrite.failure = failure;
+
+		Throwable thrown = catchThrowable(tested::loadData);
+
+		assertThat(thrown).isSameAs(failure);
+		assertThat(events).containsExactly("bank getAllSince", "storage latestTimestampPerAvatar", "storage getAllSince", "unit opens");
+	}
+
+	private static class RecordingAtomicWrite implements AtomicWrite {
+		private final List<String> events;
+		RuntimeException failure;
+
+		RecordingAtomicWrite(List<String> events) {
+			this.events = events;
+		}
+
+		@Override
+		public void run(Runnable writes) {
+			events.add("unit opens");
+			if (failure != null) {
+				throw failure;
+			}
+			writes.run();
+			events.add("unit closes");
+		}
 	}
 
 	private static class BlueprintPageSource implements PageSource {
@@ -304,7 +354,12 @@ class EvergoreDataExtractorTest {
 
 	private static class CapturingShownBlueprintMovements implements ShownBlueprintMovements {
 		List<StorageEntry> shown = List.of();
+		private final List<String> events;
 		private Optional<Instant> legacyUntil = Optional.empty();
+
+		CapturingShownBlueprintMovements(List<String> events) {
+			this.events = events;
+		}
 
 		@Override
 		public List<StorageEntry> all() {
@@ -313,6 +368,7 @@ class EvergoreDataExtractorTest {
 
 		@Override
 		public void replaceWith(List<StorageEntry> movements) {
+			events.add("shown replace");
 			shown = movements;
 		}
 
@@ -323,6 +379,7 @@ class EvergoreDataExtractorTest {
 
 		@Override
 		public void rememberLegacyUntil(Instant newestStored) {
+			events.add("legacy boundary");
 			if (legacyUntil.isEmpty()) {
 				legacyUntil = Optional.of(newestStored);
 			}
@@ -355,9 +412,15 @@ class EvergoreDataExtractorTest {
 		final List<BankEntry> added = new ArrayList<>();
 		Instant expectedSinceArgument;
 		List<BankEntry> storedSince = List.of();
+		private final List<String> events;
+
+		CapturingBankRepository(List<String> events) {
+			this.events = events;
+		}
 
 		@Override
 		public void add(List<BankEntry> newEntries) {
+			events.add("bank add");
 			added.addAll(newEntries);
 		}
 
@@ -365,6 +428,7 @@ class EvergoreDataExtractorTest {
 		// which makes the dedup tests fail instead of silently passing.
 		@Override
 		public List<BankEntry> getAllSince(Instant timestampInclusive) {
+			events.add("bank getAllSince");
 			return timestampInclusive.equals(expectedSinceArgument) ? storedSince : List.of();
 		}
 	}
@@ -375,15 +439,22 @@ class EvergoreDataExtractorTest {
 		List<StorageEntry> storedSince = List.of();
 		Map<String, Instant> latest = Map.of();
 		Runnable onAdd = () -> {};
+		private final List<String> events;
+
+		CapturingStorageRepository(List<String> events) {
+			this.events = events;
+		}
 
 		@Override
 		public void add(List<StorageEntry> newEntries) {
+			events.add("storage add");
 			onAdd.run();
 			added.addAll(newEntries);
 		}
 
 		@Override
 		public Map<String, Instant> latestTimestampPerAvatar() {
+			events.add("storage latestTimestampPerAvatar");
 			return latest;
 		}
 
@@ -391,6 +462,7 @@ class EvergoreDataExtractorTest {
 		// which makes the dedup tests fail instead of silently passing.
 		@Override
 		public List<StorageEntry> getAllSince(Instant timestampInclusive) {
+			events.add("storage getAllSince");
 			return timestampInclusive.equals(expectedSinceArgument) ? storedSince : List.of();
 		}
 	}

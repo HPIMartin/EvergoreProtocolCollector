@@ -21,11 +21,14 @@
         │  4. dedup over the whole scraped window: fetch repo.getAllSince(min scraped timestamp) and
         │     ingest only the surplus over those stored rows (occurrence-counting, so two legitimate
         │     identical same-minute rows both survive); heals a still-visible row an earlier, buggy
-        │     scrape failed to store, regardless of how old it is relative to the stored max
-        │  5. persist via BankRepository / StorageRepository
-        │  6. after the storage write, replace the movements of ShownBlueprintMovements with the
-        │     " (Plan)" movements this read found (all of them, stored before or not); a read that
-        │     fails before this step leaves the set of the last successful one
+        │     scrape failed to store, regardless of how old it is relative to the stored max; these
+        │     reads, and that of the newest stored storage movement, all come before the first write
+        │  5. one unit of the AtomicWrite port (→ SqliteAtomicWrite, one transaction) holds every write
+        │     of the run, in this order: the bank batch via BankRepository, the legacy boundary, the
+        │     storage batch via StorageRepository, then the movements of ShownBlueprintMovements
+        │     replaced with the " (Plan)" movements this read found (all of them, stored before or not)
+        │  6. a failure inside the unit stores none of it: both ledgers and the shown movements stay as
+        │     the last successful run left them, and so does a read that fails before the unit
         ▼
    (scrape success ▶ LastRunStatus.recordSuccessfulScrape(...); scrape failure ▶ recordScrapeFailure(...),
     logged, not rethrown, so the recompute below runs regardless)
@@ -168,13 +171,30 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
       - the login writes the last login (none when a reset or a change overtook its check), and
         after a reset or a change the new password's hash, each in one short transaction of its
         own, every hash and check done before it begins;
-      - while the job's recompute batch or a ledger batch holds the write lock, that transaction
-        waits up to the 10 s bound and the login's answer waits with it;
+      - while the job's recompute batch or the ledger writes of its run hold the write lock, that
+        transaction waits up to the 10 s bound and the login's answer waits with it;
       - a batch longer than the bound fails the login with a 500, and the member tries again;
       - a password change holds the in-memory lock of its own account while that transaction
         runs, so a second change of the same account waits behind it, wait included;
       - no other account's change and no read of a generation waits on that lock;
       - the job's own transactions likewise wait behind a login's, which lasts one update.
+    - a collection's ledger writes take the write lock once per run, in the one transaction of
+      step 5 of the data flow above:
+      - so, at both sizes measured, the lock is held for less time per run in total, and longer at
+        a stretch, than by the same writes in four transactions of their own;
+        - four transactions hold only on a first run: after it the legacy boundary writes
+          nothing, so the steady state is three;
+      - measured 2026-12-11 at version 0.5.1 on a fresh file, no other connection contending, the
+        median of 30 runs on 8 cores at a load of about 5:
+        - 300 bank and 300 storage rows: four transactions hold the lock 38.7 ms in total and
+          15.8 ms at the longest, the one transaction 25.0 ms;
+        - 5 and 5 rows: 19.8 ms in total and 5.6 ms at the longest, against 6.8 ms;
+      - both lie far below the 10 s bound that a login's transaction waits up to.
+      - One machine, one probe run: orders of magnitude, not guarantees.
+        - The file was fresh and empty, so its indexes were shallower than production's.
+        - It ran on a dev host, not on the deploy host's disk.
+        - No batch was larger than 300 and 300 rows, as a first run or a run after a long
+          outage may be.
   - `database/SqliteAtomicWrite` implements the port `application/AtomicWrite` (`run`) through
     `SqliteDatabase.inOneTransaction`, so the writes handed to it, across repositories, commit
     together or not at all.

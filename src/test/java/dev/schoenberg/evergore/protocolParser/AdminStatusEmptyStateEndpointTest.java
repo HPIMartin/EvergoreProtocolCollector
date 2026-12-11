@@ -70,7 +70,7 @@ class AdminStatusEmptyStateEndpointTest {
 
 	public static class TestEvergoreDataExtractor extends EvergoreDataExtractor {
 		public TestEvergoreDataExtractor() {
-			super(null, null, null, null, null, null);
+			super(null, null, null, null, null, null, null);
 		}
 
 		@Override

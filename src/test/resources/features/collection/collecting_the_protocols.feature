@@ -62,7 +62,6 @@ Feature: Collecting the guild protocols from the game
       | trouble                                                            |
       | the game serves a stock page of the Stadtlager that cannot be read |
 
-  @wip
   Rule: A run stores the new movements of both guild ledgers or of neither
     A run whose bank or storage ledger cannot be saved adds nothing to either ledger; both stay as
     they were before the run, so the figures recomputed after it never count the new movements of one
@@ -211,8 +210,9 @@ Feature: Collecting the guild protocols from the game
   Rule: A blueprint movement stored under the name without " (Plan)" is a movement of its own once the game serves it with " (Plan)"
     For the rule that each movement the game shows is stored once, the name with " (Plan)" and the
     name without it are two movements. It counts twice while the game shows it and once when the
-    game no longer shows it; both rows stay in the ledger. What the game shows is what the last
-    successful read of the protocols found.
+    game no longer shows it; both rows stay in the ledger. What the game shows is what the last read
+    a run stored in the guild ledgers found: a run that cannot read the game, or cannot save what it
+    read, leaves it as it was.
 
     Scenario: A blueprint movement stored under the name without " (Plan)" is stored again when the game serves it with " (Plan)", and both rows stay once the game no longer shows it
       Today a member's ledger shows a blueprint under the name of the item it makes, "Kristall-Schwert"
@@ -291,7 +291,6 @@ Feature: Collecting the guild protocols from the game
         | trouble                | state                      |
         | read of the game fails | the game cannot be reached |
 
-      @wip
       Examples: a read that cannot be saved to the storage ledger
         | trouble                                          | state                                    |
         | read cannot be saved to the guild storage ledger | the guild storage ledger cannot be saved |

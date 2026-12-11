@@ -7,7 +7,7 @@ Feature: A stock reading that fails
   stock, and a failed reading leaves them as they would be without it: the service stays up ("The
   service's health check: its verdict"), and the movements the collection collected stay in the
   ledgers ("Collecting the guild protocols from the game"). The scrape the admin page dates ("Letzter
-  Scrape") is the read of the game's protocols. The admin page and the health report date a failed
+  Scrape") is the read of the game's protocols and the storing of their new movements. The admin page and the health report date a failed
   reading of the stock as a failure of its own ("Letzter Fehler beim Lagerbestand" on the admin page),
   beside the scrape failure and the recompute failure, leave the dates of the scrape and the recompute
   as they are, and list no finding for it; after a failed reading they report a failure, and it stays

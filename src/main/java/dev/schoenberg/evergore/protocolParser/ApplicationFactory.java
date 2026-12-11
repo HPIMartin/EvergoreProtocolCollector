@@ -15,6 +15,7 @@ import org.openqa.selenium.support.ui.Sleeper;
 
 import dev.schoenberg.evergore.protocolParser.application.AccountRepository;
 import dev.schoenberg.evergore.protocolParser.application.AdminKey;
+import dev.schoenberg.evergore.protocolParser.application.AtomicWrite;
 import dev.schoenberg.evergore.protocolParser.application.ChangePassword;
 import dev.schoenberg.evergore.protocolParser.application.ChangeRole;
 import dev.schoenberg.evergore.protocolParser.application.ChooseNewPassword;
@@ -66,6 +67,7 @@ import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.EntryFactory
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.GildenkassePageReader;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.StockPageReader;
 import dev.schoenberg.evergore.protocolParser.database.PreDatabaseConnectionHook;
+import dev.schoenberg.evergore.protocolParser.database.SqliteAtomicWrite;
 import dev.schoenberg.evergore.protocolParser.database.SqliteDatabase;
 import dev.schoenberg.evergore.protocolParser.database.account.AccountDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.bank.BankDatabaseRepository;
@@ -98,8 +100,8 @@ public class ApplicationFactory {
 
 	@Singleton
 	public EvergoreDataExtractor evergoreDataExtractor(PageSource pageSource, BankRepository bankRepo, StorageRepository storageRepo, ShownBlueprintMovements shownMovements,
-			EntityParser parser, GameSessionHolder sessions) {
-		return new EvergoreDataExtractor(pageSource, bankRepo, storageRepo, shownMovements, parser, sessions);
+			AtomicWrite atomicWrite, EntityParser parser, GameSessionHolder sessions) {
+		return new EvergoreDataExtractor(pageSource, bankRepo, storageRepo, shownMovements, atomicWrite, parser, sessions);
 	}
 
 	@Singleton
@@ -160,6 +162,11 @@ public class ApplicationFactory {
 	@Bean(preDestroy = "close")
 	public SqliteDatabase sqliteDatabase(Configuration config, PreDatabaseConnectionHook hook, Logger logger) {
 		return SqliteDatabase.open(config, hook, logger);
+	}
+
+	@Singleton
+	public SqliteAtomicWrite sqliteAtomicWrite(SqliteDatabase database) {
+		return new SqliteAtomicWrite(database);
 	}
 
 	@Singleton
