@@ -267,6 +267,16 @@ describe('AdminView', () => {
     expect(roles).toEqual(['Mitglied', 'Admin'])
   })
 
+  it("shows Händler under Rolle for the viewer's own account holding the trader role", async () => {
+    await adminViewWith(
+      apiListing([ALRIK, { ...ZWERG, role: 'trader', own: true }]),
+    )
+
+    const roles = screen.getAllByTestId('account-row').map(shownRoleOf)
+
+    expect(roles).toEqual(['Mitglied', 'Händler'])
+  })
+
   it("offers Mitglied and Admin under Rolle beside every account but the viewer's own", async () => {
     const own: Account = { ...ZWERG, role: 'admin', own: true }
     await adminViewWith(apiListing([ALRIK, own]))

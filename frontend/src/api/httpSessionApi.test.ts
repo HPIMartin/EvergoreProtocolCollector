@@ -138,7 +138,7 @@ describe('the HTTP session API', () => {
     const tested = httpSessionApi(
       answeringGet(
         200,
-        '{"name":"Aurora","canChangePassword":true,"notice":true,"role":"trader"}',
+        '{"name":"Aurora","canChangePassword":true,"notice":true,"role":"superuser"}',
       ),
       NEVER_POSTED,
     )
@@ -151,6 +151,20 @@ describe('the HTTP session API', () => {
       notice: true,
       role: 'unknown',
     })
+  })
+
+  it('reads the trader role of a login that holds it', async () => {
+    const tested = httpSessionApi(
+      answeringGet(
+        200,
+        '{"name":"Haendlerin","canChangePassword":true,"notice":false,"role":"trader"}',
+      ),
+      NEVER_POSTED,
+    )
+
+    const me = await tested.me()
+
+    expect(me.role).toBe('trader')
   })
 
   it('posts the logout without a body', async () => {

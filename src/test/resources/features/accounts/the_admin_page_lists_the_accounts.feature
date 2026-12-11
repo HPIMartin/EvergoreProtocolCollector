@@ -1,8 +1,9 @@
 Feature: The admin page lists the accounts
   The admin page lists every account, in German alphabetical order like every name list there
   ("The health report: what the last recompute found"), with its role under "Rolle": "Mitglied" for
-  the role "member" every account starts with, "Admin" for the role "admin" the admin gives on
-  the page ("Giving and taking the admin role on the admin page") or the operator by hand; "ruht"
+  the role "member" every account starts with, "Händler" for the role "trader" and "Admin" for the
+  role "admin", which the admin gives on the page ("Giving and taking the admin role on the admin
+  page") or the operator by hand; "ruht"
   beside a resting one; and the moment of its latest login, or "noch nie". The list shows the role
   last given or taken, even when the operator's change by hand has not yet reached the member's
   open login ("Accounts for the members, and the admin"). The admin key's login is no account and has no

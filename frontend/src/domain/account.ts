@@ -1,9 +1,10 @@
 export const MEMBER = 'member'
+export const TRADER = 'trader'
 export const ADMIN = 'admin'
 
-export type Role = typeof MEMBER | typeof ADMIN
+export type Role = typeof MEMBER | typeof TRADER | typeof ADMIN
 
-const wireNames: readonly string[] = [MEMBER, ADMIN]
+const wireNames: readonly string[] = [MEMBER, TRADER, ADMIN]
 
 export function isRole(value: unknown): value is Role {
   return typeof value === 'string' && wireNames.includes(value)
