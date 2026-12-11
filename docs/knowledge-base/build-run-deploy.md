@@ -697,6 +697,21 @@ What this means for a deploy:
     - `release/compare` of `v0.4.0` against `0.5.0` over the copy found nothing.
   - A second run, with the login on all three starts (`0.5.0`, `0.4.0`, `0.5.0`), found the same.
     - There `0.4.0`, three minutes after `0.5.0`, had nothing new to collect.
+- Rolling back to `0.5.0` over a database at `V8` is safe, and so is starting `0.5.1` again after
+  it:
+  - `0.5.0` ignores `V7` and `V8` as newer migrations;
+    - it logs `Schema "main" has a version (8) that is newer than the latest available migration
+      (6) !`;
+  - it leaves the `shown_blueprint_movement`, `stock_reading` and `stock_holding` tables unread;
+  - it keeps the meta key `legacy_movements_until` that `0.5.1` set;
+  - the next start of `0.5.1` runs no migration.
+  - Proven 2026-12-11 on a copy of the database the `0.5.1` side had written in the release
+    comparison over the 15.10.2026 snapshot, one side after another on the same copy (`0.5.1`,
+    `0.5.0`, `0.5.1`), without the game login, so none collected.
+  - In that run a blueprint movement stored by `0.5.1` with ` (Plan)` after the boundary, and by
+    `0.5.0` again under the name without it, counted twice in the storage placement of its member
+    under `0.5.1`, and once again once the row of `0.5.0` was removed.
+    - That `0.5.0` stores such a movement again was proven by a unit run of its extractor.
 - The first boot migrates from whichever thread gets there first, the scheduled collector or an
   early request; `migrate()` serializes them, so the rebuild runs once and the other threads wait.
 - If `V2` does refuse, the log names the column. Find the rows on the backup with
@@ -1303,12 +1318,9 @@ runner"). Test-only; the production scrape keeps its own browser.
   both count until the game stops showing the movement (`BlueprintTwins`). A movement after the
   newest one stored when the first collection of the release starts is never paired, so a real item
   moved beside its blueprint after it, that night included, keeps its count.
-- **A rollback of the image to `0.5.0` without the restore doubles every blueprint movement the game
-  shows during it, for good.** `0.5.0` stores each such movement again under the name without
-  ` (Plan)`, and `0.5.1`, deployed again, counts that row beside its twin, since it lies after the
-  boundary its first collection kept (measured 2026-12-11 on a snapshot copy). The scripted rollback
-  restores the backup, which holds no boundary, so a later deploy of `0.5.1` keeps a new one and the
-  double count lasts only as long as the bullet above says ([deploy-home-server.md](deploy-home-server.md), step 7).
+- **A rollback of the image to `0.5.0` without the restore counts every blueprint movement the game
+  shows during it twice, for good**: [deploy-home-server.md](deploy-home-server.md), step 7, and
+  "Schema migrations (Flyway)" above.
 - Scraping depends on live evergore.de markup/selectors and a valid login → brittle by nature.
 - Bundled `gecko-*-win.exe` drivers are Windows-only and version-pinned; the container uses its
   own Firefox/driver. Consider Selenium Manager / WebDriverManager.

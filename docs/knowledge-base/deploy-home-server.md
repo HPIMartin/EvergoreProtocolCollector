@@ -24,7 +24,7 @@ EVERGORE_CREDENTIALS_USERNAME=… EVERGORE_CREDENTIALS_PASSWORD=… \
       - a half-written key takes the no-key path;
       - it logs in with it as `admin`;
       - it checks `/` and `/api/v1/avatars` with that login, each for 200;
-    - where it announces none (0.4.0, the way back), it checks `/` and
+    - where it announces none (0.4.0), it checks `/` and
       `/api/v1/avatars?token=` for 200;
     - where `docker logs` fails, the log is unreadable, not a log without a key: the deploy fails;
       - the failure names the unreadable log;
@@ -122,7 +122,7 @@ EVERGORE_CREDENTIALS_USERNAME=… EVERGORE_CREDENTIALS_PASSWORD=… \
   holds the password):
   - every `EPC_DEPLOY_*` variable from the usage text;
   - `EVERGORE_SECURITY_API_TOKEN`, any non-blank value, which the script demands;
-    - a 0.4.0 container, the way back, does not boot without it;
+    - a 0.4.0 container does not boot without it;
     - the check of a 0.4.0 container uses it;
     - 0.5.0 ignores it;
   - the game login stays in `credentials.local.env`;

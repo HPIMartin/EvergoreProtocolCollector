@@ -665,7 +665,7 @@ The comparison is **scripted** (decision 2026-10-10) and **value-wise, not byte-
       - it logs in as `admin` with it (`POST /api/v1/login`);
       - it logs in once per wait and once per fetch;
       - it sends the session cookie;
-    - a side whose log announces no key (0.4.0, the way back) is asked with `?token=`;
+    - a side whose log announces no key (0.4.0) is asked with `?token=`;
     - a token answered 401 once the log announces the key logs in and asks again;
       - Why: a key announced between the look at the log and the request is not read as a
         refusal;
