@@ -49,7 +49,7 @@ Feature: Request throttling and the request log
       When a client without a login asks for the health check every 10 seconds for 5 minutes
       Then the operator finds every one of its requests served
 
-    Scenario: Without a login, a request from another network address is counted apart
+    Scenario: Without a login, a request from another IPv4 address, even the next one, is counted apart
       Given a client at the network address "203.0.113.7" was turned away for sending too many requests without a login
       When a client at the network address "203.0.113.8" asks for the login page without a login
       Then the operator finds the request served
@@ -87,6 +87,34 @@ Feature: Request throttling and the request log
       And the member has tried to log in as "Aurora" with the password "Winter-2026!"
       When the member logs in as "Aurora" with the password "Sommer-2026!"
       Then the page is headed "Übersicht"
+
+  @wip
+  Rule: Without a login, the addresses of one IPv6 network share one count, and the log names each whole address
+    An IPv6 connection usually comes with a whole network of addresses, and the client may pick
+    another of them for every request. The network is the first four of the eight groups an IPv6
+    address is written in, "::" standing for groups of 0, so "2001:db8:0:2::7" and
+    "2001:db8:0:2:8000::7" lie in one network and "2001:db8:0:3::7" in the next. Every address of a
+    network counts as one client; an IPv4 address counts on its own, as above.
+
+    Background:
+      Given the guild bank ledger holds:
+        | Zeitpunkt        | Avatar | Betrag | Vorgang    |
+        | 01.01.2026 12:00 | Aurora | 1000   | Einzahlung |
+      And the daily collection has run
+      And Aurora has chosen the password "Sommer-2026!"
+
+    Scenario Outline: After ten addresses of the network "<network>" have sent one request each, all at once, a request from "<address>", <where>, <outcome>, and the log names "<address>"
+      Given a client without a login has sent 10 requests at once, one from each of the network addresses "<from>" to "<to>"
+      When a client at the network address "<address>" asks for the login page without a login with the browser "Firefox/128.0"
+      Then the operator finds <result>
+      And the operator finds a line naming "<address>" and "Firefox/128.0" in the service's log
+
+      Examples:
+        | network      | from            | to              | address              | where                                                      | outcome        | result                                               |
+        | 2001:db8:0:2 | 2001:db8:0:2::1 | 2001:db8:0:2::a | 2001:db8:0:2::b      | in the same network                                        | is turned away | the client turned away for sending too many requests |
+        | 2001:db8:0:2 | 2001:db8:0:2::1 | 2001:db8:0:2::a | 2001:db8:0:2:8000::7 | in the same network, differing in the fifth group          | is turned away | the client turned away for sending too many requests |
+        | 2001:db8:0:2 | 2001:db8:0:2::1 | 2001:db8:0:2::a | 2001:db8:0:3::7      | in the neighbouring network, differing in the fourth group | is served      | the request served                                   |
+        | 2001:db8:0:0 | 2001:db8::1     | 2001:db8::a     | 2001:db8::b          | in the same network, its groups of 0 written as "::"       | is turned away | the client turned away for sending too many requests |
 
   Rule: Every request is written to the log
 

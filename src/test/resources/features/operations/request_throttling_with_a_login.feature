@@ -69,28 +69,49 @@ Feature: Request throttling with a login
       When the client asks for the overview's figures with its login 5 seconds after its first request
       Then the operator finds the request served
 
-    Scenario Outline: A network address that is turned away <outcome> for the login page <delay> later
-      Given a client at the network address "198.51.100.1" logged in as "Aurora" was turned away for sending too many requests
-      When a client at the network address "198.51.100.1" asks for the login page without a login <delay> after the first was turned away
+    Scenario Outline: After a pot was turned away at "<first>", a request for the login page without a login from <where> <outcome> <delay> later
+      Given a client at the network address "<first>" logged in as "Aurora" was turned away for sending too many requests
+      When a client at the network address "<address>" asks for the login page without a login <delay> after the first was turned away
       Then the operator finds <result>
 
       Examples:
-        | outcome              | delay      | result                                               |
-        | is still turned away | 59 seconds | the client turned away for sending too many requests |
-        | is served again      | one minute | the request served                                   |
+        | where        | outcome              | delay      | first        | address      | result                                               |
+        | that address | is still turned away | 59 seconds | 198.51.100.1 | 198.51.100.1 | the client turned away for sending too many requests |
+        | that address | is served again      | one minute | 198.51.100.1 | 198.51.100.1 | the request served                                   |
+
+      @wip
+      Examples: an IPv6 address is turned away with its network, the first four groups of the address
+        | where                                          | outcome            | delay      | first           | address         | result                                               |
+        | "2001:db8:0:2::2", in the same network         | is turned away too | 59 seconds | 2001:db8:0:2::1 | 2001:db8:0:2::2 | the client turned away for sending too many requests |
+        | "2001:db8:0:3::1", in the neighbouring network | is served          | 59 seconds | 2001:db8:0:2::1 | 2001:db8:0:3::1 | the request served                                   |
 
   Rule: A network address or an account links requests into one pot
 
     Scenario Outline: While a pot is turned away, a request <link> <outcome>
-      Given a client at the network address "198.51.100.1" logged in as "Aurora" was turned away for sending too many requests
+      Given a client at the network address "<first>" logged in as "Aurora" was turned away for sending too many requests
       When a client at the network address "<address>" logged in as "<account>" sends a request 30 seconds after the first was turned away
       Then the operator finds <result>
 
-      Examples:
-        | link                                       | outcome            | address      | account | result                                               |
-        | with the same account from another address | is turned away too | 198.51.100.2 | Aurora  | the client turned away for sending too many requests |
-        | with another account from the same address | is turned away too | 198.51.100.1 | Boreas  | the client turned away for sending too many requests |
-        | with another account from another address  | is served          | 198.51.100.2 | Boreas  | the request served                                   |
+      Examples: an IPv4 address links on its own
+        | link                                            | outcome            | first        | address      | account | result                                               |
+        | with the same account from another IPv4 address | is turned away too | 198.51.100.1 | 198.51.100.2 | Aurora  | the client turned away for sending too many requests |
+        | with another account from the same IPv4 address | is turned away too | 198.51.100.1 | 198.51.100.1 | Boreas  | the client turned away for sending too many requests |
+        | with another account from another IPv4 address  | is served          | 198.51.100.1 | 198.51.100.2 | Boreas  | the request served                                   |
+
+      @wip
+      Examples: an IPv6 address links by its network, the first four groups of the address
+        | link                                                             | outcome            | first           | address         | account | result                                               |
+        | with another account from another address of the same network    | is turned away too | 2001:db8:0:2::1 | 2001:db8:0:2::2 | Boreas  | the client turned away for sending too many requests |
+        | with another account from an address of the neighbouring network | is served          | 2001:db8:0:2::1 | 2001:db8:0:3::1 | Boreas  | the request served                                   |
+
+    @wip
+    Scenario: Requests with a login from two addresses of one IPv6 network count in one pot
+      Aurora's 30 requests fill the pot's count, so Boreas's request from another address of her
+      network, "2001:db8:0:2::2" beside "2001:db8:0:2::1", is its 31st.
+
+      Given a client at the network address "2001:db8:0:2::1" logged in as "Aurora" has sent 30 requests within its first second
+      When a client at the network address "2001:db8:0:2::2" logged in as "Boreas" sends a request 5 seconds after the first
+      Then the operator finds the client turned away for sending too many requests
 
     Scenario: Every network address of a pot that is turned away is turned away for its requests without a login
       Aurora has used both network addresses within one count, so they stand in one pot; its 31st
