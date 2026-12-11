@@ -78,6 +78,18 @@ class AccessFilterTest {
 		assertThat(reachedTheChain).isEmpty();
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = {"/api/v1/admin/status", "/api/v1/admin/accounts", "/api/v1/admin"})
+	void rejectsATradersLoginOnTheAdminsPaths(String address) {
+		MutableHttpRequest<?> request = HttpRequest.GET(address);
+		request.setAttribute(LoginAttribute.NAME, new Login("Haendlerin", Role.TRADER, 0, LoginSource.ACCOUNT, "trader-id", MADE, MADE.plus(Login.LIFETIME)));
+
+		Throwable refusal = catchThrowable(() -> tested.doFilter(request, chain));
+
+		assertThat(refusal).isInstanceOf(RoleMissing.class);
+		assertThat(reachedTheChain).isEmpty();
+	}
+
 	@Test
 	void passesAnAdminLoginOnTheAdminsPaths() {
 		MutableHttpRequest<?> request = HttpRequest.GET("/api/v1/admin/status");

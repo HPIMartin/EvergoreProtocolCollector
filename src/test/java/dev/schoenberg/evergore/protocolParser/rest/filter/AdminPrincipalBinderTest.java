@@ -42,6 +42,15 @@ class AdminPrincipalBinderTest {
 	}
 
 	@Test
+	void bindsNoPrincipalForATradersLogin() {
+		MutableHttpRequest<?> request = requestWithLoginOf(Role.TRADER);
+
+		BindingResult<Principal> bound = tested.bind(PRINCIPAL, request);
+
+		assertThat(bound.getValue()).isEmpty();
+	}
+
+	@Test
 	void bindsNoPrincipalForARequestWithoutALogin() {
 		MutableHttpRequest<?> request = new SimpleHttpRequestFactory().get("/health");
 

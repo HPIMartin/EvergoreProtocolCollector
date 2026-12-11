@@ -83,6 +83,13 @@ class HealthDetailsTest {
 	}
 
 	@Test
+	void showsTheVerdictAloneToATradersLogin() {
+		HttpResponse<String> response = Unirest.get("/health").header("Cookie", LoginCookie.NAME + "=" + signedLogins.issue("Aurora", Role.TRADER, 0)).asString();
+
+		assertThat(response.getBody()).isEqualTo(VERDICT_ALONE);
+	}
+
+	@Test
 	void showsTheVerdictAloneToARequestWithoutALogin() {
 		HttpResponse<String> response = Unirest.get("/health").asString();
 
