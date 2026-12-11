@@ -96,10 +96,20 @@ Feature: Accounts for the members, and the admin
       And Boreas has chosen the password "Winter-2026!"
       And Boreas's account has the role "admin"
 
-    Scenario: A member opens another member's ledger
-      Given a member has logged in as "Aurora" with the password "Sommer-2026!"
+    Scenario Outline: A member whose account has the role "<role>" opens another member's ledger
+      Given Aurora's account has the role "<role>"
+      And a member has logged in as "Aurora" with the password "Sommer-2026!"
       When the member opens the bank ledger of "Boreas"
       Then the ledger shows a movement of 750 gold
+
+      Examples:
+        | role   |
+        | member |
+
+      @wip
+      Examples:
+        | role   |
+        | trader |
 
     Scenario Outline: A login as <name> reading <surface> <outcome>
       Given <who> has logged in as "<name>" with the password "<password>"
@@ -112,28 +122,39 @@ Feature: Accounts for the members, and the admin
         | the admin | Boreas | Winter-2026! | the admin page    | sees it                   | the admin opens the admin page                            | the admin page reads "Stand: 03.01.2026 05:00"                                                                               |
         | a client  | Boreas | Winter-2026! | the health report | finds the dates beside it | the client asks the service for its health with its login | the operator finds the health report dating the last successful scrape and the last successful recompute at 03.01.2026 05:00 |
 
-    Scenario Outline: A member's login that asks for <what>, skipping the page, is refused
-      Given a client has logged in as "Aurora" with the password "Sommer-2026!"
+    Scenario Outline: A login to an account with the role "<role>" that asks for <what>, skipping the page, is refused
+      Given Aurora's account has the role "<role>"
+      And a client has logged in as "Aurora" with the password "Sommer-2026!"
       When the client asks for <what> with its login
       Then the operator finds the request refused for lacking the admin's role
 
       Examples:
-        | what                                  |
-        | the admin's status figures            |
-        | the list of accounts                  |
-        | the reset of the password of "Boreas" |
+        | role   | what                                  |
+        | member | the admin's status figures            |
+        | member | the list of accounts                  |
+        | member | the reset of the password of "Boreas" |
 
       Examples:
-        | what                                  |
-        | the guild's usage figures             |
+        | role   | what                      |
+        | member | the guild's usage figures |
 
       Examples:
-        | what                          |
-        | the role "admin" for "Aurora" |
+        | role   | what                          |
+        | member | the role "admin" for "Aurora" |
 
       Examples:
-        | what         |
-        | a collection |
+        | role   | what         |
+        | member | a collection |
+
+      @wip
+      Examples:
+        | role   | what                                  |
+        | trader | the admin's status figures            |
+        | trader | the list of accounts                  |
+        | trader | the reset of the password of "Boreas" |
+        | trader | the guild's usage figures             |
+        | trader | the role "admin" for "Aurora"         |
+        | trader | a collection                          |
 
     Scenario: A reset a member's login asked for leaves the other member's password as it was
       Given a client has logged in as "Aurora" with the password "Sommer-2026!"
