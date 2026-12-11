@@ -623,22 +623,23 @@ cmd_rollback() {
 	plain --backup "$backup_name"
 	segment --backup "$backup_name"
 	backup_path="$database_dir/$backup_name"
-	rollback_line=0.4.0
+	rollback_line=0.5.0
 	cat <<STATEMENT
 
 Rollback moves two things back, and they are not the same decision.
 
   The image: going back to $image, the $rollback_line line, is safe:
   it starts on the database this release ran on.
-  This release added V4, V5 and V6, which only add: an instant column beside each ledger's
-  timestamp, the account table and the usage_record table.
+  This release added V7 and V8, which only add: the shown_blueprint_movement table and the
+  stock_reading and stock_holding tables.
   The $rollback_line line leaves what they added unread and writes its own tables as before.
+  It stores every blueprint movement the game still shows once more, under the name without (Plan).
 
   The database: if $backup_name is the copy this release's deploy took, restoring it
-  leaves the schema at V3, and it discards every row written since that copy was taken,
-  the accounts and usage records included, so every member needs a new password from a reset.
-  Deploying this release again afterwards runs V4, V5 and V6 again.
-  Deploying it again without the restore runs no migration and fills the instants the $rollback_line line left empty.
+  leaves the schema at V6, and it discards every row written since that copy was taken,
+  the stock readings included, which the game cannot serve again.
+  Deploying this release again afterwards runs V7 and V8 again.
+  Deploying it again without the restore runs no migration and counts each such movement twice, for good.
 
 The restored state is observable for about 30 seconds; the collector then writes it forward.
 STATEMENT

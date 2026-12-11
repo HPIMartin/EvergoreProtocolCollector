@@ -435,20 +435,21 @@ CLI targets that same daemon; on the agent seat against its own daemon (above). 
    - **A rollback moves two things back, and they are separate decisions.**
      - The *image* going back is safe on the database this release ran on (see
        [build-run-deploy.md](build-run-deploy.md), "Schema migrations (Flyway)").
-     - The *database* going back puts the schema to what the backup holds: for the copy the `0.5.0`
-       deploy took, `V3`, the schema `0.4.0` ran on.
-     - It discards every row written since the copy was taken, the accounts and usage records
-       included.
-       - So every member needs a new password from the admin's reset after a later deploy.
-     - A later deploy of this release runs `V4`, `V5` and `V6` again over the restored file.
+     - The `0.5.0` image stores every blueprint movement the game still shows once more, under the
+       name without ` (Plan)`.
+       - A later deploy of `0.5.1` without the restore counts each such movement twice, for good
+         ([build-run-deploy.md](build-run-deploy.md), "Notable runtime risks").
+     - The *database* going back puts the schema to what the backup holds: for the copy the `0.5.1`
+       deploy took, `V6`, the schema `0.5.0` ran on.
+     - It discards every row written since the copy was taken, the stock readings included.
+       - The game serves no earlier stock, so a discarded reading cannot be read again.
+     - A later deploy of this release runs `V7` and `V8` again over the restored file.
      - A later deploy without the restore runs no migration.
-       - It fills the instants `0.4.0` left empty ([build-run-deploy.md](build-run-deploy.md),
-         "Schema migrations (Flyway)").
-     - The script prints both halves for the step from `0.5.0` to `0.4.0`.
-     - That text holds for the step from `0.5.0` to `0.4.0` only, the one step proven (decision
+     - The script prints both halves for the step from `0.5.1` to `0.5.0`.
+     - That text holds for the step from `0.5.1` to `0.5.0` only, the one step proven (decision
        2026-10-11).
      - So the script reads the `org.opencontainers.image.version` label of the image `--image`
-       names and refuses, before anything is stopped, one that is not exactly `0.4.0`.
+       names and refuses, before anything is stopped, one that is not exactly `0.5.0`.
      - `rollback_line` in `cmd_rollback` holds that line and is set with the text at each release.
      - A rollback to any other line, or onto an image without labels, follows the commands above
        by hand.

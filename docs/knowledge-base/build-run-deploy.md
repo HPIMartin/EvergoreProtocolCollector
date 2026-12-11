@@ -1303,6 +1303,12 @@ runner"). Test-only; the production scrape keeps its own browser.
   both count until the game stops showing the movement (`BlueprintTwins`). A movement after the
   newest one stored when the first collection of the release starts is never paired, so a real item
   moved beside its blueprint after it, that night included, keeps its count.
+- **A rollback of the image to `0.5.0` without the restore doubles every blueprint movement the game
+  shows during it, for good.** `0.5.0` stores each such movement again under the name without
+  ` (Plan)`, and `0.5.1`, deployed again, counts that row beside its twin, since it lies after the
+  boundary its first collection kept (measured 2026-12-11 on a snapshot copy). The scripted rollback
+  restores the backup, which holds no boundary, so a later deploy of `0.5.1` keeps a new one and the
+  double count lasts only as long as the bullet above says ([deploy-home-server.md](deploy-home-server.md), step 7).
 - Scraping depends on live evergore.de markup/selectors and a valid login → brittle by nature.
 - Bundled `gecko-*-win.exe` drivers are Windows-only and version-pinned; the container uses its
   own Firefox/driver. Consider Selenium Manager / WebDriverManager.
