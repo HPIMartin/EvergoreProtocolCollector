@@ -27,7 +27,7 @@ public class ChangeRole {
 		if (account.isEmpty()) {
 			return new RoleChangeOutcome.NoAccount();
 		}
-		if (by.isTheLoginOf(account.get()) && role == Role.MEMBER) {
+		if (by.isTheLoginOf(account.get()) && role != Role.ADMIN) {
 			return new RoleChangeOutcome.OwnAdminRole();
 		}
 		if (!generations.bumpIf(nameKey, () -> accounts.replaceRole(nameKey, role))) {
