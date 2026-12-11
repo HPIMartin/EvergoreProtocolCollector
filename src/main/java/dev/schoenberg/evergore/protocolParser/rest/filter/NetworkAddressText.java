@@ -10,6 +10,8 @@ final class NetworkAddressText {
 	private static final int IPV4_PART_LENGTH = 3;
 	private static final int IPV6_GROUPS = 8;
 	private static final int IPV6_GROUP_LENGTH = 4;
+	private static final int IPV6_NETWORK_GROUPS = 4;
+	private static final String NETWORK_SUFFIX = "/64";
 	private static final int HEX = 16;
 	private static final int SHORTEST_COMPRESSED_RUN = 2;
 	private static final int IPV4_MAPPED_MARK_GROUP = 5;
@@ -21,6 +23,16 @@ final class NetworkAddressText {
 
 	static Optional<String> canonical(String text) {
 		return text.contains(GROUP_SEPARATOR) ? canonicalIPv6(text) : canonicalIPv4(text);
+	}
+
+	static Optional<String> networkOfIPv6(String text) {
+		return ipv6Groups(text).filter(groups -> !isIPv4Mapped(groups)).map(groups -> written(withoutTheHostPart(groups)) + NETWORK_SUFFIX);
+	}
+
+	private static int[] withoutTheHostPart(int[] groups) {
+		int[] network = new int[IPV6_GROUPS];
+		System.arraycopy(groups, 0, network, 0, IPV6_NETWORK_GROUPS);
+		return network;
 	}
 
 	private static Optional<String> canonicalIPv4(String text) {
