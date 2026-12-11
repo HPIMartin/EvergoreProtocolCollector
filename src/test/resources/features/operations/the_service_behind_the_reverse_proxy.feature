@@ -14,7 +14,7 @@ Feature: The service behind the reverse proxy
   proxy's address. Behind the proxy the throttle counts and the log names the member's network
   address, as "Request throttling and the request log" and "Request throttling with a login" say for
   a client that reaches the service directly: an IPv6 address counts with its network and is logged
-  whole. What a login over HTTPS is kept for is in "A login
+  whole, while the proxy's own address is matched whole. What a login over HTTPS is kept for is in "A login
   over HTTPS". Not covered here: how the proxy is set up, and that every other program on the home
   server that sends requests from the proxy's address would be believed like the proxy.
 

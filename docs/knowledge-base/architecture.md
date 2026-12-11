@@ -443,6 +443,9 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   - `ClientIp`, the request log and the pots' "Blocked:" line keep the whole address (author
     decision 2026-12-11, [open-questions.md](../open-questions.md)); how the rate limit counts an
     IPv6 address: [build-run-deploy.md](build-run-deploy.md), "The rate limit".
+  - The proxy check above compares whole addresses, not /64 networks, so a machine in the proxy's
+    own IPv6 network is not believed (author decision 2026-12-11,
+    [open-questions.md](../open-questions.md)).
   - The login cookie's `Secure` follows `ClientScheme` ([build-run-deploy.md](build-run-deploy.md),
     "The login API").
   - The setting, what the proxy sends and the limit of this trust:

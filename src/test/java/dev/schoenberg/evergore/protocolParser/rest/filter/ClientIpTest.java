@@ -110,6 +110,16 @@ class ClientIpTest {
 		assertThat(counted).isEqualTo("192.0.2.100");
 	}
 
+	@Test
+	void aMachineInTheProxysOwnIPv6NetworkIsNotBelievedAndCountsAtItsWholeAddress() {
+		ClientIp tested = clientIpBehind("2001:db8::10");
+		MutableHttpRequest<?> request = requestFrom("2001:db8::11").header(FORWARDED_FOR, "203.0.113.8");
+
+		String counted = tested.of(request);
+
+		assertThat(counted).isEqualTo("2001:db8::11");
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = {"", " ", "   "})
 	void withoutANamedProxyEveryRequestCountsAtItsConnectionsAddress(String configured) {
