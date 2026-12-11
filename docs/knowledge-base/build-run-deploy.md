@@ -561,9 +561,9 @@ docker inspect --type container -f '{{index .Config.Labels "org.opencontainers.i
 docker images evergore-protocol-collector    # which tags are available to roll back to
 ```
 
-- **The home server runs `0.5.0`** since 2026-12-04, its deploy finished at 12:19 UTC (image
-  revision `bf67da5`).
-  - `pre-0.5.0`, the `0.4.0` image, is the rollback target.
+- **The home server runs `0.5.1`** since 2026-12-11, its deploy finished at 20:10 UTC (image
+  revision `9f2690c`).
+  - `pre-0.5.1`, the `0.5.0` image, is the rollback target.
 - The container runs under the fixed name **`epc`** on the home server (see the deploy steps in [deploy-home-server.md](deploy-home-server.md)), so
   every command here and in the rollback needs no container id. The image keeps the long name; only
   the container is short.
@@ -710,7 +710,8 @@ What this means for a deploy:
     `0.5.0`, `0.5.1`), without the game login, so none collected.
   - In that run a blueprint movement stored by `0.5.1` with ` (Plan)` after the boundary, and by
     `0.5.0` again under the name without it, counted twice in the storage placement of its member
-    under `0.5.1`, and once again once the row of `0.5.0` was removed.
+    under `0.5.1`.
+  - With the row of `0.5.0` removed, it counted once.
     - That `0.5.0` stores such a movement again was proven by a unit run of its extractor.
 - The first boot migrates from whichever thread gets there first, the scheduled collector or an
   early request; `migrate()` serializes them, so the rebuild runs once and the other threads wait.

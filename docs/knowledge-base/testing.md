@@ -882,6 +882,14 @@ tip `bf67da5f`'s. **No finding.**
   `collectionRunningSince` and `nextCollectionFrom`.
 - Not compared: the admin status's five run instants, which differ by construction.
 
+**Scripted, the `0.5.1` release against `0.5.0` (2026-12-11).** Both sides on copies of the
+15.10.2026 snapshot (`V3` in `flyway_schema_history`); running = `v0.5.0`, candidate = a build of
+the release strand whose `src/`, `frontend/`, `release/` and `build.gradle.kts` are the released
+tip `9f2690c0`'s. **No finding.**
+
+- Expected on the candidate side only: the admin status's `lastStockReadingFailure`.
+- Not compared: the admin status's five run instants, which differ by construction.
+
 **Rounding alone, the 03.09.2026 snapshot (2026-10-10).** Running = `v0.2.0`, candidate = `main`
 as it stood on 2026-09-30, which rounds every figure once and predates the full ammunition credit.
 **No finding.**
