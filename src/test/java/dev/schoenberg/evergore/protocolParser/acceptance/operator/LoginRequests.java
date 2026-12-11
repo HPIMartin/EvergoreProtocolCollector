@@ -117,6 +117,15 @@ public class LoginRequests {
 		}
 	}
 
+	public static List<String> nameAndRoleIn(Answer who) {
+		try {
+			JsonNode login = JSON.readTree(who.body());
+			return List.of(login.path("name").asText(), login.path("role").asText());
+		} catch (JsonProcessingException e) {
+			throw new AssertionError("The answer to who is logged in is not JSON: " + who.body(), e);
+		}
+	}
+
 	public static List<String> namesIn(Answer accounts) {
 		try {
 			List<String> names = new ArrayList<>();

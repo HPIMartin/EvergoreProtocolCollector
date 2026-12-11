@@ -1,4 +1,3 @@
-@wip
 Feature: The trader role
   The trader role is for the guild's traders, the members who trade for the guild ("Crafting is not
   a round trip"). The admin gives and takes it on the admin page, beside each account under

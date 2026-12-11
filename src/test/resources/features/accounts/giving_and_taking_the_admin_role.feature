@@ -31,7 +31,6 @@ Feature: Giving and taking the admin role on the admin page
       When the admin opens the admin page
       Then the admin page offers exactly "Mitglied", "Händler" and "Admin" as the role of "Aurora"
 
-    @wip
     Scenario: A role the admin gave on the admin page names the next login a trader
       Given the admin has chosen "Händler" as the role of "Boreas" on the admin page
       And a client has logged in as "Boreas" with the password "Winter-2026!"
@@ -103,7 +102,6 @@ Feature: Giving and taking the admin role on the admin page
         | admin | taken  | admin  | Mitglied | first  |
         | admin | taken  | admin  | Mitglied | second |
 
-      @wip
       Examples:
         | kind   | change | before | role     | which  |
         | trader | given  | member | Händler  | first  |
@@ -166,19 +164,12 @@ Feature: Giving and taking the admin role on the admin page
         | by an admin taking their own admin role     | Boreas's account has the role "admin" and a client logged in as "Boreas" with the password "Winter-2026!" has asked for the role "member" for "Boreas" with its login | Boreas | admin  |
         | as "superuser", which is no role,           | the admin key's login has asked for the role "superuser" for "Aurora"                                                                            | Aurora | member |
 
-      @wip
       Examples:
         | how                                             | asking                                                                                                                                                                 | name   | role   |
         | by an admin setting their own account to trader | Boreas's account has the role "admin" and a client logged in as "Boreas" with the password "Winter-2026!" has asked for the role "trader" for "Boreas" with its login | Boreas | admin  |
         | with a trader's login                           | Boreas's account has the role "trader" and a client logged in as "Boreas" with the password "Winter-2026!" has asked for the role "trader" for "Aurora" with its login | Aurora | member |
         | as the trader role the account holds            | Aurora's account has the role "trader" and the admin key's login has asked for the role "trader" for "Aurora"                                                          | Aurora | trader |
 
-    Scenario: A role other than "member" or "admin" is refused
-      Given a client has logged in as "admin" with the admin key the service's log names
-      When the client asks for the role "superuser" for "Aurora" with its login
-      Then the operator finds the request refused for naming a role other than "member" or "admin"
-
-    @wip
     Scenario: A role other than "member", "trader" or "admin" is refused
       Given a client has logged in as "admin" with the admin key the service's log names
       When the client asks for the role "superuser" for "Aurora" with its login

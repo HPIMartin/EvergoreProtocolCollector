@@ -102,7 +102,7 @@ public class ClientLoginSteps {
 	@ParameterType("the login page|a file the login page loads|the overview's figures|the movements of the bank ledger of \"Aurora\"|the admin's status figures|a file the dashboard loads"
 			+ "|the change of a password with the current one|the descriptions of the service's interface for programs \\(Swagger, ReDoc and RapiDoc\\)"
 			+ "|an interface address the service does not serve|the list of accounts|a collection|the reset of the password of (?:\"[^\"]+\"|the name \"Aurora\" followed by a NUL character)"
-			+ "|the name it is logged in under|the health check|the guild's usage figures|the role \"(?:member|admin|superuser)\" for (?:\"[^\"]+\"|the name \"Aurora\" followed by a NUL character)|a report of a view a member's page showed|an answer to the notice about the usage records"
+			+ "|the name it is logged in under|the health check|the guild's usage figures|the role \"(?:member|trader|admin|superuser)\" for (?:\"[^\"]+\"|the name \"Aurora\" followed by a NUL character)|a report of a view a member's page showed|an answer to the notice about the usage records"
 			+ "|the guild's newest stock|the guild's stock read at a given moment|the moments of the guild's stock readings")
 	public List<Asking> askedFor(String phrase) {
 		return switch (phrase) {
@@ -282,6 +282,12 @@ public class ClientLoginSteps {
 		clientLoggedInAt = time.now();
 	}
 
+	@Given("{word}'s account has the role {string} and a client has logged in as {string} with the password {string}")
+	public void accountHasTheRoleAndAClientHasLoggedIn(String avatar, String role, String name, String password) {
+		accounts.giveTheRoleNamed(avatar, role);
+		aClientHasLoggedIn(name, password);
+	}
+
 	@Given("a client has logged in as {string} with the admin key the service's log names")
 	public void aClientHasLoggedInWithTheAdminKey(String name) {
 		aClientHasLoggedIn(name, log.adminKeyNamed());
@@ -356,6 +362,12 @@ public class ClientLoginSteps {
 		received.remember(logins.asking(askings.getFirst(), clientLogin.value()));
 	}
 
+	@Given("{word}'s account has the role {string} and the admin key's login has asked for {askedFor}")
+	public void accountHasTheRoleAndTheAdminKeysLoginHasAskedFor(String avatar, String role, List<Asking> askings) {
+		accounts.giveTheRoleNamed(avatar, role);
+		theAdminKeysLoginHasAskedFor(askings);
+	}
+
 	@When("another client asks for {askedFor} with a login {alteredLogin}")
 	public void anotherClientAsksForWithAnAlteredLogin(List<Asking> askings, UnaryOperator<String> alteration) {
 		received.remember(logins.asking(askings.getFirst(), alteration.apply(clientLogin.value())));
@@ -420,7 +432,7 @@ public class ClientLoginSteps {
 		assertThat(received.current().body()).isEqualTo("{\"refusal\":\"own-admin-role\"}");
 	}
 
-	@Then("the operator finds the request refused for naming a role other than \"member\" or \"admin\"")
+	@Then("the operator finds the request refused for naming a role other than \"member\", \"trader\" or \"admin\"")
 	public void theOperatorFindsTheRequestRefusedForNamingAnUnknownRole() {
 		assertThat(received.current().status()).isEqualTo(BAD_REQUEST);
 		assertThat(received.current().body()).isEqualTo("{\"refusal\":\"unknown-role\"}");
@@ -519,6 +531,17 @@ public class ClientLoginSteps {
 	@When("the client asks for {askedFor} with its login")
 	public void theClientAsksForWithItsLogin(List<Asking> askings) {
 		received.remember(logins.asking(askings.getFirst(), clientLogin.value()));
+	}
+
+	@When("the client asks the service who is logged in with its login")
+	public void theClientAsksTheServiceWhoIsLoggedInWithItsLogin() {
+		theClientAsksForWithItsLogin(askedFor("the name it is logged in under"));
+	}
+
+	@Then("the operator finds the login named {string} with the role {string}")
+	public void theOperatorFindsTheLoginNamedWithTheRole(String name, String role) {
+		assertThat(received.current().status()).as("the answer: " + received.current().body()).isEqualTo(SERVED);
+		assertThat(LoginRequests.nameAndRoleIn(received.current())).containsExactly(name, role);
 	}
 
 	@When("the client asks the service for its health with its login")
