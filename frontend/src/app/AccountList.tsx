@@ -178,6 +178,7 @@ function RoleField({
         }}
       >
         <option value={MEMBER}>{ROLE_LABELS[MEMBER]}</option>
+        <option value={TRADER}>{ROLE_LABELS[TRADER]}</option>
         <option value={ADMIN}>{ROLE_LABELS[ADMIN]}</option>
       </select>
       <div aria-live="polite">

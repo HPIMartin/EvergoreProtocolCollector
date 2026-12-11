@@ -31,21 +31,6 @@ Feature: The admin page lists the accounts
 
     Scenario: The admin page lists every account with its role, a resting one marked, none logged in yet
       The movements of Calix and Dorn of 01.01. at 00:00 lie more than 30 days before Boreas's of
-      31.01., so their accounts rest. The operator has given Boreas and Calix the admin role.
-
-      Given Boreas's account has the role "admin"
-      And Calix's account has the role "admin"
-      When the admin opens the admin page
-      Then the admin page lists exactly these accounts:
-        | Name   | Rolle    | Ruht | Letzte Anmeldung |
-        | Aurora | Mitglied |      | noch nie         |
-        | Boreas | Admin    |      | noch nie         |
-        | Calix  | Admin    | ruht | noch nie         |
-        | Dorn   | Mitglied | ruht | noch nie         |
-
-    @wip
-    Scenario: The admin page lists every account with its role, a resting one marked, none logged in yet
-      The movements of Calix and Dorn of 01.01. at 00:00 lie more than 30 days before Boreas's of
       31.01., so their accounts rest. The operator has given Boreas the admin role and Calix the
       trader role.
 

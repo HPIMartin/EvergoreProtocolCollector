@@ -5,9 +5,10 @@ Feature: Accounts for the members, and the admin
   collections leave the account as it is. An avatar named "admin", in any mix of capital and
   small letters, gets no account, since that name logs in with the admin key ("The admin key"); the
   service's log says so and writes the avatar's name in double quotes.
-  Every account has the role "member" until the admin gives it the admin role on the admin page
-  ("Giving and taking the admin role on the admin page") or the operator by hand; a role given or
-  taken takes effect at the member's next login, and a restart ends every login. A member
+  Every account has the role "member" until the admin, on the admin page, gives it the trader role
+  ("The trader role") or the admin role ("Giving and taking the admin role on the admin page"), or
+  the operator does so by hand; a role given or taken takes effect at the member's next login, and a
+  restart ends every login. A member
   sees every member's figures and ledgers; the admin page, and what the health report shows beyond
   its verdict, are for the admin role only. In these features, "<name> has chosen the password P"
   says only which password the account holds, not after which reset it was chosen, and is no

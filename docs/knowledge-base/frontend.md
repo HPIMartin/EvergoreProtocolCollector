@@ -226,7 +226,7 @@ Five top-level folders under `frontend/src/`:
   - Under „Konten“ a table with „Name“, „Rolle“, „Ruht“ and „Letzte Anmeldung“ holds one row per account.
   - „Rolle“ shows „Mitglied“ for the role `member`, „Händler“ for `trader` and „Admin“ for `admin`.
   - Beside each account but the viewer's own, „Rolle“ is a `select` (`account-role`, `aria-label`
-    „Rolle von <Name>“) that offers „Mitglied“ and „Admin“.
+    „Rolle von <Name>“) that offers „Mitglied“, „Händler“ and „Admin“, in that order.
   - A choice applies at once, with no question first (decision 2026-10-31);
     - the page sends it through `setRole` of the API port;
     - the field shows the new role once the service answered 204.
