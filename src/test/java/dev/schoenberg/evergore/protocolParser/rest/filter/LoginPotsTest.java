@@ -8,6 +8,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import dev.schoenberg.evergore.protocolParser.LoggerSpy;
 import dev.schoenberg.evergore.protocolParser.helper.config.RateLimitConfiguration;
@@ -158,6 +160,98 @@ class LoginPotsTest {
 		boolean turnedAway = tested.turnsAwayAddress(FIRST_ADDRESS);
 
 		assertThat(turnedAway).isFalse();
+	}
+
+	@ParameterizedTest
+	@CsvSource({"2001:db8:0:2::1,2001:db8:0:2::b", "2001:db8:0:2::1,2001:db8:0:2:8000::7", "2001:db8::1,2001:db8::b"})
+	void countsTheAddressesOfOneIPv6NetworkInOnePot(String first, String second) {
+		LoginPots tested = potsHolding(TWO_POTS);
+		anyTurnedAway(tested, THREE_REQUESTS_PER_COUNT, first, AURORA);
+
+		boolean turnedAway = tested.turnsAway(second, BOREAS);
+
+		assertThat(turnedAway).isTrue();
+	}
+
+	@Test
+	void countsAnIPv6AddressOfAnotherNetworkInAPotOfItsOwn() {
+		LoginPots tested = potsHolding(TWO_POTS);
+		anyTurnedAway(tested, THREE_REQUESTS_PER_COUNT, "2001:db8:0:2::1", AURORA);
+
+		boolean turnedAway = tested.turnsAway("2001:db8:0:3::1", BOREAS);
+
+		assertThat(turnedAway).isFalse();
+	}
+
+	@ParameterizedTest
+	@CsvSource({"2001:db8:0:2::1,2001:db8:0:2::b", "2001:db8:0:2::1,2001:db8:0:2:8000::7", "2001:db8::1,2001:db8::b"})
+	void turnsAwayEveryAddressOfTheNetworkOfAPotThatWasTurnedAway(String first, String second) {
+		LoginPots tested = potsHolding(TWO_POTS);
+		anyTurnedAway(tested, THREE_REQUESTS_PER_COUNT + 1, first, AURORA);
+
+		boolean turnedAway = tested.turnsAwayAddress(second);
+
+		assertThat(turnedAway).isTrue();
+	}
+
+	@Test
+	void turnsNoIPv6AddressAwayOfAnotherNetworkThanThePotThatWasTurnedAway() {
+		LoginPots tested = potsHolding(TWO_POTS);
+		anyTurnedAway(tested, THREE_REQUESTS_PER_COUNT + 1, "2001:db8:0:2::1", AURORA);
+
+		boolean turnedAway = tested.turnsAwayAddress("2001:db8:0:3::1");
+
+		assertThat(turnedAway).isFalse();
+	}
+
+	@Test
+	void logsTheWholeAddressWhoseRequestTurnsAPotAwayNotItsNetwork() {
+		LoggerSpy logger = new LoggerSpy();
+		LoginPots tested = potsHolding(TWO_POTS, logger);
+		anyTurnedAway(tested, THREE_REQUESTS_PER_COUNT, "2001:db8:0:2::1", AURORA);
+
+		tested.turnsAway("2001:db8:0:2::b", AURORA);
+
+		assertThat(logger.infoMessages()).containsExactly("Blocked:2001:db8:0:2::b");
+	}
+
+	@Test
+	void forgetsTheNetworkOfAPotWhoseCountRanOut() {
+		LoginPots tested = potsHolding(TWO_POTS);
+		tested.turnsAway("2001:db8:0:2::1", AURORA);
+		clock.advanceBy(COUNT);
+
+		tested.turnsAway(FIRST_ADDRESS, BOREAS);
+
+		List<String> tracked = tested.trackedAddresses();
+
+		assertThat(tracked).containsExactly(FIRST_ADDRESS);
+	}
+
+	@Test
+	void staysWithinTheBudgetWhileIPv6NetworksAppear() {
+		LoginPots tested = potsHolding(TWO_POTS);
+		tested.turnsAway("2001:db8:0:1::1", AURORA);
+		tested.turnsAway("2001:db8:0:2::1", BOREAS);
+
+		tested.turnsAway("2001:db8:0:3::1", CALIX);
+
+		List<String> tracked = tested.trackedAddresses();
+
+		assertThat(tracked).containsExactlyInAnyOrder("2001:db8:0:2::/64", "2001:db8:0:3::/64");
+	}
+
+	@Test
+	void keepsBothNetworksOfAJoiningIPv6RequestUnderTheirKeys() {
+		LoginPots tested = potsHolding(MANY_ADDRESSES);
+		tested.turnsAway("2001:db8:0:2::1", AURORA);
+		tested.turnsAway("2001:db8:0:3::1", BOREAS);
+
+		tested.turnsAway("2001:db8:0:3::2", AURORA);
+
+		List<String> tracked = tested.trackedAddresses();
+
+		assertThat(tracked).containsExactlyInAnyOrder("2001:db8:0:2::/64", "2001:db8:0:3::/64");
 	}
 
 	@Test

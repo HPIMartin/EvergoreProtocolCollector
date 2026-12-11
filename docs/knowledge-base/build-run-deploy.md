@@ -755,6 +755,10 @@ Almost everything is hard-coded in `helper/config/Configuration.java` (⚠️ **
   - a request is anonymous when it has no valid login: none at all, an altered, ended or logged-out
     one; a request to the login's own paths (`/api/v1/login` and below, `LoginPaths`) is anonymous
     too, whatever cookie it carries, so no member guesses another's password out of a pot;
+  - the IP of both kinds of request is its `ThrottleKey`: an IPv6 address counts by its /64; an
+    IPv4 address, an IPv4-mapped IPv6 address (`::ffff:203.0.113.7`) and a text that is no address
+    each count by themselves, whole; the log keeps the whole address;
+    - why the /64: a client holding one can change its address with every request;
   - an anonymous request draws from a token bucket of its IP (`AnonymousBuckets`, one
     `AnonymousBucket` per IP):
     - the bucket holds `anonymous-burst` requests at once;

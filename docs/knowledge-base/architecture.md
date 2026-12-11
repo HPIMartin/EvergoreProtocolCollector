@@ -440,6 +440,9 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     client's own word.
   - The rate limit and the request log take `ClientIp`, so behind the proxy each member is counted
     and logged at their own address.
+  - `ClientIp`, the request log and the pots' "Blocked:" line keep the whole address (author
+    decision 2026-12-11, [open-questions.md](../open-questions.md)); how the rate limit counts an
+    IPv6 address: [build-run-deploy.md](build-run-deploy.md), "The rate limit".
   - The login cookie's `Secure` follows `ClientScheme` ([build-run-deploy.md](build-run-deploy.md),
     "The login API").
   - The setting, what the proxy sends and the limit of this trust:

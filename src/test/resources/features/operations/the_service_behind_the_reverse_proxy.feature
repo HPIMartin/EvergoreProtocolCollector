@@ -13,7 +13,8 @@ Feature: The service behind the reverse proxy
   proxy names is not one network address, or it names none, the request is counted and logged at the
   proxy's address. Behind the proxy the throttle counts and the log names the member's network
   address, as "Request throttling and the request log" and "Request throttling with a login" say for
-  a client that reaches the service directly. What a login over HTTPS is kept for is in "A login
+  a client that reaches the service directly: an IPv6 address counts with its network and is logged
+  whole. What a login over HTTPS is kept for is in "A login
   over HTTPS". Not covered here: how the proxy is set up, and that every other program on the home
   server that sends requests from the proxy's address would be believed like the proxy.
 
@@ -43,7 +44,6 @@ Feature: The service behind the reverse proxy
         | login           | proxy        | first       | earlier         | request                            | named                                                                           | result                                               | counted     | not counted    |
         | without a login | 192.0.2.10   | 203.0.113.7 | without a login | for the login page without a login | the network address "203.0.113.7"                                               | the client turned away for sending too many requests | 203.0.113.7 | 192.0.2.10     |
         | without a login | 192.0.2.10   | 203.0.113.7 | without a login | for the login page without a login | the network address "203.0.113.8"                                               | the request served                                   | 203.0.113.8 | 192.0.2.10     |
-        | without a login | 192.0.2.10   | 203.0.113.7 | without a login | for the login page without a login | the network address "2001:db8::8"                                               | the request served                                   | 2001:db8::8 | 192.0.2.10     |
         | without a login | 192.0.2.10   | 203.0.113.7 | without a login | for the login page without a login | the network addresses "203.0.113.8, 203.0.113.7"                                | the client turned away for sending too many requests | 203.0.113.7 | 203.0.113.8    |
         | without a login | 192.0.2.10   | 203.0.113.7 | without a login | for the login page without a login | the network addresses "203.0.113.7, 203.0.113.8"                                | the request served                                   | 203.0.113.8 | 203.0.113.7    |
         | without a login | 192.0.2.10   | 203.0.113.7 | without a login | for the login page without a login | the entries "not-an-address, 203.0.113.7"                                       | the client turned away for sending too many requests | 203.0.113.7 | not-an-address |
@@ -55,7 +55,6 @@ Feature: The service behind the reverse proxy
         | with a login | 192.0.2.10 | 203.0.113.7 | logged in as "Aurora" | with the login of "Boreas" 30 seconds after the first was turned away | the network address "203.0.113.7" | the client turned away for sending too many requests | 203.0.113.7 | 192.0.2.10  |
         | with a login | 192.0.2.10 | 203.0.113.7 | logged in as "Aurora" | with the login of "Boreas" 30 seconds after the first was turned away | the network address "203.0.113.8" | the request served                                   | 203.0.113.8 | 192.0.2.10  |
 
-      @wip
       Examples: an IPv6 address the proxy names counts with its network, and the log names the whole address
         An IPv6 network is the first four of the eight groups an address is written in, "::" standing
         for groups of 0, as "Request throttling and the request log" says; "2001:db8:0:2::8" lies in

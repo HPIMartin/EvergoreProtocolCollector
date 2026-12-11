@@ -26,22 +26,22 @@ class AnonymousBuckets {
 	}
 
 	synchronized boolean admits(String clientIp) {
-		return trackedOrFresh(clientIp).admits();
+		return trackedOrFresh(ThrottleKey.of(clientIp)).admits();
 	}
 
 	synchronized List<String> trackedClients() {
 		return List.copyOf(buckets.keySet());
 	}
 
-	private AnonymousBucket trackedOrFresh(String clientIp) {
-		AnonymousBucket tracked = buckets.get(clientIp);
+	private AnonymousBucket trackedOrFresh(String throttleKey) {
+		AnonymousBucket tracked = buckets.get(throttleKey);
 		if (tracked != null) {
 			return tracked;
 		}
 
 		forgetFullBucketsFromTheLeastRecentlyUsedOn();
 		AnonymousBucket fresh = new AnonymousBucket(configuration.anonymousBurst(), configuration.anonymousRefillInterval(), clock);
-		buckets.put(clientIp, fresh);
+		buckets.put(throttleKey, fresh);
 		forgetLeastRecentlyUsedBucketWhenOverBudget();
 
 		return fresh;

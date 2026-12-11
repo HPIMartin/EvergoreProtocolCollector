@@ -406,7 +406,8 @@ CLI targets that same daemon; on the agent seat against its own daemon (above). 
    - **Rate limit:**
      - the client IP is the connection's address in canonical form, or the member's address the
        named reverse proxy forwards ([architecture.md](architecture.md), "Layers & responsibilities
-       (condensed)");
+       (condensed)"); an IPv6 address counts by its /64 ([build-run-deploy.md](build-run-deploy.md),
+       "The rate limit");
      - a request without a login draws from a bucket of 10 per client IP, which gains one every 10 s;
      - a request with a login counts in a pot of the client IPs and accounts its requests link, 30
        per 10 s, then a 1-minute block of every IP and account of the pot;

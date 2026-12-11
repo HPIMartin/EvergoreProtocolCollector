@@ -5,6 +5,8 @@ import java.time.Instant;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import dev.schoenberg.evergore.protocolParser.helper.config.RateLimitConfiguration;
 
@@ -50,6 +52,40 @@ class AnonymousBucketsTest {
 		boolean admitted = tested.admits(SECOND_CLIENT);
 
 		assertThat(admitted).isTrue();
+	}
+
+	@ParameterizedTest
+	@CsvSource({"2001:db8:0:2::1,2001:db8:0:2::b", "2001:db8:0:2::1,2001:db8:0:2:8000::7", "2001:db8::1,2001:db8::b"})
+	void countsTheAddressesOfOneIPv6NetworkInOneBucket(String first, String second) {
+		AnonymousBuckets tested = bucketsFor(TWO_CLIENTS);
+		tested.admits(first);
+
+		boolean admitted = tested.admits(second);
+
+		assertThat(admitted).isFalse();
+	}
+
+	@Test
+	void countsAnIPv6AddressOfAnotherNetworkInABucketOfItsOwn() {
+		AnonymousBuckets tested = bucketsFor(TWO_CLIENTS);
+		tested.admits("2001:db8:0:2::1");
+
+		boolean admitted = tested.admits("2001:db8:0:3::1");
+
+		assertThat(admitted).isTrue();
+	}
+
+	@Test
+	void manyAddressesOfOneIPv6NetworkTakeOneBucket() {
+		AnonymousBuckets tested = bucketsFor(TWO_CLIENTS);
+
+		for (int host = 1; host <= MANY_CLIENTS; host++) {
+			tested.admits("2001:db8:0:2::" + Integer.toHexString(host));
+		}
+
+		List<String> tracked = tested.trackedClients();
+
+		assertThat(tracked).containsExactly("2001:db8:0:2::/64");
 	}
 
 	@Test

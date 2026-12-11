@@ -3,20 +3,22 @@ Feature: Request throttling and the request log
   requests of every client, turn away a client that sends too many, and write every request it
   counts to its log, where the operator sees the network address and the browser each request came
   from; behind the reverse proxy that network address is the member's, as "The service behind the
-  reverse proxy" says. Requests without a login are counted per network address, so two browsers
-  behind one address share their count; requests with a login count apart from them, as "Request throttling with a
-  login" says, though a network address that is turned away there is turned away here too. By
-  default a network address may send 10 requests without a login at once and then one more every 10
-  seconds, and a pause never saves up more than those 10: opening the login page, mistyping the
+  reverse proxy" says. Requests without a login are counted per network address, an IPv6 address
+  with its network, so two browsers behind one address or one IPv6 network share their count while
+  the log names each request's whole address; requests with a login count apart from them, as
+  "Request throttling with a login" says, though a network address, an IPv6 one with its network,
+  that is turned away there is turned away here too. By default a network address, an IPv6 one with
+  its network, may send 10 requests without a login at once and then one more every 10 seconds, and
+  a pause never saves up more than those 10: opening the login page, mistyping the
   password once and logging in fit in that, while a scanner or a password guesser gets no more than
-  six requests a minute. A request with a login the service did not issue, or with one that has
-  ended, counts as one without a login. A page open to anyone counts and is logged like any closed
-  one. An address too long for the server is counted and logged like any other. Not covered here: a
-  client that keeps sending while it is turned away, and how many network addresses the service
-  keeps count of at once.
+  six requests a minute from one network address or IPv6 network. A request with a login the
+  service did not issue, or with one that has ended, counts as one without a login. A page open to
+  anyone counts and is logged like any closed one. An address too long for the server is counted
+  and logged like any other. Not covered here: a client that keeps sending while it is turned
+  away, and how many network addresses the service keeps count of at once.
 
-  Rule: Without a login, a network address may send 10 requests at once and then one every 10 seconds
-    The 10 seconds count from the address's first request, not from its last.
+  Rule: Without a login, a network address, an IPv6 one with its network, may send 10 requests at once and then one every 10 seconds
+    The 10 seconds count from the first request of the address or network, not from its last.
 
     Background:
       Given the guild bank ledger holds:

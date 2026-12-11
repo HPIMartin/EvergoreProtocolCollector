@@ -4,7 +4,7 @@ Feature: Request throttling with a login
   is the member's, as "The service behind the reverse proxy" says. Requests with a login count in
   pots: a pot holds the network addresses and accounts its requests link. A request with the same account from
   another network address counts in the same pot, and so does a request with another account from
-  the same network address; two pots that one request links count together from then on. By default
+  the same network address or, for an IPv6 address, from the same network; two pots that one request links count together from then on. By default
   a pot may send 30 requests with a login in a count that starts with its first such request and
   runs for 10 seconds; the 31st within that count turns away every network address and every account
   in the pot for one minute; a network address that is turned away is turned away for its requests
@@ -79,13 +79,12 @@ Feature: Request throttling with a login
         | that address | is still turned away | 59 seconds | 198.51.100.1 | 198.51.100.1 | the client turned away for sending too many requests |
         | that address | is served again      | one minute | 198.51.100.1 | 198.51.100.1 | the request served                                   |
 
-      @wip
       Examples: an IPv6 address is turned away with its network, the first four groups of the address
         | where                                          | outcome            | delay      | first           | address         | result                                               |
         | "2001:db8:0:2::2", in the same network         | is turned away too | 59 seconds | 2001:db8:0:2::1 | 2001:db8:0:2::2 | the client turned away for sending too many requests |
         | "2001:db8:0:3::1", in the neighbouring network | is served          | 59 seconds | 2001:db8:0:2::1 | 2001:db8:0:3::1 | the request served                                   |
 
-  Rule: A network address or an account links requests into one pot
+  Rule: A network address, an IPv6 one by its network, or an account links requests into one pot
 
     Scenario Outline: While a pot is turned away, a request <link> <outcome>
       Given a client at the network address "<first>" logged in as "Aurora" was turned away for sending too many requests
@@ -98,13 +97,11 @@ Feature: Request throttling with a login
         | with another account from the same IPv4 address | is turned away too | 198.51.100.1 | 198.51.100.1 | Boreas  | the client turned away for sending too many requests |
         | with another account from another IPv4 address  | is served          | 198.51.100.1 | 198.51.100.2 | Boreas  | the request served                                   |
 
-      @wip
       Examples: an IPv6 address links by its network, the first four groups of the address
         | link                                                             | outcome            | first           | address         | account | result                                               |
         | with another account from another address of the same network    | is turned away too | 2001:db8:0:2::1 | 2001:db8:0:2::2 | Boreas  | the client turned away for sending too many requests |
         | with another account from an address of the neighbouring network | is served          | 2001:db8:0:2::1 | 2001:db8:0:3::1 | Boreas  | the request served                                   |
 
-    @wip
     Scenario: Requests with a login from two addresses of one IPv6 network count in one pot
       Aurora's 30 requests fill the pot's count, so Boreas's request from another address of her
       network, "2001:db8:0:2::2" beside "2001:db8:0:2::1", is its 31st.

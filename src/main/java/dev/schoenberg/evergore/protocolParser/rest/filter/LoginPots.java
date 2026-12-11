@@ -33,12 +33,13 @@ class LoginPots {
 	}
 
 	synchronized boolean turnsAway(String address, String account) {
+		String throttleKey = ThrottleKey.of(address);
 		Instant now = clock.instant();
 		forgetFinishedPots(now);
-		LoginPot pot = detached(potLinking(address, account, now));
-		pot.addresses().add(address);
+		LoginPot pot = detached(potLinking(throttleKey, account, now));
+		pot.addresses().add(throttleKey);
 		pot.accounts().add(account);
-		potOfAddress.put(address, pot);
+		potOfAddress.put(throttleKey, pot);
 		potOfAccount.put(account, pot);
 
 		boolean turnedAway = counts(pot, address, now);
@@ -54,7 +55,7 @@ class LoginPots {
 	synchronized boolean turnsAwayAddress(String address) {
 		Instant now = clock.instant();
 		forgetFinishedPots(now);
-		LoginPot pot = potOfAddress.get(address);
+		LoginPot pot = potOfAddress.get(ThrottleKey.of(address));
 
 		return pot != null && pot.isTurnedAwayAt(now);
 	}
