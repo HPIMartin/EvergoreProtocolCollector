@@ -266,6 +266,8 @@ falsifier panel + review gate run **at the feature commit**, not per micro-commi
   surface's one path list (the request filters, the security configuration, login, cookie and
   JWT, roles, passwords, the rate limit, deploy secrets).
   - The list names production paths, server and SPA.
+  - Every migration that creates or rebuilds the `account` table has a line of its own (`V5`,
+    `V9`), so a change to it before its release calls for the lens (author answer 1a, 2026-12-12).
   - A test file under a listed directory matches its line too (`frontend/src/login/*.test.tsx`
     under `frontend/src/login/`), so a change to it calls for the lens; a `*.md` file alone does
     not.
