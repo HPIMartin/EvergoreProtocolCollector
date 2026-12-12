@@ -1,22 +1,23 @@
 Feature: A login over HTTPS
   The members reach the service over HTTPS through the reverse proxy that "The service behind the
-  reverse proxy" describes. Until the guild moves to that HTTPS address they keep reaching it at the
-  guild's old address, which reaches the service directly, over plain HTTP, without the reverse
-  proxy; the operator's scenarios call it "directly at the service". The reverse proxy also passes
-  on a request that reached it over plain HTTP, and says that it did. The operator needs a login
-  that arrived over HTTPS to be kept by the browser for HTTPS only, so it never crosses the network
-  in clear text, with every other mark a login at the guild's old address carries, and a login at
-  the guild's old address to keep working: a browser throws away a login kept for HTTPS only that
-  reaches it over plain HTTP. The service believes that a request came over HTTPS only when the
-  reverse proxy says so, as "The service behind the reverse proxy" says. Logging in, the admin key's
-  login, a choice of a new password after a reset and a change of the password each hand the browser
-  a login, the change in place of the one it was made with. Logging out asks the browser to forget
-  the login, marked for HTTPS only exactly when the logging out arrived over HTTPS through the
-  reverse proxy. A browser logs out the way it logged in, so these are the marks its login was kept
-  with; the service does not note which way a login came. The operator's scenarios set the service
-  up behind the reverse proxy by naming the proxy's network address; the member's scenario says that
-  the guild's new address, the HTTPS address, is set up, which the operator does by naming the
-  proxy's network address, and that the guild has not yet moved to it.
+  reverse proxy" describes. The guild reaches the service at its HTTPS address since the move of
+  2026-12-11. Before the move the guild reached it at its old address, which reaches the service
+  directly, over plain HTTP, without the reverse proxy; the operator's scenarios call it "directly
+  at the service". The reverse proxy also passes on a request that reached it over plain HTTP, and
+  says that it did. The operator needs a login that arrived over HTTPS to be kept by the browser for
+  HTTPS only, so it never crosses the network in clear text, with every other mark a login at the
+  guild's old address carries, and a login at the guild's old address to keep working: a browser
+  throws away a login kept for HTTPS only that reaches it over plain HTTP. The service believes that
+  a request came over HTTPS only when the reverse proxy says so, as "The service behind the reverse
+  proxy" says. Logging in, the admin key's login, a choice of a new password after a reset and a
+  change of the password each hand the browser a login, the change in place of the one it was made
+  with. Logging out asks the browser to forget the login, marked for HTTPS only exactly when the
+  logging out arrived over HTTPS through the reverse proxy. A browser logs out the way it logged in,
+  so these are the marks its login was kept with; the service does not note which way a login came.
+  The operator's scenarios set the service up behind the reverse proxy by naming the proxy's network
+  address; the member's scenario says that the guild's new address, the HTTPS address, is set up,
+  which the operator does by naming the proxy's network address, and that the guild has not yet
+  moved to it, the state before the move of 2026-12-11.
 
   Background:
     Given the guild bank ledger holds:
