@@ -76,7 +76,10 @@ Lane B, each item landing only while lane A has nothing in its gate:
 0.6.0, once 14 days have passed without a rollback since the guild's move:
 
 - dropping the old timestamp columns (**D26**);
-- the exact fixed-point sums (**D25**) with the key rename (**D9**).
+- the exact fixed-point sums (**D25**) with the key rename (**D9**);
+- before its release, `ProductionSnapshotMigrationCheck` runs over a copy of production on the PC,
+  since the expectations the trader role (`V9`) added to it have not run yet, beside the rehearsal
+  of the way back over a database at `V9` (author answer 6a, 2026-12-12).
 
 After these, in this order:
 
