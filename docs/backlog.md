@@ -414,9 +414,6 @@ Wrong doc text a strand could not clear, one bullet per file, filed and cleared 
 - `docs/open-questions.md`
   - The rows of 2026-09-04 and 2026-09-27 point at the milestones M6 and M13, which neither the
     roadmap nor the backlog holds any more (DOC-8).
-  - The rows of 2026-12-04 on HTTPS as the release 0.5.1 and of 2026-12-11 on what 0.5.1 is still
-    point at the release row, which the release of 0.5.1 removed; they should name it "the
-    since-removed release row of 0.5.1" (DOC-8).
 - `docs/open-questions-archive.md`
   - The amendment of 2026-12-03 in the 2026-10-11 row on the rollback statement holds three
     facts: the step it prints, that the release of 0.5.0 proves it, and where the proof stands
