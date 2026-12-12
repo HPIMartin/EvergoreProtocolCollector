@@ -564,6 +564,9 @@ docker images evergore-protocol-collector    # which tags are available to roll 
 - **The home server runs `0.5.1`** since 2026-12-11, its deploy finished at 20:10 UTC (image
   revision `9f2690c`).
   - `pre-0.5.1`, the `0.5.0` image, is the rollback target.
+  - The guild reaches it through the reverse proxy over HTTPS since its move on 2026-12-11 in the
+    evening, right after that deploy, before the night run; the container's port binding is
+    `127.0.0.1:8080:8080` since then.
 - The container runs under the fixed name **`epc`** on the home server (see the deploy steps in [deploy-home-server.md](deploy-home-server.md)), so
   every command here and in the rollback needs no container id. The image keeps the long name; only
   the container is short.

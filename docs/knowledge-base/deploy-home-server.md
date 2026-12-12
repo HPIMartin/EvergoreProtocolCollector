@@ -345,8 +345,9 @@ CLI targets that same daemon; on the agent seat against its own daemon (above). 
        anything changes;
      - a host address other than loopback (`127.0.0.1`, `::1`) or every address (`0.0.0.0`, `::`)
        is refused before anything changes, since the check at `localhost` cannot reach it;
-     - at the guild's move to the HTTPS address the binding becomes `127.0.0.1:8080:8080`, the
-       author's step, and the reverse proxy's address is named in that same step, never before.
+     - since the guild's move to the HTTPS address on 2026-12-11 (build-run-deploy.md, "Which stand
+       is running?"), the binding is `127.0.0.1:8080:8080` and the reverse proxy's address is
+       named.
    - **Timeline** (measured 2026-08-16 on both machines): the server answers after ~1 s, the first
      collection starts 30 s after startup (`getCollectorInitialDelaySeconds`), and extraction plus
      evaluation together took **16 s** on the work machine and **42 s** on the home server. So
