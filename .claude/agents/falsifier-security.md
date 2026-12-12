@@ -81,10 +81,46 @@ never use a real credential.
   `docker run -d --rm --name epc-security-<short sha> -p <free port>:8080 --env-file <throwaway
   secrets file under /tmp/claude-<uid>> -v epc-security-<short sha>:/database
   evergore-protocol-collector:security-<short sha>`.
+- A fresh named volume belongs to root, and the app, running as uid 1200, cannot open its database
+  there: hand it to that user through a one-shot root container (`docker run --rm -u 0
+  --entrypoint chown -v epc-security-<short sha>:/database evergore-protocol-collector:security-<short
+  sha> 1200:1200 <path>`, since the image's own entrypoint starts the app; author answer 2a,
+  2026-12-11), at most twice:
+  - before the first start, on `/database`;
+  - after seeding, on `/database/temp.sqlite`, which `docker cp` writes back as root.
+  - Nothing else runs as root, no other volume is touched, and no file's mode is loosened.
 - **Sessions come from throwaway data only:**
   - the admin key from `docker logs epc-security-<short sha>`;
     - the app prints it at every start;
-  - a member account created through the app's own admin flow, where the tip has one;
+  - accounts you seed into your own container's throwaway database, where a class needs an
+    account's session (author answer 1a, 2026-12-11), in this order:
+    1. Start the container once; the app creates `/database/temp.sqlite` and migrates it, so the
+       `account` table exists.
+    2. Copy the file out of the running container (`docker cp epc-security-<short
+       sha>:/database/temp.sqlite /tmp/claude-<uid>/<your folder>/temp.sqlite`) and insert the
+       rows with the devcontainer's `sqlite3`, the image holding none; if `PRAGMA quick_check` on
+       the copy answers anything but `ok`, copy it again, which is no restart:
+       - `id` a UUID (`00000000-0000-4000-8000-00000000000<n>`; another form breaks the reset);
+       - `avatar` a made-up name other than `admin`, and `name_key` the app's key of it: trimmed,
+         NFC-normalised and lower-cased (`LoginName`); a wrong key makes the reset answer 404;
+       - `password_hash` a placeholder: the app's hash format is its own, and the reset in step 4
+         replaces the placeholder; `password_state` `ISSUED`;
+       - `role` `MEMBER`, `TRADER` or `ADMIN`; `last_login_epoch_millis` left empty.
+    3. Copy the file back with `docker cp`, hand it to the app's user with the one-shot root
+       container above, and restart the container, since the running app holds the old file open.
+       This is the run's one restart: take the admin key's login before it to test a token from
+       before a restart; a seeded account has no password yet, so class 3's restart part for a
+       seeded account's token goes under `notExercised:`. The restart draws a new admin key; read it
+       again from `docker logs`.
+       - Where the app cannot open the file after the restart, the classes that need an account
+         go under `notExercised:`; no `chmod` and no further root step.
+    4. Give each account a password through the admin key's reset (`POST
+       /api/v1/admin/accounts/<name>/reset`, the password shown once), log in with it and choose a
+       new one (8 or more characters with a digit and a special character); until then the login
+       answers only `choose-new-password`. A seeded account with the role `ADMIN` is an account,
+       not the admin key.
+    5. Change a role with the admin key's login where a class calls for it; an admin account's own
+       login cannot take its own admin role (403 `own-admin-role`).
   - a class that needs a session you cannot get this way goes under `notExercised:`.
 - Send every request through `<abs worktree>/gate/lens-request <port> <METHOD> <path> [--header
   'Name: Value']... [--body-file <file>]`.
