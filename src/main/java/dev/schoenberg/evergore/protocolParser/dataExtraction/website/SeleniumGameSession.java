@@ -33,8 +33,7 @@ public class SeleniumGameSession implements GameSession {
 	@Override
 	public boolean usable() {
 		try {
-			session.openPage(driver, pageUrl(SIGNED_IN_PROBE_PAGE));
-			return true;
+			return session.opensPageSignedIn(driver, pageUrl(SIGNED_IN_PROBE_PAGE));
 		} catch (RuntimeException e) {
 			return false;
 		}

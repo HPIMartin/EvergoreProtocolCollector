@@ -1321,6 +1321,9 @@ date, **per line**, so a later partial re-scrape re-dates only the rows it touch
 - **Not recorded:** the page the game answers a session whose login the game itself ended while
   the browser was held. It is assumed to answer like the never-signed-in browser above; no text is
   invented for it.
+- **Assumed, not recorded:** that a login page with a query string, a fragment or a deeper path
+  (`/login?redirect=bank_guild`, `/login#x`, `/login/x`) also stands for a signed-out session; the
+  tests use made-up addresses of those shapes, over the recorded text.
 - Only the landed address decides: `usable()` never reads the body text, which the driver serves
   for fidelity to the recording. `RecordedSignedOutPageTest` pins the reader of the file (the
   address and the start of the text).

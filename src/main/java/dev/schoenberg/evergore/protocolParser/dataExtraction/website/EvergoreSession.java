@@ -2,12 +2,14 @@ package dev.schoenberg.evergore.protocolParser.dataExtraction.website;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.util.regex.Pattern;
 
 import jakarta.inject.Singleton;
 
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedCondition;
 import org.openqa.selenium.support.ui.Sleeper;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
@@ -21,6 +23,8 @@ import static org.openqa.selenium.support.ui.ExpectedConditions.urlToBe;
 
 @Singleton
 public class EvergoreSession {
+	private static final String LOGIN = SERVER + "/login";
+	private static final Pattern LOGIN_ADDRESS = Pattern.compile(Pattern.quote(LOGIN) + "([?#/].*)?");
 	private static final By CONSENT_BANNER = xpath("//button[@class=\"fc-button fc-cta-consent fc-primary-button\" and p[@class=\"fc-button-label\" and text()=\"Einwilligen\"]]");
 	private static final By NAME_INPUT = id("nameInput");
 	private static final By PASSWORD_INPUT = id("pwInput");
@@ -40,7 +44,7 @@ public class EvergoreSession {
 	public void signIn(WebDriver driver, String username, String password, String server) {
 		String worldPortal = SERVER + "/portal";
 		String game = SERVER + "/" + server;
-		driver.navigate().to(SERVER + "/login");
+		driver.navigate().to(LOGIN);
 		dismissConsentBannerIfShown(driver);
 		driver.findElement(NAME_INPUT).sendKeys(username);
 		driver.findElement(PASSWORD_INPUT).sendKeys(password);
@@ -55,6 +59,20 @@ public class EvergoreSession {
 	public void openPage(WebDriver driver, String url) {
 		driver.navigate().to(url);
 		awaitUrl(driver, url);
+	}
+
+	public boolean opensPageSignedIn(WebDriver driver, String url) {
+		driver.navigate().to(url);
+		waitFor(driver).until(or(urlToBe(url), onTheLoginPage()));
+		return !isLoginAddress(driver.getCurrentUrl());
+	}
+
+	private static ExpectedCondition<Boolean> onTheLoginPage() {
+		return driver -> isLoginAddress(driver.getCurrentUrl());
+	}
+
+	private static boolean isLoginAddress(String address) {
+		return LOGIN_ADDRESS.matcher(address).matches();
 	}
 
 	private void dismissConsentBannerIfShown(WebDriver driver) {

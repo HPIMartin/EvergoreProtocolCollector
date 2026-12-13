@@ -1,6 +1,11 @@
 package dev.schoenberg.evergore.protocolParser.dataExtraction.website;
 
+import java.time.Duration;
+import java.time.Instant;
+
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.openqa.selenium.TimeoutException;
 
 import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
@@ -17,7 +22,8 @@ class SeleniumGameSessionTest {
 	private final String bankUrl = SERVER + "/" + config.server + "?page=bank_guild";
 	private final RecordingWebDriver webDriver = new RecordingWebDriver();
 	private final MutableClock clock = new MutableClock();
-	private final SeleniumGameSession tested = new SeleniumGameSession(webDriver, new EvergoreSession(clock, new CountingSleeper(clock)), config.server);
+	private final CountingSleeper sleeper = new CountingSleeper(clock);
+	private final SeleniumGameSession tested = new SeleniumGameSession(webDriver, new EvergoreSession(clock, sleeper), config.server);
 
 	@Test
 	void givesTheTextOfThePageItOpens() {
@@ -53,13 +59,42 @@ class SeleniumGameSessionTest {
 
 	@Test
 	void isNotUsableWhenTheGameAnswersItsGuildBankPageWithItsLoginPage() {
-		RecordedSignedOutPage signedOut = RecordedSignedOutPage.read();
-		webDriver.redirect(bankUrl, signedOut.address());
-		webDriver.serve(signedOut.address(), signedOut.text());
+		webDriver.answerWithTheRecordedLoginPage(bankUrl);
 
 		boolean usable = tested.usable();
 
 		assertThat(usable).isFalse();
+	}
+
+	@Test
+	void takesTheLoginPageForTheAnswerWithoutWaitingOutTheTimeout() {
+		webDriver.answerWithTheRecordedLoginPage(bankUrl);
+
+		tested.usable();
+
+		assertThat(sleeper.callCount()).isZero();
+	}
+
+	@ParameterizedTest(name = "the made-up login address {0} is taken for the answer without waiting out the timeout")
+	@ValueSource(strings = {"https://evergore.de/login?redirect=bank_guild", "https://evergore.de/login#x", "https://evergore.de/login/x"})
+	void takesAMadeUpLoginAddressForTheAnswerWithoutWaitingOutTheTimeout(String madeUpLoginAddress) {
+		webDriver.answerWithTheRecordedLoginPageAt(bankUrl, madeUpLoginAddress);
+
+		boolean usable = tested.usable();
+
+		assertThat(usable).isFalse();
+		assertThat(sleeper.callCount()).isZero();
+	}
+
+	@ParameterizedTest(name = "the address {0} is no login page, so the answer is waited out and the session reads unusable")
+	@ValueSource(strings = {"https://evergore.de/loginfoo", "https://example.org/login", "https://evergore.de/portal", "https://evergore.de/login.php"})
+	void waitsOutTheTimeoutForAnAddressThatIsNoLoginPageOfTheGame(String address) {
+		webDriver.redirect(bankUrl, address);
+
+		boolean usable = tested.usable();
+
+		assertThat(usable).isFalse();
+		assertThat(clock.instant()).isAfterOrEqualTo(Instant.EPOCH.plus(Duration.ofMinutes(1)));
 	}
 
 	@Test

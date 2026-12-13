@@ -78,6 +78,16 @@ final class RecordingWebDriver implements WebDriver {
 		redirects.put(url, landedOn);
 	}
 
+	void answerWithTheRecordedLoginPage(String url) {
+		RecordedSignedOutPage signedOut = RecordedSignedOutPage.read();
+		answerWithTheRecordedLoginPageAt(url, signedOut.address());
+	}
+
+	void answerWithTheRecordedLoginPageAt(String url, String landedOn) {
+		redirect(url, landedOn);
+		serve(landedOn, RecordedSignedOutPage.read().text());
+	}
+
 	List<String> navigatedUrls() {
 		return List.copyOf(navigatedUrls);
 	}

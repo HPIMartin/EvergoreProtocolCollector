@@ -122,12 +122,14 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   quoted reason) · `PageContents` (DTO) · `parser/{EntityParser,EntryFactory,ItemLine}` (text ▶
   `Entry`, regex from `Constants`; `ApplicationFactory` builds the `EntityParser` around the `Logger`
   bean and injects it into the extractor) ·
-  `dataExtraction/website/SeleniumGameSession` (a signed-in browser, implements `GameSession`) ·
+  `dataExtraction/website/SeleniumGameSession` (a signed-in browser, implements `GameSession`; its
+  `usable()` below) ·
   `parser/{StockPageReader,StockPaging}` (the stock pages ▶ `StockHolding`) ·
   `parser/GildenkassePageReader` (the guild bank page ▶ gold). Coordinator `EvergoreDataExtractor` (delta filter) lives in
   `application`.
   - `dataExtraction/website/SeleniumGameSession`, the held browser, `usable()`:
-    - asks the game for its `bank_guild` page and is true while the game answers it with that page; the game's login page, a redirect, reads unusable only once the wait for that page has run out (a minute);
+    - asks the game for its `bank_guild` page and is true while the game answers it with that page, not with its login page;
+    - the login page is the game's `/login` address, alone or followed by `?`, `#` or `/`: the answer takes it without waiting out the timeout, and any other address is waited out (a minute) and reads unusable;
     - the ask navigates the held browser and costs one `bank_guild` request;
     - it never meets another reader of the held session: `Collections` lets one collection run at a time, by the running state `beginDaily` and `beginByHand` take under its monitor and `end` clears, and `GuildCollection.run` reads the protocols and then the stock one after the other on its thread.
   - `dataExtraction/website/SeleniumStockPageSource`, the Selenium adapter of the stock reading:
