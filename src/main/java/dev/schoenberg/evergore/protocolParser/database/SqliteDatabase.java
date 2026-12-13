@@ -5,6 +5,9 @@ import java.sql.SQLException;
 import java.util.concurrent.Callable;
 
 import com.j256.ormlite.dao.Dao;
+import com.j256.ormlite.field.FieldType;
+import com.j256.ormlite.stmt.StatementBuilder.StatementType;
+import com.j256.ormlite.support.CompiledStatement;
 import com.j256.ormlite.support.ConnectionSource;
 import com.j256.ormlite.support.DatabaseConnection;
 
@@ -17,6 +20,7 @@ import static dev.schoenberg.evergore.protocolParser.helper.exceptionWrapper.Exc
 import static java.nio.file.Files.createDirectories;
 
 public class SqliteDatabase implements AutoCloseable {
+	private static final FieldType[] NO_FIELDS = {};
 	private final ConnectionSource connections;
 	private final ThreadLocal<Boolean> joinable = ThreadLocal.withInitial(() -> false);
 
@@ -78,10 +82,10 @@ public class SqliteDatabase implements AutoCloseable {
 	}
 
 	private static <R> R committed(DatabaseConnection connection, Callable<R> work) throws Exception {
-		connection.executeStatement("BEGIN IMMEDIATE", DEFAULT_RESULT_FLAGS);
+		run(connection, "BEGIN IMMEDIATE");
 		try {
 			R result = work.call();
-			connection.executeStatement("COMMIT", DEFAULT_RESULT_FLAGS);
+			run(connection, "COMMIT");
 			return result;
 		} catch (Throwable failure) {
 			rollBack(connection, failure);
@@ -89,9 +93,18 @@ public class SqliteDatabase implements AutoCloseable {
 		}
 	}
 
+	private static void run(DatabaseConnection connection, String statement) throws SQLException {
+		CompiledStatement compiled = connection.compileStatement(statement, StatementType.EXECUTE, NO_FIELDS, DEFAULT_RESULT_FLAGS, false);
+		try {
+			compiled.runExecute();
+		} finally {
+			compiled.closeQuietly();
+		}
+	}
+
 	private static void rollBack(DatabaseConnection connection, Throwable failure) {
 		try {
-			connection.executeStatement("ROLLBACK", DEFAULT_RESULT_FLAGS);
+			run(connection, "ROLLBACK");
 		} catch (SQLException rollbackFailure) {
 			failure.addSuppressed(rollbackFailure);
 		}

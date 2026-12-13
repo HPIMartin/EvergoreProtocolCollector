@@ -139,7 +139,10 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     - none to a second thread while one holds it;
     - a transaction keeps its own connection until it ends, so a read on another thread cannot land
       inside it;
-    - a transaction runs on one connection with its own `BEGIN`, `COMMIT` and `ROLLBACK`;
+    - a transaction runs on one connection with its own `BEGIN`, `COMMIT` and `ROLLBACK`, each
+      through a statement that is closed once it ran;
+      - why: ORMLite's `executeStatement` never closes the one it creates, so each transaction left
+        two statements on its pooled connection until the pool retired it;
     - any failure inside it, a commit SQLite refuses or an `Error` included, rolls it back before
       the connection goes back to the pool, unless the rollback itself fails;
       - why: sqlite-jdbc's `setAutoCommit(true)` marks the connection as autocommitting before its
