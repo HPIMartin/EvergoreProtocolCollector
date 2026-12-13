@@ -11,6 +11,7 @@ import dev.schoenberg.evergore.protocolParser.dataExtraction.PageContents;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.RecordingGameSession;
 import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
 
+import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.SERVER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
@@ -87,5 +88,21 @@ class SeleniumPageSourceTest {
 		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("No game session, so the scrape reaches no protocol entries");
 		assertThat(handedSession.pagesAsked()).isEmpty();
 		assertThat(handedSession.closed()).isZero();
+	}
+
+	@Test
+	void failsAndReadsNoProtocolPageWhenTheGameAnswersTheHandedSessionWithItsLoginPage() {
+		Configuration config = new Configuration();
+		RecordingWebDriver webDriver = new RecordingWebDriver();
+		String bankUrl = SERVER + "/" + config.server + "?page=bank_guild";
+		webDriver.answerWithTheRecordedLoginPage(bankUrl);
+		MutableClock clock = new MutableClock();
+		GameSession signedOutSession = new SeleniumGameSession(webDriver, new EvergoreSession(clock, new CountingSleeper(clock)), config.server);
+
+		Throwable thrown = catchThrowable(() -> tested.load(Optional.of(signedOutSession)));
+
+		assertThat(thrown).isInstanceOf(IllegalStateException.class).hasMessage("No game session, so the scrape reaches no protocol entries");
+		assertThat(webDriver.navigatedUrls()).containsExactly(bankUrl);
+		assertThat(webDriver.quitCalled()).isFalse();
 	}
 }

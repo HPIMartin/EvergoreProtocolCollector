@@ -1315,9 +1315,9 @@ date, **per line**, so a later partial re-scrape re-dates only the rows it touch
   - The first line is the address the browser landed on, then a blank line, then the body text; the
     file ends without a final newline, as the rendered text does.
   - The page names no player.
-- `SeleniumGameSessionTest` reads it through `RecordingWebDriver` (`RecordedSignedOutPage`): the
-  driver answers the guild bank page with a redirect to the recorded address and serves the
-  recorded text there.
+- `SeleniumGameSessionTest`, `SeleniumStockPageSourceTest` and `SeleniumPageSourceTest` read it
+  through `RecordingWebDriver` (`RecordedSignedOutPage`): the driver answers the guild bank page
+  with a redirect to the recorded address and serves the recorded text there.
 - **Not recorded:** the page the game answers a session whose login the game itself ended while
   the browser was held. It is assumed to answer like the never-signed-in browser above; no text is
   invented for it.

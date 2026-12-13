@@ -283,6 +283,19 @@ class SeleniumStockPageSourceTest {
 	}
 
 	@Test
+	void signsInOnItsOwnWhenTheGameAnswersTheHandedSessionWithItsLoginPage() {
+		handedDriver.answerWithTheRecordedLoginPage(pageUrl(BANK));
+		GameSession handed = handedSession();
+
+		StockPages pages = tested.load(Optional.of(handed));
+
+		assertThat(pages).isEqualTo(new StockPages(RecordedStockPages.town(), RecordedStockPages.guild(), RecordedStockPages.bank()));
+		assertThat(ownDriver.keysSentTo(id("nameInput"))).containsExactly(USERNAME);
+		assertThat(handedDriver.navigatedUrls()).containsExactly(pageUrl(BANK));
+		assertThat(handedDriver.quitCalled()).isFalse();
+	}
+
+	@Test
 	void quitsOnlyTheBrowserItOpenedWhenTheHandedSessionIsUnusable() {
 		handedDriver.failOnCurrentUrl(new IllegalStateException("the browser is gone"));
 		GameSession handed = handedSession();
