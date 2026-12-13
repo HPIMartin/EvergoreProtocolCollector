@@ -24,6 +24,7 @@ final class RecordingWebDriver implements WebDriver {
 	private final Set<By> absentLocators = new HashSet<>();
 	private final Map<String, String> pageTexts = new HashMap<>();
 	private final Set<String> neverLoading = new HashSet<>();
+	private final Map<String, String> redirects = new HashMap<>();
 	private final List<String> navigatedUrls = new ArrayList<>();
 	private RuntimeException navigateFailure;
 	private RuntimeException quitFailure;
@@ -71,6 +72,10 @@ final class RecordingWebDriver implements WebDriver {
 
 	void neverLoad(String url) {
 		neverLoading.add(url);
+	}
+
+	void redirect(String url, String landedOn) {
+		redirects.put(url, landedOn);
 	}
 
 	List<String> navigatedUrls() {
@@ -131,7 +136,7 @@ final class RecordingWebDriver implements WebDriver {
 				}
 				navigatedUrls.add(url);
 				if (navigating && !neverLoading.contains(url)) {
-					currentUrl = url;
+					currentUrl = redirects.getOrDefault(url, url);
 				}
 			}
 

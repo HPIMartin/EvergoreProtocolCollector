@@ -1302,6 +1302,29 @@ date, **per line**, so a later partial re-scrape re-dates only the rows it touch
     `ceil(N / 20)` for the first page's `(Gesamt: N)`.
   - The guild bank is `bank_guild`.
 
+### The recorded signed-out page
+
+- `src/test/resources/gameSignedOut/2026-12-11/page-bank-guild.txt` holds the rendered text of the
+  page the game answers a browser that is not signed in, recorded on 2026-12-11.
+  - What was asked: a fresh browser through the project's driver, no sign-in, was sent to
+    `<game URL>/zyrthania?page=bank_guild`.
+  - What the game delivered: its login page, at `https://evergore.de/login`, titled
+    `Login | Evergore`.
+  - `page=stock_out_guild&selection=0&pos=1` and `page=stock_out_town&selection=0&pos=1` land on the
+    same address with the same text, so one page stands for all three.
+  - The first line is the address the browser landed on, then a blank line, then the body text; the
+    file ends without a final newline, as the rendered text does.
+  - The page names no player.
+- `SeleniumGameSessionTest` reads it through `RecordingWebDriver` (`RecordedSignedOutPage`): the
+  driver answers the guild bank page with a redirect to the recorded address and serves the
+  recorded text there.
+- **Not recorded:** the page the game answers a session whose login the game itself ended while
+  the browser was held. It is assumed to answer like the never-signed-in browser above; no text is
+  invented for it.
+- Only the landed address decides: `usable()` never reads the body text, which the driver serves
+  for fidelity to the recording. `RecordedSignedOutPageTest` pins the reader of the file (the
+  address and the start of the text).
+
 ## The game's message form
 
 Read on 2026-10-21, signed in as `Alessia` on the world `zyrthania`. The admin sends each password

@@ -248,7 +248,7 @@ class SeleniumStockPageSourceTest {
 		assertThat(browsers.created()).isZero();
 		assertThat(handedDriver.keysSentTo(id("nameInput"))).isEmpty();
 		assertThat(handedDriver.clickOrder()).isEmpty();
-		assertThat(handedDriver.navigatedUrls()).containsExactlyElementsOf(theRecordedPageUrls());
+		assertThat(handedDriver.navigatedUrls()).containsExactlyElementsOf(withTheProbe(theRecordedPageUrls()));
 	}
 
 	@Test
@@ -279,7 +279,7 @@ class SeleniumStockPageSourceTest {
 
 		assertThat(pages).isEqualTo(new StockPages(RecordedStockPages.town(), RecordedStockPages.guild(), RecordedStockPages.bank()));
 		assertThat(ownDriver.keysSentTo(id("nameInput"))).containsExactly(USERNAME);
-		assertThat(handedDriver.navigatedUrls()).isEmpty();
+		assertThat(handedDriver.navigatedUrls()).containsExactly(pageUrl(BANK));
 	}
 
 	@Test
@@ -327,6 +327,13 @@ class SeleniumStockPageSourceTest {
 	private static List<String> withTheLogin(List<String> pageUrls) {
 		List<String> urls = new ArrayList<>();
 		urls.add(SERVER + "/login");
+		urls.addAll(pageUrls);
+		return urls;
+	}
+
+	private List<String> withTheProbe(List<String> pageUrls) {
+		List<String> urls = new ArrayList<>();
+		urls.add(pageUrl(BANK));
 		urls.addAll(pageUrls);
 		return urls;
 	}

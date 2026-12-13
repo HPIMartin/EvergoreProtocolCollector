@@ -14,6 +14,7 @@ class SeleniumGameSessionTest {
 
 	private final Configuration config = new Configuration();
 	private final String pageUrl = SERVER + "/" + config.server + "?page=" + PAGE;
+	private final String bankUrl = SERVER + "/" + config.server + "?page=bank_guild";
 	private final RecordingWebDriver webDriver = new RecordingWebDriver();
 	private final MutableClock clock = new MutableClock();
 	private final SeleniumGameSession tested = new SeleniumGameSession(webDriver, new EvergoreSession(clock, new CountingSleeper(clock)), config.server);
@@ -44,10 +45,30 @@ class SeleniumGameSessionTest {
 	}
 
 	@Test
-	void isUsableWhileItsBrowserAnswers() {
+	void isUsableWhenTheGameAnswersItsGuildBankPageWithThatPage() {
 		boolean usable = tested.usable();
 
 		assertThat(usable).isTrue();
+	}
+
+	@Test
+	void isNotUsableWhenTheGameAnswersItsGuildBankPageWithItsLoginPage() {
+		RecordedSignedOutPage signedOut = RecordedSignedOutPage.read();
+		webDriver.redirect(bankUrl, signedOut.address());
+		webDriver.serve(signedOut.address(), signedOut.text());
+
+		boolean usable = tested.usable();
+
+		assertThat(usable).isFalse();
+	}
+
+	@Test
+	void asksTheGameForItsGuildBankPageToTellASignedInSessionFromASignedOutOne() {
+		webDriver.serve(bankUrl, "Gildenkasse");
+
+		tested.usable();
+
+		assertThat(webDriver.navigatedUrls()).containsExactly(bankUrl);
 	}
 
 	@Test
