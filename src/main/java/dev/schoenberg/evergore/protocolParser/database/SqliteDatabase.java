@@ -105,8 +105,9 @@ public class SqliteDatabase implements AutoCloseable {
 	private static void rollBack(DatabaseConnection connection, Throwable failure) {
 		try {
 			run(connection, "ROLLBACK");
-		} catch (SQLException rollbackFailure) {
+		} catch (Throwable rollbackFailure) {
 			failure.addSuppressed(rollbackFailure);
+			connection.closeQuietly();
 		}
 	}
 }

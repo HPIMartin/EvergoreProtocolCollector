@@ -147,6 +147,10 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
       the connection goes back to the pool, unless the rollback itself fails;
       - why: sqlite-jdbc's `setAutoCommit(true)` marks the connection as autocommitting before its
         `commit`, so after a refused commit the pool's rollback-on-release never fires;
+      - a connection whose rollback fails, with whatever it throws, is closed, so the pool drops it ("dropping already closed
+        connection") and the open transaction, with its write lock, ends with it;
+        - why: returned as it was, it would fail every later transaction on it, and the same
+          autocommit report keeps the pool from rolling it back on release;
     - the caller sees that failure, with a failed rollback attached to it, not one from the
       rollback;
     - a transaction inside another one fails, since SQLite starts no transaction within a
