@@ -63,11 +63,12 @@ landing; landings stay serialized)
 Beside both lanes, on the PC, before the switch to the next Claude account, expected around the
 turn of the year 2026/27: the hand-over of what lives only in the Claude account (**H29**).
 
-Lane A, the guild's stock, as three strands landing in this order:
+Lane A, the guild's stock, as four strands landing in this order:
 
 1. the stock page (**E50**);
 2. the thresholds with their warnings (**E51**);
-3. what the stock page shows (**E52**).
+3. what the stock page shows (**E52**);
+4. a stock's course over time (**E53**).
 
 Lane B:
 
@@ -92,7 +93,7 @@ The migrations of both lanes:
   PC at the tip of its pull request, by the command its hand-over names (author answer
   2026-12-18).
 
-The release of 0.6.0, on the PC, once the three strands of lane A and the two migrations of lane B
+The release of 0.6.0, on the PC, once the four strands of lane A and the two migrations of lane B
 have landed:
 
 - `ProductionSnapshotMigrationCheck` runs over a fresh copy of production, since the expectations
@@ -221,6 +222,7 @@ SOLID / hexagonal §1–§3, TDD §4, BDD §5, Definition of Done §8); not rest
 | **E50** | **The stock page** (seat: agent) (author request 2026-12-04; the second of four strands): a page every member reaches from the frame shows the guild's newest stock reading with its moment; a page without a reading says so, and so does one whose newest reading is older than a failed one; it shows the guild's stock, no figure per member | The guild sees what it holds without opening the game | Scenarios first: a member sees the newest reading with its moment; before the first reading and after a failed one the page says so instead of standing empty or showing an old stock as new | M |
 | **E51** | **Restock thresholds and their warnings** (seat: agent) (author request 2026-12-04; the third of four strands): a trader, and an admin, sets a threshold per item, quality and variant as the stock reading keeps them, and the stock page marks each item under its threshold; the service checks the role on every write; a warning shows on the page only | The buyer sees what to restock without opening the game | Scenarios first: a member sees a warning on an item under its threshold and cannot set a threshold, not even past the page; a trader and an admin can | M |
 | **E52** | **What the stock page shows** (seat: agent) (author request 2026-12-04; the last of four strands): a trader, and an admin, chooses which items the stock page shows; the service checks the role on every write | The page leads with what the guild restocks instead of all of both storages | Scenarios first: a trader's and an admin's choice changes what every member's page shows; a member cannot choose, not even past the page | S |
+| **E53** | **A stock's course over time** (seat: agent) (author answer 2026-12-18; follows the three stock strands): an item of the stock page opens the course of its holding across the kept readings, each with its moment, in a basic form; the SPA holds no chart yet, and whether it draws this one itself or takes a library is the author's choice at the strand's start | The guild sees whether a stock runs down or grows, where the page shows one night | Scenarios first: a member sees an item's holding at each kept reading with its moment; an item with a single reading says so; a failed reading is told apart from an empty stock | M |
 | **E41** | **A member's own standing as the start page** (seat: agent) (author choice 2026-12-04): a logged-in member lands on a page that shows the own avatars' figures and their place among the guild first, with the overview one step away | A member opens the app for the own figure and searches the overview for it | Scenarios first: after the login a member sees the own avatars' figures before any other member's; the console admin key's login, which is no member, lands on the overview | M |
 | **E42** | **Explain a figure by a click** (seat: agent) (author choice 2026-12-04): a figure on the overview or in a ledger opens what it is made of, the movements and the rule that valued them, with the explanation page one link away | A member who doubts a figure rebuilds it from the ledger by hand | Scenarios first: a click on an avatar's figure lists the parts that sum to it, and the parts sum to the figure shown | M |
 | **E43** | **Search and filter in a ledger** (seat: agent) (author choice 2026-12-04): a ledger narrows to an item name and to a movement kind; the service answers the filter, since ledger paging is server-side, and the filter round-trips through the URL | A ledger is read page by page to find one item | Scenarios first: a ledger filtered by an item shows only that item's rows across all its pages, and the link to it shows the same rows | M |
