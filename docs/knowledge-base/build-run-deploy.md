@@ -163,7 +163,7 @@ so the script needs no second stack of its own.
 | `./verify bdd` | the acceptance suite (`--tests '*RunAcceptanceScenariosTest'`) with `-Dcucumber.filter.tags='@wip'`; no `@wip` scenario is a clean pass | the TDD loop while the scenarios are still tagged |
 | `./verify all` | `./gradlew clean build --no-build-cache --console=plain` (Java and frontend tests, lint, format, the armed scenarios), then the count of `TEST-*.xml` under `build/test-results/` | before every gate, after every rebase |
 | `./verify outdated` | refuses, since no Gradle freshness task is installed; Dependabot's ecosystems: "CI / dev environment" below | the modernisation track, on demand |
-| `./verify vuln` | `./gradlew vulnScan` (Trivy over both dependency graphs, below), report-only | on demand; gating is a delivery decision |
+| `./verify vuln` | `./gradlew vulnScan` (Trivy over both dependency graphs, below), report-only | on demand, at every `/plan-next` and before every release ("Release & deploy", step 1); gating is a delivery decision |
 | `./verify stop` | `./gradlew --stop` against the worktree's own daemon registry | after a batch of builds; before the worktree is removed; it returns before the daemon has exited |
 
 - Exit code 0 or 1; a usage error exits 2. A relative `focus` path resolves against the caller's
@@ -515,6 +515,10 @@ live in "Versioning & release tags" above, in "Which stand is running?" below an
 
 1. Gate: the release revision is green in `./verify all`, and its image builds ("Versioning &
    release tags", the release gate).
+   - The vulnerability scan runs at the release revision (`./verify vuln`), and the author sees
+     its findings by severity before the deploy (author instruction 2026-12-18).
+   - It stays report-only until it gates ("Build" above, the bullet "Dependency vulnerability
+     scan, Trivy (on-demand)").
 2. Dry run: `deploy/epc-deploy deploy --dry-run` ([deploy-home-server.md](deploy-home-server.md)).
 3. Rehearsal of the deploy and the rollback ([deploy-home-server.md](deploy-home-server.md), "Rehearsing on the
    work machine").

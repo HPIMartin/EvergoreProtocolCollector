@@ -74,10 +74,17 @@ what earlier items mean, or a release approaches.
       some four bytes a token;
   - one KB doc: 120,000;
   - the growth of the read set or of the KB in all since the last ordering decision: 5 per cent.
+- the vulnerability scan, which the page reports by severity (author instruction 2026-12-18):
+  - `./verify vuln` from the primary checkout, report-only (build-run-deploy.md, "Build", the
+    bullet "Dependency vulnerability scan, Trivy (on-demand)");
+  - for each dependency graph the count per severity;
+  - for each critical and each high finding its package and whether the scan names a fixed
+    version;
+  - a scan that does not run is reported with its lines, never left out.
 
 ## 2. Build the difference list
 
-This is the deliverable. It is **not** a summary of the backlog, which the author can read. Eight
+This is the deliverable. It is **not** a summary of the backlog, which the author can read. Nine
 checks, each of which has found something real in practice:
 
 1. **Items younger than the plan.** Take the date of the last ordering decision in
@@ -116,6 +123,12 @@ checks, each of which has found something real in practice:
 8. **Specification drift.** A `.feature` that promises behavior no item owns, and an item that
    promises behavior no `.feature` covers; with executable scenarios the specification and the plan
    can drift apart in both directions.
+9. **Vulnerability findings.** Take the scan of section 1. A critical or high finding, or any
+   finding with a fixed version, that no backlog row owns is a finding of the list. The proposed
+   order places it by its severity and says what it costs to leave it; the proposal puts a
+   critical or high one ahead of the next release, and the author decides with the order. The
+   scan runs again before every release (build-run-deploy.md, "Release & deploy", step 1), so the
+   release meets no finding the plan could have placed.
 
 ## 3. Deliver it as a page, and make the page runnable
 
@@ -276,5 +289,5 @@ way, with figures where you measured them.
 Optional scope from the author: $ARGUMENTS
 
 Outside harvest mode, start by orienting, then report the difference list. Do not propose an order
-before you have run all eight checks: the finding that changes the plan is usually the one nobody
+before you have run all nine checks: the finding that changes the plan is usually the one nobody
 was looking for.
