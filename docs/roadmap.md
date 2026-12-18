@@ -29,9 +29,9 @@
 |---|-----------|-------|-------------------|
 | M17 | 0.5.0: members log in | the login, the admin page's user management, member links and manual scrape trigger, the usage records and the release tooling are on `main`; the typed password is kept out of the log; then the release; beside it, and no condition of it, the hand-over of what lives only in the Claude account (H29); their order: backlog "Next, in order" | **After 0.4.0** (author decisions 2026-10-14 and 2026-10-15): auth is the feature 0.5.0 carries. The release waits for these conditions and for no other row (author answer 1a, 2026-11-27), and it keeps the way back to 0.4.0 open (author answer 1a, 2026-10-25) |
 | M20 | 0.5.1: the login is safe on the wire | the service runs behind a reverse proxy with the `Secure` login cookie and the 403 on a request with an `Origin` header named; then its release and deploy, right after which the guild moved to the HTTPS address, on 2026-12-11 (build-run-deploy.md, "Which stand is running?"); after the release 0.5.1 counting IPv6 clients by their /64, then the forged log lines and the NUL character in a name | **Ahead of 0.6.0** (author answer 2026-12-04): HTTPS brings no migration, so it does not wait for a stable 0.5.0, and the author expects no member on the site before the proxy stands |
-| M18 | 0.6.0, once 0.5.0 is stable | dropping the old timestamp columns (D26), exact fixed-point sums (D25) with the naming follow-ups (D9) | The three migrations close the way back to 0.4.0, so they wait for the tag (author answer 1a, 2026-10-25); 0.5.0 counts as stable once 14 days have passed without a rollback since the guild moved to the HTTPS address (author answers 2026-12-04), a move made on 2026-12-11 (build-run-deploy.md, "Which stand is running?"). Apart from those three, the migration of the trader role (`V9`) ships in this release and closes the way back to 0.5.x for a database that holds a trader |
-| M19 | What 0.5.0 left | TypeScript 7 (H28); the reader's place (E37), the `useLoad` guard (B48), recurring round trips flagged (E30), the unreadable meta value (B36), the collection that runs at the close (F38), the SPA's scan and lint inputs (H19), the browser grid on the agent seat (H14), the comparison's report (B43), the deploy self-test's gaps (F28, F29, F30), the usage records' small gaps (B51); their order: backlog "Next, in order" | **After the 0.5.0 tag** (author answers 1a, 3a, 4a and 5a, 2026-11-27): none of them is a condition of the release, and a landing with code costs every strand in its gate a walk; the order of 2026-12-04 puts the bot's updates on lane B, and the other rows fill gaps |
-| M21 | The guild's stock | the stock page with restock warnings (E50 to E52), the trader role having landed | **First feature block after 0.5.1** (author answer 2026-12-04): a night that was not read cannot be read later |
+| M18 | 0.6.0, once 0.5.0 is stable | dropping the old timestamp columns (D26), exact fixed-point sums (D25) with the naming follow-ups (D9); ahead of them the cut of the two dated logs owed since the tag `v0.5.1` (G133) and four gate guards (G117, G121, G126, G128); the guild's stock (M21) ships in this release | The guild's stock ships with the migrations, and the log cut and the gate guards go ahead of the migrations' gates (author answers 2026-12-18). The three migrations close the way back to 0.4.0, so they wait for the tag (author answer 1a, 2026-10-25); 0.5.0 counts as stable once 14 days have passed without a rollback since the guild moved to the HTTPS address (author answers 2026-12-04), a move made on 2026-12-11 (build-run-deploy.md, "Which stand is running?"). Apart from those three, the migration of the trader role (`V9`) ships in this release and closes the way back to 0.5.x for a database that holds a trader |
+| M19 | What 0.5.0 left | TypeScript 7 (H28); the dependency bot's updates opened since 2026-12-08 (H31); the reader's place (E37), the `useLoad` guard (B48), recurring round trips flagged (E30), the unreadable meta value (B36), the collection that runs at the close (F38), the SPA's scan and lint inputs (H19), the browser grid on the agent seat (H14), the comparison's report (B43), the deploy self-test's gaps (F28, F29, F30), the usage records' small gaps (B51); their order: backlog "Next, in order" | **After the 0.5.0 tag** (author answers 1a, 3a, 4a and 5a, 2026-11-27): none of them is a condition of the release, and a landing with code costs every strand in its gate a walk; the order of 2026-12-18 places the bot's updates after the 0.6.0 tag, and the other rows fill gaps |
+| M21 | The guild's stock | the stock page with restock warnings (E50 to E52), the trader role having landed | **First feature block after 0.5.1** (author answer 2026-12-04): a night that was not read cannot be read later; it ships with 0.6.0 (author answer 2026-12-18) |
 | M22 | Safe operation | the nightly backup (F33); the alert on a silent collection (F34); the collection history on the admin page (F35) | **The backup and the alert are conditions of 1.0** (author answer 2026-12-04): the database is the only history and the game serves about 30 days; the collection history is no condition |
 | M8 | The numbers hold up | the opening balance (E18); the consent text in the ledger (F8) | The header named the figures, which is what makes what they omit a defect; the opening balance updates the explanation page in the same commit as its rule; it asks for a counted stock, so it follows the stock reading (order of 2026-12-04) |
 | M9 | Clear the last bottleneck | the slow-read warning (F19) | The bound of 1 s on the home server rests on an estimate, so a ledger page that crosses it should show in the log |
@@ -84,8 +84,13 @@ over HTTPS.
 ## M18: 0.6.0, once 0.5.0 is stable
 
 Slice: the migrations that close the way back to 0.4.0 run, 14 days after the guild's move on
-2026-12-11 at the earliest.
+2026-12-11 at the earliest, and the guild's stock (M21) ships with them.
 
+- [ ] The two dated logs are cut at the tag `v0.5.1` (backlog G133).
+- [ ] The four gate guards have landed before the first gate of a migration (backlog G117, G121,
+      G126, G128).
+- [ ] `ProductionSnapshotMigrationCheck` passes on the PC at the tip of each migration's pull
+      request, and again at the release over a fresh copy of production.
 - [ ] The old timestamp columns are gone (backlog D26).
 - [ ] The value sums are exact fixed-point gold, converted by one migration (backlog D25).
 - [ ] The `withdrawl` → `withdrawal` rename runs as a migration, values preserved 1:1 (backlog D9).
@@ -101,6 +106,8 @@ dependency bot's open updates.
 - [x] The dependency bot's minor and patch updates of the frontend and of the devcontainer features
       have landed.
 - [ ] The SPA builds on TypeScript 7, or the jump is rejected by decision (backlog H28).
+- [ ] The dependency bot's updates opened since 2026-12-08 have landed, jsdom 31 landed or
+      rejected by decision (backlog H31).
 - [ ] A ledger keeps the reader's place when it reloads (backlog E37).
 - [ ] `useLoad`'s guard against a superseded failure has its test (backlog B48).
 - [ ] The admin page names a member whose suspected round trips recur (backlog E30).

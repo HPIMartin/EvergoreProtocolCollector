@@ -33,7 +33,7 @@ what a decision needs in [open-questions.md](open-questions.md).
     owner's `/land <sha>`;
   - `sh hooks/sync-main` syncs local `main` with `origin/main`;
   - `hooks/pre-push` gates every push, the author's and an agent's.
-- `0.5.0` runs on the home server; its stand, rollback target and database directory are in
+- `0.5.1` runs on the home server; its stand, rollback target and database directory are in
   [build-run-deploy.md](knowledge-base/build-run-deploy.md).
 - The catalog is closed against the game: the three raw stones renamed, magic affixes normalised,
   156 entries priced as the game prices them, `Steinbrecher` and `Jagdpfeile` corrected, and
@@ -56,32 +56,55 @@ what a decision needs in [open-questions.md](open-questions.md).
   ([frontend.md](knowledge-base/frontend.md)).
 - Everything else about the built state: the [knowledge base](knowledge-base/README.md).
 
-**Next, in order** (decided 2026-12-04: both lanes of the agent seat start at once, each next
-session starting on its predecessor's landing; landings stay serialized)
+**Next, in order** (decided 2026-12-18: 0.6.0 carries the guild's stock beside the migrations;
+both lanes of the agent seat start at once, each next session starting on its predecessor's
+landing; landings stay serialized)
 
-Beside both lanes, by 2026-12-06, on the PC: the hand-over of what lives only in the Claude account
-(**H29**).
+Beside both lanes, on the PC, before the switch to the next Claude account, expected around the
+turn of the year 2026/27: the hand-over of what lives only in the Claude account (**H29**).
 
-Lane A:
+Lane A, the guild's stock, as three strands landing in this order:
 
-1. the stock page with restock warnings, as three strands landing in this order: the stock page
-   (**E50**), the thresholds with their warnings (**E51**), then what the stock page shows (**E52**).
+1. the stock page (**E50**);
+2. the thresholds with their warnings (**E51**);
+3. what the stock page shows (**E52**).
 
-Lane B, each item landing only while lane A has nothing in its gate:
+Lane B:
 
-1. TypeScript 7 (**H28**), once `typescript-eslint` accepts a stable TypeScript 7.
+1. the cut of the two dated logs owed since the tag `v0.5.1` (**G133**);
+2. four gate guards in one strand, landing only while lane A has nothing in its gate and before
+   the first gate of a migration:
+   - the fold that refuses while the dossier check refuses (**G121**);
+   - the hook that refuses a `cd` in a gate agent's commands (**G126**);
+   - the walk that keeps its red logs (**G128**);
+   - the dossier check that reads the decisions archive (**G117**);
+3. dropping the old timestamp columns (**D26**), whose first commit declares version `0.6.0`;
+   - it starts on 2026-12-26 at the earliest, 14 days after the guild's move behind the reverse
+     proxy on 2026-12-11 (build-run-deploy.md, "Which stand is running?");
+   - it starts once the author confirms that no rollback was needed since;
+4. the exact fixed-point sums (**D25**) with the key rename (**D9**), in one migration.
 
-0.6.0, once 14 days have passed without a rollback since the guild's move behind the reverse proxy
-on 2026-12-11 (build-run-deploy.md, "Which stand is running?"):
+The migrations of both lanes:
 
-- dropping the old timestamp columns (**D26**);
-- the exact fixed-point sums (**D25**) with the key rename (**D9**);
-- before its release, `ProductionSnapshotMigrationCheck` runs over a copy of production on the PC,
-  since the expectations the trader role (`V9`) added to it have not run yet, beside the rehearsal
-  of the way back over a database at `V9` (author answer 6a, 2026-12-12).
+- a migration takes the next free number at its strand's cut, and again at its rebase before the
+  landing;
+- before each migration of lane B lands, the author runs `ProductionSnapshotMigrationCheck` on the
+  PC at the tip of its pull request, by the command its hand-over names (author answer
+  2026-12-18).
 
-After these, in this order:
+The release of 0.6.0, on the PC, once the three strands of lane A and the two migrations of lane B
+have landed:
 
+- `ProductionSnapshotMigrationCheck` runs over a fresh copy of production, since the expectations
+  the trader role (`V9`) added to it have not run yet, beside the rehearsal of the way back over a
+  database at `V9` (author answer 6a, 2026-12-12);
+- its trailing `[doc]` strand cuts the two dated logs at the tag (build-run-deploy.md, "Release &
+  deploy").
+
+After the tag, in this order:
+
+- the dependency bot's updates opened since 2026-12-08 (**H31**), and TypeScript 7 (**H28**) once
+  `typescript-eslint` accepts a stable TypeScript 7;
 - the nightly backup (**F33**), the collection history on the admin page (**F35**) and the alert on
   a silent collection (**F34**);
 - the opening balance (**E18**), which follows the stock reading and starts with where each
@@ -177,8 +200,8 @@ SOLID / hexagonal §1–§3, TDD §4, BDD §5, Definition of Done §8); not rest
 | **D6** | **Refactor the `EvergoreItem` catalog in-place**: the enum of about 600 constants (941 lines) is the project's biggest file. **Decision 2026-06-19: keep it an enum** (the compile-checked recipe hard-links are valued) and **do NOT externalize** to a config/YAML file. Refactor for readability/maintainability instead, e.g.: pull the nested `Category`/`Recipe`/`Ingredient` types into their own files; add concise recipe/ingredient factory helpers to shorten each constant; group constants. Approach TBD with the author. Any change **must** keep a **golden-master test** asserting `getStorageValue`/`getWithdrawlValue` are unchanged for all items | Tame the biggest file without losing the type-safe cross-references; eases value maintenance (relates to **D-3**) | A golden-master test asserts `getStorageValue`/`getWithdrawlValue` unchanged for all items (1:1) | not estimated |
 | **D11** | **Exception & logging hygiene, dead code** (setup review 2026-07-03): `ExceptionWrapper` catches `Throwable` and rethrows bare `RuntimeException`; adapters throw bare `RuntimeException` past the curated `exceptions/` hierarchy (`Browser`, `DiscFileLoader`, `ResourceFileLoader`, `TransferTypeDatabaseVisitor`); `Slf4jLogger` does a full stack-walk with a hard-coded index on every log call; dead code (`Entry.print()`, the `toBeParsed.txt` placeholder baked into the jar, the unreachable `onUnknown` in the exception visitor). **`GuildCollection.scrape()`'s broad `catch (RuntimeException)` around `dataExtractor.loadData()` is a confirmed additional instance** (falsifier-robustness finding 2026-09-04): it cannot distinguish an ordinary scrape failure from a programming defect inside `loadData()`, both are swallowed and recorded identically as a routine scrape failure. **Ledger-index gate 2026-09-27:** `DatabaseMigration.migrate()` lets Flyway's `FlywayMigrateException` pass the curated hierarchy as well, so a failed migration reaches the boot as a raw library exception | Swallowed interrupts and bare exceptions defeat the curated error model; dead code violates the working agreements | Interrupt flag restored; adapters use `exceptions/`; dead code gone | M |
 | **D18** | **Pre-group the recompute's aggregation in SQL instead of loading every row into the JVM** (author proposal 2026-09-03, measured the same day): the evaluator loads all of an avatar's entries as objects and values them one by one, so both memory and time grow linearly with the log forever, the OOM path once the ledgers outgrow the heap. The valuation is **linear** in `quantity × quality`, so it factors exactly: `Σ storageValue(item) · quantity · quality/100 = storageValue(item)/100 · Σ(quantity · quality)`. A `GROUP BY avatar, name, type` with `SUM(quantity * quality)` therefore loses **nothing** and needs no `quality` in the key. Measured on the production snapshot: **4,510** storage groups and **47** bank groups instead of 245,072 rows (54× fewer), the whole guild in one statement in **~160 ms**, and the integer sums stay exact (largest group 225,941,200, far from int64). Group count grows with avatars × items × types, **not** with the log length. Hexagonally clean: SQL sums raw facts, the domain keeps the valuation rule (item value, category factor, recipe walk). The new read method lands once, on the ledger port and its database base. Shares its shape with **E12**'s windowed aggregation: the same query plus a `WHERE` on `timeStamp` | A precompute whose cost and memory grow without bound will eventually fail rather than merely be slow, and the fix makes it grow with the catalog instead | The recompute reads pre-grouped sums, never whole ledgers; per-avatar values stay identical to today's on the production snapshot (1:1); memory no longer scales with row count; the round-trip detection, which needs every storage movement with its time (the 48-hour window of `RoundTripDetector`, younger than this row), keeps its per-entry rows or is reworked in the same strand | M |
-| **D25** | **Keep the value sums in exact fixed-point gold** (author decision 2026-09-30, from the rounding gate): the recompute adds and the read side subtracts `double`s, so a half that only a floating-point error produces rounds either way (`0,7` in and `0,2` out serve `0` where `0,5` rounds to `1`), and a non-finite stored sum would be served as `0` or saturated without a failure; the exact unit breaks the release comparison, whose `read_exact_sums` in `release/exact_sums.py` reads every sum as gold, the four storage sums with `float()` | The rounding rule is decided in decimal gold; only exact arithmetic end to end, in the recompute and on the read side, holds it for every half | The meta store holds the sums in an exact unit (e.g. thousandths of a gold as `long`), a migration converts the stored sums, `Contribution` and the read side compute on it, a test pins `0,7 - 0,2` to `1`, and the snapshot's served figures are unchanged; the release comparison under `release/` reads the exact unit | M |
-| **D26** | **Drop the old timestamp columns once 0.5.0 is stable** (author decision 2026-10-15; with 0.6.0 by author answer 1a, 2026-10-25; stable means 14 days without a rollback since the guild moved to the HTTPS address, author answers 2026-12-04, a move made on 2026-12-11, see build-run-deploy.md, "Which stand is running?"): 0.5.0 keeps every time as an instant, and the `timeStamp` text columns and the old form of `last_updated` stay only so that 0.4.0 can still run on the database; a migration drops them, and 0.5.0's writes to them go | The old columns double every write and keep the old format's hazard in the file | The old columns are gone and nothing writes or reads them; every figure is unchanged on a snapshot copy; build-run-deploy.md states that the way back to a release before 0.5.0 is closed | S |
+| **D25** | **Keep the value sums in exact fixed-point gold** (author decision 2026-09-30, from the rounding gate): the recompute adds and the read side subtracts `double`s, so a half that only a floating-point error produces rounds either way (`0,7` in and `0,2` out serve `0` where `0,5` rounds to `1`), and a non-finite stored sum would be served as `0` or saturated without a failure; the exact unit breaks the release comparison, whose `read_exact_sums` in `release/exact_sums.py` reads every sum as gold, the four storage sums with `float()` | The rounding rule is decided in decimal gold; only exact arithmetic end to end, in the recompute and on the read side, holds it for every half | The meta store holds the sums in an exact unit (e.g. thousandths of a gold as `long`), a migration converts the stored sums, `Contribution` and the read side compute on it, a test pins `0,7 - 0,2` to `1`, and the snapshot's served figures are unchanged, which the author checks on the PC at the tip of the pull request before the landing (author answer 2026-12-18); the release comparison under `release/` reads the exact unit | M |
+| **D26** | **Drop the old timestamp columns once 0.5.0 is stable** (author decision 2026-10-15; with 0.6.0 by author answer 1a, 2026-10-25; stable means 14 days without a rollback since the guild moved to the HTTPS address, author answers 2026-12-04, a move made on 2026-12-11, see build-run-deploy.md, "Which stand is running?"): 0.5.0 keeps every time as an instant, and the `timeStamp` text columns and the old form of `last_updated` stay only so that 0.4.0 can still run on the database; a migration drops them, and 0.5.0's writes to them go | The old columns double every write and keep the old format's hazard in the file | The old columns are gone and nothing writes or reads them; every figure is unchanged on a snapshot copy, which the author checks on the PC at the tip of the pull request before the landing (author answer 2026-12-18); build-run-deploy.md states that the way back to a release before 0.5.0 is closed | S |
 
 ## Epic E: Product, replace the Google Sheet `P2→P3`  *(in scope, full parity; no time pressure)*
 
@@ -276,6 +299,7 @@ The project doubles as an example of clean, AI-assisted development, so the "how
 | **G130** | **The playbook names a step past a rebase's conflict stop that runs unattended** (seat: agent) (author answer 3a, 2026-12-12): the playbook and the fold refusal name `GIT_EDITOR=true git -C <worktree> rebase --continue`, but whether the shell guard lets that spelling through was never tried; at the conflict stop of the trader role's rebase (2026-12-12) `-c core.editor` was refused, and a plain `git -C <worktree> rebase --continue` went through without an editor | A recipe that the guard may refuse leads an agent at a conflict stop into trying other spellings, which the rules forbid | The spelling the playbook and `agent/fold` name is tried under the guard and is one that passes, or the guard admits it; the playbook names only that spelling | S |
 | **G131** | **`hooks/sync-main` runs without a `cd`** (seat: agent) (author answer 4a, 2026-12-12): it reads the repository of the current directory, and a session that sits in a worktree cannot `cd` into the primary checkout, so its local `main` stays behind `origin/main` until the session happens to sit in the primary checkout | Every review panel notes the lagging `main`, and a session sitting in a worktree skips the sync the handbook asks for at its fixed points | `hooks/sync-main` takes the primary checkout from its own place or as an argument and syncs it from any directory, pinned by its self-test; the handbook and CLAUDE.md name the spelling | S |
 | **G132** | **The lows the trader role's follow-up gate left** (seat: agent): the passing round 3 of `claude/trader-role-followups` raised only lows, filed here (handbook §9): (1) no self-test holds that every migration creating or rebuilding the `account` table stands on `gate/authentication-surface` (the playbook bullet under "`falsifier-security` joins wherever the diff touches the authentication surface" names the duty, `gate/self-test` checks only that each line starts a tracked path); (2) the commit "Name the security lens's volume owner and seeded accounts in its definition" touches only `.claude/` and `docs/` but carries no `[doc]` tag, left until the rewording mode of the fold (**G125**) or the author's consent; (3) the re-copy after a failed `PRAGMA quick_check` in the seeding steps of `.claude/agents/falsifier-security.md` (step 2) has no cap, for example at most twice, then the account classes go under `notExercised:` | A round whose findings are all low ends the panel and files them in one row | Each of the three is fixed or closed with a reason; (1) by a `gate/self-test` case that fails where such a migration lacks its line | S |
+| **G133** | **Cut the two dated logs at the tag `v0.5.1`** (seat: agent): the release 0.5.1 left out step 10 of the release checklist ([build-run-deploy.md](knowledge-base/build-run-deploy.md), "Release & deploy"), so the decision rows up to the tag and the learnings older than seven days at the tag still stand in the two logs; on 2026-12-18 the read set held 394,790 bytes | Every session reads the two logs at its start, and the read set's threshold is 300,000 bytes (open-questions.md, 2026-12-04, the cut of the two dated logs) | The rows the logs' intros let go stand verbatim in the archives, every pointer to a moved row still leads to it, and the hand-over names the read set before and after | S |
 
 ## Epic H: Dev environment & virtualization `P0→P2`
 
@@ -298,8 +322,9 @@ See [knowledge-base/dev-environment.md](knowledge-base/dev-environment.md).
 | **H25** | **Carry the agent image self-test's fence leniency back to the template** (seat: PC), the author's: the `Dockerfile` case of `.devcontainer/agent/self-test`, taken whole from template 5.1, drops every line that opens with `# MODULE ` or `# /MODULE `, whatever its module name or pairing, and expects `ENV AGENT_WORKTREES=""` wherever `devcontainer.json` holds `"AGENT_WORKTREES"`, a commented-out key included | A Dockerfile whose `ENV` line stands outside its `volumes` fence, or that holds a stray fence of another name, passes the case; a commented-out key asks for the line, which fails safe | The template's next version checks the fence's name and pairing around the line, and the project takes it with the next upgrade | S |
 | **H26** | **Split the restart sub-bullet of the agent container's init** (seat: agent): under "Docker on the agent seat" in [dev-environment.md](knowledge-base/dev-environment.md), "A restart only clears the finished children; they pile up again." holds two facts, a DOC-1 residue the 5.1 upgrade's last doc-reviewer run filed as low | One fact a bullet keeps the line findable and its claim checkable | The restart's effect and the pile-up stand as two sub-bullets | S |
 | **H28** | **Decide and make the jump to TypeScript 7** (seat: agent): the bot's branch from `~6.0.3` to `~7.0.2` has stood open since 2026-08-01; a major version of the compiler can change what the SPA's build and `typescript-eslint` accept, so it is a strand of its own behind the minor and patch updates; `typescript-eslint` 8.75.0 accepts TypeScript `>=4.8.4 <6.1.0` only, so the jump raises it together with the compiler; it waits until `typescript-eslint` accepts a stable TypeScript 7, the bot's pull request #2 staying open ([open-questions.md](open-questions.md), 2026-12-08) | A major jump inside a refresh strand turns its gate red for reasons the refresh does not explain | The SPA builds, lints and tests green on TypeScript 7, or the jump is rejected by decision and the bot's pull request is closed | S |
-| **H29** | **Hand over what lives only in the Claude account before it ends** (seat: PC), the author's with a session, as this project's share of the move to the next account he prepares across his projects (author statement 2026-12-04): the Claude account the PC and the agent seat are logged in with is not assured from 2026-12-07 (author statement 2026-11-27); with it go its published plan and explanation pages, its Remote Control sessions and every session context, and a strand whose tip stands only in the agent container needs a logged-in session to finish | After the switch to another account only the repository and local files carry the plan | By 2026-12-06 the pages worth keeping are saved as local files or their content stands in the KB, no strand stands unpushed on the seat and one still in its gate has an open pull request, the seat is logged in with the account that follows, every open decision of a running session stands in open-questions.md, and what a session kept where only the account reaches it stands in the repository or on a disk the next account reads | S |
+| **H29** | **Hand over what lives only in the Claude account before it ends** (seat: PC), the author's with a session, as this project's share of the move to the next account he prepares across his projects (author statement 2026-12-04): the Claude account the PC and the agent seat are logged in with is not assured from 2026-12-07 (author statement 2026-11-27); with it go its published plan and explanation pages, its Remote Control sessions and every session context, and a strand whose tip stands only in the agent container needs a logged-in session to finish | After the switch to another account only the repository and local files carry the plan | Before the switch to the next account, expected around the turn of the year 2026/27 (author answer 2026-12-18), the pages worth keeping are saved as local files or their content stands in the KB, no strand stands unpushed on the seat and one still in its gate has an open pull request, the seat is logged in with the account that follows, every open decision of a running session stands in open-questions.md, and what a session kept where only the account reaches it stands in the repository or on a disk the next account reads | S |
 | **H30** | **Tidy the helpers of the browser profile pins** (seat: agent): the test helper `FirefoxProfile` shares its simple name with Selenium's `org.openqa.selenium.firefox.FirefoxProfile`; `BrowserProfileLocationTest` holds a fourth copy of the check for a firefox on the `PATH`, beside `DashboardBrowserSmokeTest`, `DockerBrowserSmokeTest` and `BrowserChoice`; `FirefoxProfile.browsersDirectoryOfThisCheckout()` is compared with the profile as text, so a checkout reached through a symlink turns both pins red without a defect | A reader takes the helper for Selenium's class, four copies of one check drift apart, and a false red costs a session | The helper carries a name of its own, one helper tells all four callers whether a firefox is on the `PATH`, and the pins compare real paths | S |
+| **H31** | **Land the dependency bot's updates opened since 2026-12-08** (seat: agent): the frontend's minor and patch group (pull request #126), the devcontainer's `docker-outside-of-docker` feature (#125) and jsdom 31 (#117), a major; each lands as a strand through the hooks and the gate, never by the merge button of its pull request | An update left open ages, and the bot's next group supersedes it | `main` carries the two groups, jsdom 31 has landed or is rejected by decision, and each superseded pull request is closed | S |
 
 ---
 
