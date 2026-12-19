@@ -14,6 +14,7 @@ import dev.schoenberg.evergore.protocolParser.acceptance.world.GameStock;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.LedgerFaults;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.ScenarioTime;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.ServiceLog;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.APP_ZONE;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -53,6 +54,13 @@ public class CollectionSteps {
 	public void theDailyCollectionRanAt(LocalDateTime moment) {
 		time.setTo(moment);
 		runTheCollection();
+	}
+
+	@Given("the daily collection ran at {moment} and could not read the guild's stock")
+	public void theDailyCollectionRanAtAndCouldNotReadTheStock(LocalDateTime moment) {
+		stock.doesNotServe(Storage.STADTLAGER);
+		theDailyCollectionRanAt(moment);
+		stock.servesAgain(Storage.STADTLAGER);
 	}
 
 	private void runTheCollection() {

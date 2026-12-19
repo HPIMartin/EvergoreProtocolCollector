@@ -176,6 +176,10 @@ Five top-level folders under `frontend/src/`:
     - The protocol API's `stock()` reads `/api/v1/stock` and `/api/v1/stock/last-failure`.
     - An item name is rendered as text.
     - The frame offers "Bestand" right after "Übersicht" to every login.
+    - A 404 from `/api/v1/stock` is the state "Der Bestand wurde noch nicht gelesen." (no "Stand",
+      no figures), not a load failure.
+    - A failed reading newer than the newest reading's start, or with no reading kept, is named
+      above the stock as "Der Bestand konnte am … nicht gelesen werden."
   - `/admin` and `/password` are below.
   - Every path not named here renders the notice `Für <path> gibt es keine Ansicht.`, so a typo in
     a bookmark says so instead of showing an empty page.

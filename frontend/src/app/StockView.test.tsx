@@ -205,6 +205,79 @@ describe('StockView', () => {
     expect(bold).toBeNull()
   })
 
+  it('says the stock was not read yet, and shows none, where no reading is kept', async () => {
+    await shown({ stock: null, lastFailure: null })
+
+    const text = content()
+
+    expect(text).toContain('Der Bestand wurde noch nicht gelesen.')
+    expect(text).not.toContain('Stand:')
+    expect(text).not.toContain('Gildenkasse')
+    expect(text).not.toContain('Stadtlager')
+    expect(text).not.toContain('Gildenlager')
+  })
+
+  it('names no failed reading where none failed and no stock is kept', async () => {
+    await shown({ stock: null, lastFailure: null })
+
+    const text = content()
+
+    expect(text).toContain('Der Bestand wurde noch nicht gelesen.')
+    expect(text).not.toContain('Der Bestand konnte')
+  })
+
+  it('names the failed reading with its moment where no stock is kept', async () => {
+    await shown({
+      stock: null,
+      lastFailure: new Date('2026-01-02T04:00:00Z'),
+    })
+
+    const text = content()
+
+    expect(text).toContain(
+      'Der Bestand konnte am 02.01.2026 05:00 nicht gelesen werden.',
+    )
+  })
+
+  it('names a failed reading newer than the stock above the stock, which keeps its own moment', async () => {
+    await shown({
+      stock: stockOf([holding('Eisenbarren', 12)], [], 2500),
+      lastFailure: new Date('2026-01-03T04:00:00Z'),
+    })
+
+    const text = content()
+    const notice = text.indexOf(
+      'Der Bestand konnte am 03.01.2026 05:00 nicht gelesen werden.',
+    )
+    const moment = text.indexOf('Stand: 02.01.2026 05:00')
+
+    expect(notice).toBeGreaterThan(-1)
+    expect(notice).toBeLessThan(moment)
+    expect(text).not.toContain('Stand: 03.01.2026 05:00')
+    expect(text).toContain('Gildenkasse: 2.500 Gold')
+  })
+
+  it.each([
+    ['older than', '2026-01-02T04:00:00Z', false],
+    ['at the very moment of', '2026-01-03T04:00:00Z', false],
+    ['one millisecond after', '2026-01-03T04:00:00.001Z', true],
+    ['newer than', '2026-01-04T04:00:00Z', true],
+  ])(
+    'names a failed reading only where it is newer than the stock: a failure %s the stock',
+    async (_, failedAt, named) => {
+      await shown({
+        stock: stockOf([], [], 0, '2026-01-03T04:00:00Z'),
+        lastFailure: new Date(failedAt),
+      })
+
+      const text = content()
+      const failureNamed = text.includes('Der Bestand konnte')
+
+      expect(text).toContain('Stand: 03.01.2026 05:00')
+      expect(failureNamed).toBe(named)
+    },
+  )
+
   it('shows a failed load as the overview does', async () => {
     render(
       <LoginNavigation value={() => undefined}>

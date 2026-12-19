@@ -1,5 +1,6 @@
 import type { ProtocolApi } from '../api'
 import type { Stock, StockHolding } from '../domain'
+import { failureToName } from '../domain'
 import { formatCount, formatGold, formatTimestamp } from '../ui'
 
 import { LoadedView } from './LoadedView.tsx'
@@ -17,11 +18,28 @@ export function StockView({ api }: StockViewProps) {
     <section data-testid="stock-page">
       <h2 data-testid="view-title">Bestand</h2>
       <LoadedView load={load}>
-        {(page) =>
-          page.stock === null ? null : <StockReading stock={page.stock} />
-        }
+        {(page) => (
+          <>
+            <FailedReading failedAt={failureToName(page)} />
+            {page.stock === null ? (
+              <p>Der Bestand wurde noch nicht gelesen.</p>
+            ) : (
+              <StockReading stock={page.stock} />
+            )}
+          </>
+        )}
       </LoadedView>
     </section>
+  )
+}
+
+function FailedReading({ failedAt }: { readonly failedAt: Date | null }) {
+  if (failedAt === null) {
+    return null
+  }
+
+  return (
+    <p>{`Der Bestand konnte am ${formatTimestamp(failedAt.toISOString())} nicht gelesen werden.`}</p>
   )
 }
 

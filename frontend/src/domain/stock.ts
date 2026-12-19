@@ -16,3 +16,12 @@ export interface StockPage {
   readonly stock: Stock | null
   readonly lastFailure: Date | null
 }
+
+export function failureToName(page: StockPage): Date | null {
+  const { stock, lastFailure } = page
+  if (lastFailure === null) {
+    return null
+  }
+
+  return stock === null || lastFailure > stock.readAt ? lastFailure : null
+}
