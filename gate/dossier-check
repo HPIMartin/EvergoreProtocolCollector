@@ -46,6 +46,7 @@ doc_debt_heading='## Doc debt: wrong text left over'
 usage() {
 	printf 'usage: gate/dossier-check [--base <commit>] <strand worktree> <tip>\n' >&2
 	printf '       gate/dossier-check --phase <strand worktree>\n' >&2
+	printf '       gate/dossier-check --fold <strand worktree> <reviewed tip>\n' >&2
 	printf '       gate/dossier-check --walk-log <strand worktree> <commit>\n' >&2
 	printf '       gate/dossier-check --wip <strand worktree> <commit>\n' >&2
 	printf '       gate/dossier-check --walk-green <strand worktree> <commit> <log>\n' >&2
@@ -276,6 +277,7 @@ case "${1:-}" in
 esac
 
 phase=no
+fold=no
 stacked_base=
 case "${1:-}" in
 	--phase)
@@ -283,6 +285,15 @@ case "${1:-}" in
 		phase=yes
 		worktree=$2
 		tip_ref=HEAD
+		;;
+	# The check agent/fold runs before it folds: the full check at the tip the round's reviewer
+	# judged, without the freeze leg, since the fix to fold already stands on that tip, and with the
+	# tracing of the findings raised at that tip left to the fold, since a fold is what traces them.
+	--fold)
+		[ $# -eq 3 ] || usage
+		fold=yes
+		worktree=$2
+		tip_ref=$3
 		;;
 	--base)
 		[ $# -eq 4 ] || usage
@@ -306,6 +317,7 @@ failing_reports=
 rejected_findings=0
 red_walks=
 red_keys=
+left_to_fold=0
 
 leg_off() { legs_off="${legs_off:+$legs_off; }$1"; }
 
@@ -319,9 +331,24 @@ refuse() {
 	refusals=$((refusals + 1))
 }
 
+# The tracing of a finding the report raised at the tip under review: in the fold check it is left
+# to the fold, which traces it, and counted; any other time it is a refusal.
+refuse_tracing() {
+	if [ "$fold" = yes ] && [ "$1" = "$tip" ]; then
+		left_to_fold=$((left_to_fold + 1))
+	else
+		refuse finding "$2"
+	fi
+}
+
 verdict() {
 	if [ "$refusals" -eq 0 ] && [ "$phase" = yes ]; then
 		printf 'dossier-check: PHASE PASS %s over %s\n' "$tip" "$base"
+		exit 0
+	fi
+	if [ "$refusals" -eq 0 ] && [ "$fold" = yes ]; then
+		printf "dossier-check: FOLD PASS %s on %s %s; %s tracing refusal(s) of the round's own findings left to the fold\n" \
+			"$tip" "$base_ref" "$base_tip" "$left_to_fold"
 		exit 0
 	fi
 	# PASS says the evidence is consistent, not that every report passed: a report whose own verdict
@@ -337,6 +364,8 @@ verdict() {
 	fi
 	if [ "$phase" = yes ]; then
 		printf 'dossier-check: FAIL, %s refusal(s); do not hand the phase back\n' "$refusals"
+	elif [ "$fold" = yes ]; then
+		printf 'dossier-check: FAIL, %s refusal(s); do not fold\n' "$refusals"
 	else
 		printf 'dossier-check: FAIL, %s refusal(s); do not close the panel round\n' "$refusals"
 	fi
@@ -437,7 +466,7 @@ done <<COMMITS
 $commits
 COMMITS
 
-if [ "$phase" = no ]; then
+if [ "$phase" = no ] && [ "$fold" = no ]; then
 	head=$(in_worktree rev-parse HEAD)
 	[ "$head" = "$tip" ] \
 		|| refuse freeze "the strand worktree is checked out at $head, not at the tip under review $tip (handbook §7)"
@@ -1660,9 +1689,9 @@ for report in "$dossier"/lens-*.md "$dossier/doc-reviewer.md" "$dossier/reviewer
 	' "$findings_file") || traces=-1
 	traced=${traces%% *}
 	[ "$raised" -eq "$traced" ] \
-		|| refuse finding "$label raises $raised finding(s), but findings.txt traces $traced as $name-<n> (handbook §9)"
+		|| refuse_tracing "$judged" "$label raises $raised finding(s), but findings.txt traces $traced as $name-<n> (handbook §9)"
 	for n in ${traces#"$traced"}; do
-		refuse finding "findings.txt does not trace $name-$n exactly once (handbook §9)"
+		refuse_tracing "$judged" "findings.txt does not trace $name-$n exactly once (handbook §9)"
 	done
 done
 if [ -f "$dossier/lens-security.md" ]; then
@@ -1768,6 +1797,11 @@ if [ -n "$findings_lines" ]; then
 					if [ -n "$judged" ] && in_worktree merge-base --is-ancestor "$rest" "$judged" 2> /dev/null; then
 						refuse finding "$id is marked fixed at '$rest', a commit the report that raised it had before it at its tip $judged: a fix lies after the tip that report judged, so re-run the report at the fixed tip (handbook §9)"
 					fi
+				elif printf '%s\n' "$rest" | grep -Eqx '[0-9a-f]{7,64}' \
+					&& in_worktree rev-parse --verify --quiet "$rest^{commit}" >/dev/null; then
+					# In the fold check the fix of a finding raised at the reviewed tip is the commit
+					# still to be folded, which the strand holds only after the fold.
+					refuse_tracing "$(report_fact "$id" 3 || true)" "$id is marked fixed at '$rest', which is no commit of the strand; a rebase rewrites a fix's SHA, so name its current one (handbook §9)"
 				else
 					refuse finding "$id is marked fixed at '$rest', which is no commit of the strand; a rebase rewrites a fix's SHA, so name its current one (handbook §9)"
 				fi

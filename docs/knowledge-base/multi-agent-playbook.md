@@ -191,6 +191,20 @@ Harness-specific history hygiene:
       already holds, and a range that holds a merge.
       - A fix to a landed commit stays a commit of its own: a fold would put copies of landed
         commits on the strand.
+    <!-- MODULE gate -->
+    - It folds only a round whose reviewer ran: it reads the tip the round reviewed from the
+      `tip:` line of the dossier's `reviewer.md`, runs
+      `sh <its checkout>/gate/dossier-check --fold <worktree> <that tip>` and folds only past its
+      `FOLD PASS`.
+      - It refuses a round without `reviewer.md`, a `reviewer.md` whose first line names no full
+        sha, a checkout without `gate/dossier-check`, and any refusal of the check, naming the
+        first and their count.
+      - The check of its checkout runs, `main`'s from the primary checkout, as for the gate
+        ("The gate dossier", "The check").
+      - Every fold of a round runs it, the second fold of the round included.
+      - Why: five feature gates folded rounds before their reviewer ran, and a required
+        `reviewer.md` kept by memory did not stop the fourth or the fifth.
+    <!-- /MODULE gate -->
     - A conflict stops the rebase where git stops it; resolve, `git -C <worktree> add` the files,
       then `GIT_EDITOR=true git -C <worktree> rebase --continue`, or `--abort`; either meets the
       classifier.
@@ -535,7 +549,18 @@ authentication surface ("Cadence").
   - the implementer, as `gate/dossier-check --phase <worktree>`, before it hands back a phase or a
     fold, which runs the base leg's history refusals (stand-ins, `[wip]` and merge commits,
     test-changing commits of one subject, the breach guard) and the doc-rules, red, mutation and
-    new-test legs over `base..HEAD` alone.
+    new-test legs over `base..HEAD` alone;
+  - `agent/fold`, before every fold, as `gate/dossier-check --fold <worktree> <reviewed tip>`
+    (the FAIL-loop section above):
+    - the full check at the tip the round's `reviewer.md` names, without the freeze leg, since the
+      fix to fold stands on that tip;
+    - a report raised at that tip may leave its findings untraced, or traced as `fixed` at a
+      commit the strand holds only after the fold: the fold traces them;
+    - a `fixed` sha that names no commit at all is refused even so;
+    - every other refusal stands, a missing `reviewer.md`, an untraced finding of an earlier tip's
+      report and a finding traced to a backlog row the tip lacks included;
+    - it prints `dossier-check: FOLD PASS <tip> …; <n> tracing refusal(s) of the round's own
+      findings left to the fold`, or `do not fold` after the refusals.
 - **The PASS line** names every leg that is off: the security leg while neither the base nor the
   tip holds `gate/authentication-surface`, or when the strand removes the list its base holds (as
   off after the strand where the base's list still calls for the report), and a walk, docs-guard,

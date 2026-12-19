@@ -2674,6 +2674,91 @@ if new_strand f_rejected_archive_planner_row; then
 	check "a finding of a failing report rejected with the date of an archived row that is no author decision is refused" "$r"
 fi
 
+# The check agent/fold runs before it folds: the round's dossier at the tip its reviewer judged,
+# with a fix committed on top of it.
+fold_check() {
+	"$checker" --fold "$repo" "$@" > "$work/out" 2>&1
+}
+
+fix_on_top() {
+	write_file src/main/Feature.java 'class Feature {' '	int fixed;' '}'
+	commit_all 'Fix the act'
+	fix_sha=$(tip)
+}
+
+if new_strand fold_untraced; then
+	failing_review
+	fix_on_top
+	if fold_check "$tip_sha" && printed "^dossier-check: FOLD PASS $tip_sha on " \
+		&& printed "; 2 tracing refusal(s) of the round's own findings left to the fold\$"; then
+		r=0
+	else
+		r=1
+	fi
+	check "the fold check passes the reviewed tip whose only refusal is the round's own untraced finding, a fix on top" "$r"
+fi
+
+if new_strand fold_fixed_ahead; then
+	failing_review
+	fix_on_top
+	write_file gate.local.d/findings.txt "tip: $tip_sha" 'round: 1' "reviewer-1 fixed $fix_sha"
+	if fold_check "$tip_sha" && printed "^dossier-check: FOLD PASS $tip_sha on "; then r=0; else r=1; fi
+	check "the fold check passes a finding of the round traced as fixed at the fix still to be folded" "$r"
+fi
+
+if new_strand fold_fixed_nowhere; then
+	failing_review
+	fix_on_top
+	write_file gate.local.d/findings.txt "tip: $tip_sha" 'round: 1' 'reviewer-1 fixed deadbeef'
+	if ! fold_check "$tip_sha" && printed "^refused \[finding\]: reviewer-1 is marked fixed at 'deadbeef', which is no commit of the strand"; then r=0; else r=1; fi
+	check "the fold check refuses a finding of the round traced as fixed at a sha that names no commit" "$r"
+fi
+
+if new_strand fold_no_reviewer; then
+	failing_review
+	fix_on_top
+	step mv gate.local.d/reviewer.md "$work/$case_name-reviewer.md"
+	if ! fold_check "$tip_sha" && printed '^refused \[lens\]: .*so the gate needs reviewer.md' \
+		&& printed '^dossier-check: FAIL, 1 refusal(s); do not fold$'; then
+		r=0
+	else
+		r=1
+	fi
+	check "the fold check refuses a round without reviewer.md" "$r"
+fi
+
+if new_strand fold_earlier_round; then
+	lens_with_findings '  - {severity: med, where: A.java:3, why: one}'
+	write_file docs/guide.md '# Guide'
+	commit_all '[doc] Add the guide'
+	tip_runs
+	failing_review
+	fix_on_top
+	if ! fold_check "$tip_sha" && printed '^refused \[finding\]: lens-robustness.md raises 1 finding(s), but findings.txt traces 0' \
+		&& ! printed '^refused \[finding\]: reviewer.md'; then
+		r=0
+	else
+		r=1
+	fi
+	check "the fold check refuses an untraced finding of a report an earlier tip raised" "$r"
+fi
+
+if new_strand fold_wrong_trace; then
+	failing_review
+	fix_on_top
+	findings 'reviewer-1 backlog G42'
+	if ! fold_check "$tip_sha" && printed "^refused \[finding\]: reviewer-1 is traced to backlog row 'G42'"; then r=0; else r=1; fi
+	check "the fold check refuses a finding of the round traced to a backlog row the tip lacks" "$r"
+fi
+
+if new_strand fold_other_leg; then
+	failing_review
+	step mv "$("$dossier_check" --walk-log "$repo" "$tip_sha")" "$work/$case_name-walk.log"
+	fix_on_top
+	if ! fold_check "$tip_sha" && printed '^refused \[walk\]: '; then r=0; else r=1; fi
+	check "the fold check refuses a round any other leg refuses" "$r"
+fi
+
 if new_strand p_names_failing; then
 	lens_with_findings '  - {severity: med, where: A.java:3, why: one}'
 	findings 'robustness-1 backlog G99'

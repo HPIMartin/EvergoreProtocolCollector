@@ -4,6 +4,10 @@
 # worktree in the middle of a rebase, naming the way on, a branch outside the prefix below,
 # uncommitted changes, a target that is no ancestor, a target main or origin/main already holds,
 # and a range that holds a merge.
+# MODULE gate
+# With the gate module it also refuses a round whose reviewer.md is missing or at whose reviewed
+# tip gate/dossier-check --fold, of the checkout this script lies in, does not pass.
+# /MODULE gate
 set -u
 
 # > **ADAPT:** the prefix of the agent branches (handbook §7, "Branching"); /adopt sets it.
@@ -53,6 +57,36 @@ for landed in refs/heads/main refs/remotes/origin/main; do
 		|| refuse "the target is on ${landed#refs/*/}, and a fold would rewrite a landed commit; keep the fix as a commit of its own"
 done
 [ -z "$(git -C "$worktree" rev-list --merges "$base..$head")" ] || refuse 'the range from the target to the fix holds a merge'
+
+# MODULE gate
+# A round folds only after its reviewer ran: the gate/dossier-check of the checkout this script lies
+# in judges the round at the tip its reviewer.md names, and may leave to the fold nothing but the
+# tracing of the findings raised at that tip (multi-agent-playbook.md, "FAIL-loop rules").
+review="$worktree/gate.local.d/reviewer.md"
+[ -f "$review" ] \
+	|| refuse "no reviewer.md in $worktree/gate.local.d, so the round's reviewer has not run: save its report, then fold once gate/dossier-check passes at its tip"
+opening=$(sed -n '1p' "$review" | tr -d '\r')
+case "$opening" in
+	'tip: '*) reviewed=${opening#tip: } ;;
+	*) reviewed= ;;
+esac
+case "$reviewed" in *[!0-9a-f]*) reviewed= ;; esac
+[ "${#reviewed}" -eq 40 ] || [ "${#reviewed}" -eq 64 ] \
+	|| refuse "$review does not open with 'tip: <full sha>', so the tip its round reviewed is not known"
+check="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)/gate/dossier-check"
+[ -f "$check" ] || refuse "no gate/dossier-check at $check, so the round is not shown to pass at its reviewed tip"
+checked=0
+verdict=$(sh "$check" --fold "$worktree" "$reviewed" 2>&1) || checked=$?
+case "$checked" in
+	0) ;;
+	1)
+		first=$(printf '%s\n' "$verdict" | sed -n '/^refused /{p;q;}')
+		count=$(printf '%s\n' "$verdict" | sed -n 's/^dossier-check: FAIL, \([0-9]*\) refusal.*/\1/p')
+		refuse "gate/dossier-check refuses the round at its reviewed tip $reviewed (${count:-?} refusal(s)), first '$first'; run it with --fold $worktree $reviewed for all"
+		;;
+	*) refuse "gate/dossier-check exited $checked at the reviewed tip $reviewed, so the round is not shown to pass: $(printf '%s\n' "$verdict" | sed -n '1p')" ;;
+esac
+# /MODULE gate
 
 FOLD_SELF=$(realpath "$0") FOLD_HEAD=$head FOLD_TARGET=$target GIT_SEQUENCE_EDITOR='sh "$FOLD_SELF" --edit-todo' \
 	git -C "$worktree" -c core.abbrev=no -c rebase.updateRefs=false rebase -i "$base"

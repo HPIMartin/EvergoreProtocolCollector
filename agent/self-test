@@ -95,11 +95,41 @@ fold="$work/fold-copy/fold"
 mkdir -p "$work/fold-copy"
 sed "s#^branch_prefix=.*#branch_prefix='claude/'#" "$fold_live" > "$fold"
 
+# MODULE gate
+# agent/fold runs the gate/dossier-check of the checkout it lies in, at ../gate/ beside it, so every
+# copy of the fold below $work meets a stub there: it records each call and answers as
+# FOLD_CHECK_ANSWER says, a pass by default.
+fold_check_stub() {
+	mkdir -p "$1"
+	printf '%s\n' '#!/bin/sh' 'printf "%s\n" "$*" >> "$FOLD_CHECK_CALLS"' \
+		'case "${FOLD_CHECK_ANSWER:-pass}" in' \
+		'	pass) printf "dossier-check: FOLD PASS %s\n" "$3"; exit 0 ;;' \
+		'	refuse) printf "refused [walk]: a commit has no full-suite log\n"; printf "refused [lens]: the gate needs lens-domain.md\n"; printf "dossier-check: FAIL, 2 refusal(s); do not fold\n"; exit 1 ;;' \
+		'	broken) printf "dossier-check: no awk on PATH\n" >&2; exit 2 ;;' \
+		'esac' > "$1/dossier-check"
+}
+fold_check_stub "$work/gate"
+FOLD_CHECK_CALLS="$work/fold-check-calls"
+export FOLD_CHECK_CALLS
+# /MODULE gate
+
 commit_file() {
 	printf '%s\n' "$3" > "$1/$2"
 	git -C "$1" add "$2"
 	git -C "$1" commit -q -m "$4"
 }
+
+# The round whose fix a fold folds, reviewed at the head before the fix; with the gate module the
+# round has a reviewer.md, and the stub check no call yet.
+review_round() { :; }
+# MODULE gate
+review_round() {
+	reviewed=$(git -C "$repo" rev-parse HEAD)
+	mkdir -p "$repo/gate.local.d"
+	printf 'tip: %s\n' "$reviewed" '- `verdict: FAIL`' > "$repo/gate.local.d/reviewer.md"
+	: > "$FOLD_CHECK_CALLS"
+}
+# /MODULE gate
 
 new_fold_repo() {
 	main="$work/fold-$1-main"
@@ -112,6 +142,7 @@ new_fold_repo() {
 	commit_file "$repo" b.txt 1 B
 	commit_file "$repo" c.txt 1 C
 	target=$(git -C "$repo" rev-parse HEAD~1)
+	review_round
 	commit_file "$repo" b.txt 2 D
 	fix_tree=$(git -C "$repo" rev-parse 'HEAD^{tree}')
 	before=$(git -C "$repo" rev-parse HEAD)
@@ -193,6 +224,9 @@ expect_folded 'agent/fold folds in a repository of SHA-256 commits'
 new_fold_repo quoted-path
 mkdir -p "$work/it's/agent"
 if [ -f "$fold" ]; then cp "$fold" "$work/it's/agent/fold"; fi
+# MODULE gate
+fold_check_stub "$work/it's/gate"
+# /MODULE gate
 fold_script="$work/it's/agent/fold"
 run_fold "$target"
 fold_script=
@@ -331,7 +365,8 @@ r=0
 [ "$status" -ne 0 ] && [ "$(cat "$work/todo")" = 'pick 1 A' ] || r=1
 check 'agent/fold edits no todo without the commits it moves' "$r"
 
-fold_bot="$work/fold-bot"
+fold_bot="$work/fold-bot/fold"
+mkdir -p "$work/fold-bot"
 sed "s#^branch_prefix=.*#branch_prefix='bot/'#" "$fold" > "$fold_bot"
 new_fold_repo prefix-refused
 fold_script=$fold_bot
@@ -347,6 +382,64 @@ fold_script=$fold_bot
 run_fold "$target"
 fold_script=
 expect_folded 'agent/fold folds on a branch under the prefix its block names'
+
+# MODULE gate
+# A round folds only after its reviewer ran: the fold asks the gate/dossier-check of its own
+# checkout about the tip the round's reviewer.md names, and folds only past its pass.
+new_fold_repo checked
+run_fold "$target"
+expect_folded 'agent/fold folds once the dossier check passes the round'
+r=0
+[ "$(cat "$FOLD_CHECK_CALLS")" = "--fold $repo $reviewed" ] || r=1
+check 'agent/fold runs the dossier check of its checkout at the tip the round reviewer.md names' "$r"
+
+new_fold_repo no-reviewer
+mv "$repo/gate.local.d/reviewer.md" "$work/fold-no-reviewer.md"
+run_fold "$target"
+expect_fold_refused 'agent/fold refuses a round without reviewer.md'
+r=0
+[ "$(cat "$work/fold-err")" = "fold: no reviewer.md in $repo/gate.local.d, so the round's reviewer has not run: save its report, then fold once gate/dossier-check passes at its tip" ] \
+	&& [ ! -s "$FOLD_CHECK_CALLS" ] || r=1
+check 'agent/fold names the missing reviewer.md and runs no check' "$r"
+
+new_fold_repo reviewer-no-tip
+printf '%s\n' '- `verdict: FAIL`' > "$repo/gate.local.d/reviewer.md"
+run_fold "$target"
+expect_fold_refused 'agent/fold refuses a reviewer.md that opens with no tip line'
+
+new_fold_repo reviewer-short-tip
+printf 'tip: %s\n' "$(git -C "$repo" rev-parse --short HEAD~1)" > "$repo/gate.local.d/reviewer.md"
+run_fold "$target"
+expect_fold_refused 'agent/fold refuses a reviewer.md whose tip is no full sha'
+
+new_fold_repo check-refuses
+FOLD_CHECK_ANSWER=refuse
+export FOLD_CHECK_ANSWER
+run_fold "$target"
+unset FOLD_CHECK_ANSWER
+expect_fold_refused 'agent/fold refuses while the dossier check refuses the round'
+r=0
+[ "$(cat "$work/fold-err")" = "fold: gate/dossier-check refuses the round at its reviewed tip $reviewed (2 refusal(s)), first 'refused [walk]: a commit has no full-suite log'; run it with --fold $repo $reviewed for all" ] || r=1
+check 'agent/fold names the first refusal of the dossier check and their count' "$r"
+
+new_fold_repo check-broken
+FOLD_CHECK_ANSWER=broken
+export FOLD_CHECK_ANSWER
+run_fold "$target"
+unset FOLD_CHECK_ANSWER
+expect_fold_refused 'agent/fold refuses a dossier check that could not check'
+r=0
+[ "$(cat "$work/fold-err")" = "fold: gate/dossier-check exited 2 at the reviewed tip $reviewed, so the round is not shown to pass: dossier-check: no awk on PATH" ] || r=1
+check 'agent/fold names the exit and the first line of a dossier check that could not check' "$r"
+
+new_fold_repo no-check
+mkdir -p "$work/no-check/agent"
+cp "$fold" "$work/no-check/agent/fold"
+fold_script="$work/no-check/agent/fold"
+run_fold "$target"
+fold_script=
+expect_fold_refused 'agent/fold refuses without a dossier check beside its checkout'
+# /MODULE gate
 
 # MODULE agent-seat
 # The agent seat's own environment (AGENT_SEAT) would put the seat's lines into every report below
