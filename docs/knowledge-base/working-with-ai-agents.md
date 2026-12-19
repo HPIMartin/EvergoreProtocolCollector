@@ -257,6 +257,13 @@ command) inside guardrails. Two files:
   - A chain that opens with `cd` carries no `$` anywhere: such chains were refused at times,
     although the per-command matching below predicts otherwise (cause not established; seen in
     auto mode, so the classifier may be the cause). Use absolute paths and `git -C` instead.
+<!-- MODULE guard -->
+  - A gate agent runs no `cd` at all: the shell-shape guard refuses every `cd` in the commands of
+    the lenses, the doc-reviewer and the reviewer ("The shell-shape guard", below; author answers
+    2026-12-19).
+    - Why: a rule kept by memory failed six times, and a `cd` moves the working directory of every
+      later call between worktrees.
+<!-- /MODULE guard -->
   - A file the agent mutated goes back from a backup copy or `git show <rev>:<path> > <path>`,
     since the plain `git checkout` and `git restore` and the `git -C` restore are `ask`.
     - That writes the raw blob, with no eol or smudge filter and a fresh file mode, so restore an
@@ -320,7 +327,10 @@ command) inside guardrails. Two files:
     - the environment, `devcontainer` (else `native`, active only where `.tool-versions` pins
       `python`, or `inactive`);
     - the file and heading of the "Command shapes" section above, which every refusal names: this
-      doc, "Command shapes that keep a session unattended".
+      doc, "Command shapes that keep a session unattended";
+    - the gate agents, `GATE_AGENTS`, as shell patterns of their subagent types:
+      `falsifier-* doc-reviewer reviewer`, every lens of both gates and the two reviewers (author
+      answer 2a, 2026-12-19).
   - **Its worktree root** is the one of handbook §7: `AGENT_WORKTREES` from the guard's own
     environment where that value is usable (`/worktrees` in the PC's devcontainer), else the
     block's value; an empty value counts as unset.
@@ -430,6 +440,19 @@ command) inside guardrails. Two files:
       - `--git-dir` and `--work-tree`, in either form and wherever they stand among the global
         options, refuse `checkout`, `restore` and `switch`, since behind a `-C` outside the
         project they can reach the primary checkout.
+    - a `cd` in a gate agent's call, wherever it stands: at the start, after `;`, `&&`, `||` or a
+      line break, in a subshell, behind `command` and `builtin`, bare or as `cd /dev/null`
+      (author answers 1a and 2a, 2026-12-19);
+      - a gate agent's call is one whose hook input names in `agent_type` a subagent type that a
+        pattern of `GATE_AGENTS` matches;
+      - Claude Code puts `agent_type` into the input of every hook call a subagent makes (read in
+        the code of Claude Code 2.1.330, not yet observed in a run);
+      - the main session and the implementer keep their `cd`, which meets the permission rules as
+        before;
+      - a named limit: a gate brief handed to an agent of another type, or a Claude Code that
+        sends no `agent_type`, leaves the `cd` to the permission rules unrefused;
+      - a named limit: a `cd` inside another program's argument (`sh -c 'cd …'`) is not read, as
+        for every refusal ("The stance", below).
   - **Approved** shapes (author decisions 2026-10-17), each answered with an allow decision, each
     in plain words, at most 4096 characters, with `CLAUDE_PROJECT_DIR` set to a Linux path:
     - `<project>/agent/fold <worktree> <commit hash>` (the playbook's FAIL-loop section);
@@ -535,7 +558,8 @@ command) inside guardrails. Two files:
       beside the guard cannot replace a module the guard imports.
     - The report asks the guard itself for its state (`agent/bash-shape-guard --state`).
       - It first checks that `APPROVALS` names only approvals it knows, `fold` and `checkout`,
-        and that its worktree root does not hold the project directory.
+        that `GATE_AGENTS` splits into patterns, and that its worktree root does not hold the
+        project directory.
       - It then runs four canned calls through the hook's code: a `switch` in the primary
         checkout and git output into `/etc` and into the project root, which it must refuse, and
         a `git status`, which it must pass.

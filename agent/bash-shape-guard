@@ -13,8 +13,8 @@
 # "misconfigured: <reason>" for the session-start report instead; run with --root, it prints the
 # worktree root in use, escaped as in a JSON string, and where it ignores a set AGENT_WORKTREES, a
 # second line "AGENT_WORKTREES ignored: <reason>". Before --state says active, it checks that
-# APPROVALS names only approvals it knows and that the worktree root does not hold the project
-# directory, and runs four canned calls through the hook's code, a switch in the primary checkout
+# APPROVALS names only approvals it knows, that GATE_AGENTS splits into patterns and that the
+# worktree root does not hold the project directory, and runs four canned calls through the hook's code, a switch in the primary checkout
 # and a git output into /etc or into the project it must refuse and a git status it must pass, so
 # a value of the ADAPT block that makes it raise or answer wrongly reads misconfigured, the error
 # escaped as in a JSON string. The hook runs the same check before it approves and approves
@@ -30,6 +30,7 @@
 # seen.
 # /MODULE agent-seat
 import contextlib
+import fnmatch
 import functools
 import getpass
 import json
@@ -50,13 +51,15 @@ import sys
 # > `fold` and `checkout`, and with the agent-seat module `push` and `gh`. ENVIRONMENT:
 # > devcontainer, native (active only where the project pins python in .tool-versions) or
 # > inactive. GUIDE_FILE and GUIDE_HEADING: where the knowledge base explains the shapes; each
-# > refusal names them.
+# > refusal names them. GATE_AGENTS: the subagent types of the gate, as shell patterns, whose every
+# > cd it refuses, read from the agent_type of the hook call.
 OUTPUT_DIRECTORY = "/tmp/claude-<uid>"
 WORKTREE_ROOT = ".claude/worktrees"
 APPROVALS = "fold checkout push gh"
 ENVIRONMENT = "devcontainer"
 GUIDE_FILE = "working-with-ai-agents.md"
 GUIDE_HEADING = "Command shapes that keep a session unattended"
+GATE_AGENTS = "falsifier-* doc-reviewer reviewer"
 
 MAX_COMMAND = 16384
 MAX_APPROVED = 4096
@@ -282,7 +285,7 @@ def names_git(command):
     return "git" in re.sub("[^A-Za-z0-9]", "", command)
 
 
-def refusal(command, project):
+def refusal(command, project, gate_agent=False):
     if len(command) > MAX_COMMAND:
         return f"the command is longer than {MAX_COMMAND} characters; split it into steps ({GUIDE})"
     if "\\\n" in command:
@@ -300,17 +303,26 @@ def refusal(command, project):
                 "text in single quotes and text in double quotes without $, a backtick or a backslash, joined by ;, "
                 "&&, ||, | or a line break, with output only to /dev/null, a descriptor or "
                 f"{OUTPUT_DIRECTORY.rstrip('/')}/; write it that way or split it ({GUIDE})")
-    reasons = (judged(words, project) for words in statements)
+    reasons = (judged(words, project, gate_agent) for words in statements)
     return next((reason for reason in reasons if reason), None)
 
 
-def judged(words, project):
+def judged(words, project, gate_agent=False):
     with contextlib.suppress(ValueError):
         command, effects = program(command_words(unredirected(words)))
         if "split" in effects:
             return ("'env -S' builds the command it runs from one string, expanding ${…} in it, so the permission "
                     f"rules cannot see that command and it waits on the author; write the words directly ({GUIDE})")
+        if gate_agent and command[:1] == ["cd"]:
+            return ("a gate agent runs no cd, since a cd moves the working directory of every call after it between "
+                    "worktrees; name each path absolutely, as git -C <worktree> and <worktree>/verify do "
+                    f"({GUIDE})")
         return statement_refusal(command, project, "moves" in effects)
+
+
+def gate_agent_call(payload):
+    agent = payload.get("agent_type")
+    return isinstance(agent, str) and any(fnmatch.fnmatchcase(agent, pattern) for pattern in GATE_AGENTS.split())
 
 
 def unredirected(words):
@@ -770,6 +782,7 @@ def canned_failure(project):
     try:
         unknown = [word for word in APPROVALS.split() if word not in KNOWN_APPROVALS]
         verdicts = [(bool(refusal(command, project)), bool(approval(command, project))) for command in commands]
+        GATE_AGENTS.split()
         holds_project = (project + "/").startswith(worktree_root(project).rstrip("/") + "/")
     except Exception as error:
         return json.dumps(f"the guard raises {type(error).__name__} ({error}) on a canned call")[1:-1]
@@ -809,7 +822,11 @@ def main():
     project = project_directory()
     if inactive(project):
         return 0
-    reason = refusal(command, project) if isinstance(command, str) else None
+    try:
+        gate_agent = gate_agent_call(payload)
+    except AttributeError:
+        gate_agent = False
+    reason = refusal(command, project, gate_agent) if isinstance(command, str) else None
     shape = None
     if isinstance(command, str) and tool == APPROVED_TOOL and project is not None and not canned_failure(project):
         with contextlib.suppress(ValueError):

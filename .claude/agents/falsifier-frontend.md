@@ -63,10 +63,11 @@ output is fine. Do not modify production code, do not commit, do not push.
 - Address the worktree explicitly in **every** call: `git -C <abs path> …` and absolute paths for
   reads, writes and builds.
 - Verify with `pwd` before you trust a relative result.
-- Run the build as `<abs worktree>/verify <command> <abs path>`, never after a `cd`.
+- Run the build as `<abs worktree>/verify <command> <abs path>`.
   - The script finds its own root.
-  - A `cd` whose argument holds `$`, `..`, `~` or a backtick is denied outright, so
-    `W=<wt>; cd $W && ./verify …` fails.
+  <!-- MODULE guard -->
+  - A hook refuses every `cd` in a gate agent's commands.
+  <!-- /MODULE guard -->
   - Write the absolute path out each time.
 
 <!-- MODULE volumes -->

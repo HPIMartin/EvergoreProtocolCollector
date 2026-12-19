@@ -551,6 +551,47 @@ expect_guard_says 'git branch -D x' 'a forced branch deletion or move rewrites a
 expect_guard_says 'git -C /work/proj/.claude/worktrees/t -C /tmp/r log' "behind an agent worktree's -C, no other global option may follow; name one -C and the subcommand" 'the guard names the worktree -C rule and its guide'
 expect_guard_says 'git switch x' "'git switch' runs only as 'git -C <absolute path of your own worktree> switch', never in the primary checkout other sessions share" 'the guard names the checkout rule and its guide'
 
+# A gate agent's session: Claude Code names the subagent a hook call comes from in agent_type.
+agent_payload() {
+	python3 -c 'import json, sys; print(json.dumps({"tool_name": sys.argv[1], "tool_input": {"command": sys.argv[3]}, "agent_id": "a1", "agent_type": sys.argv[2]}))' "$1" "$2" "$3"
+}
+cd_refusal="a gate agent runs no cd, since a cd moves the working directory of every call after it between worktrees; name each path absolutely, as git -C <worktree> and <worktree>/verify do"
+expect_agent_guard() {
+	run_guard "$(agent_payload "${agent_tool:-Bash}" "$2" "$3")"
+	r=0
+	case "$1" in
+		refused) [ "$status" -eq 2 ] && [ "$(cat "$work/guard-err")" = "bash-shape-guard: $cd_refusal $guide" ] || r=1 ;;
+		passed) [ "$status" -eq 0 ] && [ ! -s "$work/guard-err" ] || r=1 ;;
+	esac
+	check "$4" "$r"
+}
+expect_agent_guard refused reviewer 'cd /work/proj/.claude/worktrees/t && ls' "the guard refuses a reviewer's command that opens with cd"
+expect_agent_guard refused reviewer 'ls /x; cd /work/proj' "the guard refuses a reviewer's cd after ;"
+expect_agent_guard refused reviewer 'ls /x && cd /work/proj' "the guard refuses a reviewer's cd after &&"
+expect_agent_guard refused reviewer 'ls /x || cd /work/proj' "the guard refuses a reviewer's cd after ||"
+expect_agent_guard refused reviewer "$(printf 'ls /x\ncd /work/proj')" "the guard refuses a reviewer's cd on a line of its own"
+expect_agent_guard refused reviewer 'cd /dev/null' "the guard refuses a reviewer's cd /dev/null, which moves nowhere useful"
+expect_agent_guard refused reviewer 'cd' "the guard refuses a reviewer's bare cd"
+expect_agent_guard refused reviewer '(cd /work/proj && ls)' "the guard refuses a reviewer's cd in a subshell"
+expect_agent_guard refused reviewer 'command cd /work/proj' "the guard refuses a reviewer's cd behind command"
+expect_agent_guard refused reviewer 'builtin cd /work/proj' "the guard refuses a reviewer's cd behind builtin"
+expect_agent_guard refused reviewer 'cd /work/proj && git status' "the guard refuses a reviewer's cd before a plain git command"
+for gate_agent in doc-reviewer falsifier-domain falsifier-robustness falsifier-frontend falsifier-security falsifier-scenario falsifier-stakeholder; do
+	expect_agent_guard refused "$gate_agent" 'cd /work/proj && ls' "the guard refuses a cd in the commands of the gate agent $gate_agent"
+done
+agent_tool=Monitor
+expect_agent_guard refused reviewer 'cd /work/proj && tail -f x' "the guard refuses a reviewer's cd in a Monitor call"
+agent_tool=
+expect_agent_guard passed implementer 'cd /work/proj/.claude/worktrees/t && ls' 'the guard leaves a cd of the implementer to the permission rules'
+expect_agent_guard passed general-purpose 'cd /work/proj && ls' 'the guard leaves a cd of an agent that is no gate agent to the permission rules'
+expect_agent_guard passed reviewer 'ls /x/cd' "the guard lets a reviewer's path that ends in cd pass"
+expect_agent_guard passed reviewer 'grep -rn cd /x' "the guard lets a reviewer's cd as an argument pass"
+expect_guard passed 'cd /work/proj && ls' 'the guard leaves a cd of the main session to the permission rules'
+run_guard '{"tool_name":"Bash","tool_input":{"command":"cd /x"},"agent_type":7}'
+r=0
+[ "$status" -eq 0 ] && [ ! -s "$work/guard-err" ] || r=1
+check 'the guard reads an agent type that is no text as no gate agent, without a traceback' "$r"
+
 expect_guard refused 'W=/x; ls $W' 'the guard refuses an assignment that stands before the command it feeds'
 expect_guard refused 'W=/x && ls $W' 'the guard refuses an assignment joined to its command by &&'
 expect_guard refused "$(printf 'W=/x\nls $W')" 'the guard refuses an assignment on a line of its own'
@@ -1505,8 +1546,8 @@ run_state
 r=0
 [ "$status" -eq 0 ] && [ ! -s "$work/state-err" ] && [ "$(cat "$work/state-out")" = active ] || r=1
 check 'the guard states active where every value of its block has its type' "$r"
-for wrong in 'APPROVALS = ["fold", "checkout"]' 'APPROVALS = None' 'OUTPUT_DIRECTORY = None' 'OUTPUT_DIRECTORY = 7' \
-	'WORKTREE_ROOT = None' 'WORKTREE_ROOT = 7'; do
+for wrong in 'APPROVALS = ["fold", "checkout"]' 'APPROVALS = None' 'OUTPUT_DIRECTORY = None' 'OUTPUT_DIRECTORY = 7' 'GATE_AGENTS = None' \
+	'GATE_AGENTS = 7' 'WORKTREE_ROOT = None' 'WORKTREE_ROOT = 7'; do
 	printf '%s\n' "$wrong" > "$work/v-wrong"
 	use_values "$work/fixture-values" "$work/v-wrong"
 	run_state

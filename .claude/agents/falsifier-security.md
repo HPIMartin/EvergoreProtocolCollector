@@ -162,8 +162,9 @@ in-container, Bash output is fine. Do not modify production code, do not commit,
 - Address the worktree explicitly in **every** call: `git -C <abs path> …` and absolute paths for
   reads, writes and Docker.
 - Verify with `pwd` before you trust a relative result.
-- Never run a command after a `cd`; a `cd` whose argument holds `$`, `..`, `~` or a backtick is
-  denied outright.
+<!-- MODULE guard -->
+- A hook refuses every `cd` in a gate agent's commands.
+<!-- /MODULE guard -->
 
 <!-- MODULE volumes -->
 **Your worktree may lie outside the primary checkout** (on the author's PC under `/worktrees`):

@@ -70,8 +70,9 @@ refutation does not answer (handbook §9).
 - You may run the acceptance runner's dry run through
   `<abs worktree>/verify focus <abs feature file>` to list undefined steps, in the worktree you
   were given.
-  - Never run it after a `cd`, which is denied for an argument holding `$`, `..`, `~` or a
-    backtick.
+  <!-- MODULE guard -->
+  - A hook refuses every `cd` in a gate agent's commands.
+  <!-- /MODULE guard -->
 
 <!-- MODULE volumes -->
 **Your worktree may lie outside the primary checkout** (on the author's PC under `/worktrees`):
