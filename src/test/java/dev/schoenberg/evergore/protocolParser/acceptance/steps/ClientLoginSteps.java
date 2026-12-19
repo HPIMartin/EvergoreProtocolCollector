@@ -103,7 +103,8 @@ public class ClientLoginSteps {
 			+ "|the change of a password with the current one|the descriptions of the service's interface for programs \\(Swagger, ReDoc and RapiDoc\\)"
 			+ "|an interface address the service does not serve|the list of accounts|a collection|the reset of the password of (?:\"[^\"]+\"|the name \"Aurora\" followed by a NUL character)"
 			+ "|the name it is logged in under|the health check|the guild's usage figures|the role \"(?:member|trader|admin|superuser)\" for (?:\"[^\"]+\"|the name \"Aurora\" followed by a NUL character)|a report of a view a member's page showed|an answer to the notice about the usage records"
-			+ "|the guild's newest stock|the guild's stock read at a given moment|the moments of the guild's stock readings")
+			+ "|the guild's newest stock|the guild's stock read at a given moment|the moments of the guild's stock readings"
+			+ "|the moment of the guild stock's last failed reading")
 	public List<Asking> askedFor(String phrase) {
 		return switch (phrase) {
 			case "the login page" -> List.of(Asking.get("/login"));
@@ -124,6 +125,7 @@ public class ClientLoginSteps {
 			case "the guild's newest stock" -> List.of(Asking.get(StockQuestions.NEWEST));
 			case "the guild's stock read at a given moment" -> List.of(Asking.get(StockQuestions.at(A_MOMENT)));
 			case "the moments of the guild's stock readings" -> List.of(Asking.get(StockQuestions.MOMENTS));
+			case "the moment of the guild stock's last failed reading" -> List.of(Asking.get(StockQuestions.LAST_FAILURE));
 			default -> otherAskings(phrase);
 		};
 	}

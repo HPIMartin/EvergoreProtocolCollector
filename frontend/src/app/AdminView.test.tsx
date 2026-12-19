@@ -81,6 +81,7 @@ function apiRefusingTheAdminStatus(reason: Error): ProtocolApi {
 
   return {
     overview: refused,
+    stock: refused,
     adminStatus: refused,
     adminAccounts: refused,
     adminUsage: refused,
@@ -102,6 +103,7 @@ function apiListing(
 ): ProtocolApi {
   return {
     overview: unused,
+    stock: unused,
     adminStatus: () => Promise.resolve(NO_FACTS),
     adminAccounts: () => Promise.resolve(accounts),
     adminUsage: () => Promise.resolve(NO_USAGE),

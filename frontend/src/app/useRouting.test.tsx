@@ -7,6 +7,7 @@ import { useRouting } from './useRouting.ts'
 const describingVisitor: RouteVisitor<string> = {
   overview: () => 'the overview',
   admin: () => 'the admin status page',
+  stock: () => 'the stock page',
   explanation: () => 'the explanation page',
   password: () => 'the password change page',
   bank: (avatar) => `the bank of ${avatar}`,

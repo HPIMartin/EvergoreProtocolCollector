@@ -67,7 +67,6 @@ Feature: Who the service lets in
         | the guild's stock read at a given moment  | refuses | refused for lacking a login |
         | the moments of the guild's stock readings | refuses | refused for lacking a login |
 
-      @wip
       Examples:
         | what                                                | answer  | result                      |
         | the moment of the guild stock's last failed reading | refuses | refused for lacking a login |

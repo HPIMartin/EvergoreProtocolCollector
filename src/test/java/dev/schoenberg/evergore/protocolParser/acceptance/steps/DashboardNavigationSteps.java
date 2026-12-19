@@ -11,7 +11,6 @@ import io.cucumber.java.en.When;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.MemberBrowser;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.MemberLedger;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.Navigation;
-import dev.schoenberg.evergore.protocolParser.acceptance.browser.Navigation.FrameLink;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.Overview;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.ViewedBrowser;
 
@@ -24,12 +23,14 @@ import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.ADMI
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.EXPLANATION;
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.NO_VIEW_FOR_THAT_LINK;
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.OVERVIEW;
+import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.STOCK;
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.UNKNOWN;
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class DashboardNavigationSteps {
 	private static final String YES = "yes";
 	private static final String NO = "no";
+	private static final String LEADS_TO = "leads to";
 	private static final Pattern BANK_LEDGER_OF = Pattern.compile("the bank ledger of \"([^\"]+)\"");
 	private static final Pattern STORAGE_LEDGER_OF = Pattern.compile("the storage ledger of \"([^\"]+)\"");
 
@@ -100,22 +101,28 @@ public class DashboardNavigationSteps {
 		assertThat(placed.row().hrefs().get(column)).isNull();
 	}
 
-	@Then("the page's frame offers exactly the links:")
-	public void thePagesFrameOffersExactlyTheLinks(DataTable expected) {
+	@Then("the page's frame offers exactly these links, in this order:")
+	public void thePagesFrameOffersExactlyTheseLinksInThisOrder(DataTable expected) {
 		browser.awaitTheAccountShown();
-		List<List<String>> shown = navigation().frame().stream().map(DashboardNavigationSteps::rowOf).toList();
-		List<List<String>> wanted = expected.cells().subList(1, expected.height()).stream().map(row -> List.of(row.get(0), pathOf(row.get(1)), row.get(2))).toList();
+		boolean namesTheTargets = expected.row(0).contains(LEADS_TO);
+		List<List<String>> shown = navigation()
+				.frame()
+				.stream()
+				.map(link -> namesTheTargets ? List.of(link.label(), pathOnly(link.href()), link.current() ? YES : NO) : List.of(link.label(), link.current() ? YES : NO))
+				.toList();
+		List<List<String>> wanted = expected
+				.cells()
+				.subList(1, expected.height())
+				.stream()
+				.map(row -> namesTheTargets ? List.of(row.get(0), pathOf(row.get(1)), row.get(2)) : row)
+				.toList();
 
 		assertThat(shown).isEqualTo(wanted);
 	}
 
-	@Then("the page's frame offers exactly these links, in this order:")
-	public void thePagesFrameOffersExactlyTheseLinksInThisOrder(DataTable expected) {
-		browser.awaitTheAccountShown();
-		List<List<String>> shown = navigation().frame().stream().map(link -> List.of(link.label(), link.current() ? YES : NO)).toList();
-		List<List<String>> wanted = expected.cells().subList(1, expected.height());
-
-		assertThat(shown).isEqualTo(wanted);
+	@When("the admin opens the stock page")
+	public void theAdminOpensTheStockPage() {
+		browser.opening().open(STOCK);
 	}
 
 	@When("the admin opens the explanation page")
@@ -152,10 +159,6 @@ public class DashboardNavigationSteps {
 		return pathOnly(href);
 	}
 
-	private static List<String> rowOf(FrameLink link) {
-		return List.of(link.label(), pathOnly(link.href()), link.current() ? YES : NO);
-	}
-
 	private static String pathOnly(String href) {
 		int query = href.indexOf('?');
 		return query < 0 ? href : href.substring(0, query);
@@ -172,6 +175,9 @@ public class DashboardNavigationSteps {
 		}
 		if (leadsTo.equals("the overview")) {
 			return OVERVIEW;
+		}
+		if (leadsTo.equals("the stock page")) {
+			return STOCK;
 		}
 		if (leadsTo.equals("the admin page")) {
 			return ADMIN_PAGE;

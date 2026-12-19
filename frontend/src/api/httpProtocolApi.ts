@@ -19,7 +19,9 @@ import {
   bankPageFrom,
   collectionRefusalFrom,
   issuedPasswordFrom,
+  lastStockFailureFrom,
   overviewFrom,
+  stockFrom,
   storagePageFrom,
 } from './wire.ts'
 
@@ -28,6 +30,8 @@ export type HttpGet = (url: string) => Promise<Response>
 export type HttpPost = (url: string, body: string) => Promise<Response>
 
 const AVATARS = '/api/v1/avatars'
+const STOCK = '/api/v1/stock'
+const LAST_STOCK_FAILURE = '/api/v1/stock/last-failure'
 const ADMIN_STATUS = '/api/v1/admin/status'
 const ADMIN_ACCOUNTS = '/api/v1/admin/accounts'
 const ADMIN_USAGE = '/api/v1/admin/usage'
@@ -110,6 +114,18 @@ export function httpProtocolApi(get: HttpGet, post: HttpPost): ProtocolApi {
   return {
     overview: async (window) =>
       overviewFrom(await bodyOf(await get(urlOf('', window)))),
+    stock: async () => {
+      const [newest, failure] = await Promise.all([
+        get(STOCK),
+        get(LAST_STOCK_FAILURE),
+      ])
+      const lastFailure = lastStockFailureFrom(await bodyOf(failure))
+      if (newest.status === NOT_FOUND) {
+        return { stock: null, lastFailure }
+      }
+
+      return { stock: stockFrom(await bodyOf(newest)), lastFailure }
+    },
     adminStatus: async () =>
       adminStatusFrom(await bodyOf(await get(ADMIN_STATUS))),
     adminAccounts: async () =>

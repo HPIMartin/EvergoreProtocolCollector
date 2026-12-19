@@ -2096,6 +2096,7 @@ describe('App', () => {
 
     expect(marked).toStrictEqual([
       { name: 'Übersicht', current: null },
+      { name: 'Bestand', current: null },
       { name: 'Bank', current: null },
       { name: 'Lager', current: 'page' },
     ])
@@ -2664,7 +2665,7 @@ describe('App', () => {
     ).toBe(3)
   })
 
-  it("offers only the overview, not marked as current, in the explanation page's navigation", async () => {
+  it("offers only the overview and the stock page, not marked as current, in the explanation page's navigation", async () => {
     await shellAt(`/explanation`, alwaysServing(200, '{}'))
 
     const navigation = screen
@@ -2676,7 +2677,10 @@ describe('App', () => {
         `${link.textContent} ${link.getAttribute('href') ?? ''} ${link.getAttribute('aria-current') ?? 'not current'}`,
     )
 
-    expect(offered).toStrictEqual(['Übersicht /overview not current'])
+    expect(offered).toStrictEqual([
+      'Übersicht /overview not current',
+      'Bestand /stock not current',
+    ])
   })
 
   it('offers the ledgers of the avatar it shows in its navigation', async () => {
@@ -2691,6 +2695,7 @@ describe('App', () => {
 
     expect(navigation).toStrictEqual([
       'Übersicht /overview',
+      'Bestand /stock',
       'Bank /avatars/Calix/bank',
       'Lager /avatars/Calix/storage',
     ])
@@ -2735,6 +2740,7 @@ describe('App admin link in the frame', () => {
 
     expect(offered).toStrictEqual([
       'Übersicht /overview not current',
+      'Bestand /stock not current',
       'Admin /admin not current',
     ])
   })
@@ -2751,6 +2757,7 @@ describe('App admin link in the frame', () => {
 
     expect(offered).toStrictEqual([
       'Übersicht /overview not current',
+      'Bestand /stock not current',
       'Admin /admin not current',
       'Bank /avatars/Calix/bank not current',
       'Lager /avatars/Calix/storage page',
@@ -2769,6 +2776,7 @@ describe('App admin link in the frame', () => {
 
     expect(offered).toStrictEqual([
       'Übersicht /overview not current',
+      'Bestand /stock not current',
       'Admin /admin page',
     ])
   })
@@ -2783,7 +2791,10 @@ describe('App admin link in the frame', () => {
 
     const offered = frameLinks()
 
-    expect(offered).toStrictEqual(['Übersicht /overview page'])
+    expect(offered).toStrictEqual([
+      'Übersicht /overview page',
+      'Bestand /stock not current',
+    ])
   })
 
   it('offers no "Admin" while the login is still being read', async () => {
@@ -2791,7 +2802,10 @@ describe('App admin link in the frame', () => {
 
     const offered = frameLinks()
 
-    expect(offered).toStrictEqual(['Übersicht /overview page'])
+    expect(offered).toStrictEqual([
+      'Übersicht /overview page',
+      'Bestand /stock not current',
+    ])
   })
 
   it('offers no "Admin" where the login could not be read', async () => {
@@ -2808,7 +2822,10 @@ describe('App admin link in the frame', () => {
 
     const offered = frameLinks()
 
-    expect(offered).toStrictEqual(['Übersicht /overview page'])
+    expect(offered).toStrictEqual([
+      'Übersicht /overview page',
+      'Bestand /stock not current',
+    ])
   })
 
   it('reports the admin view once when "Admin" is followed', async () => {
@@ -2841,13 +2858,18 @@ describe('App admin link in the frame', () => {
     [
       '/password',
       alwaysServing(200, '{}'),
-      ['Übersicht /overview not current', 'Admin /admin not current'],
+      [
+        'Übersicht /overview not current',
+        'Bestand /stock not current',
+        'Admin /admin not current',
+      ],
     ],
     [
       '/avatars/Calix/bank',
       alwaysServing(200, BANK_BODY),
       [
         'Übersicht /overview not current',
+        'Bestand /stock not current',
         'Admin /admin not current',
         'Bank /avatars/Calix/bank page',
         'Lager /avatars/Calix/storage not current',
@@ -2856,7 +2878,11 @@ describe('App admin link in the frame', () => {
     [
       '/gibt-es-nicht',
       alwaysServing(200, '{}'),
-      ['Übersicht /overview not current', 'Admin /admin not current'],
+      [
+        'Übersicht /overview not current',
+        'Bestand /stock not current',
+        'Admin /admin not current',
+      ],
     ],
   ])(
     'offers "Admin" at %s to a login that holds the admin role',
@@ -2892,8 +2918,12 @@ describe('App admin link in the frame', () => {
     const after = frameLinks()
 
     expect({ before, after }).toStrictEqual({
-      before: ['Übersicht /overview page'],
-      after: ['Übersicht /overview page', 'Admin /admin not current'],
+      before: ['Übersicht /overview page', 'Bestand /stock not current'],
+      after: [
+        'Übersicht /overview page',
+        'Bestand /stock not current',
+        'Admin /admin not current',
+      ],
     })
   })
 
@@ -2915,7 +2945,10 @@ describe('App admin link in the frame', () => {
 
     const offered = frameLinks()
 
-    expect(offered).toStrictEqual(['Übersicht /overview page'])
+    expect(offered).toStrictEqual([
+      'Übersicht /overview page',
+      'Bestand /stock not current',
+    ])
   })
 
   it('shows the account area and no "Admin" to a login that holds the trader role', async () => {
@@ -2934,7 +2967,7 @@ describe('App admin link in the frame', () => {
 
     expect(shown).toStrictEqual({
       account: 'Angemeldet als Haendlerin',
-      offered: ['Übersicht /overview page'],
+      offered: ['Übersicht /overview page', 'Bestand /stock not current'],
     })
   })
 
@@ -2954,7 +2987,7 @@ describe('App admin link in the frame', () => {
 
     expect(shown).toStrictEqual({
       account: 'Angemeldet als Calix',
-      offered: ['Übersicht /overview page'],
+      offered: ['Übersicht /overview page', 'Bestand /stock not current'],
     })
   })
 })
@@ -3570,6 +3603,7 @@ describe('App usage reports of the views', () => {
     ['/overview', { view: 'overview' }],
     ['/explanation', { view: 'explanation' }],
     ['/admin', { view: 'admin' }],
+    ['/stock', { view: 'stock' }],
     ['/password', { view: 'password' }],
     ['/avatars/Calix/bank', { view: 'bank', avatar: 'Calix' }],
     ['/avatars/Calix/storage', { view: 'storage', avatar: 'Calix' }],
@@ -3947,5 +3981,129 @@ describe('App usage reports of the options of a ledger', () => {
     const kinds = options.map((option) => option['option'])
 
     expect(kinds).toStrictEqual(['ledgerSort'])
+  })
+})
+
+const STOCK_BODY = JSON.stringify({
+  readAt: '2026-01-02T04:00:00Z',
+  gildenkasse: 3000,
+  holdings: [{ storage: 'stadtlager', item: 'Eisenbarren', quantity: 1500 }],
+})
+
+const NO_FAILED_READING_BODY = JSON.stringify({ failedAt: null })
+
+function stockServing(): FakeServer {
+  return serving((path) => ({
+    status: 200,
+    body: path === '/api/v1/stock' ? STOCK_BODY : NO_FAILED_READING_BODY,
+  }))
+}
+
+describe('App stock page', () => {
+  afterEach(cleanup)
+
+  it('shows the guild stock at /stock', async () => {
+    await shellAt('/stock', stockServing())
+
+    const shown = {
+      title: screen.getByTestId('view-title').textContent,
+      moment: screen.getByTestId('stock-moment').textContent,
+      gildenkasse: screen.getByTestId('gildenkasse').textContent,
+    }
+
+    expect(shown).toStrictEqual({
+      title: 'Bestand',
+      moment: 'Stand: 02.01.2026 05:00',
+      gildenkasse: 'Gildenkasse: 3.000 Gold',
+    })
+  })
+
+  it('asks the stock and the moment of the last failed reading', async () => {
+    const server = stockServing()
+
+    await shellAt('/stock', server)
+
+    const asked = [...server.askedFor].sort()
+
+    expect(asked).toStrictEqual(['/api/v1/stock', '/api/v1/stock/last-failure'])
+  })
+
+  it('reports the stock view once when the page loads at /stock', async () => {
+    const server = reportingTo(stockServing())
+
+    await shellAt('/stock', server)
+
+    const views = viewsReportedTo(server)
+
+    expect(views).toStrictEqual([{ view: 'stock' }])
+  })
+
+  it('sends the browser to the login page, with the stock page as the way back, when the API refuses', async () => {
+    const navigated: string[] = []
+
+    await shellAt('/stock', alwaysServing(401, null), (target) =>
+      navigated.push(target),
+    )
+
+    expect(navigated).toStrictEqual(['/login?next=%2Fstock'])
+  })
+
+  it('offers "Bestand" right after the overview and marks it as the current page on the stock page', async () => {
+    await shellAt('/stock', stockServing(), undefined, sessionOf(MEMBER_LOGIN))
+
+    const offered = frameLinks()
+
+    expect(offered).toStrictEqual([
+      'Übersicht /overview not current',
+      'Bestand /stock page',
+    ])
+  })
+
+  it('offers "Bestand" between the overview and the ledgers of the avatar on a ledger', async () => {
+    await shellAt(
+      '/avatars/Calix/storage',
+      alwaysServing(200, STORAGE_BODY),
+      undefined,
+      sessionOf(MEMBER_LOGIN),
+    )
+
+    const offered = frameLinks()
+
+    expect(offered).toStrictEqual([
+      'Übersicht /overview not current',
+      'Bestand /stock not current',
+      'Bank /avatars/Calix/bank not current',
+      'Lager /avatars/Calix/storage page',
+    ])
+  })
+
+  it('offers "Bestand" before "Admin" to a login that holds the admin role', async () => {
+    await shellAt('/stock', stockServing(), undefined, sessionOf(ADMIN_LOGIN))
+
+    const offered = frameLinks()
+
+    expect(offered).toStrictEqual([
+      'Übersicht /overview not current',
+      'Bestand /stock page',
+      'Admin /admin not current',
+    ])
+  })
+
+  it('gets to the stock page from the frame', async () => {
+    await shellAt(
+      '/overview',
+      stockServing(),
+      undefined,
+      sessionOf(MEMBER_LOGIN),
+    )
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('link', { name: 'Bestand' }))
+    })
+
+    expect({
+      title: screen.getByTestId('view-title').textContent,
+      address: window.location.pathname,
+    }).toStrictEqual({ title: 'Bestand', address: '/stock' })
   })
 })

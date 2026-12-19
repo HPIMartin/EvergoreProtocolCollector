@@ -8,6 +8,8 @@ import type {
   Page,
   RoundTrip,
   RoundTripAbstention,
+  Stock,
+  StockHolding,
   StorageEntry,
   Role,
   TransferType,
@@ -112,6 +114,65 @@ function roleFrom(source: WireObject, field: string): Role {
   }
 
   return value
+}
+
+const STADTLAGER = 'stadtlager'
+const GILDENLAGER = 'gildenlager'
+
+interface WireHolding {
+  readonly storage: string
+  readonly holding: StockHolding
+}
+
+export function stockFrom(body: unknown): Stock {
+  const envelope = objectFrom(body)
+  const holdings = arrayFrom(envelope, 'holdings', holdingFrom)
+
+  return {
+    readAt: instantFrom(envelope, 'readAt'),
+    gildenkasse: numberFrom(envelope, 'gildenkasse'),
+    stadtlager: holdingsIn(holdings, STADTLAGER),
+    gildenlager: holdingsIn(holdings, GILDENLAGER),
+  }
+}
+
+export function lastStockFailureFrom(body: unknown): Date | null {
+  return optionalInstantFrom(objectFrom(body), 'failedAt')
+}
+
+function holdingsIn(
+  holdings: readonly WireHolding[],
+  storage: string,
+): StockHolding[] {
+  return holdings
+    .filter((wire) => wire.storage === storage)
+    .map((wire) => wire.holding)
+}
+
+function holdingFrom(item: unknown): WireHolding {
+  const holding = objectFrom(item)
+  const storage = stringFrom(holding, 'storage')
+  if (storage !== STADTLAGER && storage !== GILDENLAGER) {
+    throw new MalformedResponse(
+      'The API answered a holding of a storage the contract does not name',
+    )
+  }
+
+  return {
+    storage,
+    holding: {
+      item: stringFrom(holding, 'item'),
+      quality:
+        holding['quality'] === undefined
+          ? null
+          : numberFrom(holding, 'quality'),
+      variant:
+        holding['variant'] === undefined
+          ? null
+          : stringFrom(holding, 'variant'),
+      quantity: numberFrom(holding, 'quantity'),
+    },
+  }
 }
 
 export function adminStatusFrom(body: unknown): AdminStatus {

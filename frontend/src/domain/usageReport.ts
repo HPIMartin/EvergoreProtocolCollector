@@ -1,5 +1,5 @@
 type ViewWithoutAvatar =
-  'overview' | 'explanation' | 'admin' | 'password' | 'none'
+  'overview' | 'stock' | 'explanation' | 'admin' | 'password' | 'none'
 
 type ReportedLedger = 'bank' | 'storage'
 

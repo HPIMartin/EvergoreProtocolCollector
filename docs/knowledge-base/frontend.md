@@ -170,12 +170,19 @@ Five top-level folders under `frontend/src/`:
 - **Client routes:** `/` and `/overview` show the guild overview, `/avatars/{avatar}/bank` and
   `/avatars/{avatar}/storage` show one avatar's ledger, and `/explanation` the explanation page
   (`ExplanationView.tsx`).
+  - `/stock` shows the guild's newest stock (`app/StockView.tsx`): "Stand", "Gildenkasse" and a table
+    per storage.
+    - The Stadtlager stands before the Gildenlager, each in the order the service serves.
+    - The protocol API's `stock()` reads `/api/v1/stock` and `/api/v1/stock/last-failure`.
+    - An item name is rendered as text.
+    - The frame offers "Bestand" right after "Übersicht" to every login.
   - `/admin` and `/password` are below.
   - Every path not named here renders the notice `Für <path> gibt es keine Ansicht.`, so a typo in
     a bookmark says so instead of showing an empty page.
 - **`/explanation` loads no data**: it stays behind a login because the server refuses a page
   without one, not because a request of its own would fail (decisions 2026-10-14 and 2026-10-21).
-  - Its frame offers the overview only.
+  - Its frame offers „Übersicht“ and „Bestand“, and „Admin“ to a login that holds the admin
+    role.
   - Its content is one data file, `app/explanation/explanation.json`: the personas, the six
     groups and each answer's question, rule, points, example ledger, calculation lines and "why".
   - `domain/explanation.ts`'s `explanationFrom` reads that file, refusing what it cannot read, a
@@ -427,7 +434,7 @@ Five top-level folders under `frontend/src/`:
     `Handwerkssubventionen` side by side, so measured gold is never added to modelled material and
     no figure has to net a donation against a payout to fit one label.
   - Below the four figures the overview's content links to the explanation page ("Wie entstehen
-    diese Zahlen?"); the frame keeps its one link (decision 2026-10-14).
+    diese Zahlen?"); the frame does not carry that link (decision 2026-10-14).
   - `OptionSwitch` toggles the table's sixth column between `Nach Abzügen`, what the guild credits
     the member, and `Vor Abzügen`, what he moved before the guild's share is taken off.
   - The two differ by that row's `donation - craftSubsidy`, give or take a gold, since each is
@@ -492,12 +499,12 @@ Five top-level folders under `frontend/src/`:
     which a member would take to mean 30 days from today and which is false on exactly the stale
     data the cut exists for.
 - **Navigation lives in the frame, in the overview's own cells and in its link to the explanation
-  page.** `PageFrame` carries "Übersicht", then on a ledger that avatar's "Bank" and "Lager". In
-  the overview the avatar cell links into the bank, and the two activity cells link into the ledger
-  each of them reports on, so every column head sorts something real instead of offering a sort on a
-  column of identical words. A cell without a timestamp links nowhere: nothing happened there to
-  open. All of it goes through `Link`, so the shell is never reloaded.
-  - „Admin“, which leads to the admin page, stands right after „Übersicht“, on a ledger before
+  page.** `PageFrame` carries "Übersicht", then "Bestand", then on a ledger that avatar's "Bank"
+  and "Lager". In the overview the avatar cell links into the bank, and the two activity cells link
+  into the ledger each of them reports on, so every column head sorts something real instead of
+  offering a sort on a column of identical words. A cell without a timestamp links nowhere: nothing
+  happened there to open. All of it goes through `Link`, so the shell is never reloaded.
+  - „Admin“, which leads to the admin page, stands right after „Bestand“, on a ledger before
     that avatar's "Bank" and "Lager" (`navigationOf`).
   - It is offered only to a login whose `role` from `/me` is `"admin"`, the console admin key's
     included, and so not to a trader's login (`"trader"`).
@@ -521,9 +528,9 @@ Five top-level folders under `frontend/src/`:
   - a followed link, the browser going back and a link from elsewhere that opens the page each
     trigger that report;
   - a change of the page or of the sort of a ledger reports no view;
-  - the views are `overview` (the address `/` included), `explanation`, `admin`, `password`,
-    `bank` and `storage` with the avatar as the address names it, and `none` for a path the
-    dashboard has no view for;
+  - the views are `overview` (the address `/` included), `stock`, `explanation`, `admin`,
+    `password`, `bank` and `storage` with the avatar as the address names it, and `none` for a path
+    the dashboard has no view for;
   - the last view reported is kept;
   - a view the shell shows twice under React's strict mode is reported once;
   - a view that comes again after another view is reported again;
@@ -803,7 +810,7 @@ service's only read surface.
   - `micronaut.server.netty.responses.file.cache-seconds: 0` lets the browser keep no page or
     file without asking again: a page it shows from its cache still asks and gets 304, so the
     usage records count it as loaded (author decision 2026-11-26).
-  - The client routes (`/overview`, `/avatars/{avatar}/bank`, `/avatars/{avatar}/storage`,
+  - The client routes (`/overview`, `/stock`, `/avatars/{avatar}/bank`, `/avatars/{avatar}/storage`,
     `/explanation`, `/password`, `/admin`) are the SPA's.
 - **The login page is a second bundle** (`login.html`, `src/login/main.tsx`,
   `vite.login.config.ts`):

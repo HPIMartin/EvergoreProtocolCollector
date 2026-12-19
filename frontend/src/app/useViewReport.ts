@@ -26,6 +26,7 @@ function viewReportOf(route: Route): UsageReport {
   return route.accept<UsageReport>({
     overview: () => ({ view: 'overview' }),
     admin: () => ({ view: 'admin' }),
+    stock: () => ({ view: 'stock' }),
     explanation: () => ({ view: 'explanation' }),
     password: () => ({ view: 'password' }),
     bank: (avatar) => ({ view: 'bank', avatar }),

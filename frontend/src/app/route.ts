@@ -4,6 +4,7 @@ const SEPARATOR = '/'
 const AVATARS = 'avatars'
 const OVERVIEW = 'overview'
 const ADMIN = 'admin'
+const STOCK = 'stock'
 const EXPLANATION = 'explanation'
 const PASSWORD_SEGMENT = 'password'
 const BANK = 'bank'
@@ -20,6 +21,7 @@ export const DIRECTION = 'direction'
 export interface RouteVisitor<R> {
   overview: () => R
   admin: () => R
+  stock: () => R
   explanation: () => R
   password: () => R
   bank: (avatar: string, page: number, sort: LedgerSort | null) => R
@@ -37,6 +39,10 @@ export function overviewPath(): string {
 
 export function adminPath(): string {
   return `${SEPARATOR}${ADMIN}`
+}
+
+export function stockPath(): string {
+  return `${SEPARATOR}${STOCK}`
 }
 
 export function explanationPath(): string {
@@ -63,6 +69,9 @@ export function routeOf(path: string, search: string): Route {
   if (onlyTheAdminStatusPage(segments)) {
     return ADMIN_ROUTE
   }
+  if (onlyTheStockPage(segments)) {
+    return STOCK_ROUTE
+  }
   if (onlyTheExplanationPage(segments)) {
     return EXPLANATION_ROUTE
   }
@@ -78,6 +87,7 @@ export function routeOf(path: string, search: string): Route {
 
 const OVERVIEW_ROUTE: Route = { accept: (visitor) => visitor.overview() }
 const ADMIN_ROUTE: Route = { accept: (visitor) => visitor.admin() }
+const STOCK_ROUTE: Route = { accept: (visitor) => visitor.stock() }
 const PASSWORD_ROUTE: Route = { accept: (visitor) => visitor.password() }
 const EXPLANATION_ROUTE: Route = {
   accept: (visitor) => visitor.explanation(),
@@ -136,6 +146,10 @@ function onlyTheOverview(segments: readonly string[]): boolean {
 
 function onlyTheAdminStatusPage(segments: readonly string[]): boolean {
   return segments.length === 1 && segments[0] === ADMIN
+}
+
+function onlyTheStockPage(segments: readonly string[]): boolean {
+  return segments.length === 1 && segments[0] === STOCK
 }
 
 function onlyTheExplanationPage(segments: readonly string[]): boolean {

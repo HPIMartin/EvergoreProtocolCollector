@@ -31,7 +31,6 @@ Feature: Access with a login
         | a page the dashboard does not have                  |
         | the guild's old link, from before members logged in |
 
-      @wip
       Examples:
         | page           |
         | the stock page |
@@ -50,7 +49,6 @@ Feature: Access with a login
         | a page the dashboard does not have                  | the page says there is no view for that link                       |
         | the guild's old link, from before members logged in | the page is headed "Übersicht"                                     |
 
-      @wip
       Examples:
         | page           | shown                        |
         | the stock page | the page is headed "Bestand" |

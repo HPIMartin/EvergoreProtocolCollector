@@ -14,10 +14,17 @@ import { ExplanationView } from './ExplanationView.tsx'
 import { LoginNavigation } from './LoginRequired.tsx'
 import { OverviewView } from './OverviewView.tsx'
 import { Redirect } from './Redirect.tsx'
+import { StockView } from './StockView.tsx'
 import { StorageLedgerView } from './StorageLedgerView.tsx'
 import { UsageNotice } from './UsageNotice.tsx'
 import type { Route, RouteVisitor } from './route.ts'
-import { adminPath, bankPath, overviewPath, storagePath } from './route.ts'
+import {
+  adminPath,
+  bankPath,
+  overviewPath,
+  stockPath,
+  storagePath,
+} from './route.ts'
 import { hrefOf } from './href.ts'
 import { useAccount } from './useAccount.ts'
 import { useRouting } from './useRouting.ts'
@@ -55,6 +62,7 @@ export function App({
   const view: RouteVisitor<ReactNode> = {
     overview: () => <OverviewView api={api} onFollow={follow} />,
     admin: () => <AdminView api={api} onFollow={follow} />,
+    stock: () => <StockView api={api} />,
     explanation: () => <ExplanationView />,
     password: () =>
       account?.canChangePassword === false ? (
@@ -118,27 +126,39 @@ function navigationOf(
     href: hrefOf(overviewPath()),
     current: false,
   }
+  const stock = (current: boolean): NavigationLink => ({
+    label: 'Bestand',
+    href: hrefOf(stockPath()),
+    current,
+  })
   const adminLinks = (current: boolean): readonly NavigationLink[] =>
     role === ADMIN
       ? [{ label: 'Admin', href: hrefOf(adminPath()), current }]
       : []
 
   return route.accept<readonly NavigationLink[]>({
-    overview: () => [{ ...overview, current: true }, ...adminLinks(false)],
-    admin: () => [overview, ...adminLinks(true)],
-    explanation: () => [overview, ...adminLinks(false)],
-    password: () => [overview, ...adminLinks(false)],
+    overview: () => [
+      { ...overview, current: true },
+      stock(false),
+      ...adminLinks(false),
+    ],
+    admin: () => [overview, stock(false), ...adminLinks(true)],
+    stock: () => [overview, stock(true), ...adminLinks(false)],
+    explanation: () => [overview, stock(false), ...adminLinks(false)],
+    password: () => [overview, stock(false), ...adminLinks(false)],
     bank: (avatar) => [
       overview,
+      stock(false),
       ...adminLinks(false),
       ...ledgersOf(avatar, 'bank'),
     ],
     storage: (avatar) => [
       overview,
+      stock(false),
       ...adminLinks(false),
       ...ledgersOf(avatar, 'storage'),
     ],
-    unknownPath: () => [overview, ...adminLinks(false)],
+    unknownPath: () => [overview, stock(false), ...adminLinks(false)],
   })
 }
 

@@ -236,6 +236,10 @@ public final class MemberBrowser {
 		return read("read-ledger.js", MemberLedger.class);
 	}
 
+	public StockPage stockPage() {
+		return read("read-stock-page.js", StockPage.class);
+	}
+
 	public Navigation navigation() {
 		return read("read-navigation.js", Navigation.class);
 	}

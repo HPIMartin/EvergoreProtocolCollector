@@ -1,0 +1,84 @@
+import type { ProtocolApi } from '../api'
+import type { Stock, StockHolding } from '../domain'
+import { formatCount, formatGold, formatTimestamp } from '../ui'
+
+import { LoadedView } from './LoadedView.tsx'
+import { requestKeyOf } from './requestKey.ts'
+import { useLoad } from './useLoad.ts'
+
+export interface StockViewProps {
+  readonly api: ProtocolApi
+}
+
+export function StockView({ api }: StockViewProps) {
+  const load = useLoad(() => api.stock(), requestKeyOf('stock', null))
+
+  return (
+    <section data-testid="stock-page">
+      <h2 data-testid="view-title">Bestand</h2>
+      <LoadedView load={load}>
+        {(page) =>
+          page.stock === null ? null : <StockReading stock={page.stock} />
+        }
+      </LoadedView>
+    </section>
+  )
+}
+
+function StockReading({ stock }: { readonly stock: Stock }) {
+  return (
+    <>
+      <p data-testid="stock-moment">{`Stand: ${formatTimestamp(stock.readAt.toISOString())}`}</p>
+      <p data-testid="gildenkasse">{`Gildenkasse: ${formatGold(stock.gildenkasse)} Gold`}</p>
+      <Storage
+        testId="stadtlager"
+        name="Stadtlager"
+        holdings={stock.stadtlager}
+      />
+      <Storage
+        testId="gildenlager"
+        name="Gildenlager"
+        holdings={stock.gildenlager}
+      />
+    </>
+  )
+}
+
+interface StorageProps {
+  readonly testId: string
+  readonly name: string
+  readonly holdings: readonly StockHolding[]
+}
+
+function Storage({ testId, name, holdings }: StorageProps) {
+  if (holdings.length === 0) {
+    return <p>{`${name}: keine Gegenstände`}</p>
+  }
+
+  return (
+    <table data-testid={testId}>
+      <caption>{name}</caption>
+      <thead>
+        <tr>
+          <th>Gegenstand</th>
+          <th>Qualität</th>
+          <th>Variante</th>
+          <th>Menge</th>
+        </tr>
+      </thead>
+      <tbody>
+        {holdings.map((holding, position) => (
+          <tr
+            key={`${String(position)}: ${holding.item}`}
+            data-testid="stock-row"
+          >
+            <td>{holding.item}</td>
+            <td>{holding.quality === null ? '' : String(holding.quality)}</td>
+            <td>{holding.variant ?? ''}</td>
+            <td>{formatCount(holding.quantity)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}

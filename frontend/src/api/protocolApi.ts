@@ -5,6 +5,7 @@ import type {
   Ledger,
   Overview,
   Role,
+  StockPage,
   StorageEntry,
   Usage,
   UsageReport,
@@ -15,6 +16,7 @@ import type { PageWindow } from './pageWindow.ts'
 
 export interface ProtocolApi {
   overview: (window: PageWindow) => Promise<Overview>
+  stock: () => Promise<StockPage>
   adminStatus: () => Promise<AdminStatus>
   adminAccounts: () => Promise<Account[]>
   adminUsage: () => Promise<Usage>

@@ -38,7 +38,6 @@ Feature: The notice about the usage records
         | the admin page                     |
         | a page the dashboard does not have |
 
-      @wip
       Examples:
         | view           |
         | the stock page |

@@ -110,6 +110,7 @@ const unused = (): Promise<never> => Promise.reject(new Error('unused'))
 function apiAnswering(usage: Usage, asked: string[] = []): ProtocolApi {
   return {
     overview: unused,
+    stock: unused,
     adminStatus: unused,
     adminAccounts: unused,
     adminUsage: () => {
