@@ -39,6 +39,10 @@ public class GameStock {
 		storages.put(storage, List.copyOf(rows));
 	}
 
+	public List<Row> rowsHeldIn(Storage storage) {
+		return storages.get(storage);
+	}
+
 	public void servesAnUnreadablePageOf(Storage storage) {
 		faults.put(storage, Fault.UNREADABLE_PAGE);
 	}

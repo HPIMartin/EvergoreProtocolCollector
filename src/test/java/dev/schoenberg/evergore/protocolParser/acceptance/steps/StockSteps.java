@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 import io.cucumber.datatable.DataTable;
 import io.cucumber.java.ParameterType;
@@ -33,6 +34,7 @@ public class StockSteps {
 	private static final String ABSENT = "";
 	private static final String ROW_SEPARATOR = "|";
 	private static final String WHOLE_STOCK = "the stock";
+	private static final String ITEM_PREFIX = "Artikel ";
 	private static final int NOT_FOUND = 404;
 	private static final int BAD_REQUEST = 400;
 
@@ -65,6 +67,15 @@ public class StockSteps {
 	@Given("(after that collection )the game's Gildenkasse holds {int} Gold")
 	public void theGameGildenkasseHolds(int gold) {
 		stock.gildenkasseHolds(gold);
+	}
+
+	@Given("the game's {stockStorage} holds {int} different items, one of each, which the game lists from {string} to {string}")
+	public void theGameStorageHoldsDifferentItems(Storage storage, int count, String first, String last) {
+		List<Row> rows = IntStream.rangeClosed(1, count).mapToObj(number -> Row.of(ITEM_PREFIX + String.format("%03d", number), ABSENT, ABSENT, 1)).toList();
+
+		assertThat(rows.getFirst().item()).as("the first item the game lists").isEqualTo(first);
+		assertThat(rows.getLast().item()).as("the last item the game lists").isEqualTo(last);
+		stock.holds(storage, rows);
 	}
 
 	@Given("the game serves a stock page of the {stockStorage} that cannot be read")

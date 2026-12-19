@@ -7,6 +7,7 @@ import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.MemberBrowser;
+import dev.schoenberg.evergore.protocolParser.acceptance.world.GameStock;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
 
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.STOCK;
@@ -14,9 +15,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 public class StockPageSteps {
 	private final MemberBrowser browser;
+	private final GameStock stock;
 
-	public StockPageSteps(MemberBrowser browser) {
+	public StockPageSteps(MemberBrowser browser, GameStock stock) {
 		this.browser = browser;
+		this.stock = stock;
 	}
 
 	@When("a member opens the stock page")
@@ -58,6 +61,17 @@ public class StockPageSteps {
 		List<List<String>> shown = browser.stockPage().rowsOf(storage);
 
 		assertThat(shown).containsExactlyElementsOf(rowsOf(expected));
+	}
+
+	@Then("the stock page shows the {stockStorage} holding exactly {int} items, in this order, from {string} to {string}")
+	public void theStockPageShowsTheStorageHoldingExactlyItemsInThisOrder(Storage storage, int count, String first, String last) {
+		List<List<String>> served = stock.rowsHeldIn(storage).stream().map(row -> List.of(row.item(), row.quality(), row.variant(), String.valueOf(row.quantity()))).toList();
+		List<List<String>> shown = browser.stockPage().rowsOf(storage);
+
+		assertThat(shown).hasSize(count);
+		assertThat(shown.getFirst().getFirst()).isEqualTo(first);
+		assertThat(shown.getLast().getFirst()).isEqualTo(last);
+		assertThat(shown).containsExactlyElementsOf(served);
 	}
 
 	private static List<List<String>> rowsOf(DataTable expected) {

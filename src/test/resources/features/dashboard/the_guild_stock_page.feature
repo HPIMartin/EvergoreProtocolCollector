@@ -1,4 +1,3 @@
-@wip
 Feature: The guild's stock page
   Every login reaches from the frame the stock page, the dashboard's page "Bestand" ("Finding one's
   way through the dashboard"); "a stock page of the Stadtlager" in the collection features is a page
