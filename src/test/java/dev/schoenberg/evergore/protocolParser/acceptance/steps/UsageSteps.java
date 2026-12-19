@@ -44,7 +44,7 @@ public class UsageSteps {
 	private static final DateTimeFormatter BERLIN_MINUTE = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").withZone(APP_ZONE);
 	private static final ObjectMapper JSON = new ObjectMapper();
 	private static final Map<String, String> VIEWS_AND_OPTIONS = Map
-			.ofEntries(Map.entry("Übersicht", "overview"), Map.entry("Bank (eigene)", "bankOwn"), Map.entry("Bank (fremde)", "bankOthers"),
+			.ofEntries(Map.entry("Übersicht", "overview"), Map.entry("Bestand", "stock"), Map.entry("Bank (eigene)", "bankOwn"), Map.entry("Bank (fremde)", "bankOthers"),
 					Map.entry("Lager (eigenes)", "storageOwn"), Map.entry("Lager (fremdes)", "storageOthers"), Map.entry("Erklärseite", "explanation"),
 					Map.entry("Passwort ändern", "passwordChange"), Map.entry("Admin-Seite", "admin"), Map.entry("Keine Ansicht", "noView"),
 					Map.entry("Vor Abzügen", "beforeDeductions"), Map.entry("Übersicht sortiert", "overviewSorted"), Map.entry("Vorgänge sortiert", "ledgerSorted"),

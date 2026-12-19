@@ -5,6 +5,7 @@ import { usageFrom } from './usageWire.ts'
 
 const VIEW_AND_OPTION_COUNTS = [
   'overview',
+  'stock',
   'bankOwn',
   'bankOthers',
   'storageOwn',

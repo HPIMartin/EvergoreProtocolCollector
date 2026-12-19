@@ -20,6 +20,7 @@ afterEach(cleanup)
 
 const NO_VIEWS = {
   overview: 0,
+  stock: 0,
   bankOwn: 0,
   bankOthers: 0,
   storageOwn: 0,
@@ -34,24 +35,25 @@ const NO_VIEWS = {
   ledgerPaged: 0,
 }
 
-const COUNTED_ONE_TO_THIRTEEN = {
+const COUNTED_ONE_TO_FOURTEEN = {
   overview: 1,
-  bankOwn: 2,
-  bankOthers: 3,
-  storageOwn: 4,
-  storageOthers: 5,
-  explanation: 6,
-  passwordChange: 7,
-  admin: 8,
-  noView: 9,
-  beforeDeductions: 10,
-  overviewSorted: 11,
-  ledgerSorted: 12,
-  ledgerPaged: 13,
+  stock: 2,
+  bankOwn: 3,
+  bankOthers: 4,
+  storageOwn: 5,
+  storageOthers: 6,
+  explanation: 7,
+  passwordChange: 8,
+  admin: 9,
+  noView: 10,
+  beforeDeductions: 11,
+  overviewSorted: 12,
+  ledgerSorted: 13,
+  ledgerPaged: 14,
 }
 
 const NEVER_USED_AT_ALL =
-  'Nie genutzt: Admin-Seite, Bank (eigene), Bank (fremde), Erklärseite, Keine Ansicht, Lager (eigenes), Lager (fremdes), Passwort ändern, Übersicht, Übersicht sortiert, Vor Abzügen, Vorgänge geblättert, Vorgänge sortiert'
+  'Nie genutzt: Admin-Seite, Bank (eigene), Bank (fremde), Bestand, Erklärseite, Keine Ansicht, Lager (eigenes), Lager (fremdes), Passwort ändern, Übersicht, Übersicht sortiert, Vor Abzügen, Vorgänge geblättert, Vorgänge sortiert'
 
 const NONE: UsageCounts = {
   logins: 0,
@@ -202,6 +204,7 @@ describe('the usage section', () => {
 
     expect(viewHeaders).toStrictEqual([
       'Übersicht',
+      'Bestand',
       'Bank (eigene)',
       'Bank (fremde)',
       'Lager (eigenes)',
@@ -220,7 +223,7 @@ describe('the usage section', () => {
   it('gives each row its own count under each view and option, the guild row and the admin key row included', async () => {
     const counted: UsageWindow = {
       accounts: [
-        { name: 'Aurora', counts: { ...AURORA, ...COUNTED_ONE_TO_THIRTEEN } },
+        { name: 'Aurora', counts: { ...AURORA, ...COUNTED_ONE_TO_FOURTEEN } },
         { name: 'Boreas', counts: NONE },
       ],
       guild: { ...AURORA, overview: 31, ledgerPaged: 32 },
@@ -232,10 +235,25 @@ describe('the usage section', () => {
     const rows = shownTable().rows.map((row) => row.slice(LOGIN_FIGURE_COLUMNS))
 
     expect(rows).toStrictEqual([
-      ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'],
-      ['0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0'],
-      ['31', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '32'],
-      ['21', '0', '22', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0'],
+      [
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
+        '7',
+        '8',
+        '9',
+        '10',
+        '11',
+        '12',
+        '13',
+        '14',
+      ],
+      Array<string>(14).fill('0'),
+      ['31', ...Array<string>(12).fill('0'), '32'],
+      ['21', '0', '0', '22', ...Array<string>(10).fill('0')],
     ])
   })
 
@@ -340,14 +358,14 @@ describe('the usage section', () => {
     const neverUsed = screen.getByTestId('usage-never-used').textContent
 
     expect(neverUsed).toBe(
-      'Nie genutzt: Admin-Seite, Bank (eigene), Bank (fremde), Erklärseite, Keine Ansicht, Lager (eigenes), Lager (fremdes), Passwort ändern, Übersicht sortiert, Vorgänge sortiert',
+      'Nie genutzt: Admin-Seite, Bank (eigene), Bank (fremde), Bestand, Erklärseite, Keine Ansicht, Lager (eigenes), Lager (fremdes), Passwort ändern, Übersicht sortiert, Vorgänge sortiert',
     )
   })
 
   it('names no „Nie genutzt“ while the members used every view and option', async () => {
     const everythingUsed: UsageWindow = {
       ...LAST_THIRTY_DAYS,
-      guild: { ...NONE, ...COUNTED_ONE_TO_THIRTEEN },
+      guild: { ...NONE, ...COUNTED_ONE_TO_FOURTEEN },
     }
     await usageSectionWith(
       apiAnswering({ ...USAGE, lastThirtyDays: everythingUsed }),
@@ -359,7 +377,7 @@ describe('the usage section', () => {
   it('names „Nie genutzt“ over the window chosen', async () => {
     const usedOnlyOverAllTheTime: UsageWindow = {
       ...ALL_THE_TIME,
-      guild: { ...NONE, ...COUNTED_ONE_TO_THIRTEEN, explanation: 0 },
+      guild: { ...NONE, ...COUNTED_ONE_TO_FOURTEEN, explanation: 0 },
     }
     await usageSectionWith(
       apiAnswering({

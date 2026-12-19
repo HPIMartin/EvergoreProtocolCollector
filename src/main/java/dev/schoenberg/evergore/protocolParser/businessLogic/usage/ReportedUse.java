@@ -21,8 +21,8 @@ public record ReportedUse(UsageKind kind, Optional<String> detail) {
 	private static final String STORAGE = "storage";
 	private static final int LONGEST_NAME = 64;
 	private static final Map<String, UsageKind> VIEWS = Map
-			.of("overview", UsageKind.VIEW_OVERVIEW, "explanation", UsageKind.VIEW_EXPLANATION, "admin", UsageKind.VIEW_ADMIN, "password", UsageKind.VIEW_PASSWORD_CHANGE, "none",
-					UsageKind.VIEW_NONE);
+			.of("overview", UsageKind.VIEW_OVERVIEW, "stock", UsageKind.VIEW_STOCK, "explanation", UsageKind.VIEW_EXPLANATION, "admin", UsageKind.VIEW_ADMIN, "password",
+					UsageKind.VIEW_PASSWORD_CHANGE, "none", UsageKind.VIEW_NONE);
 	private static final Map<String, UsageKind> LEDGER_VIEWS = Map.of(BANK, UsageKind.VIEW_BANK, STORAGE, UsageKind.VIEW_STORAGE);
 	private static final Set<String> FIGURES = Set.of(BALANCE_FIGURE, "contribution");
 	static final Set<String> OVERVIEW_COLUMNS = Set

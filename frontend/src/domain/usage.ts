@@ -5,6 +5,7 @@ export interface UsageCounts {
   readonly daysUsed: number
   readonly latestUse: Date | null
   readonly overview: number
+  readonly stock: number
   readonly bankOwn: number
   readonly bankOthers: number
   readonly storageOwn: number

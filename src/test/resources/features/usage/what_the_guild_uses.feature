@@ -2,15 +2,15 @@ Feature: What the guild uses
   Beside each account's logins and loaded pages ("Who uses the app, and when") the admin page
   shows how often the account opened each view of the dashboard and used each of the four options
   the explanation page explains under "Umstellen", so the next features can be read off it. The
-  views are "Übersicht", the bank and the storage ledger, each counted apart as the member's own
-  or another's, "Erklärseite", "Passwort ändern", "Admin-Seite", which counts also where the page
-  tells a member it is reserved for the admin, and "Keine Ansicht", where a link names a page the
-  dashboard does not have. A ledger counts as that ledger whichever page of it is asked for, one
-  that does not exist included; a ledger of a name that has no account, where the page says there
-  is no avatar of that name, is not the member's own and counts as another's. A view counts each
-  time the page shows it, the first after loading a page included; paging or sorting within one
-  ledger and using an option of the overview open no new view. The options are "Vor Abzügen",
-  which counts each switch of the last column to it and none back, "Übersicht sortiert", "Vorgänge
+  views are "Übersicht", "Bestand", the bank and the storage ledger, each counted apart as the
+  member's own or another's, "Erklärseite", "Passwort ändern", "Admin-Seite", which counts also
+  where the page tells a member it is reserved for the admin, and "Keine Ansicht", where a link names
+  a page the dashboard does not have. A ledger counts as that ledger whichever page of it is asked
+  for, one that does not exist included; a ledger of a name that has no account, where the page says
+  there is no avatar of that name, is not the member's own and counts as another's. A view counts
+  each time the page shows it, the first after loading a page included; paging or sorting within one
+  ledger and using an option of the overview open no new view. The options are "Vor Abzügen", which
+  counts each switch of the last column to it and none back, "Übersicht sortiert", "Vorgänge
   sortiert" and "Vorgänge geblättert", each counted at every use, the same column sorted again
   included. Below the table the admin page names, in a line for each member who opened a ledger of
   another member, the members in German alphabetical order, whose ledgers and how often: the
@@ -38,32 +38,6 @@ Feature: What the guild uses
 
   Rule: Each view counts each time the page shows it, a ledger as the member's own or another's
 
-    Scenario: The views the members open count per view, and the guild row adds them up
-      Today the dashboard has no stock page; the scenario after this one counts its "Bestand" too
-      and replaces this one when it is armed.
-
-      Aurora lands on the overview after logging in, follows her name to her bank and "Lager" to her
-      storage, then opens Boreas's storage ledger, the explanation page, the page for changing the
-      password and a link to a page the dashboard does not have. Boreas lands on the overview and
-      opens the explanation page.
-
-      Given a member has logged in as "Aurora" with the password "Sommer-2026!"
-      And the member has followed the name of "Aurora" in the overview
-      And the member has followed "Lager"
-      And the member has opened the storage ledger of "Boreas"
-      And the member has opened the explanation page
-      And the member has opened the page for changing the password
-      And the member has opened a link to a page the dashboard does not have
-      And another member has logged in as "Boreas" with the password "Winter-2026!"
-      And the other member has opened the explanation page
-      When the admin opens the admin page
-      Then the admin page shows these rows of Aurora, Boreas and the guild, among the others, over the last 30 days, in this order, in these columns:
-        | Name   | Übersicht | Bank (eigene) | Bank (fremde) | Lager (eigenes) | Lager (fremdes) | Erklärseite | Passwort ändern | Admin-Seite | Keine Ansicht |
-        | Aurora | 1         | 1             | 0             | 1               | 1               | 1           | 1               | 0           | 1             |
-        | Boreas | 1         | 0             | 0             | 0               | 0               | 1           | 0               | 0           | 0             |
-        | Gilde  | 2         | 1             | 0             | 1               | 1               | 2           | 1               | 0           | 1             |
-
-    @wip
     Scenario: The views the members open count per view, the stock page's "Bestand" among them, and the guild row adds them up
       Aurora lands on the overview after logging in, follows her name to her bank and "Lager" to her
       storage, then opens Boreas's storage ledger, the stock page, the explanation page, the page for
@@ -189,21 +163,6 @@ Feature: What the guild uses
 
   Rule: What no member used over the time chosen stands under "Nie genutzt"
 
-    Scenario: What a member used leaves "Nie genutzt"
-      Today "Nie genutzt" names no "Bestand"; the scenario after this one names it and replaces this
-      one when it is armed.
-
-      Aurora lands on the overview, switches the last column and opens the explanation page. The
-      admin opens the admin page with the admin key, which is no member's use, so "Admin-Seite"
-      stays under "Nie genutzt".
-
-      Given a member has logged in as "Aurora" with the password "Sommer-2026!"
-      And the member has switched the last column to "Vor Abzügen"
-      And the member has opened the explanation page
-      When the admin opens the admin page
-      Then the admin page names exactly these under "Nie genutzt" over the last 30 days, in any order: "Admin-Seite", "Bank (eigene)", "Bank (fremde)", "Keine Ansicht", "Lager (eigenes)", "Lager (fremdes)", "Passwort ändern", "Übersicht sortiert", "Vorgänge geblättert", "Vorgänge sortiert"
-
-    @wip
     Scenario: What a member used leaves "Nie genutzt", where the stock page's "Bestand" stands while no member opened it
       Aurora lands on the overview, switches the last column and opens the explanation page. The
       admin opens the admin page with the admin key, which is no member's use, so "Admin-Seite"

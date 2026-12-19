@@ -43,6 +43,7 @@ public class UsageReportSteps {
 	public String usageReport(String phrase) {
 		return switch (phrase) {
 			case "the overview shown" -> json(Map.of("view", "overview"));
+			case "the stock page shown" -> json(Map.of("view", "stock"));
 			case "the page's \"no view\" shown" -> json(Map.of("view", "none"));
 			case "the last column switched to \"Vor Abzügen\"" -> json(Map.of("option", "lastColumn", "figure", "balance"));
 			case "the bank ledger of \"Aurora\" shown" -> bankLedgerOf("Aurora");

@@ -44,7 +44,6 @@ Feature: Reports of what a member does on the page
         | something that is no report at all                             | refused | refused as unreadable | no view or option counted for Aurora |
         | the overview shown, padded to 100000 characters                | refused | refused as too large  | no view or option counted for Aurora |
 
-      @wip
       Examples:
         | what                 | outcome | result | tally                     |
         | the stock page shown | taken   | served | "1" as Aurora's "Bestand" |

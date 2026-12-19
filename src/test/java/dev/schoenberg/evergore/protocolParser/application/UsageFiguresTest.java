@@ -22,7 +22,7 @@ class UsageFiguresTest {
 	private static final Instant SAME_BERLIN_TIME_THIRTY_DAYS_BACK = Instant.parse("2026-03-06T11:00:00Z");
 	private static final Instant ALL_THE_TIME = Instant.EPOCH;
 	private static final long LOST_SINCE_THE_START = 3;
-	private static final UsageViews NO_VIEWS = new UsageViews(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+	private static final UsageViews NO_VIEWS = new UsageViews(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 	private static final UsageCounts NOTHING = new UsageCounts(0, 0, 0, 0, Optional.empty(), NO_VIEWS);
 
 	private final InMemoryAccounts accounts = new InMemoryAccounts(new ArrayList<>());
@@ -135,6 +135,18 @@ class UsageFiguresTest {
 						recent.ledgerPaged()))
 				.containsExactly(2, 3, 4, 5, 6, 9, 11, 13);
 		assertThat(viewsOf(report.allTheTime(), "Aurora").overview()).isEqualTo(20);
+	}
+
+	@Test
+	void countsTheViewsOfTheStockPageOfAnAccountApartFromTheOverview() {
+		accounts.hold(account("Aurora"));
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.VIEW_OVERVIEW, null, 2);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.VIEW_STOCK, null, 7);
+
+		UsageReport report = tested.report();
+
+		UsageViews recent = viewsOf(report.lastThirtyDays(), "Aurora");
+		assertThat(List.of(recent.overview(), recent.stock())).containsExactly(2, 7);
 	}
 
 	@Test
