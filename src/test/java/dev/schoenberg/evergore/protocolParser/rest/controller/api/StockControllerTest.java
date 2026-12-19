@@ -26,6 +26,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import dev.schoenberg.evergore.protocolParser.LoginCookie;
 import dev.schoenberg.evergore.protocolParser.application.EvergoreDataExtractor;
+import dev.schoenberg.evergore.protocolParser.application.LastRunStatus;
 import dev.schoenberg.evergore.protocolParser.application.StockReadings;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockReading;
@@ -43,6 +44,7 @@ class StockControllerTest {
 	private static final Path WORKING_DB = Paths.get("build/tmp/stockController/stockController.sqlite");
 	private static final String NEWEST = "/api/v1/stock";
 	private static final String MOMENTS = "/api/v1/stock/moments";
+	private static final String LAST_FAILURE = "/api/v1/stock/last-failure";
 	private static final Instant FIRST = Instant.parse("2026-01-02T04:00:00Z");
 	private static final Instant SECOND = Instant.parse("2026-01-03T04:00:00Z");
 
@@ -58,12 +60,14 @@ class StockControllerTest {
 
 	private @Inject EmbeddedServer server;
 	private @Inject StockReadings readings;
+	private @Inject LastRunStatus lastRunStatus;
 
 	@BeforeEach
 	void setup() {
 		Unirest.config().verifySsl(false);
 		Unirest.config().defaultBaseUrl("http://localhost:" + server.getPort());
 		kept().kept.clear();
+		lastRunStatus.recordStockReadingFailure(null);
 	}
 
 	@Test
@@ -239,6 +243,28 @@ class StockControllerTest {
 
 		assertThat(response.getStatus()).isEqualTo(200);
 		assertThat(new JSONObject(response.getBody()).getJSONArray("moments").length()).isZero();
+	}
+
+	@Test
+	void answersTheMomentOfTheLastFailedReadingToAMember() {
+		lastRunStatus.recordStockReadingFailure(Instant.parse("2026-01-03T04:00:00.123Z"));
+
+		HttpResponse<String> response = Unirest.get(LAST_FAILURE).header("Cookie", LoginCookie.memberHeaderFor(server, "Aurora")).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		JSONObject answer = new JSONObject(response.getBody());
+		assertThat(answer.keySet()).containsExactly("failedAt");
+		assertThat(answer.getString("failedAt")).isEqualTo("2026-01-03T04:00:00.123Z");
+	}
+
+	@Test
+	void answersTheMomentOfTheLastFailedReadingToTheMillisecond() {
+		lastRunStatus.recordStockReadingFailure(Instant.parse("2026-01-03T04:00:00.123456789Z"));
+
+		HttpResponse<String> response = Unirest.get(LAST_FAILURE).header("Cookie", LoginCookie.memberHeaderFor(server, "Aurora")).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		assertThat(new JSONObject(response.getBody()).getString("failedAt")).isEqualTo("2026-01-03T04:00:00.123Z");
 	}
 
 	@Test

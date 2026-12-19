@@ -10,9 +10,11 @@ import io.micronaut.http.annotation.Produces;
 import io.micronaut.http.annotation.QueryValue;
 import io.micronaut.http.exceptions.HttpStatusException;
 
+import dev.schoenberg.evergore.protocolParser.application.LastRunStatus;
 import dev.schoenberg.evergore.protocolParser.application.StockReadings;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockReading;
 import dev.schoenberg.evergore.protocolParser.exceptions.NoElementFound;
+import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.StockFailureWire;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.StockMomentsWire;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.StockWire;
 
@@ -26,9 +28,11 @@ public class StockController {
 	private static final Instant LATEST_MOMENT = Instant.ofEpochMilli(Long.MAX_VALUE);
 
 	private final StockReadings readings;
+	private final LastRunStatus lastRunStatus;
 
-	public StockController(StockReadings readings) {
+	public StockController(StockReadings readings, LastRunStatus lastRunStatus) {
 		this.readings = readings;
+		this.lastRunStatus = lastRunStatus;
 	}
 
 	@Get
@@ -42,6 +46,12 @@ public class StockController {
 	@Produces(APPLICATION_JSON)
 	public StockMomentsWire moments() {
 		return new StockMomentsWire(readings.moments());
+	}
+
+	@Get("/last-failure")
+	@Produces(APPLICATION_JSON)
+	public StockFailureWire lastFailure() {
+		return new StockFailureWire(lastRunStatus.snapshot().lastStockReadingFailure().orElse(null));
 	}
 
 	private Optional<StockReading> startedAt(String moment) {

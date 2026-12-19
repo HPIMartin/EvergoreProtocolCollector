@@ -65,6 +65,8 @@
     the millisecond, as the adapter does);
   - an empty stock is a reading with no holding, and no reading is a bare 404;
   - `GET /api/v1/stock/moments` lists the moments newest first, empty before the first reading;
+  - `GET /api/v1/stock/last-failure` answers the moment of the last failed reading to a member (`StockControllerLastFailureTest`:
+    `null` while none failed);
   - a member's login is answered, no login is answered 401.
 - `StockAnswerTest`, `StockQuestionsTest`, `StockAskerTest`: the acceptance steps' own helpers (the answer read as a
   reading, the question's address, the login a scenario asks with).
