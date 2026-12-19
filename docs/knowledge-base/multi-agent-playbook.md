@@ -872,15 +872,14 @@ authentication surface ("Cadence").
       tip, since that tip is no ancestor of the rebased strand, so the rebased copy of a commit it
       already had passes as a fix.
   - a `rejected` finding of a report whose own verdict is `FAIL` or `robust: no` names in its
-    reason the date of an author row of `docs/open-questions.md` at the tip: a table row that
-    opens with that date and holds `author decision`;
+    reason the date of an author row of `docs/open-questions.md` or of its archive,
+    `docs/open-questions-archive.md`, at the tip: a table row that opens with that date and holds
+    `author decision`;
     - Why: the party the gate judges writes the dispositions.
+    - Why the archive: a release's cut moves the older rows there, and a decision keeps its force.
     - The other way is that report's re-run with the rejection in its brief.
     - A named limit: the check holds the date and the origin, not what the row decides, which
       the reviewer reads.
-    - A named limit: the check reads `docs/open-questions.md` alone, so a row a release's cut
-      moved into `docs/open-questions-archive.md` counts for no rejection (the decisions archive
-      in the dossier check, **G117**).
   - a finding of a split round 1's part has no top-level report, so neither rule is held to it;
   - a rejection that names a test file names its line.
 - **`bdd.log` and `wip.expected`** (the `@wip` leg, mechanical for Cucumber-JVM under Gradle), for

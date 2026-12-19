@@ -2650,6 +2650,30 @@ if new_strand f_rejected_planner_row; then
 	check "a finding of a failing report rejected with the date of a row that is no author decision is refused" "$r"
 fi
 
+# A decisions archive at the tip that holds the given rows, beside a decisions log without them.
+archived() {
+	write_file docs/open-questions.md '| Date | Decision | Rationale |' '|------|----------|-----------|'
+	write_file docs/open-questions-archive.md '| Date | Decision | Rationale |' '|------|----------|-----------|' "$@"
+	commit_all '[doc] Move the decision on the finding into the archive'
+	complete_dossier
+}
+
+if new_strand f_rejected_archive_row; then
+	archived '| 2026-11-18 | **The lens finding on the fixture is rejected** (author decision) | The fixture is read as intended |'
+	lens_with_findings '  - {severity: med, where: A.java:3, why: one}'
+	findings 'robustness-1 rejected by the author row of 2026-11-18: the fixture is read as intended'
+	if accepts && printed '^dossier-check: PASS .*; rejected findings: 1$'; then r=0; else r=1; fi
+	check "a finding of a failing report rejected with the date of an author row the decisions archive holds at the tip passes" "$r"
+fi
+
+if new_strand f_rejected_archive_planner_row; then
+	archived "| 2026-11-18 | **The lens finding on the fixture is rejected** (planner's claim) | The fixture is read as intended |"
+	lens_with_findings '  - {severity: med, where: A.java:3, why: one}'
+	findings 'robustness-1 rejected by the row of 2026-11-18: the fixture is read as intended'
+	if refuses_for finding && printed 'robustness-1 is rejected, but the report that raised it does not pass'; then r=0; else r=1; fi
+	check "a finding of a failing report rejected with the date of an archived row that is no author decision is refused" "$r"
+fi
+
 if new_strand p_names_failing; then
 	lens_with_findings '  - {severity: med, where: A.java:3, why: one}'
 	findings 'robustness-1 backlog G99'
