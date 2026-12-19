@@ -288,10 +288,10 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
       never reads as the epoch;
     - instants are UTC epoch milliseconds, as the ledgers' instant column.
   - `database/usage/*` implements the port `application/UsageRecordRepository` over the
-    `usage_record` table (migration `V6`):
+    `usage_record` table (migration `V6`, rebuilt by `V10` for the kind `VIEW_STOCK`):
     - columns: `id` (the table's `INTEGER PRIMARY KEY`, so each record gets the next one),
       `account_key`, `at_epoch_millis` (UTC epoch milliseconds), `what` (one of the
-      fifteen kinds of `businessLogic/usage/UsageKind`, held by a `CHECK`) and `detail`;
+      sixteen kinds of `businessLogic/usage/UsageKind`, held by a `CHECK`) and `detail`;
     - `detail` is the one nullable column: the record holds it as an `Optional<String>`;
     - the account key the repository counts the answers to the notice for is bound as ORMLite's
       `SelectArg` (author decision 2026-12-06);

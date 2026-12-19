@@ -39,6 +39,8 @@ class ProductionSnapshotMigrationCheck {
 	private static final String INSTANT_COLUMN = "timeStampEpochMillis";
 	private static final String LAST_LOGIN_COLUMN = "last_login_epoch_millis";
 	private static final String ACCOUNT = "account";
+	private static final String USAGE_RECORD = "usage_record";
+	private static final List<String> OPTIONAL_USAGE_RECORD_COLUMNS = List.of("id", "detail");
 	private static final String LAST_UPDATED_AT = getLastUpdatedAtKey().id;
 	private static final List<String> LEDGERS = List.of("bankEntries", "storageEntries");
 	private static final DateTimeFormatter TO_THE_SECOND = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -49,6 +51,7 @@ class ProductionSnapshotMigrationCheck {
 		EVERY_ROW.put("storageEntries", "SELECT id, timeStamp, avatar, quantity, name, quality, type FROM storageEntries ORDER BY id");
 		EVERY_ROW.put("metaInformation", "SELECT key, value FROM metaInformation WHERE key <> '" + LAST_UPDATED_AT + "' ORDER BY key");
 		EVERY_ROW.put(ACCOUNT, "SELECT id, avatar, name_key, password_hash, password_state, role, last_login_epoch_millis FROM account ORDER BY id");
+		EVERY_ROW.put(USAGE_RECORD, "SELECT id, account_key, at_epoch_millis, what, detail FROM usage_record ORDER BY id");
 	}
 
 	@Test
@@ -99,6 +102,20 @@ class ProductionSnapshotMigrationCheck {
 		Throwable refusal = catchThrowable(() -> execute(
 				"INSERT INTO account (id, avatar, name_key, password_hash, password_state, role) VALUES ('owner-check', 'Owner Check', 'owner-check', 'hash', 'CHOSEN', 'OWNER')"));
 		assertThat(storedRoles).containsExactly("TRADER");
+		assertThat(refusal).hasMessageContaining("CHECK constraint failed");
+	}
+
+	@Test
+	void theMigratedProductionSnapshotsUsageRecordsTakeTheStockViewAndStillRefuseAnyOtherKind() {
+		copyTheSnapshot();
+
+		migrate();
+
+		Throwable taking = catchThrowable(() -> execute("INSERT INTO usage_record (account_key, at_epoch_millis, what) VALUES ('stock-check', 1, 'VIEW_STOCK')"));
+		Throwable refusal = catchThrowable(() -> execute("INSERT INTO usage_record (account_key, at_epoch_millis, what) VALUES ('stock-check', 1, 'VIEW_CASTLE')"));
+		List<String> storedKinds = query("SELECT what FROM usage_record WHERE account_key = 'stock-check'");
+		assertThat(taking).isNull();
+		assertThat(storedKinds).containsExactly("VIEW_STOCK");
 		assertThat(refusal).hasMessageContaining("CHECK constraint failed");
 	}
 
@@ -198,7 +215,11 @@ class ProductionSnapshotMigrationCheck {
 	}
 
 	private static List<String> requiredColumnsOf(String table) {
-		return columnsOf(table).stream().filter(column -> !column.equals(INSTANT_COLUMN) && !column.equals(LAST_LOGIN_COLUMN)).toList();
+		return columnsOf(table)
+				.stream()
+				.filter(column -> !column.equals(INSTANT_COLUMN) && !column.equals(LAST_LOGIN_COLUMN))
+				.filter(column -> !(table.equals(USAGE_RECORD) && OPTIONAL_USAGE_RECORD_COLUMNS.contains(column)))
+				.toList();
 	}
 
 	private static void execute(String sql) {

@@ -10,6 +10,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -23,6 +24,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import dev.schoenberg.evergore.protocolParser.LoggerSpy;
+import dev.schoenberg.evergore.protocolParser.businessLogic.usage.UsageKind;
 import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
 
 import static dev.schoenberg.evergore.protocolParser.helper.exceptionWrapper.ExceptionWrapper.silentThrow;
@@ -79,12 +81,28 @@ class DatabaseMigrationTest {
 		migrate();
 		List<String> kinds = List
 				.of("LOGIN", "PAGE_LOAD", "LOGOUT", "VIEW_OVERVIEW", "VIEW_BANK", "VIEW_STORAGE", "VIEW_EXPLANATION", "VIEW_ADMIN", "VIEW_PASSWORD_CHANGE", "VIEW_NONE",
-						"LAST_COLUMN_SWITCH", "OVERVIEW_SORT", "LEDGER_SORT", "LEDGER_PAGE", "NOTICE_UNDERSTOOD");
+						"VIEW_STOCK", "LAST_COLUMN_SWITCH", "OVERVIEW_SORT", "LEDGER_SORT", "LEDGER_PAGE", "NOTICE_UNDERSTOOD");
 		kinds.forEach(kind -> execute("INSERT INTO usage_record (account_key, at_epoch_millis, what) VALUES ('aurora', 1, '" + kind + "')"));
 
 		assertThatThrownBy(() -> execute("INSERT INTO usage_record (account_key, at_epoch_millis, what) VALUES ('aurora', 1, 'VIEW_CASTLE')"))
 				.hasMessageContaining("CHECK constraint failed");
 		assertThat(dump("SELECT COUNT(*) FROM usage_record", 1)).containsExactly(kinds.size() + "|");
+	}
+
+	@Test
+	void anEmptyDatabaseTakesAUsageRecordOfEveryKindTheServiceKnows() {
+		migrate();
+		List<UsageKind> kinds = List.of(UsageKind.values());
+
+		List<Throwable> refusals = kinds
+				.stream()
+				.map(kind -> catchThrowable(() -> execute("INSERT INTO usage_record (account_key, at_epoch_millis, what) VALUES ('aurora', 1, '" + kind.name() + "')")))
+				.filter(Objects::nonNull)
+				.toList();
+
+		List<String> count = dump("SELECT COUNT(*) FROM usage_record", 1);
+		assertThat(refusals).isEmpty();
+		assertThat(count).containsExactly(kinds.size() + "|");
 	}
 
 	@Test
@@ -281,6 +299,55 @@ class DatabaseMigrationTest {
 		List<String> storedRoles = dump("SELECT role FROM account", 1);
 		assertThat(refusal).hasMessageContaining("CHECK constraint failed");
 		assertThat(storedRoles).isEmpty();
+	}
+
+	@Test
+	void anExistingDatabaseKeepsEveryUsageRecordAfterTheMigration() {
+		migrateTo("9");
+		execute("INSERT INTO usage_record (id, account_key, at_epoch_millis, what, detail) VALUES (7, 'aurora', 1700000000000, 'VIEW_BANK', 'Aurora')");
+		execute("INSERT INTO usage_record (id, account_key, at_epoch_millis, what, detail) VALUES (9, 'boreas', 1700000001000, 'LOGIN', NULL)");
+		String rows = "SELECT id, account_key, at_epoch_millis, what, detail FROM usage_record ORDER BY id";
+		List<String> before = dump(rows, 5);
+
+		migrate();
+
+		List<String> after = dump(rows, 5);
+		assertThat(after).containsExactlyElementsOf(before);
+		assertThat(after).hasSize(2);
+	}
+
+	@Test
+	void anExistingDatabaseTakesAUsageRecordOfTheStockViewAfterTheMigration() {
+		migrateTo("9");
+		migrate();
+
+		Throwable taking = catchThrowable(() -> execute("INSERT INTO usage_record (id, account_key, at_epoch_millis, what) VALUES (10, 'aurora', 1700000002000, 'VIEW_STOCK')"));
+
+		List<String> kept = dump("SELECT id, account_key, at_epoch_millis, what, detail FROM usage_record ORDER BY id", 5);
+		assertThat(taking).isNull();
+		assertThat(kept).containsExactly("10|aurora|1700000002000|VIEW_STOCK|null|");
+	}
+
+	@Test
+	void anExistingDatabaseStillRefusesAnyOtherUsageKindAfterTheMigration() {
+		migrateTo("9");
+		migrate();
+
+		Throwable refusal = catchThrowable(() -> execute("INSERT INTO usage_record (account_key, at_epoch_millis, what) VALUES ('aurora', 1, 'VIEW_CASTLE')"));
+
+		assertThat(refusal).hasMessageContaining("CHECK constraint failed");
+	}
+
+	@Test
+	void anExistingDatabaseKeepsTheUsageRecordIndexAfterTheMigration() {
+		migrateTo("9");
+		migrate();
+
+		List<String> indexes = dump("SELECT name FROM pragma_index_list('usage_record')", 1);
+		List<String> indexedColumns = dump("SELECT seqno, name FROM pragma_index_info('usage_record_account_key_at_epoch_millis_idx') ORDER BY seqno", 2);
+
+		assertThat(indexes).containsExactly("usage_record_account_key_at_epoch_millis_idx|");
+		assertThat(indexedColumns).containsExactly("0|account_key|", "1|at_epoch_millis|");
 	}
 
 	@Test
