@@ -19,7 +19,7 @@ Feature: Reading the guild's stock with every collection
   scenarios give every time as German wall-clock time; the operator's request and the service's answer
   write it in UTC, so 02.01.2026 05:00 reads 2026-01-02T04:00:00Z. Where a scenario names no stock,
   the game's storages hold nothing and its Gildenkasse 0 Gold, and the reading succeeds. Out of scope
-  here: the stock page, its thresholds and the trader role.
+  here: the restock thresholds and the trader role.
 
   Rule: A collection keeps the stock it reads, with its moment
 
@@ -95,7 +95,6 @@ Feature: Reading the guild's stock with every collection
         | surface              | asking                                                     | reader       |
         | the service's answer | the operator asks the service for the guild's newest stock | the operator |
 
-      @wip
       Examples: the stock page, which gives the moment under "Stand", the gold as "Gildenkasse: 2.500 Gold" and each storage in a table of its own ("The guild's stock page")
         | surface        | asking                        | reader     |
         | the stock page | a member opens the stock page | the member |
@@ -142,7 +141,6 @@ Feature: Reading the guild's stock with every collection
         | the newest stock                    | the service | the operator asks the service for the guild's newest stock                   | the operator | 03.01.2026 05:00 | 3000 | 5        |
         | the stock read at an earlier moment | the service | the operator asks the service for the guild's stock read at 02.01.2026 05:00 | the operator | 02.01.2026 05:00 | 2500 | 12       |
 
-      @wip
       Examples: the stock page, which gives the moment under "Stand", the gold as "Gildenkasse: 3.000 Gold" and each storage in a table of its own ("The guild's stock page")
         | which            | surface        | asking                        | reader     | moment           | gold | quantity |
         | the newest stock | the stock page | a member opens the stock page | the member | 03.01.2026 05:00 | 3000 | 5        |

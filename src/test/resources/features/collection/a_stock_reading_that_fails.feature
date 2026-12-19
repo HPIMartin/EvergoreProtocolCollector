@@ -65,7 +65,6 @@ Feature: A stock reading that fails
         | the admin page    | the admin opens the admin page               |
         | the health report | the operator asks the service for its health |
 
-  @wip
   Rule: A failed reading is dated at the moment it failed, not when its collection or the reading started
 
     Scenario Outline: <surface> dates a failed reading at the moment it failed, after the protocols and the reading's own minutes
