@@ -547,7 +547,13 @@ authentication surface ("Cadence").
     - A named limit: a part report of a split round 1 (`round1/doc-reviewer-<part>.md`) is
       never named there.
   - It names the number of findings traced as rejected, as `rejected findings: <n>`.
-  - A line that names neither has no such top-level report and no rejected finding.
+  - It names each code tree whose green walk log has red runs of `gate/walk` beside it, by the
+    short hash of its first commit, as `walks: <hash> green after <n> red runs` (`1 red run`
+    for one).
+    - Why: a failure a later run of the same tree passed is still a failure to trace (handbook
+      §9).
+  - A line that names none of these has no such top-level report, no rejected finding and no
+    kept red run.
 - **Location:** `<strand worktree>/gate.local.d/`, ignored by git (`*.local.*`), so no build
   cleans it and the worktree's removal takes it along; a dossier elsewhere, or a symlink in its
   place, is refused, and so is a dossier git does not ignore (`ignored`).
@@ -783,10 +789,17 @@ authentication surface ("Cadence").
       line, a tree sha that holds the commit's code tree, `gate/walk`'s last line reading
       `verify exited 0` and the proof lines of the block; an older log that is not, one from
       before that line was required included, is built again.
-    - A failed build's log goes to `<log>.failed`, never to the proof path.
+    - A failed build's log goes to `<log>.red-<n>`, never to the proof path; `n` counts the red
+      runs of that code tree from 1.
+      - No later run removes or overwrites a red log, a green one included, so a red, red, green
+        walk keeps `<log>.red-1` and `<log>.red-2` beside `<log>`.
+      - A green build, and a commit whose green log it reuses, prints
+        `green after <n> red runs` where red logs stand beside its log.
+      - Why: a flaky failure built again until it passes would otherwise leave no record of its
+        test or its cause (handbook §9).
     - The test reports a failed build leaves, at each glob of the block's `walk_failed_reports`
-      (`build/test-results/test/*.xml`), are copied to `<log>.failed-reports/` before the next
-      commit replaces them.
+      (`build/test-results/test/*.xml`), are copied to `<log>.red-<n>-reports/`, beside that
+      run's log, before the next commit replaces them.
       - The globs are separated by blanks, one per stack of a composed project, each below the
         walk worktree.
       - Reports of two globs that share a file name keep the later glob's.
@@ -802,8 +815,7 @@ authentication surface ("Cadence").
       - The copies beside the log outlast the walk worktree, which the next build cuts anew.
       - It refuses when the build's stamp cannot be made.
       - It refuses when file times do not advance within its bounded wait.
-      - The directory holds only the latest failed build of that code tree.
-      - A green rebuild of the tree removes it together with `<log>.failed`.
+      - Each red run of the tree keeps a directory of its own.
     - It takes only a walk path that ends in `-walk` and holds no `.` or `..` segment.
       - A named limit: the `-walk` shape is fixed in `gate/walk`, so renaming the walk shape
         (handbook §7) changes the script too.

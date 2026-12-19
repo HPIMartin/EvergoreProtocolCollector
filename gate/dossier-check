@@ -304,6 +304,8 @@ refusals=0
 legs_off=
 failing_reports=
 rejected_findings=0
+red_walks=
+red_keys=
 
 leg_off() { legs_off="${legs_off:+$legs_off; }$1"; }
 
@@ -323,12 +325,14 @@ verdict() {
 		exit 0
 	fi
 	# PASS says the evidence is consistent, not that every report passed: a report whose own verdict
-	# is FAIL or `robust: no`, and the count of rejected findings, stand on the line for the author.
+	# is FAIL or `robust: no`, the count of rejected findings and each code tree that turned green
+	# after red runs stand on the line for the author.
 	if [ "$refusals" -eq 0 ]; then
 		rejected_note=
 		[ "$rejected_findings" -eq 0 ] || rejected_note="; rejected findings: $rejected_findings"
-		printf 'dossier-check: PASS %s on %s %s%s%s%s%s\n' "$tip" "$base_ref" "$base_tip" "${stacked_base:+, stacked on $base}" \
-			"${legs_off:+; legs off: $legs_off}" "${failing_reports:+; reports that do not pass: $failing_reports}" "$rejected_note"
+		printf 'dossier-check: PASS %s on %s %s%s%s%s%s%s\n' "$tip" "$base_ref" "$base_tip" "${stacked_base:+, stacked on $base}" \
+			"${legs_off:+; legs off: $legs_off}" "${failing_reports:+; reports that do not pass: $failing_reports}" "$rejected_note" \
+			"${red_walks:+; walks: $red_walks}"
 		exit 0
 	fi
 	if [ "$phase" = yes ]; then
@@ -1566,6 +1570,22 @@ while read -r commit subject; do
 	done <<FAULTS
 $faults
 FAULTS
+	# gate/walk keeps every red run of a code tree beside its log as <log>.red-<n>; a green log
+	# with red runs beside it is named on the PASS line, once per code tree, for the reviewer and
+	# the author to trace (handbook §9).
+	[ -z "$faults" ] || continue
+	case " $red_keys " in *" $key "*) continue ;; esac
+	red_keys="$red_keys $key"
+	runs=0
+	for kept in "$log".red-*; do
+		case "$kept" in *-reports) continue ;; esac
+		[ -f "$kept" ] && runs=$((runs + 1))
+	done
+	case "$runs" in
+		0) ;;
+		1) red_walks="${red_walks:+$red_walks, }$(in_worktree rev-parse --short "$commit") green after 1 red run" ;;
+		*) red_walks="${red_walks:+$red_walks, }$(in_worktree rev-parse --short "$commit") green after $runs red runs" ;;
+	esac
 done <<COMMITS
 $commits
 COMMITS

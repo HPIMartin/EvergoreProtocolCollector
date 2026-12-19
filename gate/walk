@@ -41,7 +41,8 @@ still() {
 # The value holds globs separated by blanks, one per stack, each below the walk worktree: they are
 # split with globbing off, so none expands against the caller's directory, and each is then
 # expanded below the walk worktree alone. A report that is a link, or whose directory a link takes
-# outside the walk worktree, may come from anywhere, so it is not kept.
+# outside the walk worktree, may come from anywhere, so it is not kept. The reports go to the
+# directory $2, the one of this red run.
 keep_failed_reports() {
 	walk_real=$(physical "$walk") && [ -n "$walk_real" ] || return 0
 	set -f
@@ -51,12 +52,38 @@ keep_failed_reports() {
 			[ -f "$report" ] && [ ! -L "$report" ] && [ "$report" -nt "$1.stamp" ] || continue
 			report_dir=$(physical "$(dirname -- "$report")") || continue
 			case "$report_dir/" in
-				"$walk_real"/*) cp "$report" "$1.failed-reports/" ;;
+				"$walk_real"/*) cp "$report" "$2/" ;;
 			esac
 		done
 		set -f
 	done
 	set +f
+}
+
+# Every red run of a code tree keeps its log as <log>.red-<n> and its test reports in
+# <log>.red-<n>-reports/, n counting up from 1, and no later run removes or overwrites them: a
+# failure that a run of the same tree passes after it is still a failure to trace (handbook §9).
+red_runs() {
+	runs=0
+	for kept in "$1".red-*; do
+		case "$kept" in *-reports) continue ;; esac
+		[ -f "$kept" ] && runs=$((runs + 1))
+	done
+	printf '%s\n' "$runs"
+}
+
+next_red_run() {
+	next=1
+	while [ -e "$1.red-$next" ] || [ -e "$1.red-$next-reports" ]; do next=$((next + 1)); done
+	printf '%s\n' "$next"
+}
+
+green_note() {
+	case "$(red_runs "$1")" in
+		0) ;;
+		1) printf ', green after 1 red run' ;;
+		*) printf ', green after %s red runs' "$(red_runs "$1")" ;;
+	esac
 }
 
 gate_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -210,7 +237,7 @@ for commit in $commits; do
 		continue
 	fi
 	if [ -s "$log" ] && "$check" --walk-green "$strand" "$commit" "$log"; then
-		printf '%s proven\n' "$short"
+		printf '%s proven%s\n' "$short" "$(green_note "$log")"
 		continue
 	fi
 	cut_anew "$commit" "$short"
@@ -240,20 +267,18 @@ for commit in $commits; do
 	[ "$clean" = yes ] || printf '[gate/walk] the build left %s moved or dirty\n' "$walk" >> "$log.tmp"
 	if [ "$clean" = yes ] && [ "$status" -eq 0 ] && "$check" --walk-green "$strand" "$commit" "$log.tmp"; then
 		mv "$log.tmp" "$log"
-		rm -f "$log.failed"
-		rm -rf "$log.failed-reports"
 		rm -f "$log.stamp" "$log.tick"
-		printf '%s BUILD SUCCESSFUL\n' "$short"
+		printf '%s BUILD SUCCESSFUL%s\n' "$short" "$(green_note "$log")"
 	else
-		mv "$log.tmp" "$log.failed"
+		red="$log.red-$(next_red_run "$log")"
+		mv "$log.tmp" "$red"
 		rm -f "$log"
-		rm -rf "$log.failed-reports"
 		if [ -n "$failed_reports" ]; then
-			mkdir "$log.failed-reports"
-			keep_failed_reports "$log"
+			mkdir "$red-reports"
+			keep_failed_reports "$log" "$red-reports"
 		fi
 		rm -f "$log.stamp" "$log.tick"
-		printf '%s BUILD FAILED (log: %s)\n' "$short" "$log.failed"
+		printf '%s BUILD FAILED (log: %s)\n' "$short" "$red"
 		failed=1
 		if [ "$clean" = no ]; then
 			printf 'the build left %s moved or dirty, so no later commit is built there\n' "$walk"

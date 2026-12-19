@@ -4125,6 +4125,30 @@ if new_strand w_crlf; then
 	seen_red "a full-suite log with Windows line endings proves its commit"
 fi
 
+# The red runs gate/walk keeps beside a green log of the same code tree.
+red_runs_beside() {
+	green=$("$dossier_check" --walk-log "$repo" HEAD) || { step false; return 0; }
+	for n in "$@"; do
+		write_file "$green.red-$n" "tree: $(git rev-parse 'HEAD^{tree}')" '> Task :test FAILED' 'BUILD FAILED in 1s' \
+			'[gate/walk] verify exited 1'
+		write_file "$green.red-$n-reports/TEST-Stub.xml" 'a report of the red run'
+	done
+}
+
+if new_strand w_red_runs; then
+	red_runs_beside 1 2
+	short=$(git rev-parse --short HEAD)
+	if accepts && printed "^dossier-check: PASS .*; walks: $short green after 2 red runs\$"; then r=0; else r=1; fi
+	check "the PASS line names a commit whose code tree turned green after the red runs the walk kept" "$r"
+fi
+
+if new_strand w_red_run; then
+	red_runs_beside 1
+	short=$(git rev-parse --short HEAD)
+	if accepts && printed "^dossier-check: PASS .*; walks: $short green after 1 red run\$"; then r=0; else r=1; fi
+	check "the PASS line names one red run in the singular" "$r"
+fi
+
 if new_strand w_docs_fold; then
 	write_file docs/guide.md '# Guide, folded'
 	step git add -A
@@ -5116,7 +5140,7 @@ if new_walked_strand walk_fails; then
 	commit_all 'Break the build'
 	log=$(walk_log_of HEAD)
 	walked walk_fails
-	if [ "$walk_status" -eq 1 ] && grep -q '^BUILD FAILED' "$log.failed" && [ ! -e "$log" ] && printed 'BUILD FAILED (log: '; then r=0; else r=1; fi
+	if [ "$walk_status" -eq 1 ] && grep -q '^BUILD FAILED' "$log.red-1" && [ ! -e "$log" ] && printed 'BUILD FAILED (log: '; then r=0; else r=1; fi
 	check "the walk reports a failed build, keeps its log apart and exits 1" "$r"
 fi
 
@@ -5128,7 +5152,7 @@ if new_walked_strand walk_reports; then
 	step git rm -q src/main/Broken.java
 	commit_all 'Mend the build'
 	walked walk_reports
-	if [ "$walk_status" -eq 1 ] && [ "$(cat "$log.failed-reports/TEST-Stub.xml" 2> /dev/null)" = "$broken_tip" ]; then r=0; else r=1; fi
+	if [ "$walk_status" -eq 1 ] && [ "$(cat "$log.red-1-reports/TEST-Stub.xml" 2> /dev/null)" = "$broken_tip" ]; then r=0; else r=1; fi
 	check "the walk keeps the test reports of a failed build beside its log before it builds the next commit" "$r"
 fi
 
@@ -5136,8 +5160,13 @@ if new_walked_strand walk_reports_again; then
 	log=$(walk_log_of HEAD)
 	GATE_ALL_FAILS=1 walked walk_reports_again
 	GATE_ALL_FAILS=1 GATE_NO_RESULTS=1 walked walk_reports_again
-	if [ "$walk_status" -eq 1 ] && [ -d "$log.failed-reports" ] && [ ! -e "$log.failed-reports/TEST-Stub.xml" ]; then r=0; else r=1; fi
-	check "the walk keeps only the test reports of the latest failed build of a tree" "$r"
+	if [ "$walk_status" -eq 1 ] && [ -f "$log.red-1-reports/TEST-Stub.xml" ] && [ -f "$log.red-1" ] && [ -f "$log.red-2" ] \
+		&& [ -d "$log.red-2-reports" ] && [ ! -e "$log.red-2-reports/TEST-Stub.xml" ] && printed "BUILD FAILED (log: $log.red-2)"; then
+		r=0
+	else
+		r=1
+	fi
+	check "the walk keeps each failed build of a tree, its log and its test reports, apart from the one before" "$r"
 fi
 
 # Each build starts in a worktree cut anew, so the one report that can stand there before the build
@@ -5154,7 +5183,7 @@ if new_walked_strand walk_reports_stale; then
 	commit_all 'Break the build without a report'
 	log=$(walk_log_of HEAD)
 	GATE_KEEPS_RESULTS=1 walked walk_reports_stale
-	if [ "$walk_status" -eq 1 ] && [ -d "$log.failed-reports" ] && [ ! -e "$log.failed-reports/TEST-Stub.xml" ]; then r=0; else r=1; fi
+	if [ "$walk_status" -eq 1 ] && [ -d "$log.red-1-reports" ] && [ ! -e "$log.red-1-reports/TEST-Stub.xml" ]; then r=0; else r=1; fi
 	check "the walk keeps no test report the commit tracks where the failed build wrote none" "$r"
 fi
 
@@ -5165,7 +5194,7 @@ if new_walked_strand walk_reports_fresh; then
 	broken_tip=$(git rev-parse HEAD)
 	log=$(walk_log_of HEAD)
 	GATE_KEEPS_RESULTS=1 walked walk_reports_fresh
-	if [ "$walk_status" -eq 1 ] && [ "$(cat "$log.failed-reports/TEST-Stub.xml" 2> /dev/null)" = "$broken_tip" ]; then r=0; else r=1; fi
+	if [ "$walk_status" -eq 1 ] && [ "$(cat "$log.red-1-reports/TEST-Stub.xml" 2> /dev/null)" = "$broken_tip" ]; then r=0; else r=1; fi
 	check "the walk keeps the report a failed build rewrote over one the commit tracks" "$r"
 fi
 
@@ -5173,15 +5202,42 @@ if new_walked_strand walk_reports_mended; then
 	log=$(walk_log_of HEAD)
 	GATE_ALL_FAILS=1 walked walk_reports_mended
 	walked walk_reports_mended
-	if [ "$walk_status" -eq 0 ] && [ -e "$log" ] && [ ! -e "$log.failed-reports" ]; then r=0; else r=1; fi
-	check "the walk drops the test reports of a failed build once its tree builds green" "$r"
+	if [ "$walk_status" -eq 0 ] && [ -e "$log" ] && [ -f "$log.red-1" ] && [ -f "$log.red-1-reports/TEST-Stub.xml" ] \
+		&& printed 'BUILD SUCCESSFUL, green after 1 red run$'; then
+		r=0
+	else
+		r=1
+	fi
+	check "the walk keeps the log and the test reports of a failed build once its tree builds green, and says so" "$r"
+fi
+
+if new_walked_strand walk_red_red_green; then
+	log=$(walk_log_of HEAD)
+	GATE_ALL_FAILS=1 walked walk_red_red_green
+	GATE_ALL_FAILS=1 walked walk_red_red_green
+	walked walk_red_red_green
+	if [ "$walk_status" -eq 0 ] && [ -e "$log" ] && [ -f "$log.red-1" ] && [ -f "$log.red-2" ] && [ ! -e "$log.red-3" ] \
+		&& printed 'BUILD SUCCESSFUL, green after 2 red runs$'; then
+		r=0
+	else
+		r=1
+	fi
+	check "a red, red, green walk of one tree keeps both red logs beside the green one and says green after 2 red runs" "$r"
+fi
+
+if new_walked_strand walk_red_proven; then
+	GATE_ALL_FAILS=1 walked walk_red_proven
+	walked walk_red_proven
+	walked walk_red_proven
+	if [ "$walk_status" -eq 0 ] && [ "$(builds)" -eq 2 ] && printed ' proven, green after 1 red run$'; then r=0; else r=1; fi
+	check "the walk names the red runs of a tree whose green log it reuses" "$r"
 fi
 
 if new_walked_strand walk_reports_block; then
 	configured reports "walk_failed_reports='reports/*.xml'"
 	log=$(walk_log_of HEAD)
 	GATE_REPORT_DIR=reports GATE_ALL_FAILS=1 walked walk_reports_block
-	if [ "$walk_status" -eq 1 ] && [ -f "$log.failed-reports/TEST-Stub.xml" ]; then r=0; else r=1; fi
+	if [ "$walk_status" -eq 1 ] && [ -f "$log.red-1-reports/TEST-Stub.xml" ]; then r=0; else r=1; fi
 	check "the walk keeps the failed reports the path in the ADAPT block names" "$r"
 fi
 
@@ -5189,7 +5245,7 @@ if new_walked_strand walk_reports_none; then
 	configured no-reports "walk_failed_reports=''"
 	log=$(walk_log_of HEAD)
 	GATE_ALL_FAILS=1 walked walk_reports_none
-	if [ "$walk_status" -eq 1 ] && [ -f "$log.failed" ] && [ ! -e "$log.failed-reports" ]; then r=0; else r=1; fi
+	if [ "$walk_status" -eq 1 ] && [ -f "$log.red-1" ] && [ ! -e "$log.red-1-reports" ]; then r=0; else r=1; fi
 	check "the walk keeps no failed reports where the ADAPT block names no path for them" "$r"
 fi
 
@@ -5197,7 +5253,7 @@ if new_walked_strand walk_reports_two; then
 	configured two-reports "walk_failed_reports='build/test-results/test/*.xml reports/*.xml'"
 	log=$(walk_log_of HEAD)
 	GATE_SECOND_REPORT_DIR=reports GATE_ALL_FAILS=1 walked walk_reports_two
-	if [ "$walk_status" -eq 1 ] && [ -f "$log.failed-reports/TEST-Stub.xml" ] && [ -f "$log.failed-reports/TEST-Second.xml" ]; then
+	if [ "$walk_status" -eq 1 ] && [ -f "$log.red-1-reports/TEST-Stub.xml" ] && [ -f "$log.red-1-reports/TEST-Second.xml" ]; then
 		r=0
 	else
 		r=1
@@ -5209,7 +5265,7 @@ if new_walked_strand walk_reports_one_empty; then
 	configured one-empty "walk_failed_reports='nothing/*.xml build/test-results/test/*.xml'"
 	log=$(walk_log_of HEAD)
 	GATE_ALL_FAILS=1 walked walk_reports_one_empty
-	if [ "$walk_status" -eq 1 ] && [ "$(ls "$log.failed-reports" 2> /dev/null)" = TEST-Stub.xml ]; then r=0; else r=1; fi
+	if [ "$walk_status" -eq 1 ] && [ "$(ls "$log.red-1-reports" 2> /dev/null)" = TEST-Stub.xml ]; then r=0; else r=1; fi
 	check "the walk keeps the failed reports of a glob that matches beside one that matches nothing" "$r"
 fi
 
@@ -5225,7 +5281,7 @@ if new_walked_strand walk_reports_link; then
 	GATE_LINK_TARGET="$work/$case_name-outside" GATE_ALL_FAILS=1 walked walk_reports_link
 	# Git Bash's ln -s copies where the host grants no link right, so the case skips by name there.
 	if [ -L "$work/$case_name-walk/build/test-results/test/TEST-Link.xml" ]; then
-		if [ "$walk_status" -eq 1 ] && [ -f "$log.failed-reports/TEST-Stub.xml" ] && [ ! -e "$log.failed-reports/TEST-Link.xml" ]; then
+		if [ "$walk_status" -eq 1 ] && [ -f "$log.red-1-reports/TEST-Stub.xml" ] && [ ! -e "$log.red-1-reports/TEST-Link.xml" ]; then
 			r=0
 		else
 			r=1
@@ -5242,7 +5298,7 @@ if new_walked_strand walk_reports_linked_dir; then
 	GATE_LINK_DIR="$work/$case_name-outside" GATE_ALL_FAILS=1 walked walk_reports_linked_dir
 	# Git Bash's ln -s copies where the host grants no link right, so the case skips by name there.
 	if [ -L "$work/$case_name-walk/build/linked" ]; then
-		if [ "$walk_status" -eq 1 ] && [ -f "$log.failed-reports/TEST-Stub.xml" ] && [ ! -e "$log.failed-reports/TEST-Outside.xml" ]; then
+		if [ "$walk_status" -eq 1 ] && [ -f "$log.red-1-reports/TEST-Stub.xml" ] && [ ! -e "$log.red-1-reports/TEST-Outside.xml" ]; then
 			r=0
 		else
 			r=1
@@ -5349,14 +5405,14 @@ if new_walked_strand walk_strays_hidden; then
 	step git config status.showUntrackedFiles no
 	log=$(walk_log_of HEAD)
 	GATE_ALL_STRAYS=1 walked walk_strays_hidden
-	if [ "$walk_status" -eq 1 ] && [ ! -e "$log" ] && [ -f "$log.failed" ] && printed 'moved or dirty'; then r=0; else r=1; fi
+	if [ "$walk_status" -eq 1 ] && [ ! -e "$log" ] && [ -f "$log.red-1" ] && printed 'moved or dirty'; then r=0; else r=1; fi
 	check "the walk counts a build that leaves an untracked file as failed where git is configured to hide them" "$r"
 fi
 
 if new_walked_strand walk_moved; then
 	log=$(walk_log_of HEAD)
 	GATE_ALL_MOVES=1 walked walk_moved
-	if [ "$walk_status" -eq 1 ] && [ ! -e "$log" ] && [ -f "$log.failed" ] && printed 'moved or dirty'; then r=0; else r=1; fi
+	if [ "$walk_status" -eq 1 ] && [ ! -e "$log" ] && [ -f "$log.red-1" ] && printed 'moved or dirty'; then r=0; else r=1; fi
 	check "the walk counts a build that moves the head of its worktree as failed" "$r"
 fi
 
@@ -5441,7 +5497,7 @@ if new_walked_strand walk_block_marker_missing; then
 	configured markers "walk_success_re='^ALL PASSED\$'" "walk_task_lines='running tests'" \
 		"walk_count_re='^tests: ([0-9]+)\$'"
 	GATE_OUT=$(printf 'running tests\ntests: 0\nALL PASSED') walked walk_block_marker_missing
-	if [ "$walk_status" -eq 1 ] && [ -f "$(walk_log_of HEAD).failed" ]; then r=0; else r=1; fi
+	if [ "$walk_status" -eq 1 ] && [ -f "$(walk_log_of HEAD).red-1" ]; then r=0; else r=1; fi
 	check "the walk fails a build whose count line, as the ADAPT block reads it, shows no test" "$r"
 fi
 
@@ -5739,7 +5795,7 @@ if new_walked_strand walk_old_log; then
 	log=$(walk_log_of HEAD)
 	write_file "$log" '> Task :test' '> Task :frontend:npmTest' '[verify] executed test classes: 3' 'BUILD SUCCESSFUL in 1s'
 	walked walk_old_log
-	if [ "$walk_status" -eq 1 ] && [ ! -e "$log" ] && [ -e "$log.failed" ]; then r=0; else r=1; fi
+	if [ "$walk_status" -eq 1 ] && [ ! -e "$log" ] && [ -e "$log.red-1" ]; then r=0; else r=1; fi
 	check "the walk leaves no older log at the proof path when the rebuild fails" "$r"
 fi
 
@@ -5902,7 +5958,7 @@ if new_walked_strand walk_leftover_of_commit; then
 	commit_all 'Drop the declaration'
 	log=$(walk_log_of HEAD)
 	walked walk_leftover_of_commit
-	if [ "$walk_status" -eq 1 ] && [ ! -e "$log" ] && [ -f "$log.failed" ] && [ -e "$(walk_log_of HEAD~1)" ]; then r=0; else r=1; fi
+	if [ "$walk_status" -eq 1 ] && [ ! -e "$log" ] && [ -f "$log.red-1" ] && [ -e "$(walk_log_of HEAD~1)" ]; then r=0; else r=1; fi
 	check "the walk fails a commit that builds only on what the build of the commit before left in an ignored directory" "$r"
 fi
 
@@ -5916,7 +5972,7 @@ if new_walked_strand walk_leftover_of_walk; then
 	first_status=$walk_status
 	step [ -e "$(walk_log_of HEAD)" ]
 	walked walk_leftover_of_walk
-	if [ "$first_status" -eq 1 ] && [ "$walk_status" -eq 1 ] && [ ! -e "$log" ] && [ -f "$log.failed" ]; then r=0; else r=1; fi
+	if [ "$first_status" -eq 1 ] && [ "$walk_status" -eq 1 ] && [ ! -e "$log" ] && [ -f "$log.red-1" ] && [ -f "$log.red-2" ]; then r=0; else r=1; fi
 	check "a second walk fails again a commit that would build only on what the first walk left in an ignored directory" "$r"
 fi
 
