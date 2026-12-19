@@ -107,3 +107,10 @@ Feature: The health report: what the last recompute found
       Examples: what no member used ("What the guild uses")
         | surface        | reading                        | list                                      | order                                                                                                                                                                                                         |
         | the admin page | the admin opens the admin page | the views and options under "Nie genutzt" | "Admin-Seite", "Bank (eigene)", "Bank (fremde)", "Erklärseite", "Keine Ansicht", "Lager (eigenes)", "Lager (fremdes)", "Passwort ändern", "Übersicht", "Übersicht sortiert", "Vor Abzügen", "Vorgänge geblättert", "Vorgänge sortiert" |
+
+      @wip
+      Examples: what no member used ("What the guild uses")
+        Today "Nie genutzt" names no "Bestand"; this block replaces the one above it when it is armed.
+
+        | surface        | reading                        | list                                      | order                                                                                                                                                                                                                                             |
+        | the admin page | the admin opens the admin page | the views and options under "Nie genutzt" | "Admin-Seite", "Bank (eigene)", "Bank (fremde)", "Bestand", "Erklärseite", "Keine Ansicht", "Lager (eigenes)", "Lager (fremdes)", "Passwort ändern", "Übersicht", "Übersicht sortiert", "Vor Abzügen", "Vorgänge geblättert", "Vorgänge sortiert" |

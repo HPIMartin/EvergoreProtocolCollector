@@ -30,11 +30,24 @@ Feature: Finding one's way through the dashboard
     Then the page is headed "So entstehen eure Zahlen"
 
   Scenario: The frame of a ledger links to the overview and to both of that member's ledgers
+    Today the frame offers no "Bestand"; the scenario of the same frame below adds it right after "Übersicht" and replaces this one when it is armed.
+
     Given a member has logged in as "Aurora" with the password "Sommer-2026!"
     When the member opens the storage ledger of "Aurora"
     Then the page's frame offers exactly the links:
       | link      | leads to                       | marked as current |
       | Übersicht | the overview                   | no                |
+      | Bank      | the bank ledger of "Aurora"    | no                |
+      | Lager     | the storage ledger of "Aurora" | yes               |
+
+  @wip
+  Scenario: The frame of a ledger links to the overview, the stock page and both of that member's ledgers
+    Given a member has logged in as "Aurora" with the password "Sommer-2026!"
+    When the member opens the storage ledger of "Aurora"
+    Then the page's frame offers exactly these links, in this order:
+      | link      | leads to                       | marked as current |
+      | Übersicht | the overview                   | no                |
+      | Bestand   | the stock page                 | no                |
       | Bank      | the bank ledger of "Aurora"    | no                |
       | Lager     | the storage ledger of "Aurora" | yes               |
 
@@ -64,6 +77,8 @@ Feature: Finding one's way through the dashboard
     Then the page says there is no view for that link
 
   Scenario Outline: The frame of a member whose account has the role "<role>" on <page> offers the overview as its only link, and no link on the page leads to the admin page
+    Today the frame offers no "Bestand"; the scenario of the same frame below adds it right after "Übersicht" and replaces this one when it is armed.
+
     Given Aurora's account has the role "<role>"
     And a member has logged in as "Aurora" with the password "Sommer-2026!"
     When the member opens <page>
@@ -84,6 +99,31 @@ Feature: Finding one's way through the dashboard
       | trader | the explanation page | no      |
       | trader | the admin page       | no      |
 
+  @wip
+  Scenario Outline: The frame of a member whose account has the role "<role>" on <page> offers the overview and the stock page as its only links, and no link on the page leads to the admin page
+    Given Aurora's account has the role "<role>"
+    And a member has logged in as "Aurora" with the password "Sommer-2026!"
+    When the member opens <page>
+    Then the page's frame offers exactly these links, in this order:
+      | link      | leads to       | marked as current   |
+      | Übersicht | the overview   | <Übersicht current> |
+      | Bestand   | the stock page | <Bestand current>   |
+    And no link on the page leads to the admin page
+
+    Examples:
+      | role   | page                 | Übersicht current | Bestand current |
+      | member | the overview         | yes               | no              |
+      | member | the stock page       | no                | yes             |
+      | member | the explanation page | no                | no              |
+      | member | the admin page       | no                | no              |
+
+    Examples:
+      | role   | page                 | Übersicht current | Bestand current |
+      | trader | the overview         | yes               | no              |
+      | trader | the stock page       | no                | yes             |
+      | trader | the explanation page | no                | no              |
+      | trader | the admin page       | no                | no              |
+
   Rule: The frame offers "Admin" beside "Übersicht" to a login that holds the admin role, and to no other
     The admin key's login holds the admin role as an account with the admin role does. The link is a
     way to the page, not its lock: the service still tells a member's login on the admin page that
@@ -93,6 +133,8 @@ Feature: Finding one's way through the dashboard
     once the role is taken is not pinned; following „Admin“ then meets the admin page's own guard.
 
     Scenario Outline: The frame of the admin key's login on <page> offers "Admin" beside "Übersicht"
+      Today the frame offers no "Bestand"; the scenario of the same frame below adds it right after "Übersicht" and replaces this one when it is armed.
+
       Given the admin has logged in as "admin" with the admin key the service's log names
       When the admin opens <page>
       Then the page's frame offers exactly these links, in this order:
@@ -107,6 +149,8 @@ Feature: Finding one's way through the dashboard
         | the explanation page | no                | no            |
 
     Scenario: The frame of an account with the admin role on the overview offers "Admin" beside "Übersicht"
+      Today the frame offers no "Bestand"; the scenario of the same frame below adds it right after "Übersicht" and replaces this one when it is armed.
+
       Given Aurora's account has the role "admin"
       And the admin has logged in as "Aurora" with the password "Sommer-2026!"
       When the admin opens the overview
@@ -116,11 +160,53 @@ Feature: Finding one's way through the dashboard
         | Admin     | no                |
 
     Scenario: On a ledger the admin's frame offers "Admin" between "Übersicht" and that member's ledgers
+      Today the frame offers no "Bestand"; the scenario of the same frame below adds it right after "Übersicht" and replaces this one when it is armed.
+
       Given the admin has logged in as "admin" with the admin key the service's log names
       When the admin opens the storage ledger of "Aurora"
       Then the page's frame offers exactly these links, in this order:
         | link      | marked as current |
         | Übersicht | no                |
+        | Admin     | no                |
+        | Bank      | no                |
+        | Lager     | yes               |
+
+    @wip
+    Scenario Outline: The frame of the admin key's login on <page> offers "Übersicht", "Bestand" and "Admin"
+      Given the admin has logged in as "admin" with the admin key the service's log names
+      When the admin opens <page>
+      Then the page's frame offers exactly these links, in this order:
+        | link      | marked as current   |
+        | Übersicht | <Übersicht current> |
+        | Bestand   | <Bestand current>   |
+        | Admin     | <Admin current>     |
+
+      Examples:
+        | page                 | Übersicht current | Bestand current | Admin current |
+        | the overview         | yes               | no              | no            |
+        | the stock page       | no                | yes             | no            |
+        | the admin page       | no                | no              | yes           |
+        | the explanation page | no                | no              | no            |
+
+    @wip
+    Scenario: The frame of an account with the admin role on the overview offers "Übersicht", "Bestand" and "Admin"
+      Given Aurora's account has the role "admin"
+      And the admin has logged in as "Aurora" with the password "Sommer-2026!"
+      When the admin opens the overview
+      Then the page's frame offers exactly these links, in this order:
+        | link      | marked as current |
+        | Übersicht | yes               |
+        | Bestand   | no                |
+        | Admin     | no                |
+
+    @wip
+    Scenario: On a ledger the admin's frame offers "Admin" between "Bestand" and that member's ledgers
+      Given the admin has logged in as "admin" with the admin key the service's log names
+      When the admin opens the storage ledger of "Aurora"
+      Then the page's frame offers exactly these links, in this order:
+        | link      | marked as current |
+        | Übersicht | no                |
+        | Bestand   | no                |
         | Admin     | no                |
         | Bank      | no                |
         | Lager     | yes               |

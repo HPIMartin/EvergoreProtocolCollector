@@ -64,3 +64,25 @@ Feature: A stock reading that fails
         | surface           | reading                                      |
         | the admin page    | the admin opens the admin page               |
         | the health report | the operator asks the service for its health |
+
+  @wip
+  Rule: A failed reading is dated at the moment it failed, not when its collection or the reading started
+
+    Scenario Outline: <surface> dates a failed reading at the moment it failed, after the protocols and the reading's own minutes
+      Given the daily collection ran at 02.01.2026 05:00
+      And the game serves a stock page of the Stadtlager that cannot be read
+      And the daily collection ran at 03.01.2026 05:00, its protocols and their recompute taking 2 minutes and its reading of the stock 3 minutes
+      When <reading>
+      Then <surface> dates the last failed reading of the guild's stock at 03.01.2026 05:05
+
+      Examples:
+        | surface           | reading                                      |
+        | the admin page    | the admin opens the admin page               |
+        | the health report | the operator asks the service for its health |
+
+      Examples: the stock page, which dates it in "Der Bestand konnte am 03.01.2026 05:05 nicht gelesen werden." ("The guild's stock page")
+        The game's "stock page of the Stadtlager" is a page of the game's own storage list; "the stock
+        page" the member opens is the dashboard's page "Bestand".
+
+        | surface        | reading                       |
+        | the stock page | a member opens the stock page |

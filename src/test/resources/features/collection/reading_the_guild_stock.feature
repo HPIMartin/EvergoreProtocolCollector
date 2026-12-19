@@ -79,17 +79,26 @@ Feature: Reading the guild's stock with every collection
       When the operator asks the service for the guild's newest stock
       Then the operator finds the stock read at 02.01.2026 05:00 with 2500 Gold in the Gildenkasse and no item
 
-    Scenario: A reading keeps the moment it started, after the protocols, not the moment it ended
+    Scenario Outline: A reading keeps the moment it started, after the protocols, not the moment it ended, on <surface>
       Given the game's Stadtlager holds:
         | Gegenstand  | Qualität | Variante | Menge |
         | Eisenbarren |          |          | 12    |
       And the game's Gildenlager holds nothing
       And the game's Gildenkasse holds 2500 Gold
       And the daily collection ran at 02.01.2026 05:00, its protocols and their recompute taking 2 minutes and its reading of the stock 3 minutes
-      When the operator asks the service for the guild's newest stock
-      Then the operator finds the stock read 2 minutes after that collection started, with 2500 Gold in the Gildenkasse, holding exactly:
+      When <asking>
+      Then <reader> finds the stock read 2 minutes after that collection started, with 2500 Gold in the Gildenkasse, holding exactly:
         | Lager      | Gegenstand  | Qualität | Variante | Menge |
         | Stadtlager | Eisenbarren |          |          | 12    |
+
+      Examples:
+        | surface              | asking                                                     | reader       |
+        | the service's answer | the operator asks the service for the guild's newest stock | the operator |
+
+      @wip
+      Examples: the stock page, which gives the moment under "Stand", the gold as "Gildenkasse: 2.500 Gold" and each storage in a table of its own ("The guild's stock page")
+        | surface        | asking                        | reader     |
+        | the stock page | a member opens the stock page | the member |
 
     Scenario Outline: A collection whose <step> failed still keeps the stock
       Given the game's Stadtlager holds:
@@ -111,7 +120,7 @@ Feature: Reading the guild's stock with every collection
 
   Rule: An earlier reading stays readable with its moment
 
-    Scenario Outline: Asked for <which>, the service answers the stock read at <moment>
+    Scenario Outline: Asked for <which>, <surface> answers the stock read at <moment>
       Given the game's Stadtlager holds:
         | Gegenstand  | Qualität | Variante | Menge |
         | Eisenbarren |          |          | 12    |
@@ -123,15 +132,20 @@ Feature: Reading the guild's stock with every collection
         | Eisenbarren |          |          | 5     |
       And after that collection the game's Gildenkasse holds 3000 Gold
       And the daily collection ran at 03.01.2026 05:00
-      When the operator asks the service for <asked>
-      Then the operator finds the stock read at <moment> with <gold> Gold in the Gildenkasse, holding exactly:
+      When <asking>
+      Then <reader> finds the stock read at <moment> with <gold> Gold in the Gildenkasse, holding exactly:
         | Lager      | Gegenstand  | Qualität | Variante | Menge      |
         | Stadtlager | Eisenbarren |          |          | <quantity> |
 
       Examples:
-        | which                               | asked                                      | moment           | gold | quantity |
-        | the newest stock                    | the guild's newest stock                   | 03.01.2026 05:00 | 3000 | 5        |
-        | the stock read at an earlier moment | the guild's stock read at 02.01.2026 05:00 | 02.01.2026 05:00 | 2500 | 12       |
+        | which                               | surface     | asking                                                                       | reader       | moment           | gold | quantity |
+        | the newest stock                    | the service | the operator asks the service for the guild's newest stock                   | the operator | 03.01.2026 05:00 | 3000 | 5        |
+        | the stock read at an earlier moment | the service | the operator asks the service for the guild's stock read at 02.01.2026 05:00 | the operator | 02.01.2026 05:00 | 2500 | 12       |
+
+      @wip
+      Examples: the stock page, which gives the moment under "Stand", the gold as "Gildenkasse: 3.000 Gold" and each storage in a table of its own ("The guild's stock page")
+        | which            | surface        | asking                        | reader     | moment           | gold | quantity |
+        | the newest stock | the stock page | a member opens the stock page | the member | 03.01.2026 05:00 | 3000 | 5        |
 
     Scenario Outline: The service lists the moment of every reading, newest first, <when>
       Given the game's Stadtlager holds:

@@ -31,6 +31,11 @@ Feature: Access with a login
         | a page the dashboard does not have                  |
         | the guild's old link, from before members logged in |
 
+      @wip
+      Examples:
+        | page           |
+        | the stock page |
+
     Scenario Outline: After the login, a bookmark of <page> shows that page
       Given a member who is not logged in has opened a bookmark of <page>
       When the member logs in as "Aurora" with the password "Sommer-2026!"
@@ -44,6 +49,11 @@ Feature: Access with a login
         | the admin page                                      | the page says "Diese Seite ist dem Admin vorbehalten."             |
         | a page the dashboard does not have                  | the page says there is no view for that link                       |
         | the guild's old link, from before members logged in | the page is headed "Übersicht"                                     |
+
+      @wip
+      Examples:
+        | page           | shown                        |
+        | the stock page | the page is headed "Bestand" |
 
     Scenario: A mistyped password keeps the page the member opened
       Given a member who is not logged in has opened a bookmark of the storage ledger of "Aurora"
