@@ -82,12 +82,13 @@ val vulnScanFailOnSeverity = providers.gradleProperty("vulnScan.failOnSeverity")
 
 tasks.register<Exec>("vulnScan") {
 	group = "verification"
-	description = "Scans the npm dependencies for known vulnerabilities with Trivy."
+	description = "Scans the npm dependencies, devDependencies included, for known vulnerabilities with Trivy."
 	commandLine(buildList {
 		add("trivy")
 		add("fs")
 		add("--scanners")
 		add("vuln")
+		add("--include-dev-deps")
 		add("--skip-dirs")
 		add("node_modules")
 		vulnScanFailOnSeverity?.let {

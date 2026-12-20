@@ -132,8 +132,11 @@
     (`org.cyclonedx.bom` plugin → `build/reports/cyclonedx/bom.json`) and scans it with **Trivy**
     (`trivy sbom`), printing the CVE report to the console.
   - Also `dependsOn` a `:frontend:vulnScan` task that scans the npm dependency graph directly
-    (`trivy fs --scanners vuln --skip-dirs node_modules .`, picking up `package-lock.json`); one
-    `./gradlew vulnScan` covers both dependency graphs.
+    (`trivy fs --scanners vuln --include-dev-deps --skip-dirs node_modules .`, picking up
+    `package-lock.json`); one `./gradlew vulnScan` covers both dependency graphs.
+    - `--include-dev-deps` makes it read the lockfile's devDependencies, which Trivy leaves out by
+      default.
+      - Why: the SPA is built and tested with them, and most of its dependency updates land there.
   - Trivy pulls its vulnerability DB from an OCI registry on first run (small, fast, no account or
     API key) and caches it under `~/.cache/trivy`.
   - Non-gating by default: without `vulnScan.failOnSeverity` neither task ever fails. Both stay
