@@ -617,7 +617,7 @@ table with a unique index on its `name_key` and touches no other table; `V6` cre
 successful read of the protocols found, and touches no other table; `V8` creates the empty
 `stock_reading` table (one row per nightly reading of the guild's stock: the instant it started,
 unique, and the Gildenkasse's gold) and the empty `stock_holding` table (the holdings of a reading
-per storage, item, quality and variant, the quality `0` where an item has none, the variant `''` or
+per storage, item, quality and variant, the quality `-1` where an item has none, the variant `''` or
 `+1`), and touches no other table; `V9` rebuilds the `account` table (SQLite cannot alter a `CHECK`)
 so that `role` admits `'TRADER'` beside `'MEMBER'` and `'ADMIN'`, copying every row and recreating the
 unique index on `name_key`, and touches no other table (no table references `account`); `V10`
