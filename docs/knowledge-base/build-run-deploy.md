@@ -3,7 +3,7 @@
 ## Build
 
 - **Tool:** Gradle (Kotlin DSL, `build.gradle.kts`), `io.micronaut.application` plugin, Micronaut
-  platform `4.10.3`, **Java 25** (Gradle toolchain, auto-provisioned via the foojay resolver),
+  platform `4.10.26`, **Java 25** (Gradle toolchain, auto-provisioned via the foojay resolver),
   runtime Netty. Main class `…​.Application`. Build and test: `./verify all` (the one entry point,
   below), which wraps `./gradlew clean build --no-build-cache`.
 - **Key deps:** Selenium 4.7.2, ORMLite-JDBC 6.1, sqlite-jdbc 3.41.2.2, flyway-core 11.20.3 (schema
@@ -867,7 +867,7 @@ nothing:
 **A foreign `Origin` on a request to a local host is answered 403 by Micronaut** (author decision
 2026-12-06, [open-questions.md](../open-questions.md)):
 
-- the source is the drive-by-localhost refusal of Micronaut 4.10.9's `CorsFilter`;
+- the source is the drive-by-localhost refusal of Micronaut's `CorsFilter`;
 - it applies when the resolved host is `http(s)://localhost…` or `http(s)://127.…` and the
   `Origin`'s host is neither `localhost` nor `127.0.0.1`;
 - it answers **403** with an empty body;
@@ -964,16 +964,35 @@ before any filter runs. `HeadLineSlicer` (ahead of the HTTP codec) and `Unreadab
 - a chunked body passes to the codec as it was read, until the codec has read its end;
 - the bytes up to 0x20 before a head (line ends, spaces, tabs, other control bytes) pass to the codec
   as they were read;
-  - so a long run of them meets the codec's request-line limit as with Netty alone;
+  - so a long run of line ends meets the codec's request-line limit as with Netty alone;
+  - after a chunked body the first such line passes alone, the rest as it was read;
+  - the codec still skips lines of only carriage returns and line feeds;
+  - a line before a request line that holds a space, a tab or another control byte is rejected by the
+    codec and answered 400;
+    - Why: Netty's decoder no longer skips such a line from 4.2.15 on, against request-boundary
+      confusion (CVE-2026-50020);
+    - at a connection's start and after a body of a known length, the stand-in carries the browser
+      of the head behind the line, a run of such lines over the header budget included;
   - while the rescue of a rejected head collects, they count against its budget instead;
-  - when the codec rejects them before a request line, the rescue skips them and that request line;
+  - when the codec rejects them before a request line, at a connection's start or after a body of a
+    known length, the rescue skips them and that request line;
 - once the stand-in of a rejected head is passed on, or the codec has rejected a chunk, every further
   byte of the connection passes to the codec as it was read;
+- the codec rejects these framings, and the stand-in answers them 400 with the browser:
+  - an HTTP/1.0 request with any `Transfer-Encoding`;
+  - an HTTP/1.1 request that declares both `Transfer-Encoding: chunked` and a `Content-Length`;
+  - a `Transfer-Encoding: identity` beside a `Content-Length`;
+  - a `Transfer-Encoding` that names `chunked` twice;
+  - Why: Netty 4.2.22's decoder refuses them, against conflicting framing (CVE-2026-42581, the first
+    two from 4.2.13 on);
 - known limit: an unreadable head the codec rejects in the same read as the end of a chunked body
   is answered and counted at once, without the rest of its head and before its blank line;
 - known limit: such a head can leave the browser out of its audit line;
 - known limit: a head that starts in that read and is rejected in a later one can leave the browser
   out of its audit line;
+- known limit: after a chunked body, a run of lines with a space, a tab or another control byte over
+  the header budget, in a later read, leaves the browser out of the audit line;
+  - the rescue there reads the request line as a header and charges the run to its budget;
 - known limit: such a later-rejected head can carry a header cut from lines the slicer did not see
   whole;
 - known limit: a header line over the limit, whose read the network splits within the last

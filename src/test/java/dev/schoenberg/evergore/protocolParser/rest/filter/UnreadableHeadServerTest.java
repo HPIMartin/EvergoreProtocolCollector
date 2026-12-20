@@ -27,6 +27,7 @@ import dev.schoenberg.evergore.protocolParser.database.PreDatabaseConnectionHook
 import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
 
 import static dev.schoenberg.evergore.protocolParser.helper.exceptionWrapper.ExceptionWrapper.silentThrow;
+import static io.micronaut.http.HttpStatus.BAD_REQUEST;
 import static io.micronaut.http.HttpStatus.OK;
 import static io.micronaut.http.HttpStatus.REQUEST_ENTITY_TOO_LARGE;
 import static io.micronaut.http.HttpStatus.TOO_MANY_REQUESTS;
@@ -72,6 +73,20 @@ class UnreadableHeadServerTest {
 		assertThat(STATUS_LINE.matcher(answer).results()).hasSize(1);
 		assertThat(auditedAfterwards).hasSize(1);
 		assertThat(statusOfALaterRequest).isEqualTo(OK.getCode());
+	}
+
+	@Test
+	void answersAChunkedRequestThatAlsoDeclaresALengthOnceWithItsBrowserAndClosesTheConnection() {
+		RawHttpClient rawClient = new RawHttpClient(server.getPort());
+		String conflictingFraming = "POST /api/v1/login HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\nContent-Length: 1000\r\nUser-Agent: " + BROWSER
+				+ "\r\n\r\n5\r\nhello\r\n0\r\n\r\n";
+
+		String answer = rawClient.answerUntilTheServerCloses(conflictingFraming);
+
+		assertThat(answer).startsWith("HTTP/1.1 " + BAD_REQUEST.getCode());
+		assertThat(answer).containsIgnoringCase("connection: close");
+		assertThat(STATUS_LINE.matcher(answer).results()).hasSize(1);
+		assertThat(auditLines()).containsExactly(AUDIT_LINE_START + "127.0.0.1 Agent: \"" + BROWSER + "\"");
 	}
 
 	@Test

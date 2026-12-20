@@ -85,7 +85,7 @@ java {
 }
 
 micronaut {
-	version("4.10.3")
+	version("4.10.26")
 	runtime("netty")
 	processing {
 		incremental(true)
