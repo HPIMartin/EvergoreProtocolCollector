@@ -129,8 +129,10 @@
     nothing under `src/probe/` is reviewed or shipped.
 - **Dependency vulnerability scan, Trivy (on-demand):**
   - `./gradlew vulnScan` generates a CycloneDX SBOM of the resolved dependency graph
-    (`org.cyclonedx.bom` plugin → `build/reports/cyclonedx/bom.json`) and scans it with **Trivy**
-    (`trivy sbom`), printing the CVE report to the console.
+    (`org.cyclonedx.bom` plugin, `cyclonedxDirectBom` → `build/reports/cyclonedx-direct/bom.json`)
+    and scans it with **Trivy** (`trivy sbom`), printing the CVE report to the console.
+    - The SBOM holds every configuration of the build: beside what the app ships, the test
+      classpath and the build's tools (Checkstyle, the annotation processors).
   - Also `dependsOn` a `:frontend:vulnScan` task that scans the npm dependency graph directly
     (`trivy fs --scanners vuln --include-dev-deps --skip-dirs node_modules .`, picking up
     `package-lock.json`); one `./gradlew vulnScan` covers both dependency graphs.
