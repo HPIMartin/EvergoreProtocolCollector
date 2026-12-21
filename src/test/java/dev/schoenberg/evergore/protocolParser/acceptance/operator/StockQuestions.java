@@ -14,6 +14,7 @@ public final class StockQuestions {
 	public static final String NEWEST = "/api/v1/stock";
 	public static final String MOMENTS = "/api/v1/stock/moments";
 	public static final String LAST_FAILURE = "/api/v1/stock/last-failure";
+	public static final String WARNINGS = "/api/v1/stock/warnings";
 	public static final String PHRASES = "the guild's newest stock|the moments of the guild's stock readings|the guild's stock read at \\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}"
 			+ "|the guild's stock read at \"[^\"]*\"|the guild's stock read one minute after the start of that collection";
 

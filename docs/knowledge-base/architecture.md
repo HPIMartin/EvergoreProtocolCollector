@@ -412,6 +412,10 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     - the offer is the newest reading's items plus every item that holds a threshold, sorted by
       `businessLogic/stock/StockItemOrder`;
     - it holds no authentication logic, the role check is the `AccessFilter`'s;
+  - `StockWarningsController` serves `GET /api/v1/stock/warnings`, behind any login:
+    - its use case is `application/ReadRestockWarnings`, over the same two ports;
+    - it answers the items of the newest reading whose quantity in both storages together lies
+      under their threshold;
   - `AdminStatusController` keeps the operator's facts apart from the login-protected member-facing
     overview;
   - `rest/controller/api/wire/*` holds the published contract types plus `TransferTypeWireNames`;

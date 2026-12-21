@@ -37,6 +37,7 @@ import dev.schoenberg.evergore.protocolParser.application.ManageRestockThreshold
 import dev.schoenberg.evergore.protocolParser.application.PasswordCheck;
 import dev.schoenberg.evergore.protocolParser.application.PasswordGenerator;
 import dev.schoenberg.evergore.protocolParser.application.PasswordHasher;
+import dev.schoenberg.evergore.protocolParser.application.ReadRestockWarnings;
 import dev.schoenberg.evergore.protocolParser.application.ResetPassword;
 import dev.schoenberg.evergore.protocolParser.application.RestingAccounts;
 import dev.schoenberg.evergore.protocolParser.application.RestockThresholds;
@@ -200,6 +201,11 @@ public class ApplicationFactory {
 	@Singleton
 	public ManageRestockThresholds manageRestockThresholds(StockReadings readings, RestockThresholds thresholds) {
 		return new ManageRestockThresholds(readings, thresholds);
+	}
+
+	@Singleton
+	public ReadRestockWarnings readRestockWarnings(StockReadings readings, RestockThresholds thresholds) {
+		return new ReadRestockWarnings(readings, thresholds);
 	}
 
 	@Singleton

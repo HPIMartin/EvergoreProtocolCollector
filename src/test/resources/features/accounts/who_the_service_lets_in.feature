@@ -71,7 +71,6 @@ Feature: Who the service lets in
         | what                                                | answer  | result                      |
         | the moment of the guild stock's last failed reading | refuses | refused for lacking a login |
 
-      @wip
       Examples:
         | what                                             | answer  | result                      |
         | the guild's restock thresholds                   | refuses | refused for lacking a login |
