@@ -12,9 +12,10 @@ import type {
   StockHolding,
   StorageEntry,
   Role,
+  ThresholdOffer,
   TransferType,
 } from '../domain'
-import { isRole, isTransferType } from '../domain'
+import { isRole, isThreshold, isTransferType } from '../domain'
 
 import type { CollectionRefusalReason } from './apiErrors.ts'
 import { MalformedResponse } from './apiErrors.ts'
@@ -134,6 +135,41 @@ export function stockFrom(body: unknown): Stock {
     stadtlager: holdingsIn(holdings, STADTLAGER),
     gildenlager: holdingsIn(holdings, GILDENLAGER),
   }
+}
+
+export function thresholdOffersFrom(body: unknown): ThresholdOffer[] {
+  return itemsFrom(objectFrom(body)).map(thresholdOfferFrom)
+}
+
+function thresholdOfferFrom(item: unknown): ThresholdOffer {
+  const offer = objectFrom(item)
+
+  return {
+    item: stringFrom(offer, 'item'),
+    quality:
+      offer['quality'] === undefined ? null : numberFrom(offer, 'quality'),
+    variant:
+      offer['variant'] === undefined ? null : stringFrom(offer, 'variant'),
+    threshold: optionalThresholdFrom(offer, 'threshold'),
+  }
+}
+
+function thresholdFrom(source: WireObject, field: string): number {
+  const value = source[field]
+  if (typeof value !== 'number' || !isThreshold(value)) {
+    throw new MalformedResponse(
+      `The API answered a ${field} that is not a whole number from 1 to 1,000,000`,
+    )
+  }
+
+  return value
+}
+
+function optionalThresholdFrom(
+  source: WireObject,
+  field: string,
+): number | null {
+  return source[field] === null ? null : thresholdFrom(source, field)
 }
 
 export function lastStockFailureFrom(body: unknown): Date | null {

@@ -27,6 +27,7 @@ function viewReportOf(route: Route): UsageReport {
     overview: () => ({ view: 'overview' }),
     admin: () => ({ view: 'admin' }),
     stock: () => ({ view: 'stock' }),
+    thresholds: () => ({ view: 'thresholds' }),
     explanation: () => ({ view: 'explanation' }),
     password: () => ({ view: 'password' }),
     bank: (avatar) => ({ view: 'bank', avatar }),

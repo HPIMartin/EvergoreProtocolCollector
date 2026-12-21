@@ -7,6 +7,7 @@ final class Pages {
 	static final String EXPLANATION = "/explanation";
 	static final String ADMIN_PAGE = "/admin";
 	static final String STOCK = "/stock";
+	static final String THRESHOLDS = "/thresholds";
 	static final String UNKNOWN = "/this-page-does-not-exist";
 	static final String OVERVIEW_HEADING = "Übersicht";
 	static final String LOGIN_HEADING = "Anmeldung";

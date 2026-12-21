@@ -52,6 +52,7 @@ public final class MemberBrowser {
 	private final TimeZoneBrowser timeZoneBrowser;
 	private final ComputedColours computedColours;
 	private final ShownNotes shownNotes;
+	private final ThresholdEntering thresholdEntering;
 	private WebDriver driver;
 	private String lastReachedUrl;
 	private String host;
@@ -73,6 +74,7 @@ public final class MemberBrowser {
 		this.timeZoneBrowser = new TimeZoneBrowser(choice);
 		this.computedColours = new ComputedColours(this);
 		this.shownNotes = new ShownNotes(this);
+		this.thresholdEntering = new ThresholdEntering(this);
 	}
 
 	public DashboardOpening opening() {
@@ -113,10 +115,6 @@ public final class MemberBrowser {
 
 	boolean hasALogin() {
 		return driver().getCurrentUrl().startsWith("http") && driver().manage().getCookieNamed("epc_session") != null;
-	}
-
-	public String loginValue() {
-		return driver().manage().getCookieNamed("epc_session").getValue();
 	}
 
 	public void reload() {
@@ -242,6 +240,14 @@ public final class MemberBrowser {
 
 	public StockPage stockPage() {
 		return read("read-stock-page.js", StockPage.class);
+	}
+
+	public ThresholdsPage thresholdsPage() {
+		return read("read-thresholds-page.js", ThresholdsPage.class);
+	}
+
+	public ThresholdEntering thresholdEntering() {
+		return thresholdEntering;
 	}
 
 	public Navigation navigation() {

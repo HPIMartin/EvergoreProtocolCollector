@@ -18,8 +18,15 @@ const post = (url: string, body: string): Promise<Response> =>
     body,
   })
 
+const put = (url: string, body: string): Promise<Response> =>
+  fetch(url, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body,
+  })
+
 createRoot(rootElement).render(
   <StrictMode>
-    <App get={get} post={post} session={httpSessionApi(get, post)} />
+    <App get={get} post={post} put={put} session={httpSessionApi(get, post)} />
   </StrictMode>,
 )

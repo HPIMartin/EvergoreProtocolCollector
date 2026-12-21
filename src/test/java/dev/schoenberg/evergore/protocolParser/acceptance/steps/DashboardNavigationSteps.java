@@ -24,6 +24,7 @@ import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.EXPL
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.NO_VIEW_FOR_THAT_LINK;
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.OVERVIEW;
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.STOCK;
+import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.THRESHOLDS;
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.UNKNOWN;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -125,6 +126,11 @@ public class DashboardNavigationSteps {
 		browser.opening().open(STOCK);
 	}
 
+	@When("the admin opens the page \"Schwellen\"")
+	public void theAdminOpensThePageSchwellen() {
+		browser.opening().open(THRESHOLDS);
+	}
+
 	@When("the admin opens the explanation page")
 	public void theAdminOpensTheExplanationPage() {
 		browser.opening().open(EXPLANATION);
@@ -178,6 +184,9 @@ public class DashboardNavigationSteps {
 		}
 		if (leadsTo.equals("the stock page")) {
 			return STOCK;
+		}
+		if (leadsTo.equals("the page \"Schwellen\"")) {
+			return THRESHOLDS;
 		}
 		if (leadsTo.equals("the admin page")) {
 			return ADMIN_PAGE;

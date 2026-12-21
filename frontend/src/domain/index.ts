@@ -22,6 +22,16 @@ export { rosterSplitOf } from './rosterSplit.ts'
 export { GUILD_STALE_SUMS_NOTE, staleSumsNoteOf } from './staleSums.ts'
 export type { Stock, StockHolding, StockPage } from './stock.ts'
 export { failureToName } from './stock.ts'
+export type {
+  ThresholdEntry,
+  ThresholdItem,
+  ThresholdOffer,
+} from './threshold.ts'
+export {
+  isThreshold,
+  THRESHOLD_REFUSAL,
+  thresholdEntryOf,
+} from './threshold.ts'
 export type { StorageEntry } from './storageEntry.ts'
 export { germanTransferOfStorageEntry } from './storageEntry.ts'
 export type {

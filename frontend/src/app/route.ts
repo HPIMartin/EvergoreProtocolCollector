@@ -5,6 +5,7 @@ const AVATARS = 'avatars'
 const OVERVIEW = 'overview'
 const ADMIN = 'admin'
 const STOCK = 'stock'
+const THRESHOLDS = 'thresholds'
 const EXPLANATION = 'explanation'
 const PASSWORD_SEGMENT = 'password'
 const BANK = 'bank'
@@ -22,6 +23,7 @@ export interface RouteVisitor<R> {
   overview: () => R
   admin: () => R
   stock: () => R
+  thresholds: () => R
   explanation: () => R
   password: () => R
   bank: (avatar: string, page: number, sort: LedgerSort | null) => R
@@ -43,6 +45,10 @@ export function adminPath(): string {
 
 export function stockPath(): string {
   return `${SEPARATOR}${STOCK}`
+}
+
+export function thresholdsPath(): string {
+  return `${SEPARATOR}${THRESHOLDS}`
 }
 
 export function explanationPath(): string {
@@ -72,6 +78,9 @@ export function routeOf(path: string, search: string): Route {
   if (onlyTheStockPage(segments)) {
     return STOCK_ROUTE
   }
+  if (onlyTheThresholdsPage(segments)) {
+    return THRESHOLDS_ROUTE
+  }
   if (onlyTheExplanationPage(segments)) {
     return EXPLANATION_ROUTE
   }
@@ -88,6 +97,7 @@ export function routeOf(path: string, search: string): Route {
 const OVERVIEW_ROUTE: Route = { accept: (visitor) => visitor.overview() }
 const ADMIN_ROUTE: Route = { accept: (visitor) => visitor.admin() }
 const STOCK_ROUTE: Route = { accept: (visitor) => visitor.stock() }
+const THRESHOLDS_ROUTE: Route = { accept: (visitor) => visitor.thresholds() }
 const PASSWORD_ROUTE: Route = { accept: (visitor) => visitor.password() }
 const EXPLANATION_ROUTE: Route = {
   accept: (visitor) => visitor.explanation(),
@@ -150,6 +160,10 @@ function onlyTheAdminStatusPage(segments: readonly string[]): boolean {
 
 function onlyTheStockPage(segments: readonly string[]): boolean {
   return segments.length === 1 && segments[0] === STOCK
+}
+
+function onlyTheThresholdsPage(segments: readonly string[]): boolean {
+  return segments.length === 1 && segments[0] === THRESHOLDS
 }
 
 function onlyTheExplanationPage(segments: readonly string[]): boolean {

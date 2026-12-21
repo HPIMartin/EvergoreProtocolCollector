@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 
-import type { HttpGet, HttpPost, SessionApi } from '../api'
-import { httpProtocolApi } from '../api'
+import type { HttpGet, HttpPost, HttpPut, SessionApi } from '../api'
+import { httpProtocolApi, httpThresholdsApi } from '../api'
 import type { LoginRole } from '../domain'
-import { ADMIN } from '../domain'
+import { ADMIN, TRADER } from '../domain'
 import type { NavigationLink } from '../ui'
 import { PageFrame, StatusPanel } from '../ui'
 
@@ -16,6 +16,7 @@ import { OverviewView } from './OverviewView.tsx'
 import { Redirect } from './Redirect.tsx'
 import { StockView } from './StockView.tsx'
 import { StorageLedgerView } from './StorageLedgerView.tsx'
+import { ThresholdsView } from './ThresholdsView.tsx'
 import { UsageNotice } from './UsageNotice.tsx'
 import type { Route, RouteVisitor } from './route.ts'
 import {
@@ -24,6 +25,7 @@ import {
   overviewPath,
   stockPath,
   storagePath,
+  thresholdsPath,
 } from './route.ts'
 import { hrefOf } from './href.ts'
 import { useAccount } from './useAccount.ts'
@@ -35,6 +37,7 @@ const BRAND = 'Evergore Protocol Collector'
 export interface AppProps {
   readonly get: HttpGet
   readonly post: HttpPost
+  readonly put: HttpPut
   readonly session: SessionApi
   readonly navigate?: (target: string) => void
 }
@@ -46,11 +49,13 @@ function navigateTheBrowser(target: string): void {
 export function App({
   get,
   post,
+  put,
   session,
   navigate = navigateTheBrowser,
 }: AppProps) {
   const { route, follow, replace } = useRouting()
   const api = httpProtocolApi(get, post)
+  const thresholdsApi = httpThresholdsApi(get, put)
   const { account, role, noticeStands, onNoticeUnderstood } = useAccount(
     session,
     navigate,
@@ -63,6 +68,7 @@ export function App({
     overview: () => <OverviewView api={api} onFollow={follow} />,
     admin: () => <AdminView api={api} onFollow={follow} />,
     stock: () => <StockView api={api} />,
+    thresholds: () => <ThresholdsView api={thresholdsApi} />,
     explanation: () => <ExplanationView />,
     password: () =>
       account?.canChangePassword === false ? (
@@ -131,34 +137,46 @@ function navigationOf(
     href: hrefOf(stockPath()),
     current,
   })
+  const thresholdLinks = (current: boolean): readonly NavigationLink[] =>
+    role === TRADER || role === ADMIN
+      ? [{ label: 'Schwellen', href: hrefOf(thresholdsPath()), current }]
+      : []
   const adminLinks = (current: boolean): readonly NavigationLink[] =>
     role === ADMIN
       ? [{ label: 'Admin', href: hrefOf(adminPath()), current }]
       : []
+  const others = [...thresholdLinks(false), ...adminLinks(false)]
 
   return route.accept<readonly NavigationLink[]>({
-    overview: () => [
-      { ...overview, current: true },
+    overview: () => [{ ...overview, current: true }, stock(false), ...others],
+    admin: () => [
+      overview,
       stock(false),
+      ...thresholdLinks(false),
+      ...adminLinks(true),
+    ],
+    stock: () => [overview, stock(true), ...others],
+    thresholds: () => [
+      overview,
+      stock(false),
+      ...thresholdLinks(true),
       ...adminLinks(false),
     ],
-    admin: () => [overview, stock(false), ...adminLinks(true)],
-    stock: () => [overview, stock(true), ...adminLinks(false)],
-    explanation: () => [overview, stock(false), ...adminLinks(false)],
-    password: () => [overview, stock(false), ...adminLinks(false)],
+    explanation: () => [overview, stock(false), ...others],
+    password: () => [overview, stock(false), ...others],
     bank: (avatar) => [
       overview,
       stock(false),
-      ...adminLinks(false),
+      ...others,
       ...ledgersOf(avatar, 'bank'),
     ],
     storage: (avatar) => [
       overview,
       stock(false),
-      ...adminLinks(false),
+      ...others,
       ...ledgersOf(avatar, 'storage'),
     ],
-    unknownPath: () => [overview, stock(false), ...adminLinks(false)],
+    unknownPath: () => [overview, stock(false), ...others],
   })
 }
 

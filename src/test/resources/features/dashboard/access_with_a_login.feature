@@ -35,7 +35,6 @@ Feature: Access with a login
         | page           |
         | the stock page |
 
-      @wip
       Examples:
         | page                 |
         | the page "Schwellen" |
@@ -58,7 +57,6 @@ Feature: Access with a login
         | page           | shown                        |
         | the stock page | the page is headed "Bestand" |
 
-      @wip
       Examples:
         | page                 | shown                                                                   |
         | the page "Schwellen" | the page says "Diese Seite ist den Händlern und dem Admin vorbehalten." |

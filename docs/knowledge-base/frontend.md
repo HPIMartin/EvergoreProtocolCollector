@@ -180,13 +180,39 @@ Five top-level folders under `frontend/src/`:
       no figures), not a load failure.
     - A failed reading newer than the newest reading's start, or with no reading kept, is named
       above the stock as "Der Bestand konnte am … nicht gelesen werden."
+  - `/thresholds` is the page "Schwellen" (`app/ThresholdsView.tsx`), where a trader and the admin
+    set the restock thresholds of the items the service offers:
+    - It reads `GET /api/v1/thresholds`.
+    - It refuses an offer whose threshold is no whole number from 1 to 1.000.000 as a malformed
+      answer.
+    - It puts one threshold per save to `PUT /api/v1/thresholds`.
+    - Both go through `httpThresholdsApi`, beside the protocol API, with `App`'s `put` prop, which
+      `main.tsx` gives a `fetch` of method `PUT`.
+    - The page reports the view `thresholds`.
+    - A table lists each item with its quality and variant and a field for its threshold.
+    - The field shows the threshold grouped by thousands (`1.000.000`), empty where none is set.
+    - A button saves one row.
+    - Where the service offers no item the page says „Die Seite bietet noch keinen Gegenstand an.“
+      and shows no table.
+    - The entry is read by `domain/threshold.ts`'s `thresholdEntryOf`: digits with or without dots
+      that group thousands, a dot only before each group of three digits, a whole number from 1 to
+      1.000.000, or an empty field, which removes the threshold.
+    - Anything else says „Eine Schwelle ist eine ganze Zahl von 1 bis 1.000.000.“, saves nothing
+      and shows the threshold the row kept.
+    - A save the service does not keep says „Die Schwelle konnte nicht gespeichert werden.“ and
+      keeps the threshold the row had.
+    - A save the service refuses with 401 shows the login (above), as the admin page's actions do.
+    - A row is `aria-busy` while its save runs.
+    - While its save runs the row's field and button are disabled and take no second save.
+    - A login without the trader or admin role is answered 403 by the service and reads „Diese
+      Seite ist den Händlern und dem Admin vorbehalten.“ with no item and no field.
   - `/admin` and `/password` are below.
   - Every path not named here renders the notice `Für <path> gibt es keine Ansicht.`, so a typo in
     a bookmark says so instead of showing an empty page.
 - **`/explanation` loads no data**: it stays behind a login because the server refuses a page
   without one, not because a request of its own would fail (decisions 2026-10-14 and 2026-10-21).
-  - Its frame offers „Übersicht“ and „Bestand“, and „Admin“ to a login that holds the admin
-    role.
+  - Its frame offers „Übersicht“ and „Bestand“ to every login, „Schwellen“ to a login that holds
+    the trader role or the admin role, and „Admin“ to a login that holds the admin role.
   - Its content is one data file, `app/explanation/explanation.json`: the personas, the six
     groups and each answer's question, rule, points, example ledger, calculation lines and "why".
   - `domain/explanation.ts`'s `explanationFrom` reads that file, refusing what it cannot read, a
@@ -368,7 +394,8 @@ Five top-level folders under `frontend/src/`:
   - a malformed escape shows the notice of an unknown path, not a crash.
 - **Every view that loads data passes through one of six outcomes** (`useLoad` + `LoadedView`):
   loading, loaded, login refused, role refused, no such page, failed:
-  - a role refused is a 403, shown as „Diese Seite ist dem Admin vorbehalten.“;
+  - a role refused is a 403, shown as „Diese Seite ist dem Admin vorbehalten.“, or as the view's
+    own text (its `forbiddenMessage`; the page "Schwellen");
   - no such page is a ledger read the API answers 400;
   - a failure shows one fixed German text and never the API's status or message;
   - a 401 sends the browser to `/login?next=<the current path and query, URL-encoded>`
@@ -503,13 +530,19 @@ Five top-level folders under `frontend/src/`:
     which a member would take to mean 30 days from today and which is false on exactly the stale
     data the cut exists for.
 - **Navigation lives in the frame, in the overview's own cells and in its link to the explanation
-  page.** `PageFrame` carries "Übersicht", then "Bestand", then on a ledger that avatar's "Bank"
-  and "Lager". In the overview the avatar cell links into the bank, and the two activity cells link
+  page.** `PageFrame` carries "Übersicht", then "Bestand", then "Schwellen" for a trader and the
+  admin, then on a ledger that avatar's "Bank" and "Lager". In the overview the avatar cell links into the bank, and the two activity cells link
   into the ledger each of them reports on, so every column head sorts something real instead of
   offering a sort on a column of identical words. A cell without a timestamp links nowhere: nothing
   happened there to open. All of it goes through `Link`, so the shell is never reloaded.
-  - „Admin“, which leads to the admin page, stands right after „Bestand“, on a ledger before
-    that avatar's "Bank" and "Lager" (`navigationOf`).
+  - „Schwellen“, which leads to the page "Schwellen", stands right after „Bestand“.
+  - It is offered only to a login whose `role` from `/me` is `"trader"` or `"admin"`
+    (`navigationOf`).
+  - It is marked as current on its route.
+  - It is absent while `/me` is loading or failed.
+  - The link is a hint; the service's role check on the thresholds' paths stays the guard.
+  - „Admin“, which leads to the admin page, stands right after „Bestand“ and „Schwellen“, on a
+    ledger before that avatar's "Bank" and "Lager" (`navigationOf`).
   - It is offered only to a login whose `role` from `/me` is `"admin"`, the console admin key's
     included, and so not to a trader's login (`"trader"`).
   - It is marked as current on the admin route.
@@ -532,7 +565,7 @@ Five top-level folders under `frontend/src/`:
   - a followed link, the browser going back and a link from elsewhere that opens the page each
     trigger that report;
   - a change of the page or of the sort of a ledger reports no view;
-  - the views are `overview` (the address `/` included), `stock`, `explanation`, `admin`,
+  - the views are `overview` (the address `/` included), `stock`, `thresholds`, `explanation`, `admin`,
     `password`, `bank` and `storage` with the avatar as the address names it, and `none` for a path
     the dashboard has no view for;
   - the last view reported is kept;
@@ -658,6 +691,8 @@ service's only read surface.
 | `POST /api/v1/usage/notice` | The member's answer to the notice, without a body, behind a login: **204** once kept (shape: build-run-deploy.md, "HTTP endpoints"). `httpSessionApi.understandNotice` posts it and rejects with the ended-login error on a 401 and with the failed-request error on any other failure; the page ignores both. |
 | `POST /api/v1/usage/events` | One report of a view or an option, one JSON object, behind a login (shapes: build-run-deploy.md, "HTTP endpoints"). The API's `report` takes a `UsageReport` of `domain/usageReport.ts`, posts it as it is and returns at once, waiting for no answer: a status the service answers, a failure of the network and a throw of the sending itself change nothing on the page and are told to nobody. |
 | `GET /api/v1/admin/accounts` | Behind the admin role like the status; its shape is in build-run-deploy.md, "HTTP endpoints" (`accountsFrom` reads it; the page is under the views above). |
+| `GET /api/v1/thresholds` | Behind a login with the trader role or the admin role (a member's login is answered 403): `{"items": [{item, quality, variant, threshold}]}`, the items the page "Schwellen" offers, `threshold` `null` where none is set (shape: build-run-deploy.md, "HTTP endpoints"). |
+| `PUT /api/v1/thresholds` | Behind the same roles: `{item, quality, variant, threshold}`, `threshold` a whole number from 1 to 1,000,000 or `null` to remove; **204**, or a **400** with `{"refusal": "not-a-threshold"}` or `{"refusal": "item-not-offered"}` (shape: build-run-deploy.md, "HTTP endpoints"). |
 | `GET /api/v1/admin/usage` | Behind the admin role like the status; its shape is in build-run-deploy.md, "HTTP endpoints". The API's `adminUsage` asks for it and `usageFrom` in `api/usageWire.ts` reads it into `Usage`. |
 | `POST /api/v1/admin/collection` | Starts a collection by hand, behind the admin role (`startCollection`): 202 accepted; 409 with `{"refusal": "running"}` or `{"refusal": "too-early"}` is thrown as the collection-refused error with that reason (a 409 naming another reason or no JSON is a malformed answer); 401 and 403 as everywhere. Shape in build-run-deploy.md, "HTTP endpoints". |
 | `GET /api/v1/admin/status` | Behind a login with the admin role (a member's login is answered 403, which the admin page shows as „Diese Seite ist dem Admin vorbehalten.“): `lastUpdated`, `lastSuccessfulScrape`, `lastScrapeFailure`, `lastSuccessfulRecompute`, `lastRecomputeFailure`, `lastStockReadingFailure`, `unknownItemNames`, `failedAvatarNames`, `roundTrips`, `roundTripAbstentions`, `collectionRunningSince`, `nextCollectionFrom` (the last two are described in [build-run-deploy.md](build-run-deploy.md), "HTTP endpoints"), every key always rendered (the two round-trip arrays as `[]` rather than `null` when empty). The operator-facing facts; see below. |

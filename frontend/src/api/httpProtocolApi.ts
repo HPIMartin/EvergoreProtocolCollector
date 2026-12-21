@@ -1,14 +1,8 @@
 import type { Ledger, Page } from '../domain'
 import { entriesOf, unknownAvatar } from '../domain'
 
-import {
-  CollectionRefused,
-  Forbidden,
-  MalformedResponse,
-  NoSuchPage,
-  RequestFailed,
-  Unauthorized,
-} from './apiErrors.ts'
+import { bodyOf, jsonOf, refuseUnlessOk } from './answers.ts'
+import { CollectionRefused, NoSuchPage } from './apiErrors.ts'
 import type { LedgerSort } from './ledgerSort.ts'
 import type { PageWindow } from './pageWindow.ts'
 import type { ProtocolApi } from './protocolApi.ts'
@@ -37,8 +31,6 @@ const ADMIN_ACCOUNTS = '/api/v1/admin/accounts'
 const ADMIN_USAGE = '/api/v1/admin/usage'
 const ADMIN_COLLECTION = '/api/v1/admin/collection'
 const USAGE_EVENTS = '/api/v1/usage/events'
-const UNAUTHORIZED = 401
-const FORBIDDEN = 403
 const BAD_REQUEST = 400
 const NOT_FOUND = 404
 const CONFLICT = 409
@@ -64,32 +56,6 @@ export function httpProtocolApi(get: HttpGet, post: HttpPost): ProtocolApi {
     }
 
     return `${AVATARS}${path}?${parameters.toString()}`
-  }
-
-  function refuseUnlessOk(response: Response): void {
-    if (response.status === UNAUTHORIZED) {
-      throw new Unauthorized()
-    }
-    if (response.status === FORBIDDEN) {
-      throw new Forbidden()
-    }
-    if (!response.ok) {
-      throw new RequestFailed(response.status)
-    }
-  }
-
-  async function jsonOf(response: Response): Promise<unknown> {
-    try {
-      return await response.json()
-    } catch {
-      throw new MalformedResponse('The API answered a body that is not JSON')
-    }
-  }
-
-  async function bodyOf(response: Response): Promise<unknown> {
-    refuseUnlessOk(response)
-
-    return jsonOf(response)
   }
 
   async function ledgerOf<E>(

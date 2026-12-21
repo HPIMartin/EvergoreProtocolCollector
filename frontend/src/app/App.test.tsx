@@ -9,7 +9,7 @@ import {
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import type { HttpGet, HttpPost, SessionApi } from '../api'
+import type { HttpGet, HttpPost, HttpPut, SessionApi } from '../api'
 import {
   Forbidden,
   httpSessionApi,
@@ -548,6 +548,9 @@ function adminServing(statusBody: string): FakeServer {
   }))
 }
 
+const NO_PUT: HttpPut = () =>
+  Promise.reject(new TypeError('Tests reach no network'))
+
 const NO_SESSION: SessionApi = {
   me: () => new Promise<Me>(() => undefined),
   logOut: () => Promise.resolve(),
@@ -591,6 +594,7 @@ async function shellAt(
     <App
       get={server.get}
       post={server.post}
+      put={NO_PUT}
       session={session}
       navigate={navigate}
     />,
@@ -1534,11 +1538,18 @@ describe('App', () => {
   })
 
   it('says in German that the data could not be loaded when the request itself is rejected', async () => {
-    const unreachable: HttpGet & HttpPost = () =>
+    const unreachable: HttpGet & HttpPost & HttpPut = () =>
       Promise.reject(new TypeError('Failed to fetch'))
 
     window.history.replaceState(null, '', `/overview`)
-    render(<App get={unreachable} post={unreachable} session={NO_SESSION} />)
+    render(
+      <App
+        get={unreachable}
+        post={unreachable}
+        put={unreachable}
+        session={NO_SESSION}
+      />,
+    )
     await act(async () => undefined)
 
     const shown = shownStatus()
@@ -1602,7 +1613,14 @@ describe('App', () => {
     window.history.replaceState(null, '', `/overview`)
     const server = serving(() => ({ status: 200, body: OVERVIEW_BODY }))
 
-    render(<App get={server.get} post={server.post} session={NO_SESSION} />)
+    render(
+      <App
+        get={server.get}
+        post={server.post}
+        put={NO_PUT}
+        session={NO_SESSION}
+      />,
+    )
 
     const status = shownStatus()
 
@@ -1866,7 +1884,12 @@ describe('App', () => {
 
     render(
       <StrictMode>
-        <App get={server.get} post={server.post} session={NO_SESSION} />
+        <App
+          get={server.get}
+          post={server.post}
+          put={NO_PUT}
+          session={NO_SESSION}
+        />
       </StrictMode>,
     )
     await act(async () => undefined)
@@ -2741,6 +2764,7 @@ describe('App admin link in the frame', () => {
     expect(offered).toStrictEqual([
       'Übersicht /overview not current',
       'Bestand /stock not current',
+      'Schwellen /thresholds not current',
       'Admin /admin not current',
     ])
   })
@@ -2758,6 +2782,7 @@ describe('App admin link in the frame', () => {
     expect(offered).toStrictEqual([
       'Übersicht /overview not current',
       'Bestand /stock not current',
+      'Schwellen /thresholds not current',
       'Admin /admin not current',
       'Bank /avatars/Calix/bank not current',
       'Lager /avatars/Calix/storage page',
@@ -2777,6 +2802,7 @@ describe('App admin link in the frame', () => {
     expect(offered).toStrictEqual([
       'Übersicht /overview not current',
       'Bestand /stock not current',
+      'Schwellen /thresholds not current',
       'Admin /admin page',
     ])
   })
@@ -2861,6 +2887,7 @@ describe('App admin link in the frame', () => {
       [
         'Übersicht /overview not current',
         'Bestand /stock not current',
+        'Schwellen /thresholds not current',
         'Admin /admin not current',
       ],
     ],
@@ -2870,6 +2897,7 @@ describe('App admin link in the frame', () => {
       [
         'Übersicht /overview not current',
         'Bestand /stock not current',
+        'Schwellen /thresholds not current',
         'Admin /admin not current',
         'Bank /avatars/Calix/bank page',
         'Lager /avatars/Calix/storage not current',
@@ -2881,6 +2909,7 @@ describe('App admin link in the frame', () => {
       [
         'Übersicht /overview not current',
         'Bestand /stock not current',
+        'Schwellen /thresholds not current',
         'Admin /admin not current',
       ],
     ],
@@ -2922,6 +2951,7 @@ describe('App admin link in the frame', () => {
       after: [
         'Übersicht /overview page',
         'Bestand /stock not current',
+        'Schwellen /thresholds not current',
         'Admin /admin not current',
       ],
     })
@@ -2967,7 +2997,11 @@ describe('App admin link in the frame', () => {
 
     expect(shown).toStrictEqual({
       account: 'Angemeldet als Haendlerin',
-      offered: ['Übersicht /overview page', 'Bestand /stock not current'],
+      offered: [
+        'Übersicht /overview page',
+        'Bestand /stock not current',
+        'Schwellen /thresholds not current',
+      ],
     })
   })
 
@@ -3722,7 +3756,12 @@ describe('App usage reports of the views', () => {
 
     render(
       <StrictMode>
-        <App get={server.get} post={server.post} session={NO_SESSION} />
+        <App
+          get={server.get}
+          post={server.post}
+          put={NO_PUT}
+          session={NO_SESSION}
+        />
       </StrictMode>,
     )
     await act(async () => undefined)
@@ -4085,6 +4124,7 @@ describe('App stock page', () => {
     expect(offered).toStrictEqual([
       'Übersicht /overview not current',
       'Bestand /stock page',
+      'Schwellen /thresholds not current',
       'Admin /admin not current',
     ])
   })
@@ -4105,5 +4145,321 @@ describe('App stock page', () => {
       title: screen.getByTestId('view-title').textContent,
       address: window.location.pathname,
     }).toStrictEqual({ title: 'Bestand', address: '/stock' })
+  })
+})
+
+const TRADER_LOGIN: Me = {
+  name: 'Boreas',
+  canChangePassword: true,
+  notice: false,
+  role: 'trader',
+}
+
+const THRESHOLDS_BODY = JSON.stringify({
+  items: [
+    { item: 'Eisenbarren', threshold: 600 },
+    { item: 'Kristall', threshold: null },
+  ],
+})
+
+interface PuttingServer extends ReportingServer {
+  readonly put: HttpPut
+  readonly putted: { readonly url: string; readonly body: string }[]
+}
+
+function thresholdsServing(
+  status = 200,
+  thresholdsBody: string = THRESHOLDS_BODY,
+): PuttingServer {
+  const putted: { readonly url: string; readonly body: string }[] = []
+  const base = reportingTo(
+    serving((path) => ({
+      status,
+      body: path === '/api/v1/thresholds' ? thresholdsBody : '{}',
+    })),
+  )
+
+  return {
+    ...base,
+    putted,
+    put: (url, body) => {
+      putted.push({ url, body })
+
+      return Promise.resolve(new Response(null, { status: 204 }))
+    },
+  }
+}
+
+async function thresholdsShellAt(
+  address: string,
+  server: PuttingServer,
+  session: SessionApi,
+  navigate: (target: string) => void = () => undefined,
+): Promise<void> {
+  window.history.replaceState(null, '', address)
+  render(
+    <App
+      get={server.get}
+      post={server.post}
+      put={server.put}
+      session={session}
+      navigate={navigate}
+    />,
+  )
+  await act(async () => undefined)
+}
+
+describe('App thresholds page', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/')
+  })
+
+  afterEach(cleanup)
+
+  it('shows the items the page offers at /thresholds', async () => {
+    await thresholdsShellAt(
+      '/thresholds',
+      thresholdsServing(),
+      sessionOf(TRADER_LOGIN),
+    )
+
+    const shown = {
+      title: screen.getByTestId('view-title').textContent,
+      items: screen
+        .getAllByTestId('threshold-row')
+        .map((row) => row.querySelector('td')?.textContent),
+    }
+
+    expect(shown).toStrictEqual({
+      title: 'Schwellen',
+      items: ['Eisenbarren', 'Kristall'],
+    })
+  })
+
+  it('puts a threshold typed on the page to the thresholds route', async () => {
+    const server = thresholdsServing()
+    await thresholdsShellAt('/thresholds', server, sessionOf(TRADER_LOGIN))
+
+    fireEvent.change(screen.getByLabelText('Schwelle von Kristall'), {
+      target: { value: '1.500' },
+    })
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Kristall speichern' }),
+      )
+    })
+
+    expect(server.putted).toStrictEqual([
+      {
+        url: '/api/v1/thresholds',
+        body: '{"item":"Kristall","threshold":1500}',
+      },
+    ])
+  })
+
+  it('tells a member that the page is reserved, offers no item and sends the browser nowhere', async () => {
+    const navigated: string[] = []
+
+    await thresholdsShellAt(
+      '/thresholds',
+      thresholdsServing(403),
+      sessionOf(MEMBER_LOGIN),
+      (target) => navigated.push(target),
+    )
+
+    const shown = screen.getByTestId('thresholds-page').textContent
+
+    expect(shown).toContain(
+      'Diese Seite ist den Händlern und dem Admin vorbehalten.',
+    )
+    expect(screen.queryAllByTestId('threshold-row')).toStrictEqual([])
+    expect(navigated).toStrictEqual([])
+  })
+
+  it('sends the browser to the login page, with the page as the way back, when the API refuses', async () => {
+    const navigated: string[] = []
+
+    await thresholdsShellAt(
+      '/thresholds',
+      thresholdsServing(401),
+      NO_SESSION,
+      (target) => navigated.push(target),
+    )
+
+    expect(navigated).toStrictEqual(['/login?next=%2Fthresholds'])
+  })
+
+  it('reports the view of the page once when the page loads at /thresholds', async () => {
+    const server = thresholdsServing()
+
+    await thresholdsShellAt('/thresholds', server, sessionOf(TRADER_LOGIN))
+
+    const views = viewsReportedTo(server)
+
+    expect(views).toStrictEqual([{ view: 'thresholds' }])
+  })
+
+  it.each([
+    [
+      '/overview',
+      [
+        'Übersicht /overview page',
+        'Bestand /stock not current',
+        'Schwellen /thresholds not current',
+      ],
+    ],
+    [
+      '/stock',
+      [
+        'Übersicht /overview not current',
+        'Bestand /stock page',
+        'Schwellen /thresholds not current',
+      ],
+    ],
+    [
+      '/thresholds',
+      [
+        'Übersicht /overview not current',
+        'Bestand /stock not current',
+        'Schwellen /thresholds page',
+      ],
+    ],
+    [
+      '/explanation',
+      [
+        'Übersicht /overview not current',
+        'Bestand /stock not current',
+        'Schwellen /thresholds not current',
+      ],
+    ],
+    [
+      '/admin',
+      [
+        'Übersicht /overview not current',
+        'Bestand /stock not current',
+        'Schwellen /thresholds not current',
+      ],
+    ],
+  ])(
+    'offers "Schwellen" right after "Bestand" to a trader on %s',
+    async (address, expected) => {
+      await thresholdsShellAt(
+        address,
+        thresholdsServing(),
+        sessionOf(TRADER_LOGIN),
+      )
+
+      const offered = frameLinks()
+
+      expect(offered).toStrictEqual(expected)
+    },
+  )
+
+  it.each([
+    [
+      '/overview',
+      [
+        'Übersicht /overview page',
+        'Bestand /stock not current',
+        'Schwellen /thresholds not current',
+        'Admin /admin not current',
+      ],
+    ],
+    [
+      '/thresholds',
+      [
+        'Übersicht /overview not current',
+        'Bestand /stock not current',
+        'Schwellen /thresholds page',
+        'Admin /admin not current',
+      ],
+    ],
+    [
+      '/admin',
+      [
+        'Übersicht /overview not current',
+        'Bestand /stock not current',
+        'Schwellen /thresholds not current',
+        'Admin /admin page',
+      ],
+    ],
+  ])(
+    'offers "Schwellen" between "Bestand" and "Admin" to a login that holds the admin role on %s',
+    async (address, expected) => {
+      await thresholdsShellAt(
+        address,
+        thresholdsServing(),
+        sessionOf(ADMIN_LOGIN),
+      )
+
+      const offered = frameLinks()
+
+      expect(offered).toStrictEqual(expected)
+    },
+  )
+
+  it.each(['/overview', '/thresholds', '/stock'])(
+    'offers no "Schwellen" to a member on %s',
+    async (address) => {
+      await thresholdsShellAt(
+        address,
+        thresholdsServing(403),
+        sessionOf(MEMBER_LOGIN),
+      )
+
+      const offered = frameLinks()
+      const labels = offered.map((link) => link.split(' ')[0])
+
+      expect(labels).toStrictEqual(['Übersicht', 'Bestand'])
+    },
+  )
+
+  it('offers "Schwellen" between "Bestand" and the ledgers of the avatar on a ledger to a trader, and between "Admin" and them for the admin', async () => {
+    await thresholdsShellAt(
+      '/avatars/Calix/storage',
+      thresholdsServing(),
+      sessionOf(TRADER_LOGIN),
+    )
+    const tradersFrame = frameLinks()
+    cleanup()
+    await thresholdsShellAt(
+      '/avatars/Calix/storage',
+      thresholdsServing(),
+      sessionOf(ADMIN_LOGIN),
+    )
+    const adminsFrame = frameLinks()
+
+    expect(tradersFrame).toStrictEqual([
+      'Übersicht /overview not current',
+      'Bestand /stock not current',
+      'Schwellen /thresholds not current',
+      'Bank /avatars/Calix/bank not current',
+      'Lager /avatars/Calix/storage page',
+    ])
+    expect(adminsFrame).toStrictEqual([
+      'Übersicht /overview not current',
+      'Bestand /stock not current',
+      'Schwellen /thresholds not current',
+      'Admin /admin not current',
+      'Bank /avatars/Calix/bank not current',
+      'Lager /avatars/Calix/storage page',
+    ])
+  })
+
+  it('gets to the page from the frame', async () => {
+    await thresholdsShellAt(
+      '/overview',
+      thresholdsServing(),
+      sessionOf(TRADER_LOGIN),
+    )
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('link', { name: 'Schwellen' }))
+    })
+
+    expect({
+      title: screen.getByTestId('view-title').textContent,
+      address: window.location.pathname,
+    }).toStrictEqual({ title: 'Schwellen', address: '/thresholds' })
   })
 })

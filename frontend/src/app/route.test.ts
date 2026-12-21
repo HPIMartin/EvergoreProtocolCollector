@@ -11,6 +11,7 @@ import {
   passwordPath,
   routeOf,
   storagePath,
+  thresholdsPath,
 } from './route.ts'
 
 function sortedBy(sort: LedgerSort | null): string {
@@ -21,6 +22,7 @@ const describingVisitor: RouteVisitor<string> = {
   overview: () => 'the overview',
   admin: () => 'the admin status page',
   stock: () => 'the stock page',
+  thresholds: () => 'the thresholds page',
   explanation: () => 'the explanation page',
   password: () => 'the password change page',
   bank: (avatar, page, sort) =>
@@ -65,6 +67,32 @@ describe('route', () => {
     const path = passwordPath()
 
     expect(path).toBe('/password')
+  })
+
+  it('shows the thresholds page at its own path', () => {
+    const described = routeOf('/thresholds', '').accept(describingVisitor)
+
+    expect(described).toBe('the thresholds page')
+  })
+
+  it('ignores a trailing slash of the thresholds page', () => {
+    const described = routeOf('/thresholds/', '').accept(describingVisitor)
+
+    expect(described).toBe('the thresholds page')
+  })
+
+  it('shows no thresholds page below its own path', () => {
+    const described = routeOf('/thresholds/Eisenbarren', '').accept(
+      describingVisitor,
+    )
+
+    expect(described).toBe('no view for /thresholds/Eisenbarren')
+  })
+
+  it('names the path of the thresholds page', () => {
+    const path = thresholdsPath()
+
+    expect(path).toBe('/thresholds')
   })
 
   it('shows the explanation page at its own path', () => {
