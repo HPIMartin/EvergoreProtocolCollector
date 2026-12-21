@@ -33,11 +33,13 @@ import dev.schoenberg.evergore.protocolParser.application.LogOut;
 import dev.schoenberg.evergore.protocolParser.application.LoginGenerations;
 import dev.schoenberg.evergore.protocolParser.application.LoginStart;
 import dev.schoenberg.evergore.protocolParser.application.LostUsageRecords;
+import dev.schoenberg.evergore.protocolParser.application.ManageRestockThresholds;
 import dev.schoenberg.evergore.protocolParser.application.PasswordCheck;
 import dev.schoenberg.evergore.protocolParser.application.PasswordGenerator;
 import dev.schoenberg.evergore.protocolParser.application.PasswordHasher;
 import dev.schoenberg.evergore.protocolParser.application.ResetPassword;
 import dev.schoenberg.evergore.protocolParser.application.RestingAccounts;
+import dev.schoenberg.evergore.protocolParser.application.RestockThresholds;
 import dev.schoenberg.evergore.protocolParser.application.ShownBlueprintMovements;
 import dev.schoenberg.evergore.protocolParser.application.SignedLogins;
 import dev.schoenberg.evergore.protocolParser.application.StockReadings;
@@ -72,6 +74,7 @@ import dev.schoenberg.evergore.protocolParser.database.SqliteDatabase;
 import dev.schoenberg.evergore.protocolParser.database.account.AccountDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.bank.BankDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.metaInformation.MetaInformationDatabaseRepository;
+import dev.schoenberg.evergore.protocolParser.database.stock.RestockThresholdDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.stock.StockReadingDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.storage.ShownBlueprintMovementDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.storage.StorageDatabaseRepository;
@@ -187,6 +190,16 @@ public class ApplicationFactory {
 	@Singleton
 	public StockReadingDatabaseRepository stockReadingDatabaseRepository(SqliteDatabase database) {
 		return new StockReadingDatabaseRepository(database);
+	}
+
+	@Singleton
+	public RestockThresholdDatabaseRepository restockThresholdDatabaseRepository(SqliteDatabase database) {
+		return new RestockThresholdDatabaseRepository(database);
+	}
+
+	@Singleton
+	public ManageRestockThresholds manageRestockThresholds(StockReadings readings, RestockThresholds thresholds) {
+		return new ManageRestockThresholds(readings, thresholds);
 	}
 
 	@Singleton

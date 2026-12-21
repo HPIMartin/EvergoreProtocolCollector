@@ -68,6 +68,12 @@
   - `GET /api/v1/stock/last-failure` answers the moment of the last failed reading to a member (`StockControllerLastFailureTest`:
     `null` while none failed);
   - a member's login is answered, no login is answered 401.
+- `ThresholdsControllerTest`:
+  - `GET /api/v1/thresholds` answers the items the page offers with `threshold` `null` where none is set, to a trader and
+    an admin login, a 403 to a member's login and a 401 to none;
+  - `PUT` keeps, changes and removes a threshold with a 204; a number that is no whole number from 1 to 1,000,000 and an
+    item, quality or variant the page does not offer are a 400 with their refusal, an unreadable body a bare 400, each
+    leaving the thresholds as they were.
 - `StockAnswerTest`, `StockQuestionsTest`, `StockAskerTest`: the acceptance steps' own helpers (the answer read as a
   reading, the question's address, the login a scenario asks with).
 - `GameStockTest`:

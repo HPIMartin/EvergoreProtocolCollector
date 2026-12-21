@@ -141,8 +141,7 @@ restocking and how a stock ran.
 - [x] Every member sees the newest stock from the frame, and a page without a reading or behind a
       failed one says so.
 - [ ] Every member sees a warning on each item under its threshold (backlog E51).
-- [x] An account holds the trader role, which the admin gives and takes on the admin page and which
-      opens nothing yet beyond what a member sees.
+- [x] An account holds the trader role, which the admin gives and takes on the admin page.
 - [ ] A trader sets the thresholds and what the page shows, and an admin holds the trader's rights
       (backlog E51, E52).
 - [ ] Every member sees how an item's stock ran across the kept readings (backlog E53).

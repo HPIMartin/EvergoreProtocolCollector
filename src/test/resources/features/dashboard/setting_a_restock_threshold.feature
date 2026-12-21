@@ -1,4 +1,3 @@
-@wip
 Feature: Setting a restock threshold
   A trader, and the admin, sets the restock thresholds the stock page warns by ("Restock thresholds
   and their warnings") on the page "Schwellen", which the frame offers to a login holding the trader
@@ -45,6 +44,7 @@ Feature: Setting a restock threshold
     And Aurora has chosen the password "Sommer-2026!"
     And Boreas has chosen the password "Winter-2026!"
 
+  @wip
   Rule: The page "Schwellen" offers every item of the newest reading and every item that holds a threshold
 
     Scenario: The page "Schwellen" offers the items of the newest reading once, both storages together, and an item that holds a threshold after it left the stock, but no item of an older reading without one
@@ -92,6 +92,7 @@ Feature: Setting a restock threshold
 
   Rule: Only a trader and the admin see the page "Schwellen" and set thresholds, and the service refuses a member even past the page
 
+    @wip
     Scenario: A login to an account with the role "member" that opens the page "Schwellen" is told it is reserved and is offered no item and no threshold
       Given Aurora's account has the role "member"
       And a member has logged in as "Aurora" with the password "Sommer-2026!"
@@ -116,6 +117,7 @@ Feature: Setting a restock threshold
 
   Rule: A threshold is a whole number from 1 to 1.000.000 for an item the page "Schwellen" offers
 
+    @wip
     Scenario Outline: The page "Schwellen" <outcome> "<entry>" as the threshold of "Eisenbarren"
       Given Boreas's account has the role "trader"
       And a member has logged in as "Boreas" with the password "Winter-2026!"

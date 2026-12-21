@@ -34,7 +34,16 @@ public class ServiceRequests {
 	}
 
 	public Answer ask(Asking asking, Map<String, String> headers) {
+		if (asking.isPut()) {
+			return put(asking.address(), asking.body(), headers);
+		}
 		return asking.isPost() ? post(asking.address(), asking.body(), headers) : get(asking.address(), headers);
+	}
+
+	public Answer put(String address, String body, Map<String, String> headers) {
+		Map<String, String> withBody = new HashMap<>(headers);
+		withBody.put("Content-Type", JSON);
+		return exchange("PUT", address, withBody, body.getBytes(UTF_8));
 	}
 
 	public Answer post(String address, String jsonBody, Map<String, String> headers) {

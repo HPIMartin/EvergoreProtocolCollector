@@ -404,6 +404,14 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     the readings, from the port `application/StockReadings`, and the moment of the last failed
     reading, `/last-failure`, from the `application/LastRunStatus` memory, behind any login; no stock
     is a `NoElementFound`, a bare 404, an instant that cannot be read, or lies beyond the range of milliseconds, a bare 400);
+  - `ThresholdsController` serves `GET` and `PUT /api/v1/thresholds`:
+    - its use case is `application/ManageRestockThresholds`, over the ports `StockReadings` and
+      `RestockThresholds`;
+    - `GET` answers the items the page "Schwellen" offers with their thresholds, `PUT` sets or
+      removes one;
+    - the offer is the newest reading's items plus every item that holds a threshold, sorted by
+      `businessLogic/stock/StockItemOrder`;
+    - it holds no authentication logic, the role check is the `AccessFilter`'s;
   - `AdminStatusController` keeps the operator's facts apart from the login-protected member-facing
     overview;
   - `rest/controller/api/wire/*` holds the published contract types plus `TransferTypeWireNames`;
@@ -422,7 +430,9 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   - the filter `UnreadableRequestFilter` answers the stand-in request of a head the server cannot
     read;
   - the filter `LoginReadingFilter` puts the valid login of the `epc_session` cookie on the request;
-  - the filter `AccessFilter` lets a public path or a login through;
+  - the filter `AccessFilter` lets a public path or a login through, the admin's paths
+    (`/api/v1/admin`) to a login with the admin role only and the restock thresholds' paths
+    (`/api/v1/thresholds`) to a login with the trader role or the admin role only;
   - the filter `LoginBodyLimitFilter` answers 413 to a body the paths of the login, of the
     password change and of the usage reports do not take (what it refuses:
     [build-run-deploy.md](build-run-deploy.md), "The login API");

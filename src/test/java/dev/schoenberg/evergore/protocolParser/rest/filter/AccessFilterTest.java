@@ -13,6 +13,7 @@ import io.micronaut.http.filter.ServerFilterChain;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.reactivestreams.Publisher;
 
@@ -104,6 +105,52 @@ class AccessFilterTest {
 	@Test
 	void passesAMembersLoginOnAPathThatOnlyStartsLikeTheAdminsPaths() {
 		MutableHttpRequest<?> request = HttpRequest.GET("/api/v1/administrators");
+		request.setAttribute(LoginAttribute.NAME, AURORA);
+
+		tested.doFilter(request, chain);
+
+		assertThat(reachedTheChain).containsExactly(request);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"/api/v1/thresholds", "/api/v1/thresholds/", "/api/v1/thresholds/anything", "/assets/../api/v1/thresholds"})
+	void rejectsAMembersLoginOnTheThresholdsPaths(String address) {
+		MutableHttpRequest<?> request = HttpRequest.GET(address);
+		request.setAttribute(LoginAttribute.NAME, AURORA);
+
+		Throwable refusal = catchThrowable(() -> tested.doFilter(request, chain));
+
+		assertThat(refusal).isInstanceOf(RoleMissing.class);
+		assertThat(reachedTheChain).isEmpty();
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = Role.class, names = {"TRADER", "ADMIN"})
+	void passesATradersAndAnAdminsLoginOnTheThresholdsPaths(Role role) {
+		MutableHttpRequest<?> request = HttpRequest.PUT("/api/v1/thresholds", "{}");
+		request.setAttribute(LoginAttribute.NAME, new Login("Haendlerin", role, 0, LoginSource.ACCOUNT, "trader-id", MADE, MADE.plus(Login.LIFETIME)));
+
+		Publisher<MutableHttpResponse<?>> filtered = tested.doFilter(request, chain);
+
+		assertThat(reachedTheChain).containsExactly(request);
+		assertThat(filtered).isSameAs(passedThrough);
+	}
+
+	@ParameterizedTest
+	@EnumSource(Role.class)
+	void letsOnlyTheTraderRoleAndTheAdminRoleOntoTheThresholdsPaths(Role role) {
+		MutableHttpRequest<?> request = HttpRequest.PUT("/api/v1/thresholds", "{}");
+		request.setAttribute(LoginAttribute.NAME, new Login("Anyone", role, 0, LoginSource.ACCOUNT, "any-id", MADE, MADE.plus(Login.LIFETIME)));
+
+		Throwable refusal = catchThrowable(() -> tested.doFilter(request, chain));
+
+		boolean passed = refusal == null;
+		assertThat(passed).isEqualTo(role == Role.TRADER || role == Role.ADMIN);
+	}
+
+	@Test
+	void passesAMembersLoginOnAPathThatOnlyStartsLikeTheThresholdsPath() {
+		MutableHttpRequest<?> request = HttpRequest.GET("/api/v1/thresholdsheet");
 		request.setAttribute(LoginAttribute.NAME, AURORA);
 
 		tested.doFilter(request, chain);

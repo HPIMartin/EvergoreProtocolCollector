@@ -115,6 +115,10 @@ public final class MemberBrowser {
 		return driver().getCurrentUrl().startsWith("http") && driver().manage().getCookieNamed("epc_session") != null;
 	}
 
+	public String loginValue() {
+		return driver().manage().getCookieNamed("epc_session").getValue();
+	}
+
 	public void reload() {
 		driver().navigate().refresh();
 		awaitSettled();
