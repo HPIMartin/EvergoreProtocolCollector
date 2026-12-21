@@ -71,9 +71,9 @@ class ProductionSnapshotMigrationCheck {
 		assertThat(counts(tablesToKeep)).isEqualTo(countsBefore);
 		assertThat(digests(tablesToKeep)).isEqualTo(digestsBefore);
 		assertThat(tableNames())
-				.containsExactlyInAnyOrder("account", "bankEntries", "flyway_schema_history", "metaInformation", "shown_blueprint_movement", "stock_holding", "stock_reading",
-						"storageEntries", "usage_record");
-		for (String table : List.of("shown_blueprint_movement", "stock_reading", "stock_holding")) {
+				.containsExactlyInAnyOrder("account", "bankEntries", "flyway_schema_history", "metaInformation", "restock_threshold", "shown_blueprint_movement", "stock_holding",
+						"stock_reading", "storageEntries", "usage_record");
+		for (String table : List.of("shown_blueprint_movement", "stock_reading", "stock_holding", "restock_threshold")) {
 			List<String> rows = query("SELECT COUNT(*) FROM " + table);
 			List<String> columns = columnsOf(table).stream().filter(column -> !column.equals("id")).toList();
 			assertThat(rows).as("%s holds no row before the first read", table).containsExactly("0");

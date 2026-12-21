@@ -19,8 +19,6 @@ public class StockReadingDatabaseRepository implements StockReadings {
 	private static final String ID_COLUMN = "id";
 	private static final String READ_AT_COLUMN = "read_at_epoch_millis";
 	private static final String READING_COLUMN = "reading_id";
-	private static final int NO_QUALITY = -1;
-	private static final String NO_VARIANT = "";
 
 	private final SqliteDatabase database;
 
@@ -70,13 +68,11 @@ public class StockReadingDatabaseRepository implements StockReadings {
 	}
 
 	private StockHoldingEntry entryOf(long readingId, StockHolding holding) {
-		return new StockHoldingEntry(readingId, holding.storage().name(), holding.item(), holding.quality().orElse(NO_QUALITY), holding.variant().orElse(NO_VARIANT),
-				holding.quantity());
+		return new StockHoldingEntry(readingId, holding.storage().name(), holding.item(), ItemKeyColumns.qualityColumn(holding.quality()),
+				ItemKeyColumns.variantColumn(holding.variant()), holding.quantity());
 	}
 
 	private StockHolding holdingOf(StockHoldingEntry entry) {
-		Optional<Integer> quality = entry.quality == NO_QUALITY ? Optional.empty() : Optional.of(entry.quality);
-		Optional<String> variant = NO_VARIANT.equals(entry.variant) ? Optional.empty() : Optional.of(entry.variant);
-		return new StockHolding(Storage.valueOf(entry.storage), entry.item, quality, variant, entry.quantity);
+		return new StockHolding(Storage.valueOf(entry.storage), entry.item, ItemKeyColumns.qualityOf(entry.quality), ItemKeyColumns.variantOf(entry.variant), entry.quantity);
 	}
 }

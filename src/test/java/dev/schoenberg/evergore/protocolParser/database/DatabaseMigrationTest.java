@@ -43,6 +43,9 @@ class DatabaseMigrationTest {
 	private static final String STOCK_HOLDING_COLUMNS = "reading_id, storage, item, quality, variant, quantity";
 	private static final List<String> STOCK_HOLDING_VALUES = List.of("1", "'STADTLAGER'", "'Zwirn'", "100", "''", "1084");
 
+	private static final String RESTOCK_THRESHOLD_COLUMNS = "item, quality, variant, threshold";
+	private static final List<String> RESTOCK_THRESHOLD_VALUES = List.of("'Zwirn'", "100", "''", "550");
+
 	private final LoggerSpy logger = new LoggerSpy();
 
 	@BeforeEach
@@ -237,6 +240,67 @@ class DatabaseMigrationTest {
 
 		assertThat(thrown).hasMessageContaining("UNIQUE constraint failed");
 		assertThat(dump("SELECT reading_id FROM stock_holding ORDER BY reading_id", 1)).containsExactly("1|", "2|");
+	}
+
+	@Test
+	void createsTheRestockThresholdTableWithItsColumns() {
+		migrate();
+
+		List<String> columns = dump("SELECT name, type FROM pragma_table_info('restock_threshold') ORDER BY cid", 2);
+
+		assertThat(columns).containsExactly("id|INTEGER|", "item|VARCHAR|", "quality|INTEGER|", "variant|VARCHAR|", "threshold|INTEGER|");
+	}
+
+	@Test
+	void anEmptyDatabaseRefusesARestockThresholdWithoutAnyOfItsColumns() {
+		migrate();
+
+		assertRejectsNullInEveryColumn("restock_threshold", RESTOCK_THRESHOLD_COLUMNS, RESTOCK_THRESHOLD_VALUES);
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', quoteCharacter = '"', value = {"variant|'+2'", "quality|-2", "threshold|0", "threshold|-3", "threshold|1000001"})
+	void anEmptyDatabaseRefusesARestockThresholdThatBreaksOneOfItsChecks(String column, String value) {
+		migrate();
+		String insert = restockThresholdInsertWith(column, value);
+
+		Throwable thrown = catchThrowable(() -> execute(insert));
+
+		assertThat(thrown).hasMessageContaining("CHECK constraint failed");
+	}
+
+	@Test
+	void anEmptyDatabaseTakesARestockThresholdOfOneAndOfAMillion() {
+		migrate();
+		execute("INSERT INTO restock_threshold (item, quality, variant, threshold) VALUES ('Zwirn', 100, '', 1)");
+		execute("INSERT INTO restock_threshold (item, quality, variant, threshold) VALUES ('Eisen', 100, '', 1000000)");
+
+		List<String> thresholds = dump("SELECT threshold FROM restock_threshold ORDER BY threshold", 1);
+
+		assertThat(thresholds).containsExactly("1|", "1000000|");
+	}
+
+	@Test
+	void anEmptyDatabaseTakesARestockThresholdOfEachVariantAndNoQualityApartFromQualityZero() {
+		migrate();
+		execute(restockThresholdInsertWith("item", "'Zwirn'"));
+		execute(restockThresholdInsertWith("variant", "'+1'"));
+		execute(restockThresholdInsertWith("quality", "0"));
+		execute(restockThresholdInsertWith("quality", "-1"));
+
+		List<String> count = dump("SELECT COUNT(*) FROM restock_threshold", 1);
+
+		assertThat(count).containsExactly("4|");
+	}
+
+	@Test
+	void anEmptyDatabaseRefusesASecondRestockThresholdForOneItemQualityAndVariant() {
+		migrate();
+		execute(restockThresholdInsertWith("threshold", "5"));
+
+		Throwable thrown = catchThrowable(() -> execute(restockThresholdInsertWith("threshold", "6")));
+
+		assertThat(thrown).hasMessageContaining("UNIQUE constraint failed");
 	}
 
 	@Test
@@ -615,9 +679,16 @@ class DatabaseMigrationTest {
 		});
 
 		assertThat(tableNames())
-				.containsExactlyInAnyOrder("account", "bankEntries", "flyway_schema_history", "metaInformation", "shown_blueprint_movement", "stock_holding", "stock_reading",
-						"storageEntries", "usage_record");
+				.containsExactlyInAnyOrder("account", "bankEntries", "flyway_schema_history", "metaInformation", "restock_threshold", "shown_blueprint_movement", "stock_holding",
+						"stock_reading", "storageEntries", "usage_record");
 		assertRejectsNullInEveryColumn("metaInformation", "key, value", List.of("'k'", "'v'"));
+	}
+
+	private static String restockThresholdInsertWith(String column, String value) {
+		List<String> columns = List.of(RESTOCK_THRESHOLD_COLUMNS.split(",\\s*"));
+		List<String> values = new ArrayList<>(RESTOCK_THRESHOLD_VALUES);
+		values.set(columns.indexOf(column), value);
+		return "INSERT INTO restock_threshold (" + RESTOCK_THRESHOLD_COLUMNS + ") VALUES (" + String.join(", ", values) + ")";
 	}
 
 	private static String stockReadingAt(String instant) {

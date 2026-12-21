@@ -337,6 +337,24 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     - `reading_id` names the `id` of the holding's reading and carries no foreign key, which SQLite
       does not enforce while foreign keys are off: `keep` alone keeps a holding with its reading;
     - every column but `id` is `NOT NULL`.
+  - `database/stock/RestockThresholdDatabaseRepository` implements the port
+    `application/RestockThresholds` (`all`, `set`, `remove`) over the table `restock_threshold`
+    (migration `V11`), which holds the guild's restock thresholds:
+    - a threshold belongs to an item with its quality and its variant and to no storage;
+    - quality and variant are encoded as `stock_holding` encodes them (the shared
+      `ItemKeyColumns`): no quality is stored as `-1`, quality `0` is a quality of its own, no
+      variant as `''`;
+    - columns: `id`, `item`, `quality`, `variant` and `threshold`;
+    - `threshold` is a whole number from 1 to 1,000,000, held by a `CHECK`;
+    - an item, quality and variant hold one threshold, held by a `UNIQUE`;
+    - every column but `id` is `NOT NULL`;
+    - `set` changes the row of the item or creates it;
+    - `remove` deletes the row, and no row is no error;
+    - `set` and `remove` each run in one `SqliteDatabase` transaction;
+    - `all` answers every threshold in the order it was first set in;
+    - the domain record `businessLogic/stock/RestockThreshold` refuses a threshold outside 1 to
+      1,000,000 with an `IllegalArgumentException`;
+    - its item is the record `StockItem` (name, quality, variant).
 - **Business logic (framework-free):** ports `BankRepository` and `StorageRepository` (each the
   generic `base/LedgerRepository` over its entry record, declaring nothing of its own),
   `MetaInformationRepository` · records `BankEntry`, `StorageEntry`, `MetaInformation` ·

@@ -606,8 +606,9 @@ docker images evergore-protocol-collector    # which tags are available to roll 
 `storage_placement_<avatar>` / `storage_withdrawl_<avatar>` keys, the `timeStampEpochMillis` columns
 (`V4`), the `last_updated_at` key, the `account` table (`V5`), the `usage_record` table (`V6`), the
 `shown_blueprint_movement` table (`V7`) and the `stock_reading` and `stock_holding` tables (`V8`) are
-additive; `V9` rebuilds `account` with the wider `role` check, every column kept, and `V10`
-rebuilds `usage_record` with the wider `what` check, every row and the index kept.
+additive, as is the `restock_threshold` table (`V11`); `V9` rebuilds `account` with the wider
+`role` check, every column kept, and `V10` rebuilds `usage_record` with the wider `what` check,
+every row and the index kept.
 
 **Schema migrations (Flyway):** `SqliteDatabase.open` runs `src/main/resources/db/migration` before
 it opens the connection source, so the first start of a new version migrates the live database. `V1` creates
@@ -628,7 +629,10 @@ so that `role` admits `'TRADER'` beside `'MEMBER'` and `'ADMIN'`, copying every 
 unique index on `name_key`, and touches no other table (no table references `account`); `V10`
 rebuilds the `usage_record` table the same way so that `what` admits `'VIEW_STOCK'` (the view of the
 stock page), copying every row with its `id` and recreating the index on `(account_key,
-at_epoch_millis)`, and touches no other table.
+at_epoch_millis)`, and touches no other table; `V11` creates the empty `restock_threshold` table
+(one row per item, quality and variant the guild restocks by, the threshold a whole number from 1 to
+1,000,000, the quality `-1` where an item has none, the variant `''` or `+1`) and touches no other
+table.
 What this means for a deploy:
 
 - **Take the backup first** (step 1 of the deploy in [deploy-home-server.md](deploy-home-server.md) already does), because `V2` rewrites all three
