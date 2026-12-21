@@ -48,6 +48,11 @@ Feature: Reports of what a member does on the page
         | what                 | outcome | result | tally                     |
         | the stock page shown | taken   | served | "1" as Aurora's "Bestand" |
 
+      @wip
+      Examples:
+        | what                       | outcome | result | tally                       |
+        | the page "Schwellen" shown | taken   | served | "1" as Aurora's "Schwellen" |
+
   Rule: A report turned away for sending too many requests counts nowhere
 
     Scenario: The 31st report within a pot's count is turned away and counts nowhere

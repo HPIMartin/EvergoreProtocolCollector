@@ -42,6 +42,11 @@ Feature: The notice about the usage records
         | view           |
         | the stock page |
 
+      @wip
+      Examples:
+        | view                 |
+        | the page "Schwellen" |
+
     Scenario: A notice the member has not answered stands at a later login
       Given a member has logged in as "Aurora" with the password "Sommer-2026!"
       And the member has logged out

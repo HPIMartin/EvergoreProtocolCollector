@@ -102,6 +102,26 @@ Feature: What the guild uses
         | how             | who                            | role  | reached                                                      |
         | through "Admin" | an account with the admin role | admin | stayed on the overview after logging in and followed "Admin" |
 
+    @wip
+    Scenario Outline: Reaching the page "Schwellen" <how> counts one "Schwellen" beside the one "Übersicht", for <who>
+      Boreas lands on the overview after logging in, his one "Übersicht", and reaches the page
+      "Schwellen" himself before the admin looks with the admin key. Opening the page by a bookmark
+      or by its address counts as "by opening it".
+
+      Given Boreas's account has the role "<role>"
+      And a member has logged in as "Boreas" with the password "Winter-2026!"
+      And the member has <reached>
+      When the admin opens the admin page
+      Then the admin page shows this row of Boreas, among the others, over the last 30 days, in these columns:
+        | Name   | Übersicht | Bestand | Schwellen | Admin-Seite |
+        | Boreas | 1         | 0       | 1         | 0           |
+
+      Examples:
+        | how               | who                                                                    | role   | reached                                                          |
+        | by opening it     | a member, whom the page tells it is reserved for traders and the admin | member | opened the page "Schwellen"                                      |
+        | by opening it     | an account with the trader role                                        | trader | opened the page "Schwellen"                                      |
+        | through the frame | an account with the trader role                                        | trader | stayed on the overview after logging in and followed "Schwellen" |
+
     Scenario: A ledger of a name that has no account counts as another's, and the admin page names no ledger of it
       The page tells Aurora that there is no avatar named Zephyr.
 
@@ -164,6 +184,9 @@ Feature: What the guild uses
   Rule: What no member used over the time chosen stands under "Nie genutzt"
 
     Scenario: What a member used leaves "Nie genutzt", where the stock page's "Bestand" stands while no member opened it
+      Today "Nie genutzt" names no "Schwellen"; the scenario after this one names it and replaces
+      this one when it is armed.
+
       Aurora lands on the overview, switches the last column and opens the explanation page. The
       admin opens the admin page with the admin key, which is no member's use, so "Admin-Seite"
       stays under "Nie genutzt".
@@ -173,6 +196,18 @@ Feature: What the guild uses
       And the member has opened the explanation page
       When the admin opens the admin page
       Then the admin page names exactly these under "Nie genutzt" over the last 30 days, in any order: "Admin-Seite", "Bank (eigene)", "Bank (fremde)", "Bestand", "Keine Ansicht", "Lager (eigenes)", "Lager (fremdes)", "Passwort ändern", "Übersicht sortiert", "Vorgänge geblättert", "Vorgänge sortiert"
+
+    @wip
+    Scenario: What a member used leaves "Nie genutzt", where "Bestand" and the page "Schwellen" stand while no member opened them
+      Aurora lands on the overview, switches the last column and opens the explanation page. The
+      admin opens the admin page with the admin key, which is no member's use, so "Admin-Seite"
+      stays under "Nie genutzt".
+
+      Given a member has logged in as "Aurora" with the password "Sommer-2026!"
+      And the member has switched the last column to "Vor Abzügen"
+      And the member has opened the explanation page
+      When the admin opens the admin page
+      Then the admin page names exactly these under "Nie genutzt" over the last 30 days, in any order: "Admin-Seite", "Bank (eigene)", "Bank (fremde)", "Bestand", "Keine Ansicht", "Lager (eigenes)", "Lager (fremdes)", "Passwort ändern", "Schwellen", "Übersicht sortiert", "Vorgänge geblättert", "Vorgänge sortiert"
 
     Scenario Outline: Over <time>, what was used 40 days before the admin looks <stands> under "Nie genutzt", and the lines below the table follow the time chosen too
       Aurora opens the explanation page and Boreas's bank ledger on 10.01.; the admin looks 40 days

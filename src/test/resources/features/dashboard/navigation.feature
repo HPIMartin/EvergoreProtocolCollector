@@ -65,7 +65,11 @@ Feature: Finding one's way through the dashboard
     When a member opens a link to a page the dashboard does not have
     Then the page says there is no view for that link
 
-  Scenario Outline: The frame of a member whose account has the role "<role>" on <page> offers the overview and the stock page as its only links, and no link on the page leads to the admin page
+  Scenario Outline: The frame of a member whose account has the role "<role>" on <page> offers the overview and the stock page as its only links
+    Today a trader's frame offers no "Schwellen"; the trader's outline under the rule of "Schwellen"
+    below adds it right after "Bestand" and replaces this outline's rows of the role "trader" when it
+    is armed.
+
     Given Aurora's account has the role "<role>"
     And a member has logged in as "Aurora" with the password "Sommer-2026!"
     When the member opens <page>
@@ -73,7 +77,6 @@ Feature: Finding one's way through the dashboard
       | link      | leads to       | marked as current   |
       | Übersicht | the overview   | <Übersicht current> |
       | Bestand   | the stock page | <Bestand current>   |
-    And no link on the page leads to the admin page
 
     Examples:
       | role   | page                 | Übersicht current | Bestand current |
@@ -82,6 +85,11 @@ Feature: Finding one's way through the dashboard
       | member | the explanation page | no                | no              |
       | member | the admin page       | no                | no              |
 
+    @wip
+    Examples:
+      | role   | page                 | Übersicht current | Bestand current |
+      | member | the page "Schwellen" | no                | no              |
+
     Examples:
       | role   | page                 | Übersicht current | Bestand current |
       | trader | the overview         | yes               | no              |
@@ -89,15 +97,42 @@ Feature: Finding one's way through the dashboard
       | trader | the explanation page | no                | no              |
       | trader | the admin page       | no                | no              |
 
+  Scenario Outline: No link on <page> leads to the admin page for a member whose account has the role "<role>"
+    Given Aurora's account has the role "<role>"
+    And a member has logged in as "Aurora" with the password "Sommer-2026!"
+    When the member opens <page>
+    Then no link on the page leads to the admin page
+
+    Examples:
+      | role   | page                 |
+      | member | the overview         |
+      | member | the stock page       |
+      | member | the explanation page |
+      | member | the admin page       |
+      | trader | the overview         |
+      | trader | the stock page       |
+      | trader | the explanation page |
+      | trader | the admin page       |
+
+    @wip
+    Examples:
+      | role   | page                 |
+      | member | the page "Schwellen" |
+      | trader | the page "Schwellen" |
+
   Rule: The frame offers "Admin" after "Übersicht" and "Bestand" to a login that holds the admin role, and to no other
     The admin key's login holds the admin role as an account with the admin role does. The link is a
     way to the page, not its lock: the service still tells a member's login on the admin page that
     it is reserved for the admin, as "Accounts for the members, and the admin" says. A member's frame
-    stays without "Admin", as the member's scenario above this rule says. On a ledger "Admin" stands
+    stays without "Admin", as the member's frame outline and the outline of no link to the admin
+    page, both above this rule, say. On a ledger "Admin" stands
     right after "Bestand", before that member's "Bank" and "Lager". What a page loaded before shows
     once the role is taken is not pinned; following „Admin“ then meets the admin page's own guard.
 
     Scenario Outline: The frame of the admin key's login on <page> offers "Übersicht", "Bestand" and "Admin"
+      Today the frame offers no "Schwellen"; the outline of the same frame below adds it right after
+      "Bestand" and replaces this one when it is armed.
+
       Given the admin has logged in as "admin" with the admin key the service's log names
       When the admin opens <page>
       Then the page's frame offers exactly these links, in this order:
@@ -114,6 +149,9 @@ Feature: Finding one's way through the dashboard
         | the explanation page | no                | no              | no            |
 
     Scenario: The frame of an account with the admin role on the overview offers "Übersicht", "Bestand" and "Admin"
+      Today the frame offers no "Schwellen"; the outline of the same frame below adds it right after
+      "Bestand" and replaces this one when it is armed.
+
       Given Aurora's account has the role "admin"
       And the admin has logged in as "Aurora" with the password "Sommer-2026!"
       When the admin opens the overview
@@ -124,12 +162,51 @@ Feature: Finding one's way through the dashboard
         | Admin     | no                |
 
     Scenario: On a ledger the admin's frame offers "Admin" between "Bestand" and that member's ledgers
+      Today the frame offers no "Schwellen"; the scenario of the same frame below adds it right after
+      "Bestand" and replaces this one when it is armed.
+
       Given the admin has logged in as "admin" with the admin key the service's log names
       When the admin opens the storage ledger of "Aurora"
       Then the page's frame offers exactly these links, in this order:
         | link      | marked as current |
         | Übersicht | no                |
         | Bestand   | no                |
+        | Admin     | no                |
+        | Bank      | no                |
+        | Lager     | yes               |
+
+    @wip
+    Scenario Outline: The frame of <whose> on <page> offers "Übersicht", "Bestand", "Schwellen" and "Admin"
+      Given <login>
+      When the admin opens <page>
+      Then the page's frame offers exactly these links, in this order:
+        | link      | marked as current   |
+        | Übersicht | <Übersicht current> |
+        | Bestand   | <Bestand current>   |
+        | Schwellen | <Schwellen current> |
+        | Admin     | <Admin current>     |
+
+      Examples: the admin key's login
+        | whose                 | login                                                                         | page                 | Übersicht current | Bestand current | Schwellen current | Admin current |
+        | the admin key's login | the admin has logged in as "admin" with the admin key the service's log names | the overview         | yes               | no              | no                | no            |
+        | the admin key's login | the admin has logged in as "admin" with the admin key the service's log names | the stock page       | no                | yes             | no                | no            |
+        | the admin key's login | the admin has logged in as "admin" with the admin key the service's log names | the page "Schwellen" | no                | no              | yes               | no            |
+        | the admin key's login | the admin has logged in as "admin" with the admin key the service's log names | the admin page       | no                | no              | no                | yes           |
+        | the admin key's login | the admin has logged in as "admin" with the admin key the service's log names | the explanation page | no                | no              | no                | no            |
+
+      Examples: an account with the admin role
+        | whose                          | login                                                                                                          | page         | Übersicht current | Bestand current | Schwellen current | Admin current |
+        | an account with the admin role | Aurora's account has the role "admin" and the admin has logged in as "Aurora" with the password "Sommer-2026!" | the overview | yes               | no              | no                | no            |
+
+    @wip
+    Scenario: On a ledger the admin's frame offers "Admin" between "Schwellen" and that member's ledgers
+      Given the admin has logged in as "admin" with the admin key the service's log names
+      When the admin opens the storage ledger of "Aurora"
+      Then the page's frame offers exactly these links, in this order:
+        | link      | marked as current |
+        | Übersicht | no                |
+        | Bestand   | no                |
+        | Schwellen | no                |
         | Admin     | no                |
         | Bank      | no                |
         | Lager     | yes               |
@@ -146,3 +223,46 @@ Feature: Finding one's way through the dashboard
       And the admin has stayed on the overview after logging in
       When the admin follows "Admin"
       Then the admin page reads "Stand: 05.01.2026 05:00"
+
+  @wip
+  Rule: The frame offers "Schwellen" right after "Bestand" to a login that holds the trader role or the admin role, and to no other
+    The admin's frame offers it under the rule of "Admin" above; a member's frame stays without it,
+    as the member's frame outline above says. The link is a way to the page "Schwellen", not its lock: the
+    page tells a member's login that it is reserved ("Setting a restock threshold"). On a ledger
+    "Schwellen" stands before that member's "Bank" and "Lager".
+
+    Scenario Outline: The frame of a member whose account has the role "trader" on <page> offers "Übersicht", "Bestand" and "Schwellen" as its only links
+      Given Aurora's account has the role "trader"
+      And a member has logged in as "Aurora" with the password "Sommer-2026!"
+      When the member opens <page>
+      Then the page's frame offers exactly these links, in this order:
+        | link      | leads to             | marked as current   |
+        | Übersicht | the overview         | <Übersicht current> |
+        | Bestand   | the stock page       | <Bestand current>   |
+        | Schwellen | the page "Schwellen" | <Schwellen current> |
+
+      Examples:
+        | page                 | Übersicht current | Bestand current | Schwellen current |
+        | the overview         | yes               | no              | no                |
+        | the stock page       | no                | yes             | no                |
+        | the page "Schwellen" | no                | no              | yes               |
+        | the explanation page | no                | no              | no                |
+        | the admin page       | no                | no              | no                |
+
+    Scenario: On a ledger the frame of a member whose account has the role "trader" offers "Schwellen" between "Bestand" and that member's ledgers
+      Given Aurora's account has the role "trader"
+      And a member has logged in as "Aurora" with the password "Sommer-2026!"
+      When the member opens the storage ledger of "Aurora"
+      Then the page's frame offers exactly these links, in this order:
+        | link      | leads to                       | marked as current |
+        | Übersicht | the overview                   | no                |
+        | Bestand   | the stock page                 | no                |
+        | Schwellen | the page "Schwellen"           | no                |
+        | Bank      | the bank ledger of "Aurora"    | no                |
+        | Lager     | the storage ledger of "Aurora" | yes               |
+
+    Scenario: With the admin key's login the admin reaches the page "Schwellen" through "Schwellen"
+      Given the admin has logged in as "admin" with the admin key the service's log names
+      And the admin has stayed on the overview after logging in
+      When the admin follows "Schwellen"
+      Then the page is headed "Schwellen"

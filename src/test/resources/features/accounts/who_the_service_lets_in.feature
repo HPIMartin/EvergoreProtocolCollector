@@ -71,6 +71,14 @@ Feature: Who the service lets in
         | what                                                | answer  | result                      |
         | the moment of the guild stock's last failed reading | refuses | refused for lacking a login |
 
+      @wip
+      Examples:
+        | what                                             | answer  | result                      |
+        | the guild's restock thresholds                   | refuses | refused for lacking a login |
+        | the threshold of "Eisenbarren" set to 100        | refuses | refused for lacking a login |
+        | the threshold of "Eisenbarren" removed           | refuses | refused for lacking a login |
+        | the restock warnings of the guild's newest stock | refuses | refused for lacking a login |
+
     Scenario: A reset asked for without a login leaves the member's password as it was
       When a client without a login asks for the reset of the password of "Aurora"
       Then the operator finds a login as "Aurora" with the password "Sommer-2026!" opening the overview's figures

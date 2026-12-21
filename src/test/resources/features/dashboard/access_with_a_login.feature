@@ -35,6 +35,11 @@ Feature: Access with a login
         | page           |
         | the stock page |
 
+      @wip
+      Examples:
+        | page                 |
+        | the page "Schwellen" |
+
     Scenario Outline: After the login, a bookmark of <page> shows that page
       Given a member who is not logged in has opened a bookmark of <page>
       When the member logs in as "Aurora" with the password "Sommer-2026!"
@@ -52,6 +57,11 @@ Feature: Access with a login
       Examples:
         | page           | shown                        |
         | the stock page | the page is headed "Bestand" |
+
+      @wip
+      Examples:
+        | page                 | shown                                                                   |
+        | the page "Schwellen" | the page says "Diese Seite ist den Händlern und dem Admin vorbehalten." |
 
     Scenario: A mistyped password keeps the page the member opened
       Given a member who is not logged in has opened a bookmark of the storage ledger of "Aurora"
