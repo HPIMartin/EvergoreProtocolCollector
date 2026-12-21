@@ -9,4 +9,5 @@ return JSON.stringify({
   text: content === null ? '' : content.innerText,
   stadtlager: rowsOf('stadtlager'),
   gildenlager: rowsOf('gildenlager'),
+  warnings: rowsOf('warnings'),
 })

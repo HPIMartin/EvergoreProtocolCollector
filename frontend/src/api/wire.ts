@@ -7,6 +7,7 @@ import type {
   Overview,
   Page,
   RoundTrip,
+  RestockWarning,
   RoundTripAbstention,
   Stock,
   StockHolding,
@@ -135,6 +136,35 @@ export function stockFrom(body: unknown): Stock {
     stadtlager: holdingsIn(holdings, STADTLAGER),
     gildenlager: holdingsIn(holdings, GILDENLAGER),
   }
+}
+
+export function restockWarningsFrom(body: unknown): RestockWarning[] {
+  return arrayFrom(objectFrom(body), 'warnings', restockWarningFrom)
+}
+
+function restockWarningFrom(item: unknown): RestockWarning {
+  const warning = objectFrom(item)
+
+  return {
+    item: stringFrom(warning, 'item'),
+    quality:
+      warning['quality'] === undefined ? null : numberFrom(warning, 'quality'),
+    variant:
+      warning['variant'] === undefined ? null : stringFrom(warning, 'variant'),
+    quantity: quantityFrom(warning, 'quantity'),
+    threshold: thresholdFrom(warning, 'threshold'),
+  }
+}
+
+function quantityFrom(source: WireObject, field: string): number {
+  const value = source[field]
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+    throw new MalformedResponse(
+      `The API answered a ${field} that is not a whole number of at least 0`,
+    )
+  }
+
+  return value
 }
 
 export function thresholdOffersFrom(body: unknown): ThresholdOffer[] {

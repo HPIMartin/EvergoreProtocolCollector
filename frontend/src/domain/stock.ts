@@ -12,9 +12,18 @@ export interface Stock {
   readonly gildenlager: readonly StockHolding[]
 }
 
+export interface RestockWarning {
+  readonly item: string
+  readonly quality: number | null
+  readonly variant: string | null
+  readonly quantity: number
+  readonly threshold: number
+}
+
 export interface StockPage {
   readonly stock: Stock | null
   readonly lastFailure: Date | null
+  readonly warnings: readonly RestockWarning[]
 }
 
 export function failureToName(page: StockPage): Date | null {

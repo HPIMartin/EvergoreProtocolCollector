@@ -59,11 +59,153 @@ function answering(answerFor: (url: string) => Answer): RecordingFetch {
   }
 }
 
-function servingStock(stock: Answer, failure: Answer): RecordingFetch {
-  return answering((url) => (url === '/api/v1/stock' ? stock : failure))
+const NO_WARNINGS_BODY = JSON.stringify({ warnings: [] })
+
+const WARNINGS_BODY = JSON.stringify({
+  warnings: [
+    { item: 'Eisenbarren', quantity: 550, threshold: 551 },
+    {
+      item: 'Kurzschwert',
+      quality: 100,
+      variant: '+1',
+      quantity: 2,
+      threshold: 3,
+    },
+  ],
+})
+
+function servingStock(
+  stock: Answer,
+  failure: Answer,
+  warnings: Answer = { status: 200, body: NO_WARNINGS_BODY },
+): RecordingFetch {
+  return answering((url) => {
+    if (url === '/api/v1/stock') {
+      return stock
+    }
+
+    return url === '/api/v1/stock/warnings' ? warnings : failure
+  })
 }
 
 describe('the HTTP protocol API on the stock', () => {
+  it('reads the restock warnings beside the stock, each item with its quality, variant, quantity and threshold', async () => {
+    const fetched = servingStock(
+      { status: 200, body: STOCK_BODY },
+      { status: 200, body: NO_FAILURE_BODY },
+      { status: 200, body: WARNINGS_BODY },
+    )
+    const tested = httpProtocolApi(fetched.get, fetched.post)
+
+    const page = await tested.stock()
+
+    expect(page.warnings).toStrictEqual([
+      {
+        item: 'Eisenbarren',
+        quality: null,
+        variant: null,
+        quantity: 550,
+        threshold: 551,
+      },
+      {
+        item: 'Kurzschwert',
+        quality: 100,
+        variant: '+1',
+        quantity: 2,
+        threshold: 3,
+      },
+    ])
+  })
+
+  it('reads no warning where the service names none', async () => {
+    const fetched = servingStock(
+      { status: 200, body: STOCK_BODY },
+      { status: 200, body: NO_FAILURE_BODY },
+    )
+    const tested = httpProtocolApi(fetched.get, fetched.post)
+
+    const page = await tested.stock()
+
+    expect(page.warnings).toStrictEqual([])
+  })
+
+  it('reads the warnings also where no reading is kept', async () => {
+    const fetched = servingStock(
+      { status: 404, body: null },
+      { status: 200, body: NO_FAILURE_BODY },
+      { status: 200, body: WARNINGS_BODY },
+    )
+    const tested = httpProtocolApi(fetched.get, fetched.post)
+
+    const page = await tested.stock()
+
+    expect(page.warnings).toHaveLength(2)
+  })
+
+  it.each([
+    [401, Unauthorized],
+    [403, Forbidden],
+    [500, RequestFailed],
+  ])('reports the warnings route answered %d', async (status, error) => {
+    const fetched = servingStock(
+      { status: 200, body: STOCK_BODY },
+      { status: 200, body: NO_FAILURE_BODY },
+      { status, body: null },
+    )
+    const tested = httpProtocolApi(fetched.get, fetched.post)
+
+    const reading = tested.stock()
+
+    await expect(reading).rejects.toBeInstanceOf(error)
+  })
+
+  it.each([
+    ['no warnings', '{}'],
+    [
+      'a warning without its quantity',
+      '{"warnings":[{"item":"A","threshold":1}]}',
+    ],
+    [
+      'a warning without its threshold',
+      '{"warnings":[{"item":"A","quantity":1}]}',
+    ],
+    [
+      'a warning without its item',
+      '{"warnings":[{"quantity":0,"threshold":1}]}',
+    ],
+    [
+      'a quantity that is no number',
+      '{"warnings":[{"item":"A","quantity":"x","threshold":1}]}',
+    ],
+    [
+      'a negative quantity',
+      '{"warnings":[{"item":"A","quantity":-1,"threshold":1}]}',
+    ],
+    [
+      'a fractional quantity',
+      '{"warnings":[{"item":"A","quantity":0.5,"threshold":1}]}',
+    ],
+    [
+      'a threshold of 0',
+      '{"warnings":[{"item":"A","quantity":0,"threshold":0}]}',
+    ],
+    [
+      'a threshold above 1.000.000',
+      '{"warnings":[{"item":"A","quantity":0,"threshold":1000001}]}',
+    ],
+  ])('refuses a warnings body with %s', async (_, body) => {
+    const fetched = servingStock(
+      { status: 200, body: STOCK_BODY },
+      { status: 200, body: NO_FAILURE_BODY },
+      { status: 200, body },
+    )
+    const tested = httpProtocolApi(fetched.get, fetched.post)
+
+    const reading = tested.stock()
+
+    await expect(reading).rejects.toBeInstanceOf(MalformedResponse)
+  })
+
   it('reads the newest stock and the moment of the last failed reading from their routes', async () => {
     const fetched = servingStock(
       { status: 200, body: STOCK_BODY },
@@ -75,7 +217,11 @@ describe('the HTTP protocol API on the stock', () => {
 
     const asked = [...fetched.urls].sort()
 
-    expect(asked).toStrictEqual(['/api/v1/stock', '/api/v1/stock/last-failure'])
+    expect(asked).toStrictEqual([
+      '/api/v1/stock',
+      '/api/v1/stock/last-failure',
+      '/api/v1/stock/warnings',
+    ])
   })
 
   it('splits the holdings by their storage and keeps the served order in each', async () => {
@@ -139,6 +285,7 @@ describe('the HTTP protocol API on the stock', () => {
     expect(page).toStrictEqual({
       stock: null,
       lastFailure: new Date('2026-01-03T04:00:00.123Z'),
+      warnings: [],
     })
   })
 

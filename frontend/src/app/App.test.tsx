@@ -4031,11 +4031,22 @@ const STOCK_BODY = JSON.stringify({
 
 const NO_FAILED_READING_BODY = JSON.stringify({ failedAt: null })
 
-function stockServing(): FakeServer {
-  return serving((path) => ({
-    status: 200,
-    body: path === '/api/v1/stock' ? STOCK_BODY : NO_FAILED_READING_BODY,
-  }))
+const NO_WARNINGS_BODY = JSON.stringify({ warnings: [] })
+
+function stockServing(warningsBody: string = NO_WARNINGS_BODY): FakeServer {
+  return serving((path) => {
+    if (path === '/api/v1/stock') {
+      return { status: 200, body: STOCK_BODY }
+    }
+
+    return {
+      status: 200,
+      body:
+        path === '/api/v1/stock/warnings'
+          ? warningsBody
+          : NO_FAILED_READING_BODY,
+    }
+  })
 }
 
 describe('App stock page', () => {
@@ -4057,14 +4068,35 @@ describe('App stock page', () => {
     })
   })
 
-  it('asks the stock and the moment of the last failed reading', async () => {
+  it('asks the stock, the moment of the last failed reading and the restock warnings', async () => {
     const server = stockServing()
 
     await shellAt('/stock', server)
 
     const asked = [...server.askedFor].sort()
 
-    expect(asked).toStrictEqual(['/api/v1/stock', '/api/v1/stock/last-failure'])
+    expect(asked).toStrictEqual([
+      '/api/v1/stock',
+      '/api/v1/stock/last-failure',
+      '/api/v1/stock/warnings',
+    ])
+  })
+
+  it('lists the items under their threshold under "Nachkaufen" at /stock', async () => {
+    await shellAt(
+      '/stock',
+      stockServing(
+        JSON.stringify({
+          warnings: [{ item: 'Eisenbarren', quantity: 1500, threshold: 2000 }],
+        }),
+      ),
+    )
+
+    const rows = within(screen.getByTestId('warnings'))
+      .getAllByTestId('stock-row')
+      .map((row) => [...row.children].map((cell) => cell.textContent))
+
+    expect(rows).toStrictEqual([['Eisenbarren', '', '', '1.500', '2.000']])
   })
 
   it('reports the stock view once when the page loads at /stock', async () => {

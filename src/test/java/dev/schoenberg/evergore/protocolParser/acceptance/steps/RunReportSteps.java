@@ -13,6 +13,7 @@ import dev.schoenberg.evergore.protocolParser.acceptance.operator.FindingList;
 import dev.schoenberg.evergore.protocolParser.acceptance.operator.HealthFacts;
 import dev.schoenberg.evergore.protocolParser.acceptance.operator.RunReport;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.HealthReport;
+import dev.schoenberg.evergore.protocolParser.acceptance.world.ViewedBrowser;
 
 import static dev.schoenberg.evergore.protocolParser.acceptance.operator.FindingList.UNREFRESHED_MEMBERS;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.APP_ZONE;
@@ -25,10 +26,12 @@ public class RunReportSteps {
 
 	private final AdminStatusSteps admin;
 	private final HealthReport health;
+	private final ViewedBrowser viewed;
 
-	public RunReportSteps(AdminStatusSteps admin, HealthReport health) {
+	public RunReportSteps(AdminStatusSteps admin, HealthReport health, ViewedBrowser viewed) {
 		this.admin = admin;
 		this.health = health;
+		this.viewed = viewed;
 	}
 
 	@ParameterType(FindingList.NAMES)
@@ -122,6 +125,20 @@ public class RunReportSteps {
 				assertThat(new HealthFacts(health).countedFindings()).isEmpty();
 			}
 		}
+	}
+
+	@Then("the admin page names no finding and reads no {string} and no {string}")
+	public void theAdminPageNamesNoFindingAndReadsNo(String first, String second) {
+		namesNoFinding(Surface.ADMIN_PAGE);
+
+		assertThat(viewed.current().pageText()).as("the admin page").doesNotContain(first, second);
+	}
+
+	@Then("the health report names no finding and the operator finds no {string} in it")
+	public void theHealthReportNamesNoFindingAndTheOperatorFindsNoIn(String text) {
+		namesNoFinding(Surface.HEALTH_REPORT);
+
+		assertThat(health.toString()).as("the health report").doesNotContain(text);
 	}
 
 	@Then("{surface} lists {findingList} in this order: {quotedNames}")

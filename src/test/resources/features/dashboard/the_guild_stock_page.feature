@@ -19,10 +19,9 @@ Feature: The guild's stock page
   shows the failure as the overview does ("Guild contribution overview"). The service forgets a
   failed reading when it restarts, and the collection that follows the start reads the stock anew;
   what the page says between the two is not pinned. The page shows no figure per member. Out of
-  scope here, for later strands or not at all: the restock thresholds and their warnings; the choice
-  of the items the page shows, and the game's category headings; a stock's course over time; an
-  item's value in gold; sorting the page's tables by a column; and what failed in a failed reading,
-  which only the service's log names.
+  scope here, for later strands or not at all: the choice of the items the page shows, and the
+  game's category headings; a stock's course over time; an item's value in gold; sorting the page's
+  tables by a column; and what failed in a failed reading, which only the service's log names.
 
   Rule: The page shows a reading with its moment, the Gildenkasse and both storages
 

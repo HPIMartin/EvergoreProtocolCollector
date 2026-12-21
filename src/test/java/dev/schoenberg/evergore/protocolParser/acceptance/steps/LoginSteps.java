@@ -134,6 +134,12 @@ public class LoginSteps {
 		logIn(name, password);
 	}
 
+	@Given("{word}'s account has the role {string} and a member has logged in as {string} with the password {string}")
+	public void accountHasTheRoleAndAMemberHasLoggedIn(String avatar, String role, String name, String password) {
+		accounts.giveTheRoleNamed(avatar, role);
+		aMemberHasLoggedInWithThePassword(name, password);
+	}
+
 	@Given("{word}'s account has the role {string} and the admin has logged in as {string} with the password {string}")
 	public void accountHasTheRoleAndTheAdminHasLoggedIn(String avatar, String role, String name, String password) {
 		accounts.giveTheRoleNamed(avatar, role);

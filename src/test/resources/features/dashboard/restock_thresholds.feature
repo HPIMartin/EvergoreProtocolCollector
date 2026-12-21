@@ -1,4 +1,3 @@
-@wip
 Feature: Restock thresholds and their warnings
   The guild's traders restock what the guild runs short of. A trader, and the admin, sets a restock
   threshold for an item on the page "Schwellen" ("Setting a restock threshold"); a login to an

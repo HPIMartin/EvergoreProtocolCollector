@@ -173,7 +173,17 @@ Five top-level folders under `frontend/src/`:
   - `/stock` shows the guild's newest stock (`app/StockView.tsx`): "Stand", "Gildenkasse" and a table
     per storage.
     - The Stadtlager stands before the Gildenlager, each in the order the service serves.
-    - The protocol API's `stock()` reads `/api/v1/stock` and `/api/v1/stock/last-failure`.
+    - The protocol API's `stock()` reads `/api/v1/stock`, `/api/v1/stock/last-failure` and
+      `/api/v1/stock/warnings`.
+    - A warning whose quantity is no whole number of at least 0, or whose threshold is no whole
+      number from 1 to 1.000.000, is a malformed answer.
+    - Above the Stadtlager and below the failed-reading notice the page lists under „Nachkaufen“
+      each item of the warnings.
+    - A row shows the item with its quality and variant, „Bestand“ (its quantity in both storages
+      together) and „Schwelle“.
+    - „Bestand“ and „Schwelle“ are grouped by thousands.
+    - The rows stand in the order the service serves.
+    - The page shows no „Nachkaufen“ while nothing warns and none where no reading is kept.
     - An item name is rendered as text.
     - The frame offers "Bestand" right after "Übersicht" to every login.
     - A 404 from `/api/v1/stock` is the state "Der Bestand wurde noch nicht gelesen." (no "Stand",
@@ -693,6 +703,7 @@ service's only read surface.
 | `GET /api/v1/admin/accounts` | Behind the admin role like the status; its shape is in build-run-deploy.md, "HTTP endpoints" (`accountsFrom` reads it; the page is under the views above). |
 | `GET /api/v1/thresholds` | Behind a login with the trader role or the admin role (a member's login is answered 403): `{"items": [{item, quality, variant, threshold}]}`, the items the page "Schwellen" offers, `threshold` `null` where none is set (shape: build-run-deploy.md, "HTTP endpoints"). |
 | `PUT /api/v1/thresholds` | Behind the same roles: `{item, quality, variant, threshold}`, `threshold` a whole number from 1 to 1,000,000 or `null` to remove; **204**, or a **400** with `{"refusal": "not-a-threshold"}` or `{"refusal": "item-not-offered"}` (shape: build-run-deploy.md, "HTTP endpoints"). |
+| `GET /api/v1/stock/warnings` | Behind any login: `{"warnings": [{item, quality, variant, quantity, threshold}]}`, the items of the newest stock under their restock threshold, `quantity` over both storages (shape: build-run-deploy.md, "HTTP endpoints"). |
 | `GET /api/v1/admin/usage` | Behind the admin role like the status; its shape is in build-run-deploy.md, "HTTP endpoints". The API's `adminUsage` asks for it and `usageFrom` in `api/usageWire.ts` reads it into `Usage`. |
 | `POST /api/v1/admin/collection` | Starts a collection by hand, behind the admin role (`startCollection`): 202 accepted; 409 with `{"refusal": "running"}` or `{"refusal": "too-early"}` is thrown as the collection-refused error with that reason (a 409 naming another reason or no JSON is a malformed answer); 401 and 403 as everywhere. Shape in build-run-deploy.md, "HTTP endpoints". |
 | `GET /api/v1/admin/status` | Behind a login with the admin role (a member's login is answered 403, which the admin page shows as „Diese Seite ist dem Admin vorbehalten.“): `lastUpdated`, `lastSuccessfulScrape`, `lastScrapeFailure`, `lastSuccessfulRecompute`, `lastRecomputeFailure`, `lastStockReadingFailure`, `unknownItemNames`, `failedAvatarNames`, `roundTrips`, `roundTripAbstentions`, `collectionRunningSince`, `nextCollectionFrom` (the last two are described in [build-run-deploy.md](build-run-deploy.md), "HTTP endpoints"), every key always rendered (the two round-trip arrays as `[]` rather than `null` when empty). The operator-facing facts; see below. |

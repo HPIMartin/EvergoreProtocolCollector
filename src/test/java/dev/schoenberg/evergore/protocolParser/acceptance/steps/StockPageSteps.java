@@ -10,9 +10,11 @@ import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.MemberBrowser;
+import dev.schoenberg.evergore.protocolParser.acceptance.browser.SecondBrowser;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.StockPage;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.CollectionRuns;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameStock;
+import dev.schoenberg.evergore.protocolParser.acceptance.world.ViewedBrowser;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
 
 import static dev.schoenberg.evergore.protocolParser.acceptance.steps.Pages.STOCK;
@@ -21,11 +23,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 public class StockPageSteps {
 	private final MemberBrowser browser;
+	private final SecondBrowser secondBrowser;
+	private final ViewedBrowser viewed;
 	private final GameStock stock;
 	private final CollectionRuns runs;
 
-	public StockPageSteps(MemberBrowser browser, GameStock stock, CollectionRuns runs) {
+	public StockPageSteps(MemberBrowser browser, SecondBrowser secondBrowser, ViewedBrowser viewed, GameStock stock, CollectionRuns runs) {
 		this.browser = browser;
+		this.secondBrowser = secondBrowser;
+		this.viewed = viewed;
 		this.stock = stock;
 		this.runs = runs;
 	}
@@ -35,23 +41,43 @@ public class StockPageSteps {
 		browser.opening().open(STOCK);
 	}
 
+	@When("the other member opens the stock page")
+	public void theOtherMemberOpensTheStockPage() {
+		secondBrowser.browser().opening().open(STOCK);
+		viewed.lookAt(secondBrowser.browser());
+	}
+
+	@Then("the stock page shows under \"Nachkaufen\" exactly: {string}, no quality, no variant, \"Bestand\" {int}, \"Schwelle\" {int}")
+	public void theStockPageShowsUnderNachkaufenExactlyOneItem(String item, int quantity, int threshold) {
+		List<List<String>> shown = viewed.current().stockPage().warnings();
+
+		assertThat(shown).containsExactly(List.of(item, "", "", String.valueOf(quantity), String.valueOf(threshold)));
+	}
+
+	@Then("the stock page shows under \"Nachkaufen\" exactly:")
+	public void theStockPageShowsUnderNachkaufenExactly(DataTable expected) {
+		List<List<String>> shown = viewed.current().stockPage().warnings();
+
+		assertThat(shown).containsExactlyInAnyOrderElementsOf(rowsOf(expected));
+	}
+
 	@Then("the stock page reads {string}")
 	public void theStockPageReads(String text) {
-		String shown = browser.stockPage().text();
+		String shown = viewed.current().stockPage().text();
 
 		assertThat(shown).contains(text);
 	}
 
 	@Then("the stock page reads no {string}")
 	public void theStockPageReadsNo(String text) {
-		String shown = browser.stockPage().text();
+		String shown = viewed.current().stockPage().text();
 
 		assertThat(shown).doesNotContain(text);
 	}
 
 	@Then("the stock page reads {string} above {string}")
 	public void theStockPageReadsAbove(String upper, String lower) {
-		String shown = browser.stockPage().text();
+		String shown = viewed.current().stockPage().text();
 
 		assertThat(shown).contains(upper, lower);
 		assertThat(shown.indexOf(upper)).isLessThan(shown.indexOf(lower));
@@ -59,7 +85,7 @@ public class StockPageSteps {
 
 	@Then("the stock page dates the last failed reading of the guild's stock at {moment}")
 	public void theStockPageDatesTheLastFailedReading(LocalDateTime moment) {
-		String shown = browser.stockPage().text();
+		String shown = viewed.current().stockPage().text();
 
 		assertThat(shown).contains("Der Bestand konnte am " + MINUTE.format(moment) + " nicht gelesen werden.");
 	}
@@ -75,7 +101,7 @@ public class StockPageSteps {
 	}
 
 	private void assertTheStockPageShows(LocalDateTime moment, int gold, DataTable expected) {
-		StockPage page = browser.stockPage();
+		StockPage page = viewed.current().stockPage();
 		List<List<String>> shown = Stream
 				.of(Storage.values())
 				.flatMap(storage -> page.rowsOf(storage).stream().map(row -> withTheStorageAndTheQuantityUngrouped(storage, row)))
@@ -93,14 +119,14 @@ public class StockPageSteps {
 
 	@Then("the stock page shows the {stockStorage} holding exactly:")
 	public void theStockPageShowsTheStorageHoldingExactly(Storage storage, DataTable expected) {
-		List<List<String>> shown = browser.stockPage().rowsOf(storage);
+		List<List<String>> shown = viewed.current().stockPage().rowsOf(storage);
 
 		assertThat(shown).containsExactlyInAnyOrderElementsOf(rowsOf(expected));
 	}
 
 	@Then("the stock page shows the {stockStorage} holding exactly, in this order:")
 	public void theStockPageShowsTheStorageHoldingExactlyInThisOrder(Storage storage, DataTable expected) {
-		List<List<String>> shown = browser.stockPage().rowsOf(storage);
+		List<List<String>> shown = viewed.current().stockPage().rowsOf(storage);
 
 		assertThat(shown).containsExactlyElementsOf(rowsOf(expected));
 	}
@@ -108,7 +134,7 @@ public class StockPageSteps {
 	@Then("the stock page shows the {stockStorage} holding exactly {int} items, in this order, from {string} to {string}")
 	public void theStockPageShowsTheStorageHoldingExactlyItemsInThisOrder(Storage storage, int count, String first, String last) {
 		List<List<String>> served = stock.rowsHeldIn(storage).stream().map(row -> List.of(row.item(), row.quality(), row.variant(), String.valueOf(row.quantity()))).toList();
-		List<List<String>> shown = browser.stockPage().rowsOf(storage);
+		List<List<String>> shown = viewed.current().stockPage().rowsOf(storage);
 
 		assertThat(shown).hasSize(count);
 		assertThat(shown.getFirst().getFirst()).isEqualTo(first);

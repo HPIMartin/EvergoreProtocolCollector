@@ -1,5 +1,5 @@
 import type { ProtocolApi } from '../api'
-import type { Stock, StockHolding } from '../domain'
+import type { RestockWarning, Stock, StockHolding } from '../domain'
 import { failureToName } from '../domain'
 import { formatCount, formatGold, formatTimestamp } from '../ui'
 
@@ -24,7 +24,7 @@ export function StockView({ api }: StockViewProps) {
             {page.stock === null ? (
               <p>Der Bestand wurde noch nicht gelesen.</p>
             ) : (
-              <StockReading stock={page.stock} />
+              <StockReading stock={page.stock} warnings={page.warnings} />
             )}
           </>
         )}
@@ -43,11 +43,17 @@ function FailedReading({ failedAt }: { readonly failedAt: Date | null }) {
   )
 }
 
-function StockReading({ stock }: { readonly stock: Stock }) {
+interface StockReadingProps {
+  readonly stock: Stock
+  readonly warnings: readonly RestockWarning[]
+}
+
+function StockReading({ stock, warnings }: StockReadingProps) {
   return (
     <>
       <p data-testid="stock-moment">{`Stand: ${formatTimestamp(stock.readAt.toISOString())}`}</p>
       <p data-testid="gildenkasse">{`Gildenkasse: ${formatGold(stock.gildenkasse)} Gold`}</p>
+      <Warnings warnings={warnings} />
       <Storage
         testId="stadtlager"
         name="Stadtlager"
@@ -59,6 +65,45 @@ function StockReading({ stock }: { readonly stock: Stock }) {
         holdings={stock.gildenlager}
       />
     </>
+  )
+}
+
+function Warnings({
+  warnings,
+}: {
+  readonly warnings: readonly RestockWarning[]
+}) {
+  if (warnings.length === 0) {
+    return null
+  }
+
+  return (
+    <table data-testid="warnings">
+      <caption>Nachkaufen</caption>
+      <thead>
+        <tr>
+          <th>Gegenstand</th>
+          <th>Qualität</th>
+          <th>Variante</th>
+          <th>Bestand</th>
+          <th>Schwelle</th>
+        </tr>
+      </thead>
+      <tbody>
+        {warnings.map((warning, position) => (
+          <tr
+            key={`${String(position)}: ${warning.item}`}
+            data-testid="stock-row"
+          >
+            <td>{warning.item}</td>
+            <td>{warning.quality === null ? '' : String(warning.quality)}</td>
+            <td>{warning.variant ?? ''}</td>
+            <td>{formatCount(warning.quantity)}</td>
+            <td>{formatCount(warning.threshold)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 

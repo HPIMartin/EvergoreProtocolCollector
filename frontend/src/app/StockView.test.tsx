@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import type { ProtocolApi } from '../api'
 import { RequestFailed } from '../api'
-import type { Stock, StockHolding, StockPage } from '../domain'
+import type { RestockWarning, Stock, StockHolding, StockPage } from '../domain'
 import { LOAD_FAILED_MESSAGE } from '../ui'
 
 import { LoginNavigation } from './LoginRequired.tsx'
@@ -47,13 +47,28 @@ function stockOf(
   return { readAt: new Date(readAt), gildenkasse, stadtlager, gildenlager }
 }
 
-async function shown(page: StockPage): Promise<void> {
+async function shown(
+  page: Omit<StockPage, 'warnings'> & {
+    readonly warnings?: readonly RestockWarning[]
+  },
+): Promise<void> {
+  const served: StockPage = { warnings: [], ...page }
   render(
     <LoginNavigation value={() => undefined}>
-      <StockView api={apiServing(() => Promise.resolve(page))} />
+      <StockView api={apiServing(() => Promise.resolve(served))} />
     </LoginNavigation>,
   )
   await act(async () => undefined)
+}
+
+function warning(
+  item: string,
+  quantity: number,
+  threshold: number,
+  quality: number | null = null,
+  variant: string | null = null,
+): RestockWarning {
+  return { item, quality, variant, quantity, threshold }
 }
 
 function content(): string {
@@ -277,6 +292,96 @@ describe('StockView', () => {
       expect(failureNamed).toBe(named)
     },
   )
+
+  it('lists under "Nachkaufen" each item under its threshold with its quantity and its threshold, grouped by thousands', async () => {
+    await shown({
+      stock: stockOf([holding('Eisenbarren', 550)], []),
+      lastFailure: null,
+      warnings: [
+        warning('Eisenbarren', 1500, 1000000),
+        warning('Kurzschwert', 2, 3, 100, '+1'),
+      ],
+    })
+
+    const rows = rowsOf('warnings')
+    const headers = within(screen.getByTestId('warnings'))
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent)
+    const caption = screen
+      .getByTestId('warnings')
+      .querySelector('caption')?.textContent
+
+    expect(caption).toBe('Nachkaufen')
+    expect(headers).toStrictEqual([
+      'Gegenstand',
+      'Qualität',
+      'Variante',
+      'Bestand',
+      'Schwelle',
+    ])
+    expect(rows).toStrictEqual([
+      ['Eisenbarren', '', '', '1.500', '1.000.000'],
+      ['Kurzschwert', '100', '+1', '2', '3'],
+    ])
+  })
+
+  it('puts "Nachkaufen" above the Stadtlager and the Gildenlager and below the failed reading it names', async () => {
+    await shown({
+      stock: stockOf([holding('Eisenbarren', 5)], [holding('Kristall', 1)]),
+      lastFailure: new Date('2026-01-03T04:00:00Z'),
+      warnings: [warning('Eisenbarren', 5, 6)],
+    })
+
+    const text = content()
+    const notice = text.indexOf('Der Bestand konnte')
+    const nachkaufen = text.indexOf('Nachkaufen')
+    const stadtlager = text.indexOf('Stadtlager')
+    const gildenlager = text.indexOf('Gildenlager')
+
+    expect(notice).toBeGreaterThan(-1)
+    expect(notice).toBeLessThan(nachkaufen)
+    expect(nachkaufen).toBeLessThan(stadtlager)
+    expect(stadtlager).toBeLessThan(gildenlager)
+  })
+
+  it('shows no "Nachkaufen" where no item lies under its threshold', async () => {
+    await shown({
+      stock: stockOf([holding('Eisenbarren', 5)], []),
+      lastFailure: null,
+      warnings: [],
+    })
+
+    const text = content()
+
+    expect(text).not.toContain('Nachkaufen')
+    expect(screen.queryByTestId('warnings')).toBeNull()
+  })
+
+  it('shows no "Nachkaufen" where no reading is kept', async () => {
+    await shown({
+      stock: null,
+      lastFailure: null,
+      warnings: [warning('Eisenbarren', 0, 6)],
+    })
+
+    const text = content()
+
+    expect(text).not.toContain('Nachkaufen')
+  })
+
+  it('shows the name of a warned item as text and never as markup', async () => {
+    await shown({
+      stock: stockOf([], []),
+      lastFailure: null,
+      warnings: [warning('<b>Axt</b>', 0, 1)],
+    })
+
+    const rows = rowsOf('warnings')
+    const bold = screen.getByTestId('stock-page').querySelector('b')
+
+    expect(rows).toStrictEqual([['<b>Axt</b>', '', '', '0', '1']])
+    expect(bold).toBeNull()
+  })
 
   it('shows a failed load as the overview does', async () => {
     render(

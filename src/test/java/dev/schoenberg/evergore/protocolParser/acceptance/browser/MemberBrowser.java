@@ -242,6 +242,10 @@ public final class MemberBrowser {
 		return read("read-stock-page.js", StockPage.class);
 	}
 
+	public String pageText() {
+		return driver().findElement(By.tagName("body")).getText();
+	}
+
 	public ThresholdsPage thresholdsPage() {
 		return read("read-thresholds-page.js", ThresholdsPage.class);
 	}
