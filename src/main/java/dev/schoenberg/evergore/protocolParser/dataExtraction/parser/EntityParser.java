@@ -5,7 +5,7 @@ import java.util.List;
 
 import dev.schoenberg.evergore.protocolParser.domain.Entry;
 
-import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.LAGER_EINTRAG_BOUNDARY;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.STORAGE_ENTRY_BOUNDARY;
 
 public class EntityParser {
 	private final EntryFactory entryFactory;
@@ -23,7 +23,7 @@ public class EntityParser {
 		List<Integer> result = new ArrayList<>();
 		int lineCounter = 0;
 		for (String line : lines) {
-			if (line.matches(LAGER_EINTRAG_BOUNDARY)) {
+			if (line.matches(STORAGE_ENTRY_BOUNDARY)) {
 				result.add(lineCounter);
 			}
 			lineCounter++;

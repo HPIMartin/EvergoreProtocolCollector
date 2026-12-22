@@ -12,8 +12,8 @@ import dev.schoenberg.evergore.protocolParser.dataExtraction.PageContents;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PageSource;
 import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
 
-import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.LAGER_EINTRAG_START;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.SERVER;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.STORAGE_ENTRY_PATTERN;
 import static java.util.Arrays.asList;
 
 @Singleton
@@ -37,8 +37,8 @@ public class SeleniumPageSource implements PageSource {
 		}
 		try {
 			List<String> bank = loadContent(usable.get(), "guild_protocol&selection=2");
-			List<String> lager = loadContent(usable.get(), "town_protocol&selection=3");
-			return new PageContents(lager, bank);
+			List<String> storage = loadContent(usable.get(), "town_protocol&selection=3");
+			return new PageContents(storage, bank);
 		} catch (RuntimeException e) {
 			logger.error("Failed to scrape Evergore", e);
 			throw e;
@@ -62,7 +62,7 @@ public class SeleniumPageSource implements PageSource {
 	}
 
 	private boolean checkForContent(List<String> lines) {
-		return lines.stream().anyMatch(line -> line.matches(LAGER_EINTRAG_START));
+		return lines.stream().anyMatch(line -> line.matches(STORAGE_ENTRY_PATTERN));
 	}
 
 	private String loadStoragePage(GameSession game, int page, String protocol) {

@@ -39,7 +39,7 @@ public class ServiceLogSteps {
 	@Then("the operator finds no skipped item line named in the service's log")
 	public void noSkippedItemLineIsNamed() {
 		PageContents shown = protocols.pageContents();
-		List<String> protocolLines = Stream.of(shown.lager(), shown.bank()).flatMap(List::stream).filter(line -> !line.isBlank() && !HEADLINE.matcher(line).find()).toList();
+		List<String> protocolLines = Stream.of(shown.storage(), shown.bank()).flatMap(List::stream).filter(line -> !line.isBlank() && !HEADLINE.matcher(line).find()).toList();
 
 		assertThat(log.lines()).noneMatch(line -> line.startsWith(SKIPPED_ITEM_LINE));
 		assertThat(log.lines()).noneMatch(line -> protocolLines.stream().anyMatch(line::contains));

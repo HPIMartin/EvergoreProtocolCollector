@@ -21,11 +21,10 @@ import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.ENT
 import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.GROUP_NAME_AVATAR;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.GROUP_NAME_DATE;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.GROUP_NAME_TYPE;
-import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.LAGER_EINTRAG_START;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.STORAGE_ENTRY_PATTERN;
 
 public class EntryFactory {
-	// Stricter than LAGER_EINTRAG_BOUNDARY (literal dots) to tell an unknown type apart from a malformed date when warning.
-	private static final Pattern TIMESTAMPED_HEADLINE = Pattern.compile("^\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}.*");
+	private static final Pattern HEADLINE_WITH_A_WELL_FORMED_DATE = Pattern.compile("^\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}.*");
 
 	private final Logger logger;
 
@@ -44,10 +43,10 @@ public class EntryFactory {
 	}
 
 	private Optional<Entry> generateEntry(String headline, List<Item> items) {
-		Pattern pattern = Pattern.compile(LAGER_EINTRAG_START);
+		Pattern pattern = Pattern.compile(STORAGE_ENTRY_PATTERN);
 		Matcher matcher = pattern.matcher(headline);
 		if (!matcher.find()) {
-			if (TIMESTAMPED_HEADLINE.matcher(headline).matches()) {
+			if (HEADLINE_WITH_A_WELL_FORMED_DATE.matcher(headline).matches()) {
 				logger.warn("Dropping protocol entry: unmatched transfer type in headline: " + LogText.quoted(headline));
 			} else {
 				logger.warn("Dropping protocol entry: malformed headline: " + LogText.quoted(headline));

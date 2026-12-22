@@ -43,7 +43,7 @@ public class EvergoreDataExtractor {
 	public void loadData() {
 		PageContents load = pageSource.load(sessions.current());
 		List<BankEntry> parsedBank = parser.parse(load.bank()).stream().map(this::mapBank).flatMap(List::stream).toList();
-		List<StorageEntry> parsedStorage = parser.parse(load.lager()).stream().map(this::mapStorage).flatMap(List::stream).toList();
+		List<StorageEntry> parsedStorage = parser.parse(load.storage()).stream().map(this::mapStorage).flatMap(List::stream).toList();
 		List<BankEntry> newBank = selectEntriesToIngest(parsedBank, BankEntry::timeStamp, bankRepo::getAllSince);
 		Instant newestStored = storageRepo.latestTimestampPerAvatar().values().stream().max(Comparator.naturalOrder()).orElse(Instant.EPOCH);
 		List<StorageEntry> newStorage = selectEntriesToIngest(parsedStorage, StorageEntry::timeStamp, storageRepo::getAllSince);
