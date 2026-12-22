@@ -21,7 +21,7 @@ import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.UsageWire
 import static org.assertj.core.api.Assertions.assertThat;
 
 class AdminUsageControllerMappingTest {
-	private static final UsageViews NO_VIEWS = new UsageViews(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+	private static final UsageViews NO_VIEWS = new UsageViews(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 	private static final UsageCounts NOTHING = new UsageCounts(0, 0, 0, 0, Optional.empty(), NO_VIEWS);
 	private static final UsageWindow NO_ACCOUNTS = new UsageWindow(List.of(), NOTHING, NOTHING, List.of());
 

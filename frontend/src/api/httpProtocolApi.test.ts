@@ -126,6 +126,7 @@ const NO_USAGE = {
   latestUse: null,
   overview: 0,
   stock: 0,
+  thresholds: 0,
   bankOwn: 0,
   bankOthers: 0,
   storageOwn: 0,

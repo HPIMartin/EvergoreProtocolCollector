@@ -21,6 +21,7 @@ afterEach(cleanup)
 const NO_VIEWS = {
   overview: 0,
   stock: 0,
+  thresholds: 0,
   bankOwn: 0,
   bankOthers: 0,
   storageOwn: 0,
@@ -35,25 +36,26 @@ const NO_VIEWS = {
   ledgerPaged: 0,
 }
 
-const COUNTED_ONE_TO_FOURTEEN = {
+const COUNTED_ONE_TO_FIFTEEN = {
   overview: 1,
   stock: 2,
-  bankOwn: 3,
-  bankOthers: 4,
-  storageOwn: 5,
-  storageOthers: 6,
-  explanation: 7,
-  passwordChange: 8,
-  admin: 9,
-  noView: 10,
-  beforeDeductions: 11,
-  overviewSorted: 12,
-  ledgerSorted: 13,
-  ledgerPaged: 14,
+  thresholds: 3,
+  bankOwn: 4,
+  bankOthers: 5,
+  storageOwn: 6,
+  storageOthers: 7,
+  explanation: 8,
+  passwordChange: 9,
+  admin: 10,
+  noView: 11,
+  beforeDeductions: 12,
+  overviewSorted: 13,
+  ledgerSorted: 14,
+  ledgerPaged: 15,
 }
 
 const NEVER_USED_AT_ALL =
-  'Nie genutzt: Admin-Seite, Bank (eigene), Bank (fremde), Bestand, Erklärseite, Keine Ansicht, Lager (eigenes), Lager (fremdes), Passwort ändern, Übersicht, Übersicht sortiert, Vor Abzügen, Vorgänge geblättert, Vorgänge sortiert'
+  'Nie genutzt: Admin-Seite, Bank (eigene), Bank (fremde), Bestand, Erklärseite, Keine Ansicht, Lager (eigenes), Lager (fremdes), Passwort ändern, Schwellen, Übersicht, Übersicht sortiert, Vor Abzügen, Vorgänge geblättert, Vorgänge sortiert'
 
 const NONE: UsageCounts = {
   logins: 0,
@@ -205,6 +207,7 @@ describe('the usage section', () => {
     expect(viewHeaders).toStrictEqual([
       'Übersicht',
       'Bestand',
+      'Schwellen',
       'Bank (eigene)',
       'Bank (fremde)',
       'Lager (eigenes)',
@@ -223,7 +226,7 @@ describe('the usage section', () => {
   it('gives each row its own count under each view and option, the guild row and the admin key row included', async () => {
     const counted: UsageWindow = {
       accounts: [
-        { name: 'Aurora', counts: { ...AURORA, ...COUNTED_ONE_TO_FOURTEEN } },
+        { name: 'Aurora', counts: { ...AURORA, ...COUNTED_ONE_TO_FIFTEEN } },
         { name: 'Boreas', counts: NONE },
       ],
       guild: { ...AURORA, overview: 31, ledgerPaged: 32 },
@@ -250,10 +253,11 @@ describe('the usage section', () => {
         '12',
         '13',
         '14',
+        '15',
       ],
-      Array<string>(14).fill('0'),
-      ['31', ...Array<string>(12).fill('0'), '32'],
-      ['21', '0', '0', '22', ...Array<string>(10).fill('0')],
+      Array<string>(15).fill('0'),
+      ['31', ...Array<string>(13).fill('0'), '32'],
+      ['21', '0', '0', '0', '22', ...Array<string>(10).fill('0')],
     ])
   })
 
@@ -358,14 +362,48 @@ describe('the usage section', () => {
     const neverUsed = screen.getByTestId('usage-never-used').textContent
 
     expect(neverUsed).toBe(
-      'Nie genutzt: Admin-Seite, Bank (eigene), Bank (fremde), Bestand, Erklärseite, Keine Ansicht, Lager (eigenes), Lager (fremdes), Passwort ändern, Übersicht sortiert, Vorgänge sortiert',
+      'Nie genutzt: Admin-Seite, Bank (eigene), Bank (fremde), Bestand, Erklärseite, Keine Ansicht, Lager (eigenes), Lager (fremdes), Passwort ändern, Schwellen, Übersicht sortiert, Vorgänge sortiert',
     )
+  })
+
+  it('names „Schwellen“ under „Nie genutzt“ while no member opened the page and every other view and option was used', async () => {
+    const everythingButTheThresholds: UsageWindow = {
+      ...LAST_THIRTY_DAYS,
+      guild: { ...NONE, ...COUNTED_ONE_TO_FIFTEEN, thresholds: 0 },
+    }
+    await usageSectionWith(
+      apiAnswering({ ...USAGE, lastThirtyDays: everythingButTheThresholds }),
+    )
+
+    const neverUsed = screen.getByTestId('usage-never-used').textContent
+
+    expect(neverUsed).toBe('Nie genutzt: Schwellen')
+  })
+
+  it('counts the views of the page „Schwellen“ in a column of its own right after „Bestand“', async () => {
+    const counted: UsageWindow = {
+      ...LAST_THIRTY_DAYS,
+      accounts: [
+        {
+          name: 'Boreas',
+          counts: { ...NONE, overview: 1, stock: 2, thresholds: 6, bankOwn: 9 },
+        },
+      ],
+    }
+    await usageSectionWith(apiAnswering({ ...USAGE, lastThirtyDays: counted }))
+
+    const { headers, rows } = shownTable()
+    const afterBestand = headers.indexOf('Bestand') + 1
+    const boreas = rows[0]
+
+    expect(headers[afterBestand]).toBe('Schwellen')
+    expect(boreas?.[afterBestand]).toBe('6')
   })
 
   it('names no „Nie genutzt“ while the members used every view and option', async () => {
     const everythingUsed: UsageWindow = {
       ...LAST_THIRTY_DAYS,
-      guild: { ...NONE, ...COUNTED_ONE_TO_FOURTEEN },
+      guild: { ...NONE, ...COUNTED_ONE_TO_FIFTEEN },
     }
     await usageSectionWith(
       apiAnswering({ ...USAGE, lastThirtyDays: everythingUsed }),
@@ -377,7 +415,7 @@ describe('the usage section', () => {
   it('names „Nie genutzt“ over the window chosen', async () => {
     const usedOnlyOverAllTheTime: UsageWindow = {
       ...ALL_THE_TIME,
-      guild: { ...NONE, ...COUNTED_ONE_TO_FOURTEEN, explanation: 0 },
+      guild: { ...NONE, ...COUNTED_ONE_TO_FIFTEEN, explanation: 0 },
     }
     await usageSectionWith(
       apiAnswering({

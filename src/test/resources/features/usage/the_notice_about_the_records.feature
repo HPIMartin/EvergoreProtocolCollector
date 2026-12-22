@@ -42,7 +42,6 @@ Feature: The notice about the usage records
         | view           |
         | the stock page |
 
-      @wip
       Examples:
         | view                 |
         | the page "Schwellen" |

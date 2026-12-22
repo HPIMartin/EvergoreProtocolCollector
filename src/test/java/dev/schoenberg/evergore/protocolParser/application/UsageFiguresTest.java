@@ -22,7 +22,7 @@ class UsageFiguresTest {
 	private static final Instant SAME_BERLIN_TIME_THIRTY_DAYS_BACK = Instant.parse("2026-03-06T11:00:00Z");
 	private static final Instant ALL_THE_TIME = Instant.EPOCH;
 	private static final long LOST_SINCE_THE_START = 3;
-	private static final UsageViews NO_VIEWS = new UsageViews(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+	private static final UsageViews NO_VIEWS = new UsageViews(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 	private static final UsageCounts NOTHING = new UsageCounts(0, 0, 0, 0, Optional.empty(), NO_VIEWS);
 
 	private final InMemoryAccounts accounts = new InMemoryAccounts(new ArrayList<>());
@@ -147,6 +147,31 @@ class UsageFiguresTest {
 
 		UsageViews recent = viewsOf(report.lastThirtyDays(), "Aurora");
 		assertThat(List.of(recent.overview(), recent.stock())).containsExactly(2, 7);
+	}
+
+	@Test
+	void countsTheViewsOfThePageThresholdsOfAnAccountApartFromTheStockPage() {
+		accounts.hold(account("Boreas"));
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "boreas", UsageKind.VIEW_STOCK, null, 2);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "boreas", UsageKind.VIEW_THRESHOLDS, null, 5);
+
+		UsageReport report = tested.report();
+
+		UsageViews recent = viewsOf(report.lastThirtyDays(), "Boreas");
+		assertThat(List.of(recent.stock(), recent.thresholds())).containsExactly(2, 5);
+	}
+
+	@Test
+	void addsUpTheViewsOfThePageThresholdsInTheGuildRowAndCountsTheAdminKeyApart() {
+		accounts.hold(account("Aurora"));
+		accounts.hold(account("Boreas"));
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "aurora", UsageKind.VIEW_THRESHOLDS, null, 2);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, "boreas", UsageKind.VIEW_THRESHOLDS, null, 3);
+		records.details(SAME_BERLIN_TIME_THIRTY_DAYS_BACK, AdminKey.NAME, UsageKind.VIEW_THRESHOLDS, null, 10);
+
+		UsageReport report = tested.report();
+
+		assertThat(List.of(report.lastThirtyDays().guild().views().thresholds(), report.lastThirtyDays().adminKey().views().thresholds())).containsExactly(5, 10);
 	}
 
 	@Test

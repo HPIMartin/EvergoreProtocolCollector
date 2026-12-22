@@ -15,6 +15,7 @@ export function neverUsedIn(guild: UsageCounts): readonly string[] {
 export const VIEW_AND_OPTION_COLUMNS: readonly UsageColumn[] = [
   { header: 'Übersicht', count: (counts) => counts.overview },
   { header: 'Bestand', count: (counts) => counts.stock },
+  { header: 'Schwellen', count: (counts) => counts.thresholds },
   { header: 'Bank (eigene)', count: (counts) => counts.bankOwn },
   { header: 'Bank (fremde)', count: (counts) => counts.bankOthers },
   { header: 'Lager (eigenes)', count: (counts) => counts.storageOwn },

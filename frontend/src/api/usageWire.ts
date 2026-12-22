@@ -63,6 +63,7 @@ function countsFrom(value: unknown): UsageCounts {
     latestUse: optionalInstantFrom(counts, 'latestUse'),
     overview: countFrom(counts, 'overview'),
     stock: countFrom(counts, 'stock'),
+    thresholds: countFrom(counts, 'thresholds'),
     bankOwn: countFrom(counts, 'bankOwn'),
     bankOthers: countFrom(counts, 'bankOthers'),
     storageOwn: countFrom(counts, 'storageOwn'),

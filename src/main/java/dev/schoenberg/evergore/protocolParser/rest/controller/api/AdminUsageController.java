@@ -57,7 +57,7 @@ public class AdminUsageController {
 	private static UsageCountsWire wireOf(UsageCounts counts) {
 		UsageViews views = counts.views();
 		return new UsageCountsWire(counts.logins(), counts.pageLoads(), counts.logouts(), counts.daysUsed(), counts.latestUse().orElse(null), views.overview(), views.stock(),
-				views.bankOwn(), views.bankOthers(), views.storageOwn(), views.storageOthers(), views.explanation(), views.passwordChange(), views.admin(), views.noView(),
-				views.beforeDeductions(), views.overviewSorted(), views.ledgerSorted(), views.ledgerPaged());
+				views.thresholds(), views.bankOwn(), views.bankOthers(), views.storageOwn(), views.storageOthers(), views.explanation(), views.passwordChange(), views.admin(),
+				views.noView(), views.beforeDeductions(), views.overviewSorted(), views.ledgerSorted(), views.ledgerPaged());
 	}
 }

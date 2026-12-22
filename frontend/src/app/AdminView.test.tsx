@@ -46,6 +46,7 @@ const NOTHING_USED: UsageCounts = {
   latestUse: null,
   overview: 0,
   stock: 0,
+  thresholds: 0,
   bankOwn: 0,
   bankOthers: 0,
   storageOwn: 0,

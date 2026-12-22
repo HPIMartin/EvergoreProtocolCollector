@@ -32,6 +32,7 @@ class ReportedUseTest {
 		return Stream
 				.of(Arguments.of(Map.of("view", "overview"), UsageKind.VIEW_OVERVIEW, Optional.empty()),
 						Arguments.of(Map.of("view", "stock"), UsageKind.VIEW_STOCK, Optional.empty()),
+						Arguments.of(Map.of("view", "thresholds"), UsageKind.VIEW_THRESHOLDS, Optional.empty()),
 						Arguments.of(Map.of("view", "explanation"), UsageKind.VIEW_EXPLANATION, Optional.empty()),
 						Arguments.of(Map.of("view", "admin"), UsageKind.VIEW_ADMIN, Optional.empty()),
 						Arguments.of(Map.of("view", "password"), UsageKind.VIEW_PASSWORD_CHANGE, Optional.empty()),

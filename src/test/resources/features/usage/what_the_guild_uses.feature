@@ -102,7 +102,6 @@ Feature: What the guild uses
         | how             | who                            | role  | reached                                                      |
         | through "Admin" | an account with the admin role | admin | stayed on the overview after logging in and followed "Admin" |
 
-    @wip
     Scenario Outline: Reaching the page "Schwellen" <how> counts one "Schwellen" beside the one "Übersicht", for <who>
       Boreas lands on the overview after logging in, his one "Übersicht", and reaches the page
       "Schwellen" himself before the admin looks with the admin key. Opening the page by a bookmark
@@ -183,21 +182,6 @@ Feature: What the guild uses
 
   Rule: What no member used over the time chosen stands under "Nie genutzt"
 
-    Scenario: What a member used leaves "Nie genutzt", where the stock page's "Bestand" stands while no member opened it
-      Today "Nie genutzt" names no "Schwellen"; the scenario after this one names it and replaces
-      this one when it is armed.
-
-      Aurora lands on the overview, switches the last column and opens the explanation page. The
-      admin opens the admin page with the admin key, which is no member's use, so "Admin-Seite"
-      stays under "Nie genutzt".
-
-      Given a member has logged in as "Aurora" with the password "Sommer-2026!"
-      And the member has switched the last column to "Vor Abzügen"
-      And the member has opened the explanation page
-      When the admin opens the admin page
-      Then the admin page names exactly these under "Nie genutzt" over the last 30 days, in any order: "Admin-Seite", "Bank (eigene)", "Bank (fremde)", "Bestand", "Keine Ansicht", "Lager (eigenes)", "Lager (fremdes)", "Passwort ändern", "Übersicht sortiert", "Vorgänge geblättert", "Vorgänge sortiert"
-
-    @wip
     Scenario: What a member used leaves "Nie genutzt", where "Bestand" and the page "Schwellen" stand while no member opened them
       Aurora lands on the overview, switches the last column and opens the explanation page. The
       admin opens the admin page with the admin key, which is no member's use, so "Admin-Seite"

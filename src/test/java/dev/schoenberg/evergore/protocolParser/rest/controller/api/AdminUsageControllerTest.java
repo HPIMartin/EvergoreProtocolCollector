@@ -113,13 +113,32 @@ class AdminUsageControllerTest {
 		assertThat(response.getStatus()).isEqualTo(200);
 		JSONObject counts = accountNamed(new JSONObject(response.getBody()).getJSONObject("lastThirtyDays"), "Seherin").getJSONObject("counts");
 		assertThat(counts.keySet())
-				.containsExactlyInAnyOrder("logins", "pageLoads", "logouts", "daysUsed", "latestUse", "overview", "stock", "bankOwn", "bankOthers", "storageOwn", "storageOthers",
-						"explanation", "passwordChange", "admin", "noView", "beforeDeductions", "overviewSorted", "ledgerSorted", "ledgerPaged");
+				.containsExactlyInAnyOrder("logins", "pageLoads", "logouts", "daysUsed", "latestUse", "overview", "stock", "thresholds", "bankOwn", "bankOthers", "storageOwn",
+						"storageOthers", "explanation", "passwordChange", "admin", "noView", "beforeDeductions", "overviewSorted", "ledgerSorted", "ledgerPaged");
 		assertThat(List
 				.of(counts.getInt("overview"), counts.getInt("stock"), counts.getInt("bankOwn"), counts.getInt("bankOthers"), counts.getInt("storageOwn"),
 						counts.getInt("storageOthers"), counts.getInt("explanation"), counts.getInt("passwordChange"), counts.getInt("admin"), counts.getInt("noView"),
 						counts.getInt("beforeDeductions"), counts.getInt("overviewSorted"), counts.getInt("ledgerSorted"), counts.getInt("ledgerPaged")))
 				.containsExactly(2, 3, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1);
+	}
+
+	@Test
+	void answersTheViewsOfThePageThresholdsInTheCountsOfAnAccountAndInTheGuildTotals() {
+		Instant yesterday = Instant.now().minus(Duration.ofDays(1)).truncatedTo(ChronoUnit.SECONDS);
+		accounts.addIfAbsent(new Account("Haendlerin", HASH, PasswordState.CHOSEN, Role.TRADER, Optional.empty()));
+		accounts.addIfAbsent(new Account("Haendler", HASH, PasswordState.CHOSEN, Role.TRADER, Optional.empty()));
+		records
+				.addAll(List
+						.of(record("haendlerin", yesterday, UsageKind.VIEW_THRESHOLDS), record("haendlerin", yesterday, UsageKind.VIEW_THRESHOLDS),
+								record("haendlerin", yesterday, UsageKind.VIEW_STOCK), record("haendler", yesterday, UsageKind.VIEW_THRESHOLDS)));
+
+		HttpResponse<String> response = Unirest.get("/api/v1/admin/usage").header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		JSONObject recent = new JSONObject(response.getBody()).getJSONObject("lastThirtyDays");
+		assertThat(accountNamed(recent, "Haendlerin").getJSONObject("counts").getInt("thresholds")).isEqualTo(2);
+		assertThat(accountNamed(recent, "Haendlerin").getJSONObject("counts").getInt("stock")).isEqualTo(1);
+		assertThat(recent.getJSONObject("guild").getInt("thresholds")).isEqualTo(3);
 	}
 
 	@Test

@@ -351,7 +351,7 @@ Five top-level folders under `frontend/src/`:
   - Under „Nutzung“ a table with „Name“, „Anmeldungen“, „Seite geladen“, „Tage genutzt“,
     „Zuletzt“ and „Abgemeldet“ holds one row per account, in the order the service sent.
   - After „Abgemeldet“ the table holds a column for each view and option the page reports
-    (`app/usageColumns.ts`, in this order): „Übersicht“, „Bestand“, „Bank (eigene)“,
+    (`app/usageColumns.ts`, in this order): „Übersicht“, „Bestand“, „Schwellen“, „Bank (eigene)“,
     „Bank (fremde)“, „Lager (eigenes)“, „Lager (fremdes)“, „Erklärseite“, „Passwort ändern“,
     „Admin-Seite“, „Keine Ansicht“, „Vor Abzügen“, „Übersicht sortiert“, „Vorgänge sortiert“ and
     „Vorgänge geblättert“.
@@ -391,8 +391,8 @@ Five top-level folders under `frontend/src/`:
   - `usageFrom` in `api/usageWire.ts` refuses an answer without either window, without a row
     or a field, with a count that is no whole number of at least 0, a first day that is no
     calendar day (`YYYY-MM-DD`), a name that is no string or a latest use that is no instant.
-    - The fields of a row are the four counts, the latest use and the fourteen counts of the
-      views and options (`UsageCounts`: `overview`, `stock`, `bankOwn`, `bankOthers`,
+    - The fields of a row are the four counts, the latest use and the fifteen counts of the
+      views and options (`UsageCounts`: `overview`, `stock`, `thresholds`, `bankOwn`, `bankOthers`,
       `storageOwn`, `storageOthers`, `explanation`, `passwordChange`, `admin`, `noView`,
       `beforeDeductions`, `overviewSorted`, `ledgerSorted`, `ledgerPaged`).
     - Each window also holds `ledgersOfOthers` (`MemberLedgers`: a member and its
