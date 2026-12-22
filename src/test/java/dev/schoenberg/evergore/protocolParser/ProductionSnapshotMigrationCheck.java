@@ -37,21 +37,27 @@ class ProductionSnapshotMigrationCheck {
 	private static final Path WORKING_DB = Paths.get("build/tmp/prodSnapshotMigration/temp.sqlite");
 	private static final String SEPARATOR = "~|~";
 	private static final String INSTANT_COLUMN = "timeStampEpochMillis";
-	private static final String LAST_LOGIN_COLUMN = "last_login_epoch_millis";
-	private static final String ACCOUNT = "account";
-	private static final String USAGE_RECORD = "usage_record";
-	private static final List<String> OPTIONAL_USAGE_RECORD_COLUMNS = List.of("id", "detail");
 	private static final String LAST_UPDATED_AT = getLastUpdatedAtKey().id;
 	private static final List<String> LEDGERS = List.of("bankEntries", "storageEntries");
+	private static final List<String> NEVER_EMPTY = List.of("bankEntries", "storageEntries", "metaInformation", "usage_record");
 	private static final DateTimeFormatter TO_THE_SECOND = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+
+	private static final Map<String, List<String>> COLUMNS_THAT_MAY_BE_EMPTY = Map
+			.of("bankEntries", List.of(INSTANT_COLUMN), "storageEntries", List.of(INSTANT_COLUMN), "account", List.of("last_login_epoch_millis"), "usage_record",
+					List.of("id", "detail"), "shown_blueprint_movement", List.of("id"), "stock_reading", List.of("id"), "stock_holding", List.of("id"), "restock_threshold",
+					List.of("id"));
 
 	private static final Map<String, String> EVERY_ROW = new LinkedHashMap<>();
 	static {
 		EVERY_ROW.put("bankEntries", "SELECT id, timeStamp, avatar, amount, type FROM bankEntries ORDER BY id");
 		EVERY_ROW.put("storageEntries", "SELECT id, timeStamp, avatar, quantity, name, quality, type FROM storageEntries ORDER BY id");
 		EVERY_ROW.put("metaInformation", "SELECT key, value FROM metaInformation WHERE key <> '" + LAST_UPDATED_AT + "' ORDER BY key");
-		EVERY_ROW.put(ACCOUNT, "SELECT id, avatar, name_key, password_hash, password_state, role, last_login_epoch_millis FROM account ORDER BY id");
-		EVERY_ROW.put(USAGE_RECORD, "SELECT id, account_key, at_epoch_millis, what, detail FROM usage_record ORDER BY id");
+		EVERY_ROW.put("account", "SELECT id, avatar, name_key, password_hash, password_state, role, last_login_epoch_millis FROM account ORDER BY id");
+		EVERY_ROW.put("usage_record", "SELECT id, account_key, at_epoch_millis, what, detail FROM usage_record ORDER BY id");
+		EVERY_ROW.put("shown_blueprint_movement", "SELECT id, at_epoch_millis, avatar, quantity, item, quality, type FROM shown_blueprint_movement ORDER BY id");
+		EVERY_ROW.put("stock_reading", "SELECT id, read_at_epoch_millis, gildenkasse_gold FROM stock_reading ORDER BY id");
+		EVERY_ROW.put("stock_holding", "SELECT id, reading_id, storage, item, quality, variant, quantity FROM stock_holding ORDER BY id");
+		EVERY_ROW.put("restock_threshold", "SELECT id, item, quality, variant, threshold FROM restock_threshold ORDER BY id");
 	}
 
 	@Test
@@ -62,7 +68,7 @@ class ProductionSnapshotMigrationCheck {
 		Map<String, Integer> countsBefore = counts(tablesToKeep);
 		Map<String, String> digestsBefore = digests(tablesToKeep);
 		assertThat(countsBefore.entrySet())
-				.filteredOn(entry -> !entry.getKey().equals(ACCOUNT))
+				.filteredOn(entry -> NEVER_EMPTY.contains(entry.getKey()))
 				.as("a snapshot with no rows would make any comparison vacuous")
 				.allSatisfy(entry -> assertThat(entry.getValue()).isPositive());
 
@@ -70,15 +76,11 @@ class ProductionSnapshotMigrationCheck {
 
 		assertThat(counts(tablesToKeep)).isEqualTo(countsBefore);
 		assertThat(digests(tablesToKeep)).isEqualTo(digestsBefore);
-		assertThat(tableNames())
-				.containsExactlyInAnyOrder("account", "bankEntries", "flyway_schema_history", "metaInformation", "restock_threshold", "shown_blueprint_movement", "stock_holding",
-						"stock_reading", "storageEntries", "usage_record");
-		for (String table : List.of("shown_blueprint_movement", "stock_reading", "stock_holding", "restock_threshold")) {
-			List<String> rows = query("SELECT COUNT(*) FROM " + table);
-			List<String> columns = columnsOf(table).stream().filter(column -> !column.equals("id")).toList();
-			assertThat(rows).as("%s holds no row before the first read", table).containsExactly("0");
-			assertThat(columns).allSatisfy(column -> assertThat(isNotNull(table, column)).describedAs("%s.%s is NOT NULL", table, column).isTrue());
-		}
+		assertThat(tableNames()).containsAll(EVERY_ROW.keySet()).contains("flyway_schema_history").hasSize(EVERY_ROW.size() + 1);
+		assertThat(counts(tablesHeldNow()).entrySet())
+				.filteredOn(entry -> !tablesToKeep.contains(entry.getKey()))
+				.as("a table the migration creates holds no row before the first read")
+				.allSatisfy(entry -> assertThat(entry.getValue()).isZero());
 		EVERY_ROW
 				.keySet()
 				.forEach(table -> requiredColumnsOf(table).forEach(column -> assertThat(isNotNull(table, column)).describedAs("%s.%s is NOT NULL", table, column).isTrue()));
@@ -144,10 +146,8 @@ class ProductionSnapshotMigrationCheck {
 
 	private static List<String> planOfTheLedgerPage(String ledger) {
 		String busiestAvatar = query("SELECT avatar FROM " + ledger + " GROUP BY avatar ORDER BY count(*) DESC LIMIT 1").get(0);
-		return query("EXPLAIN QUERY PLAN SELECT * FROM `" + ledger + "` WHERE `avatar` = '" + busiestAvatar + "' ORDER BY `timeStampEpochMillis` DESC LIMIT 20 OFFSET 0")
-				.stream()
-				.map(row -> row.substring(row.lastIndexOf(SEPARATOR) + SEPARATOR.length()))
-				.toList();
+		return query("EXPLAIN QUERY PLAN SELECT * FROM `" + ledger + "` WHERE `avatar` = '" + busiestAvatar.replace("'", "''")
+				+ "' ORDER BY `timeStampEpochMillis` DESC LIMIT 20 OFFSET 0").stream().map(row -> row.substring(row.lastIndexOf(SEPARATOR) + SEPARATOR.length())).toList();
 	}
 
 	private static void migrate() {
@@ -215,11 +215,8 @@ class ProductionSnapshotMigrationCheck {
 	}
 
 	private static List<String> requiredColumnsOf(String table) {
-		return columnsOf(table)
-				.stream()
-				.filter(column -> !column.equals(INSTANT_COLUMN) && !column.equals(LAST_LOGIN_COLUMN))
-				.filter(column -> !(table.equals(USAGE_RECORD) && OPTIONAL_USAGE_RECORD_COLUMNS.contains(column)))
-				.toList();
+		List<String> mayBeEmpty = COLUMNS_THAT_MAY_BE_EMPTY.getOrDefault(table, List.of());
+		return columnsOf(table).stream().filter(column -> !mayBeEmpty.contains(column)).toList();
 	}
 
 	private static void execute(String sql) {
