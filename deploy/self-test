@@ -1058,8 +1058,8 @@ if printf '%s' "$output" | grep -qF 'brings those texts back and leaves the sche
 check "and it says restoring the backup brings the texts back and leaves the schema at V8" "$r"
 if printf '%s' "$output" | grep -qF 'discards every row written since that copy was taken'; then r=0; else r=1; fi
 check "and it says restoring the backup discards every row written since" "$r"
-if printf '%s' "$output" | grep -qF 'the stock readings, which the game cannot serve again, the restock thresholds and the trader roles included'; then r=0; else r=1; fi
-check "and it says restoring the backup discards the stock readings, the thresholds and the trader roles" "$r"
+if printf '%s' "$output" | grep -qF 'the stock readings, which the game cannot serve again, the restock thresholds, the choices of what the stock page shows and the trader roles included'; then r=0; else r=1; fi
+check "and it says restoring the backup discards the stock readings, the thresholds, the stock page's choices and the trader roles" "$r"
 if printf '%s' "$output" | grep -qF 'Deploying this release again afterwards runs its migrations from V9 on again'; then r=0; else r=1; fi
 check "and it says deploying this release again after the restore runs its migrations from V9 on again" "$r"
 if printf '%s' "$output" | grep -qF "A backup taken after this release's deploy does not serve"; then r=0; else r=1; fi

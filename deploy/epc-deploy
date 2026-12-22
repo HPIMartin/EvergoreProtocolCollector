@@ -636,7 +636,7 @@ Rollback moves two things back, and this step needs both.
   The database: if $backup_name is the copy this release's deploy took, restoring it
   brings those texts back and leaves the schema at V8.
   It discards every row written since that copy was taken,
-  the stock readings, which the game cannot serve again, the restock thresholds and the trader roles included.
+  the stock readings, which the game cannot serve again, the restock thresholds, the choices of what the stock page shows and the trader roles included.
   A backup taken after this release's deploy does not serve.
   Deploying this release again afterwards runs its migrations from V9 on again.
 

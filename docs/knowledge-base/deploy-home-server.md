@@ -444,6 +444,7 @@ CLI targets that same daemon; on the agent seat against its own daemon (above). 
      - The restore discards every row written since the copy was taken, among them:
        - the stock readings, which the game cannot serve again;
        - the restock thresholds;
+       - the choices of what the stock page shows;
        - the trader roles.
      - A later deploy of this release runs its migrations from `V9` on again over the restored file.
      - The script prints both halves for the step from `0.6.0` to `0.5.1`.
