@@ -1165,7 +1165,7 @@ A scenario gate's reports, held so a check can tell which features each agent re
    complete**, committed `@wip`.
 2. **Plan:** test list for `EvergoreDataEvaluator` storage calc:
    - ① place value = Σ storageValue·qty·quality/100;
-   - ② withdraw value uses withdrawlValue;
+   - ② withdraw value uses withdrawalValue;
    - ③ unknown item → UNDEFINED+log;
    - ④ an item with market value 0 is reported as zero-valued;
    - the plan approved; the agent words the messages.

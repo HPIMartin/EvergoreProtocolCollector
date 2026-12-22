@@ -32,12 +32,12 @@ import dev.schoenberg.evergore.protocolParser.domain.CatalogLookup;
 import dev.schoenberg.evergore.protocolParser.domain.EvergoreItem;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankPlacement;
-import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawl;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawal;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getLastUpdatedAtKey;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageCraftSubsidy;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageDonation;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStoragePlacement;
-import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawl;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawal;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getSumsRecomputedAt;
 import static dev.schoenberg.evergore.protocolParser.domain.EvergoreItem.UNDEFINED;
 import static java.time.temporal.ChronoUnit.MINUTES;
@@ -126,30 +126,30 @@ public class EvergoreDataEvaluator {
 
 	private List<MetaInformation<Long>> bankInformationOf(String avatar) {
 		MetaInformationKey<Long> bankPlacementKey = getBankPlacement(avatar);
-		MetaInformationKey<Long> bankWithdrawlKey = getBankWithdrawl(avatar);
+		MetaInformationKey<Long> bankWithdrawalKey = getBankWithdrawal(avatar);
 
 		BankStatus bank = new BankStatus(0L, 0L);
 		bankRepo.getAllFor(avatar).forEach(e -> e.type().accept(bankVisitor).accept(bank, e));
 
-		return asList(new MetaInformation<>(bankPlacementKey, bank.placement), new MetaInformation<>(bankWithdrawlKey, bank.withdrawl));
+		return asList(new MetaInformation<>(bankPlacementKey, bank.placement), new MetaInformation<>(bankWithdrawalKey, bank.withdrawal));
 	}
 
 	private List<MetaInformation<Double>> storageInformationOf(String avatar, List<ResolvedStorageEntry> resolvedEntries) {
 		MetaInformationKey<Double> storagePlacementKey = getStoragePlacement(avatar);
-		MetaInformationKey<Double> storageWithdrawlKey = getStorageWithdrawl(avatar);
+		MetaInformationKey<Double> storageWithdrawalKey = getStorageWithdrawal(avatar);
 		MetaInformationKey<Double> storageDonationKey = getStorageDonation(avatar);
 		MetaInformationKey<Double> storageCraftSubsidyKey = getStorageCraftSubsidy(avatar);
 
 		StorageStatus storage = new StorageStatus();
 		resolvedEntries.forEach(entry -> entry.entry().type().accept(storageEntryVisitor).accept(storage, entry));
 
-		return asList(new MetaInformation<>(storagePlacementKey, storage.placement), new MetaInformation<>(storageWithdrawlKey, storage.withdrawl),
+		return asList(new MetaInformation<>(storagePlacementKey, storage.placement), new MetaInformation<>(storageWithdrawalKey, storage.withdrawal),
 				new MetaInformation<>(storageDonationKey, storage.donation), new MetaInformation<>(storageCraftSubsidyKey, storage.craftSubsidy));
 	}
 
 	private static class StorageStatus {
 		private double placement;
-		private double withdrawl;
+		private double withdrawal;
 		private double donation;
 		private double craftSubsidy;
 
@@ -159,8 +159,8 @@ public class EvergoreDataEvaluator {
 			craftSubsidy += Math.max(credited - goodsValueOfTheDeposit, 0);
 		}
 
-		public void addWithdrawl(double cost) {
-			withdrawl += cost;
+		public void addWithdrawal(double cost) {
+			withdrawal += cost;
 		}
 	}
 
@@ -169,12 +169,12 @@ public class EvergoreDataEvaluator {
 	private static class TransferTypeStorageEntryVisitor implements TransferTypeVisitor<BiConsumer<StorageStatus, ResolvedStorageEntry>> {
 		@Override
 		public BiConsumer<StorageStatus, ResolvedStorageEntry> place() {
-			return (status, entry) -> status.addPlacement(valueOf(entry, EvergoreItem::getStorageValue), valueOf(entry, EvergoreItem::getWithdrawlValue));
+			return (status, entry) -> status.addPlacement(valueOf(entry, EvergoreItem::getStorageValue), valueOf(entry, EvergoreItem::getWithdrawalValue));
 		}
 
 		@Override
-		public BiConsumer<StorageStatus, ResolvedStorageEntry> withdrawl() {
-			return (status, entry) -> status.addWithdrawl(valueOf(entry, EvergoreItem::getWithdrawlValue));
+		public BiConsumer<StorageStatus, ResolvedStorageEntry> withdrawal() {
+			return (status, entry) -> status.addWithdrawal(valueOf(entry, EvergoreItem::getWithdrawalValue));
 		}
 
 		private static double valueOf(ResolvedStorageEntry entry, ToDoubleFunction<EvergoreItem> valueFunction) {
@@ -197,19 +197,19 @@ public class EvergoreDataEvaluator {
 
 	private static class BankStatus {
 		private long placement;
-		private long withdrawl;
+		private long withdrawal;
 
-		public BankStatus(long bankPlacement, long bankWithdrawl) {
+		public BankStatus(long bankPlacement, long bankWithdrawal) {
 			placement = bankPlacement;
-			withdrawl = bankWithdrawl;
+			withdrawal = bankWithdrawal;
 		}
 
 		public void addPlacement(long value) {
 			placement += value;
 		}
 
-		public void addWithdrawl(long value) {
-			withdrawl += value;
+		public void addWithdrawal(long value) {
+			withdrawal += value;
 		}
 	}
 
@@ -224,8 +224,8 @@ public class EvergoreDataEvaluator {
 		}
 
 		@Override
-		public BiConsumer<BankStatus, BankEntry> withdrawl() {
-			return operation(s -> s::addWithdrawl);
+		public BiConsumer<BankStatus, BankEntry> withdrawal() {
+			return operation(s -> s::addWithdrawal);
 		}
 
 		private BiConsumer<BankStatus, BankEntry> operation(Function<BankStatus, LongConsumer> statusFunction) {

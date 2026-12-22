@@ -21,9 +21,9 @@ import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.AvatarSum
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.GuildTotals;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankPlacement;
-import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawl;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawal;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStoragePlacement;
-import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawl;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawal;
 import static java.util.stream.Collectors.toSet;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -94,9 +94,9 @@ class AvatarSummariesSnapshotTest {
 			Map<String, String> store = new HashMap<>();
 			for (String avatar : avatars) {
 				store.put(getBankPlacement(avatar).id, getBankPlacement(avatar).serialize(value));
-				store.put(getBankWithdrawl(avatar).id, getBankWithdrawl(avatar).serialize(value));
+				store.put(getBankWithdrawal(avatar).id, getBankWithdrawal(avatar).serialize(value));
 				store.put(getStoragePlacement(avatar).id, getStoragePlacement(avatar).serialize((double) value));
-				store.put(getStorageWithdrawl(avatar).id, getStorageWithdrawl(avatar).serialize((double) value));
+				store.put(getStorageWithdrawal(avatar).id, getStorageWithdrawal(avatar).serialize((double) value));
 			}
 			return store;
 		}

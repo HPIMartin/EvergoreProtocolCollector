@@ -853,7 +853,7 @@ image on a copy of the production snapshot; live = the old stand on the home ser
 chosen for what the synthetic fixture cannot reach: the largest ledger pair (`Feonir`, 14.4k
 entries), the **storage-only** avatar (`Gauß`, the 42nd in the union), an umlaut name with data on
 both ledgers (`Zwölf`), a name with spaces whose storage meta is exactly `0.0` despite 1653 rows
-(`Thyla Vom Moos`), and the asymmetric meta case (`Valtan Glutherz`, placement `0.0` / withdrawl
+(`Thyla Vom Moos`), and the asymmetric meta case (`Valtan Glutherz`, placement `0.0` / withdrawal
 `354000.0`).
 
 - **Every entry matches**, in both directions, for all seven fully compared ledgers (bank 850/43/461/1,
@@ -1090,7 +1090,7 @@ the same lines) on the devcontainer's `/workspaces` bind mount.
   section.
 - The index sets the order of a read that names none: `getAllFor(avatar)` returns an avatar's rows in time order, so
   the recompute adds its `double` sums in that order: on the snapshot one recomputed sum,
-  `storageWithdrawl` of one avatar, moves in its last bit (`…002E7` → `…001E7`), and the other 167
+  `storageWithdrawal` of one avatar, moves in its last bit (`…002E7` → `…001E7`), and the other 167
   of the keys the snapshot stores come out bitwise equal (the domain gate's probe through the real
   repository and catalog). The overview's whole gold is unchanged, and so is the snapshot recompute
   check's count of changed keys (its 60 are catalog changes the snapshot predates);

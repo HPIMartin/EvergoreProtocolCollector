@@ -33,7 +33,7 @@ public abstract class MetaInformationKey<T> {
 		return new LongKey("bank_placement_" + avatar);
 	}
 
-	public static MetaInformationKey<Long> getBankWithdrawl(String avatar) {
+	public static MetaInformationKey<Long> getBankWithdrawal(String avatar) {
 		return new LongKey("bank_withdrawl_" + avatar);
 	}
 
@@ -41,7 +41,7 @@ public abstract class MetaInformationKey<T> {
 		return new DoubleKey("storage_placement_" + avatar);
 	}
 
-	public static MetaInformationKey<Double> getStorageWithdrawl(String avatar) {
+	public static MetaInformationKey<Double> getStorageWithdrawal(String avatar) {
 		return new DoubleKey("storage_withdrawl_" + avatar);
 	}
 

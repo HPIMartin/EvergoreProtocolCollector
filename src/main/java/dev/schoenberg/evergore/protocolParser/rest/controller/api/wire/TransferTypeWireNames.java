@@ -20,7 +20,7 @@ public class TransferTypeWireNames implements TransferTypeVisitor<String> {
 	}
 
 	@Override
-	public String withdrawl() {
+	public String withdrawal() {
 		return WITHDRAWAL;
 	}
 }

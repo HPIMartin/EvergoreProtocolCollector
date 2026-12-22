@@ -850,15 +850,15 @@ public enum EvergoreItem {
 	}
 
 	public boolean creditsMoreThanItsWithdrawalCosts() {
-		return placement() > category.withdrawl;
+		return placement() > category.withdrawal;
 	}
 
 	public double getStorageValue() {
 		return marketValue * placement();
 	}
 
-	public double getWithdrawlValue() {
-		return marketValue * category.withdrawl;
+	public double getWithdrawalValue() {
+		return marketValue * category.withdrawal;
 	}
 
 	public enum Trade {
@@ -898,11 +898,11 @@ public enum EvergoreItem {
 		WASSERSTAEBE(0.6d, 0.6d);
 
 		public final double placement;
-		public final double withdrawl;
+		public final double withdrawal;
 
-		Category(double placement, double withdrawl) {
+		Category(double placement, double withdrawal) {
 			this.placement = placement;
-			this.withdrawl = withdrawl;
+			this.withdrawal = withdrawal;
 		}
 	}
 

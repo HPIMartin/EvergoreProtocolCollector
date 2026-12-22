@@ -181,7 +181,7 @@ class ExplanationExamplesTest {
 	}
 
 	private static int shareOf(Line line, EvergoreItem item) {
-		return (int) Math.round((line.movement().equals(DEPOSIT) && !line.atGuildPrice() ? item.placement() : item.category.withdrawl) * 100);
+		return (int) Math.round((line.movement().equals(DEPOSIT) && !line.atGuildPrice() ? item.placement() : item.category.withdrawal) * 100);
 	}
 
 	private static boolean isTheGuild(String row) {

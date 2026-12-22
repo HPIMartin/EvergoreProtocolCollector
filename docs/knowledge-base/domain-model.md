@@ -8,7 +8,7 @@ All domain types live framework-free under `…/domain` and `…/businessLogic`.
 | Concept | Type | Notes |
 |---------|------|-------|
 | **Avatar** | `String` (a member's name) | Not a class; identified by name throughout. |
-| **TransferType** | enum `businessLogic/base/TransferType` | `EINLAGERUNG` (deposit / "place") or `ENTNAHME` (withdrawal). Uses a **visitor** (`TransferTypeVisitor<T>` with `place()` / `withdrawl()`) instead of `switch`/`instanceof`. |
+| **TransferType** | enum `businessLogic/base/TransferType` | `EINLAGERUNG` (deposit / "place") or `ENTNAHME` (withdrawal). Uses a **visitor** (`TransferTypeVisitor<T>` with `place()` / `withdrawal()`) instead of `switch`/`instanceof`. |
 | **Entry** | record `domain/Entry(avatar, Instant date, List<Item> items, TransferType type)` | A single parsed protocol line group: who did what, when, in which direction. |
 | **Item** | record `domain/Item(int quantity, String name, int quality)` | A raw parsed item line (name as scraped, quality %, quantity). |
 | **BankEntry** | `businessLogic/banking/BankEntry(date, avatar, int amount, TransferType)` | A bank (gold) transaction. |
@@ -128,7 +128,7 @@ EvergoreItem(String ingameName, int marketValue, Category category, Recipe recip
   facts ([testing.md](testing.md)) and stay in `/health`'s unknown names until the game prices them.
 - **`category`**: one of the `Category` values (weapon/armor families, `ROHSTOFFE`,
   `JAGDBEUTEN` (hunt loot), `EDELSTEINE` (gems), `HANDWERKSMATERIAL`, …). Each category carries
-  two multipliers, `placement` (what a deposit credits) and `withdrawl` (what a withdrawal costs),
+  two multipliers, `placement` (what a deposit credits) and `withdrawal` (what a withdrawal costs),
   and the category decides both, except that an entry marked `SOLD_BY_THE_GAMES_TRADER`
   (`EvergoreItem.Trade`) credits in full whatever its category (`EvergoreItem.placement()`).
 - **`recipe`**: a `Recipe`, one of three types the compiler tells apart rather than two equal
@@ -202,7 +202,7 @@ of 2026-09-10, and the **100 % credit for the ammunition the market stall sells*
 
 **Withdrawal cost**: what *taking an item out* costs the member, for every category:
 ```
-getWithdrawlValue() = marketValue × category.withdrawl      // withdrawl is 0.6 everywhere
+getWithdrawalValue() = marketValue × category.withdrawal      // withdrawal is 0.6 everywhere
 ```
 - `KUPFERERZ`: 20 × 0.6 = **12** ✓
 - `KRISTALL` (gem): 500 × 0.6 = **300** ✓
@@ -245,7 +245,7 @@ the software genuinely cannot see is which of the two happened, so a withdrawal 
 rather than an input reads identically to one that will come back.
 
 **Why crafting pays.** A crafting gain is what the product credits less `0.6 ×` its ingredients'
-market value, because `withdrawl` is 0.6 in every category: an ingredient's credit tier changes
+market value, because `withdrawal` is 0.6 in every category: an ingredient's credit tier changes
 what *depositing* it would earn, never what *withdrawing* it costs. For a product credited at 60 %
 that is `0.6 × (the product's market value less its ingredients')`; a product credited in full
 earns more, its whole market value less 60 % of its inputs. The guild announced the gain with one
@@ -286,7 +286,7 @@ the guild position in [testing.md](testing.md).
 
 > **Why the split loses nothing:** `credited + donation - craftSubsidy` equals the deposit's goods
 > value bit-for-bit, over every catalog item at every quality and quantity, because the three credit
-> tiers all sit within a factor two of the `withdrawl` rate and the subtraction therefore cancels
+> tiers all sit within a factor two of the `withdrawal` rate and the subtraction therefore cancels
 > exactly. Measured 2026-09-10: a tier of 0.25 breaks it in 1,494 cases, one of 0.2 in 4,305. A new
 > tier far from 0.6 would need that checked again.
 
@@ -307,7 +307,7 @@ per avatar, sums start at **zero** and aggregate over **every stored entry** for
 (`BankRepository.getAllFor(avatar)` / `StorageRepository.getAllFor(avatar)`, no time cutoff), then
 **overwrite** the stored meta values (no accumulation onto whatever was there before):
 
-- **Bank:** sum entry `amount` into `placement` (EINLAGERUNG) or `withdrawl` (ENTNAHME), via
+- **Bank:** sum entry `amount` into `placement` (EINLAGERUNG) or `withdrawal` (ENTNAHME), via
   `TransferTypeBankEntryVisitor`.
 - **Storage:** for each entry, look up its `EvergoreItem` by name (tried as written against every name
   an entry answers to, then with a magic affix stripped, taking an arbitrary one of the entries that
@@ -320,8 +320,8 @@ per avatar, sums start at **zero** and aggregate over **every stored entry** for
   is the number of distinct names listed beside it; an avatar whose
   ledger read throws reports none, because both ledger adapters materialise their result before
   returning it, so the throw precedes every item lookup; the repository interface does not require
-  that), then add `itemValue × quantity × (quality / 100)` into `placement` / `withdrawl`, where
-  `itemValue` is `getStorageValue()` for deposits and `getWithdrawlValue()` for withdrawals
+  that), then add `itemValue × quantity × (quality / 100)` into `placement` / `withdrawal`, where
+  `itemValue` is `getStorageValue()` for deposits and `getWithdrawalValue()` for withdrawals
   (`TransferTypeStorageEntryVisitor`). **Quality scales value linearly.**
   - Only equipment carries a quality in the game (weapons, staves, armour, shields; every sub-100
     quality in the 2026-10-10 snapshot is equipment).
@@ -354,15 +354,15 @@ per avatar, sums start at **zero** and aggregate over **every stored entry** for
   neither, because the throw precedes both the valuation and the detection.
 - **A deposit is valued twice**, and the gap is split into the two flows it is made of:
   - into `placement` with what it credits the member;
-  - against `getWithdrawlValue()` as the guild's own price for the same goods, into **`donation`**
+  - against `getWithdrawalValue()` as the guild's own price for the same goods, into **`donation`**
     where the credit falls short of that price (mined, hunted and gem deposits, which credit
     nothing);
   - and into **`craftSubsidy`** where it exceeds it (trader goods and the ammunition the market
     stall sells, credited at 100 % of a price the guild values at 60 %);
   - exactly one of the two can be non-zero per deposit;
-  - a withdrawal counts into `withdrawl` alone.
-- Results are keyed per avatar (`getBankPlacement(avatar)`, `getBankWithdrawl`,
-  `getStoragePlacement`, `getStorageWithdrawl`, `getStorageDonation`, `getStorageCraftSubsidy`):
+  - a withdrawal counts into `withdrawal` alone.
+- Results are keyed per avatar (`getBankPlacement(avatar)`, `getBankWithdrawal`,
+  `getStoragePlacement`, `getStorageWithdrawal`, `getStorageDonation`, `getStorageCraftSubsidy`):
   - they are handed to `MetaInformationRepository.add` as **one batch for the whole run**, which
     the adapter writes in **one transaction**;
   - a reader can see the state before the recompute or the state after it, never a mixture of

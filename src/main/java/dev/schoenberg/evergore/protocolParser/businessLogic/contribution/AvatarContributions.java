@@ -13,12 +13,12 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.Meta
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageRepository;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankPlacement;
-import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawl;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawal;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getLastUpdatedAtKey;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageCraftSubsidy;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageDonation;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStoragePlacement;
-import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawl;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawal;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getSumsRecomputedAt;
 
 public class AvatarContributions {
@@ -66,8 +66,8 @@ public class AvatarContributions {
 		}
 
 		return Optional
-				.of(new Contribution(recompute.get(getBankPlacement(avatar)).orElseThrow(), recompute.get(getBankWithdrawl(avatar)).orElseThrow(),
-						recompute.get(getStoragePlacement(avatar)).orElseThrow(), recompute.get(getStorageWithdrawl(avatar)).orElseThrow(), guildShareOf(recompute, avatar)));
+				.of(new Contribution(recompute.get(getBankPlacement(avatar)).orElseThrow(), recompute.get(getBankWithdrawal(avatar)).orElseThrow(),
+						recompute.get(getStoragePlacement(avatar)).orElseThrow(), recompute.get(getStorageWithdrawal(avatar)).orElseThrow(), guildShareOf(recompute, avatar)));
 	}
 
 	private static Optional<GuildShare> guildShareOf(MetaInformationSnapshot recompute, String avatar) {

@@ -83,9 +83,9 @@ class EvergoreItemTest {
 	@Test
 	void everyItemCostsSixtyPercentOfItsMarketValueWhenWithdrawn() {
 		for (EvergoreItem item : EvergoreItem.values()) {
-			double cost = item.getWithdrawlValue();
+			double cost = item.getWithdrawalValue();
 
-			assertThat(cost).as("withdrawl value of %s", item.name()).isCloseTo(item.marketValue * 0.6d, within(0.0001d));
+			assertThat(cost).as("withdrawal value of %s", item.name()).isCloseTo(item.marketValue * 0.6d, within(0.0001d));
 		}
 	}
 
@@ -181,7 +181,7 @@ class EvergoreItemTest {
 
 	@Test
 	void theGuildsArrowExampleTakesItsIngredientsFromTheStorageForOneHundredFortySeven() {
-		double ingredientCost = withdrawlCostOfIngredientsOf(PFEILE);
+		double ingredientCost = withdrawalCostOfIngredientsOf(PFEILE);
 
 		assertThat(ingredientCost).isCloseTo(147d, within(0.0001d));
 	}
@@ -195,7 +195,7 @@ class EvergoreItemTest {
 
 	@Test
 	void whatIngredientsCostDoesNotDependOnTheCreditTierTheySitIn() {
-		double ingredientCost = withdrawlCostOfIngredientsOf(EISENBARREN);
+		double ingredientCost = withdrawalCostOfIngredientsOf(EISENBARREN);
 
 		assertThat(ingredientCost).isCloseTo(0.6d * ingredientMarketValueOf(EISENBARREN), within(0.0001d));
 	}
@@ -209,21 +209,21 @@ class EvergoreItemTest {
 
 	@Test
 	void takingACraftedGoodOutAndPuttingItBackIsNeutral() {
-		double roundTrip = MAGISCHE_AETHERBINDE.getStorageValue() - MAGISCHE_AETHERBINDE.getWithdrawlValue();
+		double roundTrip = MAGISCHE_AETHERBINDE.getStorageValue() - MAGISCHE_AETHERBINDE.getWithdrawalValue();
 
 		assertThat(roundTrip).isZero();
 	}
 
 	@Test
-	void takingHuntLootOutAndPuttingItBackCostsWhatTheWithdrawlCost() {
-		double roundTrip = STERNENSTAUB.getStorageValue() - STERNENSTAUB.getWithdrawlValue();
+	void takingHuntLootOutAndPuttingItBackCostsWhatTheWithdrawalCost() {
+		double roundTrip = STERNENSTAUB.getStorageValue() - STERNENSTAUB.getWithdrawalValue();
 
 		assertThat(roundTrip).isCloseTo(-72d, within(0.0001d));
 	}
 
 	@Test
 	void takingTraderGoodsOutAndPuttingThemBackEarnsFortyPercentOfTheirMarketValue() {
-		double roundTrip = MAGIESPLITTER.getStorageValue() - MAGIESPLITTER.getWithdrawlValue();
+		double roundTrip = MAGIESPLITTER.getStorageValue() - MAGIESPLITTER.getWithdrawalValue();
 
 		assertThat(roundTrip).isCloseTo(24d, within(0.0001d));
 	}
@@ -401,7 +401,7 @@ class EvergoreItemTest {
 	@Test
 	void everyCraftableIsCreditedAtLeastWhatItsWithdrawalCharges() {
 		List<String> creditedBelowTheirCost = stream(EvergoreItem.values())
-				.filter(item -> !ingredientsOf(item).isEmpty() && item.category.placement < item.category.withdrawl)
+				.filter(item -> !ingredientsOf(item).isEmpty() && item.category.placement < item.category.withdrawal)
 				.map(item -> item.ingameName)
 				.toList();
 
@@ -456,11 +456,11 @@ class EvergoreItemTest {
 	}
 
 	private static double valueGainOfCrafting(EvergoreItem product) {
-		return product.getStorageValue() * amountOf(product) - withdrawlCostOfIngredientsOf(product);
+		return product.getStorageValue() * amountOf(product) - withdrawalCostOfIngredientsOf(product);
 	}
 
-	private static double withdrawlCostOfIngredientsOf(EvergoreItem product) {
-		return ingredientsOf(product).stream().mapToDouble(ingredient -> ingredient.amount * ingredient.item.getWithdrawlValue()).sum();
+	private static double withdrawalCostOfIngredientsOf(EvergoreItem product) {
+		return ingredientsOf(product).stream().mapToDouble(ingredient -> ingredient.amount * ingredient.item.getWithdrawalValue()).sum();
 	}
 
 	private static double ingredientMarketValueOf(EvergoreItem product) {

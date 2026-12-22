@@ -16,11 +16,11 @@ import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.AvatarSum
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.GuildTotals;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankPlacement;
-import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawl;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawal;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageCraftSubsidy;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageDonation;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStoragePlacement;
-import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawl;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawal;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getSumsRecomputedAt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -106,7 +106,7 @@ class AvatarSummariesControllerTest {
 		bankRepo.seedAvatars(List.of("Aurora"));
 		recomputed("Aurora");
 		metaRepo.put(getStoragePlacement("Aurora"), 0.4);
-		metaRepo.put(getStorageWithdrawl("Aurora"), 1.0);
+		metaRepo.put(getStorageWithdrawal("Aurora"), 1.0);
 
 		AvatarSummary summary = tested.summaries(0, WHOLE_PAGE).items().get(0);
 
@@ -118,7 +118,7 @@ class AvatarSummariesControllerTest {
 		bankRepo.seedAvatars(List.of("Aurora"));
 		recomputed("Aurora");
 		metaRepo.put(getStoragePlacement("Aurora"), 308.4);
-		metaRepo.put(getStorageWithdrawl("Aurora"), 300.0);
+		metaRepo.put(getStorageWithdrawal("Aurora"), 300.0);
 		metaRepo.put(getStorageDonation("Aurora"), 140.0);
 		metaRepo.put(getStorageCraftSubsidy("Aurora"), 20.0);
 
@@ -187,7 +187,7 @@ class AvatarSummariesControllerTest {
 		bankRepo.seedAvatars(List.of("Aurora"));
 		recomputed("Aurora");
 		metaRepo.put(getStoragePlacement("Aurora"), 308.4);
-		metaRepo.put(getStorageWithdrawl("Aurora"), 300.0);
+		metaRepo.put(getStorageWithdrawal("Aurora"), 300.0);
 
 		AvatarSummary summary = tested.summaries(0, WHOLE_PAGE).items().get(0);
 
@@ -253,9 +253,9 @@ class AvatarSummariesControllerTest {
 	void servesBothStorageSumsAndTheNetAsWholeGoldBesideTheBankSums() {
 		bankRepo.seedAvatars(List.of("Aurora"));
 		metaRepo.put(getBankPlacement("Aurora"), 1500L);
-		metaRepo.put(getBankWithdrawl("Aurora"), 200L);
+		metaRepo.put(getBankWithdrawal("Aurora"), 200L);
 		metaRepo.put(getStoragePlacement("Aurora"), 185.04);
-		metaRepo.put(getStorageWithdrawl("Aurora"), 300.0);
+		metaRepo.put(getStorageWithdrawal("Aurora"), 300.0);
 
 		AvatarSummary summary = tested.summaries(0, WHOLE_PAGE).items().get(0);
 
@@ -287,7 +287,7 @@ class AvatarSummariesControllerTest {
 		recomputed("Aurora");
 		recomputed("Brynja");
 		metaRepo.put(getBankPlacement("Aurora"), 1500L);
-		metaRepo.put(getStorageWithdrawl("Aurora"), 300.0);
+		metaRepo.put(getStorageWithdrawal("Aurora"), 300.0);
 		metaRepo.put(getStoragePlacement("Brynja"), 370.08);
 
 		AvatarSummaryPage page = tested.summaries(0, WHOLE_PAGE);
@@ -348,9 +348,9 @@ class AvatarSummariesControllerTest {
 
 	private void recomputed(String avatar) {
 		metaRepo.put(getBankPlacement(avatar), 0L);
-		metaRepo.put(getBankWithdrawl(avatar), 0L);
+		metaRepo.put(getBankWithdrawal(avatar), 0L);
 		metaRepo.put(getStoragePlacement(avatar), 0.0);
-		metaRepo.put(getStorageWithdrawl(avatar), 0.0);
+		metaRepo.put(getStorageWithdrawal(avatar), 0.0);
 	}
 
 	private void recomputedAt(String avatar, Instant at) {

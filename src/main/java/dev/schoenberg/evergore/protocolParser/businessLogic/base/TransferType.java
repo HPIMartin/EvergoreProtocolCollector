@@ -15,7 +15,7 @@ public enum TransferType {
 	ENTNAHME {
 		@Override
 		public <T> T accept(TransferTypeVisitor<T> visitor) {
-			return visitor.withdrawl();
+			return visitor.withdrawal();
 		}
 
 		@Override
@@ -31,6 +31,6 @@ public enum TransferType {
 	public static interface TransferTypeVisitor<T> {
 		T place();
 
-		T withdrawl();
+		T withdrawal();
 	}
 }

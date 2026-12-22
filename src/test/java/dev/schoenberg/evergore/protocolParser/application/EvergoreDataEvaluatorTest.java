@@ -36,12 +36,12 @@ import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.APP
 import static dev.schoenberg.evergore.protocolParser.businessLogic.base.TransferType.EINLAGERUNG;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.base.TransferType.ENTNAHME;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankPlacement;
-import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawl;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawal;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getLastUpdatedAtKey;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageCraftSubsidy;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageDonation;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStoragePlacement;
-import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawl;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawal;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getSumsRecomputedAt;
 import static dev.schoenberg.evergore.protocolParser.domain.EvergoreItem.ERDE_EIBENLANZE;
 import static dev.schoenberg.evergore.protocolParser.domain.EvergoreItem.FEDERN;
@@ -126,10 +126,10 @@ class EvergoreDataEvaluatorTest {
 
 		assertThat(metaRepo.writtenBatches()).hasSize(1);
 		assertThat(metaRepo.writtenBatches().get(0))
-				.containsExactlyInAnyOrder(getBankPlacement(AVATAR).id, getBankWithdrawl(AVATAR).id, getStoragePlacement(AVATAR).id, getStorageWithdrawl(AVATAR).id,
-						getSumsRecomputedAt(AVATAR).id, getBankPlacement(BANK_ONLY_AVATAR).id, getBankWithdrawl(BANK_ONLY_AVATAR).id, getStoragePlacement(BANK_ONLY_AVATAR).id,
-						getStorageWithdrawl(BANK_ONLY_AVATAR).id, getSumsRecomputedAt(BANK_ONLY_AVATAR).id, getBankPlacement(STORAGE_ONLY_AVATAR).id,
-						getBankWithdrawl(STORAGE_ONLY_AVATAR).id, getStoragePlacement(STORAGE_ONLY_AVATAR).id, getStorageWithdrawl(STORAGE_ONLY_AVATAR).id,
+				.containsExactlyInAnyOrder(getBankPlacement(AVATAR).id, getBankWithdrawal(AVATAR).id, getStoragePlacement(AVATAR).id, getStorageWithdrawal(AVATAR).id,
+						getSumsRecomputedAt(AVATAR).id, getBankPlacement(BANK_ONLY_AVATAR).id, getBankWithdrawal(BANK_ONLY_AVATAR).id, getStoragePlacement(BANK_ONLY_AVATAR).id,
+						getStorageWithdrawal(BANK_ONLY_AVATAR).id, getSumsRecomputedAt(BANK_ONLY_AVATAR).id, getBankPlacement(STORAGE_ONLY_AVATAR).id,
+						getBankWithdrawal(STORAGE_ONLY_AVATAR).id, getStoragePlacement(STORAGE_ONLY_AVATAR).id, getStorageWithdrawal(STORAGE_ONLY_AVATAR).id,
 						getSumsRecomputedAt(STORAGE_ONLY_AVATAR).id, getStorageDonation(AVATAR).id, getStorageDonation(BANK_ONLY_AVATAR).id,
 						getStorageDonation(STORAGE_ONLY_AVATAR).id, getStorageCraftSubsidy(AVATAR).id, getStorageCraftSubsidy(BANK_ONLY_AVATAR).id,
 						getStorageCraftSubsidy(STORAGE_ONLY_AVATAR).id, getLastUpdatedAtKey().id);
@@ -228,7 +228,7 @@ class EvergoreDataEvaluatorTest {
 		metaRepo.put(getSumsRecomputedAt(AVATAR), FIXED_NOW.minusSeconds(86400));
 		storedSums(AVATAR);
 		metaRepo.put(getBankPlacement(UNREADABLE_AVATAR), 0L);
-		metaRepo.put(getBankWithdrawl(UNREADABLE_AVATAR), 0L);
+		metaRepo.put(getBankWithdrawal(UNREADABLE_AVATAR), 0L);
 		metaRepo.put(getStoragePlacement(UNREADABLE_AVATAR), 0.0);
 		bankRepo.seedAvatars(List.of(AVATAR, UNREADABLE_AVATAR));
 		storageRepo.seedAvatars(List.of());
@@ -305,7 +305,7 @@ class EvergoreDataEvaluatorTest {
 	@Test
 	void keepsRecomputingEveryOtherAvatarAndOverwritesAStoredSumThatCannotBeRead() {
 		Map<String, String> store = new HashMap<>(Map
-				.of(getBankPlacement(AVATAR).id, "not a number", getBankWithdrawl(AVATAR).id, "0", getStoragePlacement(AVATAR).id, "0.0", getStorageWithdrawl(AVATAR).id, "0.0"));
+				.of(getBankPlacement(AVATAR).id, "not a number", getBankWithdrawal(AVATAR).id, "0", getStoragePlacement(AVATAR).id, "0.0", getStorageWithdrawal(AVATAR).id, "0.0"));
 		MetaInformationRepository handEdited = new MetaInformationRepository() {
 			@Override
 			public MetaInformationSnapshot snapshot() {
@@ -332,7 +332,7 @@ class EvergoreDataEvaluatorTest {
 	@Test
 	void stopsNoRunOverAnUnreadableInstantOfAFailedAvatarWithoutStoredSums() {
 		Map<String, String> store = new HashMap<>(Map
-				.of(getBankPlacement(AVATAR).id, "0", getBankWithdrawl(AVATAR).id, "0", getStoragePlacement(AVATAR).id, "0.0", getStorageWithdrawl(AVATAR).id, "0.0",
+				.of(getBankPlacement(AVATAR).id, "0", getBankWithdrawal(AVATAR).id, "0", getStoragePlacement(AVATAR).id, "0.0", getStorageWithdrawal(AVATAR).id, "0.0",
 						getSumsRecomputedAt(UNREADABLE_AVATAR).id, "not an instant"));
 		MetaInformationRepository handEdited = new MetaInformationRepository() {
 			@Override
@@ -398,31 +398,31 @@ class EvergoreDataEvaluatorTest {
 	}
 
 	@Test
-	void aggregatesBankPlacementAndWithdrawlForOneAvatar() {
-		bankRepo.seedEntries(AVATAR, List.of(bankPlacement(100), bankPlacement(200), bankWithdrawl(50)));
+	void aggregatesBankPlacementAndWithdrawalForOneAvatar() {
+		bankRepo.seedEntries(AVATAR, List.of(bankPlacement(100), bankPlacement(200), bankWithdrawal(50)));
 		bankRepo.seedAvatars(List.of(AVATAR));
 		storageRepo.seedAvatars(List.of());
 
 		tested.evaluateData();
 
 		assertThat(metaRepo.<Long>get(getBankPlacement(AVATAR))).contains(300L);
-		assertThat(metaRepo.<Long>get(getBankWithdrawl(AVATAR))).contains(50L);
+		assertThat(metaRepo.<Long>get(getBankWithdrawal(AVATAR))).contains(50L);
 	}
 
 	@Test
-	void valuatesStoragePlacementAndWithdrawlForCraftableItemWithPartialQuality() {
+	void valuatesStoragePlacementAndWithdrawalForCraftableItemWithPartialQuality() {
 		int quantity = 3;
 		int quality = 50;
-		storageRepo.seedEntries(AVATAR, List.of(storagePlacement(LEINENTUCH.ingameName, quantity, quality), storageWithdrawl(LEINENTUCH.ingameName, quantity, quality)));
+		storageRepo.seedEntries(AVATAR, List.of(storagePlacement(LEINENTUCH.ingameName, quantity, quality), storageWithdrawal(LEINENTUCH.ingameName, quantity, quality)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 
 		tested.evaluateData();
 
 		double expectedPlacement = LEINENTUCH.getStorageValue() * quantity * (quality / 100D);
-		double expectedWithdrawl = LEINENTUCH.getWithdrawlValue() * quantity * (quality / 100D);
+		double expectedWithdrawal = LEINENTUCH.getWithdrawalValue() * quantity * (quality / 100D);
 		assertThat(metaRepo.<Double>get(getStoragePlacement(AVATAR))).contains(expectedPlacement);
-		assertThat(metaRepo.<Double>get(getStorageWithdrawl(AVATAR))).contains(expectedWithdrawl);
+		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(expectedWithdrawal);
 	}
 
 	@Test
@@ -470,7 +470,7 @@ class EvergoreDataEvaluatorTest {
 
 	@Test
 	void countsOnlyDepositsIntoTheTwoFlowsAndNotWithdrawals() {
-		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl(STERNENSTAUB.ingameName, 1, 100)));
+		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawal(STERNENSTAUB.ingameName, 1, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 
@@ -478,7 +478,7 @@ class EvergoreDataEvaluatorTest {
 
 		assertThat(metaRepo.<Double>get(getStorageDonation(AVATAR))).contains(0.0);
 		assertThat(metaRepo.<Double>get(getStorageCraftSubsidy(AVATAR))).contains(0.0);
-		assertThat(metaRepo.<Double>get(getStorageWithdrawl(AVATAR))).contains(72.0);
+		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(72.0);
 	}
 
 	@Test
@@ -522,25 +522,25 @@ class EvergoreDataEvaluatorTest {
 	@ParameterizedTest(name = "{0} withdrawn")
 	@CsvSource({"Marmor, 72.0", "Granit, 54.0", "Schiefer, 36.0"})
 	void valuesAWithdrawalOfARawStoneUnderTheNameTheGameUses(String itemName, double expectedCost) {
-		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl(itemName, 1, 100)));
+		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawal(itemName, 1, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 
 		tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStorageWithdrawl(AVATAR))).contains(expectedCost);
+		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(expectedCost);
 	}
 
 	@ParameterizedTest(name = "{0}")
 	@ValueSource(strings = {"Streitaxt des Wegelagerers", "Barbarenaxt der Wache", "Bidenaxt des Wegelagerers [2H]"})
 	void valuesAMagicallyNamedItemLikeThePlainItemItIsMadeFrom(String affixedName) {
-		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl(affixedName, 1, 100)));
+		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawal(affixedName, 1, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 
 		EvaluationResult result = tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStorageWithdrawl(AVATAR))).contains(plainItemNamed(affixedName).getWithdrawlValue());
+		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(plainItemNamed(affixedName).getWithdrawalValue());
 		assertThat(result.unknownItemNames()).isEmpty();
 	}
 
@@ -552,26 +552,26 @@ class EvergoreDataEvaluatorTest {
 	@ParameterizedTest(name = "{0}")
 	@CsvSource({"Obsidian-Kriegshammer, 82300", "Obsidian-Pike, 82300", "Obsidian-Pike [2H], 82300", "Rubin-Plattenhelm, 15900", "Achat-Armbrust, 5500", "Jade-Feuerstab, 42300"})
 	void valuesGemForgedGearAtThePriceTheGameGivesIt(String itemName, int marketValue) {
-		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl(itemName, 1, 100)));
+		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawal(itemName, 1, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 
 		tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStorageWithdrawl(AVATAR))).contains(marketValue * 0.6);
+		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(marketValue * 0.6);
 	}
 
 	@ParameterizedTest(name = "{0}")
 	@ValueSource(strings = {"Übungsstück-Sorandilaxt", "Übungsstück-Eibenstab", "Mystischer Pfeil", "Mystische Essenz"})
 	void knowsPracticeGearAndQuestConsumablesAndValuesThemAtZero(String itemName) {
-		storageRepo.seedEntries(AVATAR, List.of(storagePlacement(itemName, 7, 100), storageWithdrawl(itemName, 7, 100)));
+		storageRepo.seedEntries(AVATAR, List.of(storagePlacement(itemName, 7, 100), storageWithdrawal(itemName, 7, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 
 		EvaluationResult result = tested.evaluateData();
 
 		assertThat(result.unknownItemNames()).isEmpty();
-		assertThat(metaRepo.<Double>get(getStorageWithdrawl(AVATAR))).contains(0.0);
+		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(0.0);
 		assertThat(metaRepo.<Double>get(getStorageDonation(AVATAR))).contains(0.0);
 	}
 
@@ -590,53 +590,53 @@ class EvergoreDataEvaluatorTest {
 	@ParameterizedTest(name = "{0}")
 	@ValueSource(strings = {"Kriegshammer", "Sense", "Speer", "Lanze"})
 	void reportsANameTheCatalogDoesNotKnowAsUnknownEvenWhenATwoHandedTwinExists(String bareName) {
-		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl(bareName, 1, 100)));
+		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawal(bareName, 1, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 
 		EvaluationResult result = tested.evaluateData();
 
 		assertThat(result.unknownItemNames()).containsExactly(bareName);
-		assertThat(metaRepo.<Double>get(getStorageWithdrawl(AVATAR))).contains(0.0);
+		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(0.0);
 	}
 
 	@ParameterizedTest(name = "{0}")
 	@CsvSource({"Obsidian-Pike [2H], 82300", "Smaragd-Pike, 22300", "Rubin-Pike [2H], 42300", "Obsidian-Prunkschwert der Entschlossenheit [2H], 82300"})
 	void valuesTheSecondSpellingTheLedgerCarriesForOneItem(String itemName, int marketValue) {
-		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl(itemName, 1, 100)));
+		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawal(itemName, 1, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 
 		EvaluationResult result = tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStorageWithdrawl(AVATAR))).contains(marketValue * 0.6);
+		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(marketValue * 0.6);
 		assertThat(result.unknownItemNames()).isEmpty();
 	}
 
 	@ParameterizedTest(name = "{0}")
 	@CsvSource({"Obsidian-Pike des Wegelagerers [2H], 82300", "Rubin-Pike [2H] des Wegelagerers, 42300"})
 	void stripsAMagicAffixBeforeTryingTheSecondSpelling(String ledgerName, int marketValue) {
-		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl(ledgerName, 1, 100)));
+		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawal(ledgerName, 1, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 
 		EvaluationResult result = tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStorageWithdrawl(AVATAR))).contains(marketValue * 0.6);
+		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(marketValue * 0.6);
 		assertThat(result.unknownItemNames()).isEmpty();
 	}
 
 	@ParameterizedTest(name = "{0}")
 	@ValueSource(strings = {"Streitaxt des Dunklen Waldes", "Streitaxt der Wache des Nordens", "Streitaxt des wegelagerers"})
 	void reportsAnAffixShapeTheLookupDoesNotHandleAsUnknownRatherThanValuingItWrong(String ledgerName) {
-		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl(ledgerName, 1, 100)));
+		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawal(ledgerName, 1, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 
 		EvaluationResult result = tested.evaluateData();
 
 		assertThat(result.unknownItemNames()).containsExactly(ledgerName);
-		assertThat(metaRepo.<Double>get(getStorageWithdrawl(AVATAR))).contains(0.0);
+		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(0.0);
 	}
 
 	@Test
@@ -800,7 +800,7 @@ class EvergoreDataEvaluatorTest {
 
 	@Test
 	void carriesARoundTripDetectedOverTheLedgerInTheResult() {
-		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl(FEDERN.ingameName, 100, 100), storagePlacement(FEDERN.ingameName, 100, 100)));
+		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawal(FEDERN.ingameName, 100, 100), storagePlacement(FEDERN.ingameName, 100, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 
@@ -811,8 +811,8 @@ class EvergoreDataEvaluatorTest {
 
 	@Test
 	void sumsBothRowsOfABlueprintMovementStoredUnderBothNamesWhileTheGameShowsIt() {
-		StorageEntry twin = storageWithdrawl("Kristall-Schwert (Plan)", 1, 100);
-		storageRepo.seedEntries(AVATAR, List.of(twin, storageWithdrawl("Kristall-Schwert", 1, 100)));
+		StorageEntry twin = storageWithdrawal("Kristall-Schwert (Plan)", 1, 100);
+		storageRepo.seedEntries(AVATAR, List.of(twin, storageWithdrawal("Kristall-Schwert", 1, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 		shownMovements.replaceWith(List.of(twin));
@@ -820,47 +820,47 @@ class EvergoreDataEvaluatorTest {
 
 		tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStorageWithdrawl(AVATAR))).contains(2 * EvergoreItem.KRISTALL_SCHWERT.getWithdrawlValue());
+		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(2 * EvergoreItem.KRISTALL_SCHWERT.getWithdrawalValue());
 	}
 
 	@Test
 	void sumsOnlyTheRowUnderTheNameWithThePlanOnceTheGameNoLongerShowsTheMovement() {
-		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl("Kristall-Schwert (Plan)", 1, 100), storageWithdrawl("Kristall-Schwert", 1, 100)));
+		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawal("Kristall-Schwert (Plan)", 1, 100), storageWithdrawal("Kristall-Schwert", 1, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 		shownMovements.rememberLegacyUntil(Instant.EPOCH);
 
 		tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStorageWithdrawl(AVATAR))).contains(EvergoreItem.KRISTALL_SCHWERT.getWithdrawlValue());
+		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(EvergoreItem.KRISTALL_SCHWERT.getWithdrawalValue());
 	}
 
 	@Test
 	void sumsBothRowsOfAMovementAfterTheNewestOneStoredBeforeTheMarkWasKeptOnceTheGameNoLongerShowsIt() {
-		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl("Kristall-Schwert (Plan)", 1, 100), storageWithdrawl("Kristall-Schwert", 1, 100)));
+		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawal("Kristall-Schwert (Plan)", 1, 100), storageWithdrawal("Kristall-Schwert", 1, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 		shownMovements.rememberLegacyUntil(Instant.EPOCH.minusSeconds(1));
 
 		tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStorageWithdrawl(AVATAR))).contains(2 * EvergoreItem.KRISTALL_SCHWERT.getWithdrawlValue());
+		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(2 * EvergoreItem.KRISTALL_SCHWERT.getWithdrawalValue());
 	}
 
 	@Test
 	void sumsBothRowsOfAMovementWhenNoLegacyBoundaryWasRememberedYet() {
-		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl("Kristall-Schwert (Plan)", 1, 100), storageWithdrawl("Kristall-Schwert", 1, 100)));
+		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawal("Kristall-Schwert (Plan)", 1, 100), storageWithdrawal("Kristall-Schwert", 1, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 
 		tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStorageWithdrawl(AVATAR))).contains(2 * EvergoreItem.KRISTALL_SCHWERT.getWithdrawlValue());
+		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(2 * EvergoreItem.KRISTALL_SCHWERT.getWithdrawalValue());
 	}
 
 	@Test
 	void namesTheUnknownItemOfEveryRowEvenOfOneThatNoLongerCounts() {
-		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl("Unobtainium (Plan)", 1, 100), storageWithdrawl("Unobtainium", 1, 100)));
+		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawal("Unobtainium (Plan)", 1, 100), storageWithdrawal("Unobtainium", 1, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 		shownMovements.rememberLegacyUntil(Instant.EPOCH);
@@ -872,8 +872,8 @@ class EvergoreDataEvaluatorTest {
 
 	@Test
 	void leavesARoundTripToTheRowsThatCount() {
-		StorageEntry twin = storageWithdrawl("Federn (Plan)", 100, 100);
-		storageRepo.seedEntries(AVATAR, List.of(twin, storageWithdrawl("Federn", 100, 100), storagePlacement("Federn", 200, 100)));
+		StorageEntry twin = storageWithdrawal("Federn (Plan)", 100, 100);
+		storageRepo.seedEntries(AVATAR, List.of(twin, storageWithdrawal("Federn", 100, 100), storagePlacement("Federn", 200, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 		shownMovements.rememberLegacyUntil(Instant.EPOCH);
@@ -896,7 +896,7 @@ class EvergoreDataEvaluatorTest {
 
 	@Test
 	void omitsRoundTripsOfAnAvatarWhoseLedgerCannotBeReadWhileCarryingAHealthyAvatarsOwn() {
-		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawl(FEDERN.ingameName, 100, 100), storagePlacement(FEDERN.ingameName, 100, 100)));
+		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawal(FEDERN.ingameName, 100, 100), storagePlacement(FEDERN.ingameName, 100, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR, UNREADABLE_AVATAR));
 		storageRepo.failOn(UNREADABLE_AVATAR);
 		bankRepo.seedAvatars(List.of());
@@ -910,7 +910,7 @@ class EvergoreDataEvaluatorTest {
 		return new BankEntry(Instant.EPOCH, AVATAR, amount, EINLAGERUNG);
 	}
 
-	private static BankEntry bankWithdrawl(int amount) {
+	private static BankEntry bankWithdrawal(int amount) {
 		return new BankEntry(Instant.EPOCH, AVATAR, amount, ENTNAHME);
 	}
 
@@ -918,7 +918,7 @@ class EvergoreDataEvaluatorTest {
 		return new StorageEntry(Instant.EPOCH, AVATAR, quantity, itemName, quality, EINLAGERUNG);
 	}
 
-	private static StorageEntry storageWithdrawl(String itemName, int quantity, int quality) {
+	private static StorageEntry storageWithdrawal(String itemName, int quantity, int quality) {
 		return new StorageEntry(Instant.EPOCH, AVATAR, quantity, itemName, quality, ENTNAHME);
 	}
 
@@ -958,9 +958,9 @@ class EvergoreDataEvaluatorTest {
 
 	private void storedSums(String avatar) {
 		metaRepo.put(getBankPlacement(avatar), 0L);
-		metaRepo.put(getBankWithdrawl(avatar), 0L);
+		metaRepo.put(getBankWithdrawal(avatar), 0L);
 		metaRepo.put(getStoragePlacement(avatar), 0.0);
-		metaRepo.put(getStorageWithdrawl(avatar), 0.0);
+		metaRepo.put(getStorageWithdrawal(avatar), 0.0);
 	}
 
 	private BankRepositoryStub runFailingOn(Instant runInstant, String... failing) {

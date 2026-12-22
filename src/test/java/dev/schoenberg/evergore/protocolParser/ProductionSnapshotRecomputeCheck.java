@@ -31,11 +31,11 @@ import dev.schoenberg.evergore.protocolParser.domain.EvergoreItem;
 import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankPlacement;
-import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawl;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawal;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageCraftSubsidy;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageDonation;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStoragePlacement;
-import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawl;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawal;
 import static dev.schoenberg.evergore.protocolParser.helper.exceptionWrapper.ExceptionWrapper.silentThrow;
 import static dev.schoenberg.evergore.protocolParser.rest.controller.api.PageRequest.MAX_SIZE;
 import static io.micronaut.http.HttpStatus.OK;
@@ -153,8 +153,9 @@ class ProductionSnapshotRecomputeCheck {
 		static final ExactFigures NOTHING = new ExactFigures(0, 0, 0, 0, 0);
 
 		static ExactFigures of(StoredMetaSums recomputed, String avatar) {
-			return new ExactFigures(exactOf(recomputed, getBankPlacement(avatar)) - exactOf(recomputed, getBankWithdrawl(avatar)), exactOf(recomputed, getStoragePlacement(avatar)),
-					exactOf(recomputed, getStorageWithdrawl(avatar)), exactOf(recomputed, getStorageDonation(avatar)), exactOf(recomputed, getStorageCraftSubsidy(avatar)));
+			return new ExactFigures(exactOf(recomputed, getBankPlacement(avatar)) - exactOf(recomputed, getBankWithdrawal(avatar)),
+					exactOf(recomputed, getStoragePlacement(avatar)), exactOf(recomputed, getStorageWithdrawal(avatar)), exactOf(recomputed, getStorageDonation(avatar)),
+					exactOf(recomputed, getStorageCraftSubsidy(avatar)));
 		}
 
 		ExactFigures plus(ExactFigures other) {
@@ -199,7 +200,7 @@ class ProductionSnapshotRecomputeCheck {
 	void exportsTheValuationCatalogAndKeepsItemNamesUnique() {
 		StringBuilder catalog = new StringBuilder();
 		for (EvergoreItem item : EvergoreItem.values()) {
-			catalog.append(String.join(" | ", item.allNames())).append('\t').append(item.getStorageValue()).append('\t').append(item.getWithdrawlValue()).append('\n');
+			catalog.append(String.join(" | ", item.allNames())).append('\t').append(item.getStorageValue()).append('\t').append(item.getWithdrawalValue()).append('\n');
 		}
 		write("itemCatalog.tsv", catalog.toString());
 

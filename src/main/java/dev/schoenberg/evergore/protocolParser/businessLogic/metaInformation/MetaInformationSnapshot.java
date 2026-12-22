@@ -7,9 +7,9 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankPlacement;
-import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawl;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawal;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStoragePlacement;
-import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawl;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawal;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getSumsRecomputedAt;
 import static java.util.Comparator.naturalOrder;
 
@@ -24,7 +24,7 @@ public record MetaInformationSnapshot(Map<String, String> serializedValues) {
 
 	public boolean storesSumsOf(String avatar) {
 		return Stream
-				.of(getBankPlacement(avatar), getBankWithdrawl(avatar), getStoragePlacement(avatar), getStorageWithdrawl(avatar))
+				.of(getBankPlacement(avatar), getBankWithdrawal(avatar), getStoragePlacement(avatar), getStorageWithdrawal(avatar))
 				.allMatch(key -> serializedValues.containsKey(key.id));
 	}
 
