@@ -434,24 +434,23 @@ CLI targets that same daemon; on the agent seat against its own daemon (above). 
      two variables, so passing them to such a rollback target is harmless but pointless. Rolling
      *forward* again without them fails at startup, which is the intended noise.
 
-   - **A rollback moves two things back, and they are separate decisions.**
-     - The *image* going back is safe on the database this release ran on (see
-       [build-run-deploy.md](build-run-deploy.md), "Schema migrations (Flyway)").
-     - The `0.5.0` image stores every blueprint movement the game still shows once more, under the
-       name without ` (Plan)`.
-       - A later deploy of `0.5.1` without the restore counts each such movement twice, for good
-         ([build-run-deploy.md](build-run-deploy.md), "Notable runtime risks").
-     - The *database* going back puts the schema to what the backup holds: for the copy the `0.5.1`
-       deploy took, `V6`, the schema `0.5.0` ran on.
-     - It discards every row written since the copy was taken, the stock readings included.
-       - The game serves no earlier stock, so a discarded reading cannot be read again.
-     - A later deploy of this release runs `V7` and `V8` again over the restored file.
-     - A later deploy without the restore runs no migration.
-     - The script prints both halves for the step from `0.5.1` to `0.5.0`.
-     - That text holds for the step from `0.5.1` to `0.5.0` only, the one step proven (decision
+   - **A rollback moves two things back, and the step from `0.6.0` to `0.5.1` needs both.**
+     - The *image* alone does not run on the database `0.6.0` ran on: `V13` dropped the timestamp
+       texts of both ledgers, which `0.5.1` reads at its first access to the database
+       ([build-run-deploy.md](build-run-deploy.md), "Schema migrations (Flyway)").
+     - The *database* going back brings those texts back and puts the schema to what the backup
+       holds: for the copy the `0.6.0` deploy took, `V8`, the schema `0.5.1` ran on.
+     - A backup taken after that deploy holds `V13` and does not serve the step.
+     - The restore discards every row written since the copy was taken, among them:
+       - the stock readings, which the game cannot serve again;
+       - the restock thresholds;
+       - the trader roles.
+     - A later deploy of this release runs `V9` to `V13` again over the restored file.
+     - The script prints both halves for the step from `0.6.0` to `0.5.1`.
+     - That text holds for the step from `0.6.0` to `0.5.1` only, the one step proven (decision
        2026-10-11).
      - So the script reads the `org.opencontainers.image.version` label of the image `--image`
-       names and refuses, before anything is stopped, one that is not exactly `0.5.0`.
+       names and refuses, before anything is stopped, one that is not exactly `0.5.1`.
      - `rollback_line` in `cmd_rollback` holds that line and is set with the text at each release.
      - A rollback to any other line, or onto an image without labels, follows the commands above
        by hand.

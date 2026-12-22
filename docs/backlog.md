@@ -94,8 +94,9 @@ The release of 0.6.0, on the PC, once the three strands of lane A, the two migra
 and Selenium's raise have landed:
 
 - `ProductionSnapshotMigrationCheck` runs over a fresh copy of production, since the expectations
-  the trader role (`V9`) added to it have not run yet, beside the rehearsal of the way back over a
-  database at `V9` (author answer 6a, 2026-12-12);
+  the trader role (`V9`) added to it have not run yet (author answer 6a, 2026-12-12);
+- the rehearsal of the way back is the scripted rollback with its restore, since `V13` closes the
+  way back over the database `0.6.0` ran on;
 - its trailing `[doc]` strand cuts the two dated logs at the tag (build-run-deploy.md, "Release &
   deploy").
 

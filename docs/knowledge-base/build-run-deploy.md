@@ -718,6 +718,8 @@ What this means for a deploy:
       nothing;
   - `0.5.0` carries the same fill; it was not run;
   - a build before `V9` cannot read the role `TRADER` either.
+  - The way back to `0.5.1` is the copy the deploy takes first, which holds `V8`
+    ([deploy-home-server.md](deploy-home-server.md), step 7).
   - Proven 2026-12-22 on copies of a synthetic database `0.5.1` had written (3,000 bank and 40,000
     storage rows), without the game login, so none collected:
     - `0.6.0` applied `V9` to `V13`;
