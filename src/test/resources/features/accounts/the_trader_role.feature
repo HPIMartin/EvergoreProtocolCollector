@@ -4,12 +4,12 @@ Feature: The trader role
   "Rolle", where it reads "Händler" ("Giving and taking the admin role on the admin page"); the
   operator may also give it by hand, and a role an account holds when a scenario begins was given
   that way. A trader sees what a member sees, reads and sets the guild's restock thresholds
-  ("Setting a restock threshold"), and is no admin: the admin page, the health report's details and
-  everything only the admin may ask of the service stay closed to a trader's login ("Accounts for
-  the members, and the admin", "Finding one's way through the dashboard", "The service's health
-  check: its verdict"). Asked who is logged in, the service names each login with its role. Out of
-  scope here: the stock page's choice of items, which comes with the stock page; and what a trader
-  whose role the operator took by hand may still set until that login ends.
+  ("Setting a restock threshold"), chooses which items the stock page shows ("What the stock page
+  shows"), and is no admin: the admin page, the health report's details and everything only the
+  admin may ask of the service stay closed to a trader's login ("Accounts for the members, and the
+  admin", "Finding one's way through the dashboard", "The service's health check: its verdict").
+  Asked who is logged in, the service names each login with its role. Out of scope here: what a
+  trader whose role the operator took by hand may still set until that login ends.
 
   Background:
     Given the guild bank ledger holds:

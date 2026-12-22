@@ -1,4 +1,3 @@
-@wip
 Feature: What the stock page shows
   The stock page leads with what the guild restocks ("The guild's stock page"). Until someone
   chooses, it shows the items the game lists under Handwerksmaterial and no others. A trader, and

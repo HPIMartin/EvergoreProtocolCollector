@@ -238,6 +238,11 @@ function holdingFrom(item: unknown): WireHolding {
           ? null
           : stringFrom(holding, 'variant'),
       quantity: numberFrom(holding, 'quantity'),
+      category:
+        holding['category'] === undefined
+          ? null
+          : stringFrom(holding, 'category'),
+      shown: booleanFrom(holding, 'shown'),
     },
   }
 }

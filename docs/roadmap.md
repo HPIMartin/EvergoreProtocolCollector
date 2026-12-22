@@ -143,7 +143,7 @@ restocking and how a stock ran.
 - [x] Every member sees a warning on each item under its threshold.
 - [x] An account holds the trader role, which the admin gives and takes on the admin page.
 - [x] A trader sets the restock thresholds, and so does the admin.
-- [ ] A trader chooses what the stock page shows, and so does the admin (backlog E52).
+- [x] A trader chooses what the stock page shows, and so does the admin.
 - [ ] Every member sees how an item's stock ran across the kept readings (backlog E53).
 
 ## M22: Safe operation

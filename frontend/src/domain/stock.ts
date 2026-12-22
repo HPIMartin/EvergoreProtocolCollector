@@ -3,6 +3,27 @@ export interface StockHolding {
   readonly quality: number | null
   readonly variant: string | null
   readonly quantity: number
+  readonly category: string | null
+  readonly shown: boolean
+}
+
+export interface StockGroup {
+  readonly category: string | null
+  readonly holdings: readonly StockHolding[]
+}
+
+export function stockGroupsOf(holdings: readonly StockHolding[]): StockGroup[] {
+  const groups = new Map<string | null, StockHolding[]>()
+  for (const holding of holdings.filter((shown) => shown.shown)) {
+    const group = groups.get(holding.category) ?? []
+    group.push(holding)
+    groups.set(holding.category, group)
+  }
+
+  return [...groups].map(([category, grouped]) => ({
+    category,
+    holdings: grouped,
+  }))
 }
 
 export interface Stock {

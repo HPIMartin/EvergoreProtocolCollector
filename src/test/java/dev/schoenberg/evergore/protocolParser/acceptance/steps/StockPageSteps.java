@@ -22,6 +22,8 @@ import static dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtoc
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class StockPageSteps {
+	private static final String CATEGORY_COLUMN = "Kategorie";
+
 	private final MemberBrowser browser;
 	private final SecondBrowser secondBrowser;
 	private final ViewedBrowser viewed;
@@ -119,16 +121,37 @@ public class StockPageSteps {
 
 	@Then("the stock page shows the {stockStorage} holding exactly:")
 	public void theStockPageShowsTheStorageHoldingExactly(Storage storage, DataTable expected) {
-		List<List<String>> shown = viewed.current().stockPage().rowsOf(storage);
+		List<List<String>> shown = rowsShownFor(storage, expected);
 
 		assertThat(shown).containsExactlyInAnyOrderElementsOf(rowsOf(expected));
 	}
 
 	@Then("the stock page shows the {stockStorage} holding exactly, in this order:")
 	public void theStockPageShowsTheStorageHoldingExactlyInThisOrder(Storage storage, DataTable expected) {
-		List<List<String>> shown = viewed.current().stockPage().rowsOf(storage);
+		List<List<String>> shown = rowsShownFor(storage, expected);
 
 		assertThat(shown).containsExactlyElementsOf(rowsOf(expected));
+	}
+
+	@Then("the stock page heads the {stockStorage}'s items with exactly {namesWithAnd}, in this order")
+	public void theStockPageHeadsTheStorageItemsWithExactly(Storage storage, List<String> headings) {
+		List<String> shown = viewed.current().stockPage().headingsOf(storage);
+
+		assertThat(shown).containsExactlyElementsOf(headings);
+	}
+
+	@Then("the stock page heads no item with a category")
+	public void theStockPageHeadsNoItemWithACategory() {
+		StockPage page = viewed.current().stockPage();
+
+		List<String> headings = Stream.of(Storage.values()).flatMap(storage -> page.headingsOf(storage).stream()).toList();
+
+		assertThat(headings).isEmpty();
+	}
+
+	private List<List<String>> rowsShownFor(Storage storage, DataTable expected) {
+		StockPage page = viewed.current().stockPage();
+		return expected.row(0).contains(CATEGORY_COLUMN) ? page.rowsWithTheirCategoryOf(storage) : page.rowsOf(storage);
 	}
 
 	@Then("the stock page shows the {stockStorage} holding exactly {int} items, in this order, from {string} to {string}")

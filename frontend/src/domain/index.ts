@@ -20,8 +20,14 @@ export type { Page } from './page.ts'
 export type { RosterSplit } from './rosterSplit.ts'
 export { rosterSplitOf } from './rosterSplit.ts'
 export { GUILD_STALE_SUMS_NOTE, staleSumsNoteOf } from './staleSums.ts'
-export type { RestockWarning, Stock, StockHolding, StockPage } from './stock.ts'
-export { failureToName } from './stock.ts'
+export type {
+  RestockWarning,
+  Stock,
+  StockGroup,
+  StockHolding,
+  StockPage,
+} from './stock.ts'
+export { failureToName, stockGroupsOf } from './stock.ts'
 export type {
   ThresholdEntry,
   ThresholdItem,

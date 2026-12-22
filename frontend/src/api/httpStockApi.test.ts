@@ -13,18 +13,27 @@ const STOCK_BODY = JSON.stringify({
   readAt: '2026-01-02T04:00:00Z',
   gildenkasse: 3000,
   holdings: [
-    { storage: 'stadtlager', item: 'Eisenbarren', quantity: 1500 },
+    {
+      storage: 'stadtlager',
+      item: 'Eisenbarren',
+      category: 'Rohstoffe',
+      quantity: 1500,
+      shown: false,
+    },
     {
       storage: 'gildenlager',
       item: 'Kristall',
       quantity: 240,
+      shown: true,
     },
     {
       storage: 'stadtlager',
       item: 'Kurzschwert',
       quality: 100,
       variant: '+1',
+      category: 'Schwerter [2H]',
       quantity: 2,
+      shown: true,
     },
   ],
 })
@@ -237,11 +246,32 @@ describe('the HTTP protocol API on the stock', () => {
       readAt: new Date('2026-01-02T04:00:00Z'),
       gildenkasse: 3000,
       stadtlager: [
-        { item: 'Eisenbarren', quality: null, variant: null, quantity: 1500 },
-        { item: 'Kurzschwert', quality: 100, variant: '+1', quantity: 2 },
+        {
+          item: 'Eisenbarren',
+          quality: null,
+          variant: null,
+          quantity: 1500,
+          category: 'Rohstoffe',
+          shown: false,
+        },
+        {
+          item: 'Kurzschwert',
+          quality: 100,
+          variant: '+1',
+          quantity: 2,
+          category: 'Schwerter [2H]',
+          shown: true,
+        },
       ],
       gildenlager: [
-        { item: 'Kristall', quality: null, variant: null, quantity: 240 },
+        {
+          item: 'Kristall',
+          quality: null,
+          variant: null,
+          quantity: 240,
+          category: null,
+          shown: true,
+        },
       ],
     })
   })
@@ -345,6 +375,50 @@ describe('the HTTP protocol API on the stock', () => {
         readAt: '2026-01-02T04:00:00Z',
         gildenkasse: 0,
         holdings: [{ storage: 'stadtlager', item: 'Eisenbarren' }],
+      },
+    ],
+    [
+      'a holding without its shown',
+      {
+        readAt: '2026-01-02T04:00:00Z',
+        gildenkasse: 0,
+        holdings: [{ storage: 'stadtlager', item: 'Zwirn', quantity: 1 }],
+      },
+    ],
+    [
+      'a holding whose shown is no boolean',
+      {
+        readAt: '2026-01-02T04:00:00Z',
+        gildenkasse: 0,
+        holdings: [
+          { storage: 'stadtlager', item: 'Zwirn', quantity: 1, shown: 'ja' },
+        ],
+      },
+    ],
+    [
+      'a holding whose shown is null',
+      {
+        readAt: '2026-01-02T04:00:00Z',
+        gildenkasse: 0,
+        holdings: [
+          { storage: 'stadtlager', item: 'Zwirn', quantity: 1, shown: null },
+        ],
+      },
+    ],
+    [
+      'a holding whose category is no text',
+      {
+        readAt: '2026-01-02T04:00:00Z',
+        gildenkasse: 0,
+        holdings: [
+          {
+            storage: 'stadtlager',
+            item: 'Zwirn',
+            quantity: 1,
+            shown: true,
+            category: 5,
+          },
+        ],
       },
     ],
   ])('refuses a stock body with %s', async (_, body) => {

@@ -190,6 +190,13 @@ public class StockSteps {
 		assertThat(holdingsOf(answer, expected)).as("what the reading holds").containsExactlyInAnyOrderElementsOf(rowsOf(expected));
 	}
 
+	@Then("the operator finds {int} {string} in the Stadtlager in that answer")
+	public void theOperatorFindsInTheStadtlagerInThatAnswer(int quantity, String item) {
+		List<String> rows = theStockAnswer().holdingRows();
+
+		assertThat(rows).contains(String.join(ROW_SEPARATOR, "Stadtlager", item, ABSENT, ABSENT, String.valueOf(quantity)));
+	}
+
 	@Then("the operator finds none of {namesWithAnd} in that answer")
 	public void theOperatorFindsNoneOfInThatAnswer(List<String> names) {
 		String body = received.current().body();

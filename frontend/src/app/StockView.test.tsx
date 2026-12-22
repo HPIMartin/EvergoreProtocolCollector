@@ -34,8 +34,10 @@ function holding(
   quantity: number,
   quality: number | null = null,
   variant: string | null = null,
+  category: string | null = null,
+  shown = true,
 ): StockHolding {
-  return { item, quality, variant, quantity }
+  return { item, quality, variant, quantity, category, shown }
 }
 
 function stockOf(
@@ -381,6 +383,200 @@ describe('StockView', () => {
 
     expect(rows).toStrictEqual([['<b>Axt</b>', '', '', '0', '1']])
     expect(bold).toBeNull()
+  })
+
+  it('leaves out the items the stock page does not show', async () => {
+    await shown({
+      stock: stockOf(
+        [
+          holding('Eisenbarren', 400, null, null, 'Rohstoffe', false),
+          holding('Zwirn', 50, null, null, 'Handwerksmaterial', true),
+        ],
+        [],
+      ),
+      lastFailure: null,
+    })
+
+    const rows = rowsOf('stadtlager')
+
+    expect(rows).toStrictEqual([['Zwirn', '', '', '50']])
+  })
+
+  it('shows the items of a storage under the headings of their categories, each heading once, in the served order', async () => {
+    await shown({
+      stock: stockOf(
+        [
+          holding('Kurzschwert', 3, 100, '+1', 'Schwerter'),
+          holding('Kurzschwert', 1, 80, null, 'Schwerter'),
+          holding('Zwirn', 5, null, null, 'Handwerksmaterial'),
+          holding('Salz', 4, null, null, 'Handwerksmaterial'),
+          holding('Mystischer Pfeil', 7, null, null, 'Munition - Bögen'),
+        ],
+        [],
+      ),
+      lastFailure: null,
+    })
+
+    const headings = within(screen.getByTestId('stadtlager'))
+      .getAllByTestId('stock-category')
+      .map((heading) => heading.textContent)
+    const rows = rowsOf('stadtlager')
+
+    expect(headings).toStrictEqual([
+      'Schwerter',
+      'Handwerksmaterial',
+      'Munition - Bögen',
+    ])
+    expect(rows).toStrictEqual([
+      ['Kurzschwert', '100', '+1', '3'],
+      ['Kurzschwert', '80', '', '1'],
+      ['Zwirn', '', '', '5'],
+      ['Salz', '', '', '4'],
+      ['Mystischer Pfeil', '', '', '7'],
+    ])
+  })
+
+  it('stands each heading above the items of its category as the header of a group of rows, over all columns', async () => {
+    await shown({
+      stock: stockOf(
+        [
+          holding('Kurzschwert', 3, null, null, 'Schwerter'),
+          holding('Zwirn', 5, null, null, 'Handwerksmaterial'),
+        ],
+        [],
+      ),
+      lastFailure: null,
+    })
+
+    const groups = [
+      ...screen.getByTestId('stadtlager').querySelectorAll('tbody'),
+    ].map((group) => ({
+      heading: group.querySelector('th')?.textContent,
+      scope: group.querySelector('th')?.getAttribute('scope'),
+      span: group.querySelector('th')?.getAttribute('colspan'),
+      items: group.querySelectorAll('[data-testid=stock-row]').length,
+    }))
+
+    expect(groups).toStrictEqual([
+      { heading: 'Schwerter', scope: 'rowgroup', span: '4', items: 1 },
+      { heading: 'Handwerksmaterial', scope: 'rowgroup', span: '4', items: 1 },
+    ])
+  })
+
+  it('stands each heading in the first row of its group, before its items', async () => {
+    await shown({
+      stock: stockOf(
+        [
+          holding('Kurzschwert', 3, null, null, 'Schwerter'),
+          holding('Zwirn', 5, null, null, 'Handwerksmaterial'),
+        ],
+        [],
+      ),
+      lastFailure: null,
+    })
+
+    const rows = [
+      ...screen.getByTestId('stadtlager').querySelectorAll('tbody tr'),
+    ].map((row) => row.firstElementChild?.textContent)
+
+    expect(rows).toStrictEqual([
+      'Schwerter',
+      'Kurzschwert',
+      'Handwerksmaterial',
+      'Zwirn',
+    ])
+  })
+
+  it('shows no heading where the holdings hold no category', async () => {
+    await shown({
+      stock: stockOf(
+        [holding('Kurzschwert', 3), holding('Zwirn', 5)],
+        [holding('Kristall', 240)],
+      ),
+      lastFailure: null,
+    })
+
+    const headings = screen.queryAllByTestId('stock-category')
+    const rows = rowsOf('stadtlager')
+
+    expect(headings).toStrictEqual([])
+    expect(rows).toStrictEqual([
+      ['Kurzschwert', '', '', '3'],
+      ['Zwirn', '', '', '5'],
+    ])
+  })
+
+  it('leaves no heading to a category of which the page shows no item', async () => {
+    await shown({
+      stock: stockOf(
+        [
+          holding('Eisenbarren', 400, null, null, 'Rohstoffe', false),
+          holding('Zwirn', 50, null, null, 'Handwerksmaterial'),
+        ],
+        [],
+      ),
+      lastFailure: null,
+    })
+
+    const headings = screen
+      .getAllByTestId('stock-category')
+      .map((heading) => heading.textContent)
+
+    expect(headings).toStrictEqual(['Handwerksmaterial'])
+  })
+
+  it('says all items of a storage are left out where it holds items and shows none, and not that it holds none', async () => {
+    await shown({
+      stock: stockOf(
+        [holding('Zwirn', 50, null, null, 'Handwerksmaterial', false)],
+        [holding('Kristall', 240, null, null, 'Edelsteine', false)],
+      ),
+      lastFailure: null,
+    })
+
+    const text = content()
+
+    expect(text).toContain('Stadtlager: alle Gegenstände ausgeblendet')
+    expect(text).toContain('Gildenlager: alle Gegenstände ausgeblendet')
+    expect(text).not.toContain('keine Gegenstände')
+    expect(screen.queryByTestId('stadtlager')).toBeNull()
+  })
+
+  it('tells a storage that holds nothing from one whose items are all left out', async () => {
+    await shown({
+      stock: stockOf(
+        [],
+        [holding('Kristall', 240, null, null, 'Edelsteine', false)],
+      ),
+      lastFailure: null,
+    })
+
+    const text = content()
+
+    expect(text).toContain('Stadtlager: keine Gegenstände')
+    expect(text).toContain('Gildenlager: alle Gegenstände ausgeblendet')
+    expect(text).not.toContain('Stadtlager: alle Gegenstände ausgeblendet')
+    expect(text).not.toContain('Gildenlager: keine Gegenstände')
+  })
+
+  it('keeps an item under its threshold under "Nachkaufen" although the storage leaves it out', async () => {
+    await shown({
+      stock: stockOf(
+        [
+          holding('Eisenbarren', 400, null, null, 'Rohstoffe', false),
+          holding('Salz', 30, null, null, 'Handwerksmaterial'),
+        ],
+        [],
+      ),
+      lastFailure: null,
+      warnings: [warning('Eisenbarren', 400, 600)],
+    })
+
+    const warned = rowsOf('warnings')
+    const listed = rowsOf('stadtlager')
+
+    expect(warned).toStrictEqual([['Eisenbarren', '', '', '400', '600']])
+    expect(listed).toStrictEqual([['Salz', '', '', '30']])
   })
 
   it('shows a failed load as the overview does', async () => {

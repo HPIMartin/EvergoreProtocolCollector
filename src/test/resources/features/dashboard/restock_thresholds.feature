@@ -18,12 +18,12 @@ Feature: Restock thresholds and their warnings
   included. A login reads the warnings through the service's interface for programs, as it reads
   the stock; on the dashboard they stand on the stock page only: neither the admin page nor the
   health report names one, and the operator asks for the health report with the admin key, as "The
-  service's health check: its verdict" says. Where a scenario changes what the game's storages
-  hold after the Background's reading, the collection it names reads the change. Out of scope here:
-  whether anything else outside the stock page tells of a warning, such as a message, which
-  nothing in the service sends; the order of an item's quality beside the same item without one,
-  and of names that differ only in capital letters; and the choice of the items the stock page
-  shows.
+  service's health check: its verdict" says. The choice of the items the storages' tables show
+  leaves the warnings as they are ("What the stock page shows"). Where a scenario changes what
+  the game's storages hold after the Background's reading, the collection it names reads the
+  change. Out of scope here: whether anything else outside the stock page tells of a warning, such
+  as a message, which nothing in the service sends; and the order of an item's quality beside the
+  same item without one, and of names that differ only in capital letters.
 
   Background:
     Given the guild bank ledger holds:

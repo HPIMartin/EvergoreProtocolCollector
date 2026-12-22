@@ -173,6 +173,20 @@ Five top-level folders under `frontend/src/`:
   - `/stock` shows the guild's newest stock (`app/StockView.tsx`): "Stand", "Gildenkasse" and a table
     per storage.
     - The Stadtlager stands before the Gildenlager, each in the order the service serves.
+    - A storage's table shows the holdings whose `shown` is true, each category once as a `tbody`
+      under a heading row (`th scope="rowgroup"` over the four columns, `data-testid`
+      `stock-category`), in the order of the category's first holding, which is the order the
+      service serves (the repository reads the holdings by their row id, the order they were
+      kept in, and the wire keeps it).
+    - A holding with no category (a stock kept before the readings held categories) stands in a
+      `tbody` of its own with no heading.
+    - A storage that holds items and shows none reads „<Lager>: alle Gegenstände ausgeblendet“;
+      one that holds nothing keeps „<Lager>: keine Gegenstände“.
+    - `domain/stock.ts`'s `stockGroupsOf` makes the groups; the page applies no default rule of
+      its own, `shown` is the service's.
+    - „Nachkaufen“ is no part of this: an item left out still warns.
+    - A holding whose `shown` is missing or no boolean, or whose `category` is no text, is a
+      malformed answer.
     - The protocol API's `stock()` reads `/api/v1/stock`, `/api/v1/stock/last-failure` and
       `/api/v1/stock/warnings`.
     - A warning whose quantity is no whole number of at least 0, or whose threshold is no whole
@@ -717,7 +731,7 @@ service's only read surface.
 | `GET /api/v1/thresholds` | Behind a login with the trader role or the admin role (a member's login is answered 403): `{"items": [{item, quality, variant, threshold, shown}]}`, the items the page "Schwellen" offers, `threshold` `null` where none is set, `shown` `true`, `false` or `null` where no storage of the newest stock holds the item; `httpThresholdsApi` reads it, a missing or non-boolean `shown` is a malformed answer (shape: build-run-deploy.md, "HTTP endpoints"). |
 | `PUT /api/v1/thresholds/shown` | Behind the same roles: `{item, quality, variant, shown}`, `shown` a boolean; **204**, or a **400** with `{"refusal": "item-not-in-stock"}`, a bare **400** for an unreadable body, a **415** for a body not sent as JSON; `httpThresholdsApi.setShown` is its client, sending the quality and the variant only where the item has them (shape: build-run-deploy.md, "HTTP endpoints"). |
 | `PUT /api/v1/thresholds` | Behind the same roles: `{item, quality, variant, threshold}`, `threshold` a whole number from 1 to 1,000,000 or `null` to remove; **204**, or a **400** with `{"refusal": "not-a-threshold"}` or `{"refusal": "item-not-offered"}` (shape: build-run-deploy.md, "HTTP endpoints"). |
-| `GET /api/v1/stock` | Behind any login: `{readAt, gildenkasse, holdings}`, `holdings` `[{storage, item, quality, variant, category, quantity, shown}]`; `category` is the heading the game lists the item under, left out for a holding of a reading kept before the service read categories, `shown` whether the stock page shows the holding, and `holdingFrom` in `api/wire.ts` reads neither yet (shape: build-run-deploy.md, "HTTP endpoints"). |
+| `GET /api/v1/stock` | Behind any login: `{readAt, gildenkasse, holdings}`, `holdings` `[{storage, item, quality, variant, category, quantity, shown}]`; `category` is the heading the game lists the item under, left out for a holding of a reading kept before the service read categories, `shown` whether the stock page shows the holding, always `true` or `false` and for a reading asked for by `at` too; `holdingFrom` in `api/wire.ts` reads both, a missing or non-boolean `shown` or a `category` that is no text is a malformed answer (shape: build-run-deploy.md, "HTTP endpoints"). |
 | `GET /api/v1/stock/warnings` | Behind any login: `{"warnings": [{item, quality, variant, quantity, threshold}]}`, the items of the newest stock under their restock threshold, `quantity` over both storages (shape: build-run-deploy.md, "HTTP endpoints"). |
 | `GET /api/v1/admin/usage` | Behind the admin role like the status; its shape is in build-run-deploy.md, "HTTP endpoints". The API's `adminUsage` asks for it and `usageFrom` in `api/usageWire.ts` reads it into `Usage`. |
 | `POST /api/v1/admin/collection` | Starts a collection by hand, behind the admin role (`startCollection`): 202 accepted; 409 with `{"refusal": "running"}` or `{"refusal": "too-early"}` is thrown as the collection-refused error with that reason (a 409 naming another reason or no JSON is a malformed answer); 401 and 403 as everywhere. Shape in build-run-deploy.md, "HTTP endpoints". |

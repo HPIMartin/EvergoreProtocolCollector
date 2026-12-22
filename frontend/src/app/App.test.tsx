@@ -4026,7 +4026,14 @@ describe('App usage reports of the options of a ledger', () => {
 const STOCK_BODY = JSON.stringify({
   readAt: '2026-01-02T04:00:00Z',
   gildenkasse: 3000,
-  holdings: [{ storage: 'stadtlager', item: 'Eisenbarren', quantity: 1500 }],
+  holdings: [
+    {
+      storage: 'stadtlager',
+      item: 'Eisenbarren',
+      quantity: 1500,
+      shown: true,
+    },
+  ],
 })
 
 const NO_FAILED_READING_BODY = JSON.stringify({ failedAt: null })

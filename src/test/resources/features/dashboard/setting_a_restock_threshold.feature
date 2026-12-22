@@ -6,7 +6,9 @@ Feature: Setting a restock threshold
   page "Schwellen" offers every item of the newest stock reading the stock page shows, so after a
   failed reading those of the older stock, the Stadtlager's and the Gildenlager's together and of
   any category in the game, and every item that holds a threshold, each once, with its threshold;
-  an empty "Schwelle" is an item without a threshold. An item of an older reading that holds no
+  an empty "Schwelle" is an item without a threshold. Beside each item a storage holds, "Zeigen"
+  tells whether the stock page shows it and changes that by itself ("What the stock page shows").
+  An item of an older reading that holds no
   threshold is offered no more, a threshold stays when its item leaves the stock, and an item the
   guild never held gets one once a reading finds it. The page "Schwellen" that "offers exactly"
   some rows offers these and no others, in any order; their order is in "Restock thresholds and
