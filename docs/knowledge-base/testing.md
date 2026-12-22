@@ -1136,7 +1136,7 @@ possible.
 
   ```bash
   ./gradlew test \
-      --tests '*ProductionSnapshotRecomputeCheck*' \
+      --tests ProductionSnapshotRecomputeCheck \
       -DprodSnapshot.check=true -DprodSnapshot.file=temp.sqlite
   ```
 

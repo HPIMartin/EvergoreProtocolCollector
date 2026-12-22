@@ -649,10 +649,12 @@ What this means for a deploy:
 - The rebuild copies every row inside one transaction: it either completes or leaves the database as
   it was. `ProductionSnapshotMigrationCheck` proves that against a copy of the real snapshot and is
   the step to repeat before **every** deploy that carries a new migration:
-  `./gradlew test --tests '*ProductionSnapshotMigrationCheck*' -DprodSnapshot.check=true
-  -DprodSnapshot.file=<snapshot>`. Measured 2026-09-07 on 7,285 bank + 230,084 storage + 169 meta
+  `./gradlew test --tests ProductionSnapshotMigrationCheck -DprodSnapshot.check=true
+  -DprodSnapshot.file=<snapshot> --rerun --no-build-cache`. Measured 2026-09-07 on 7,285 bank + 230,084 storage + 169 meta
   rows: counts unchanged, the SHA-256 over every row of every table identical before and after,
   `V1`/`V2` both recorded successful, a second run a no-op.
+  - The class is named without a `*`: a pattern that ends in one also starts every acceptance
+    scenario.
 - **Budget minutes, not seconds, on a slow mount.** The copy is fsync-heavy: the same rebuild took
   ~1 s on a local disk and **~4 min** on this devcontainer's `/workspaces` bind mount, 4 min 7 s
   inside the container on the same drive, and **2.2 s** on the home server's old data disk over the
