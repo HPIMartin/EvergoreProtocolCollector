@@ -14,6 +14,7 @@ All domain types live framework-free under `…/domain` and `…/businessLogic`.
 | **BankEntry** | `businessLogic/banking/BankEntry(date, avatar, int amount, TransferType)` | A bank (gold) transaction. |
 | **StorageEntry** | `businessLogic/storage/StorageEntry(date, avatar, quantity, name, quality, TransferType)` | A storage (item) transaction. |
 | **EvergoreItem** | enum `domain/EvergoreItem` | The **item catalog** (see below). The heart of the value logic. |
+| **ExactGold** | record `domain/ExactGold(long thousandths)` | An amount of gold counted in whole thousandths. Its arithmetic is exact and refuses an overflow and a percentage that ends between two thousandths with an `ArithmeticException`; `inWholeGold()` rounds a half away from zero. |
 | **MetaInformation / MetaInformationKey** | `businessLogic/metaInformation/*` | Typed key/value store for computed results & the collection timestamp (`last_updated_at`). |
 
 ## Parser characterization pins (author-confirmed)
