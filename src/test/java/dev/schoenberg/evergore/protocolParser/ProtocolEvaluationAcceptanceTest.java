@@ -5,7 +5,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -35,8 +34,7 @@ import dev.schoenberg.evergore.protocolParser.dataExtraction.PostCollectionHook;
 import dev.schoenberg.evergore.protocolParser.database.PreDatabaseConnectionHook;
 import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
 
-import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.APP_ZONE;
-import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getLastUpdatedKey;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getLastUpdatedAtKey;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStoragePlacement;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawl;
 import static dev.schoenberg.evergore.protocolParser.helper.exceptionWrapper.ExceptionWrapper.silentThrow;
@@ -117,12 +115,10 @@ class ProtocolEvaluationAcceptanceTest {
 	}
 
 	@Test
-	void lastUpdatedReadBackInTheApplicationZoneIsTheStoredWallClockTime() {
+	void lastUpdatedIsTheStoredInstantOfTheCompletedRun() {
 		String lastUpdated = lastUpdatedOfAdminStatus();
 
-		LocalDateTime inApplicationZone = Instant.parse(lastUpdated).atZone(APP_ZONE).toLocalDateTime();
-
-		assertThat(inApplicationZone).isEqualTo(storedLastUpdated());
+		assertThat(Instant.parse(lastUpdated)).isEqualTo(storedLastUpdated());
 	}
 
 	@Test
@@ -342,8 +338,8 @@ class ProtocolEvaluationAcceptanceTest {
 		return new JSONObject(get("/api/v1/admin/status").getBody()).getString("lastUpdated");
 	}
 
-	private LocalDateTime storedLastUpdated() {
-		return server.getApplicationContext().getBean(MetaInformationRepository.class).snapshot().get(getLastUpdatedKey()).orElseThrow();
+	private Instant storedLastUpdated() {
+		return server.getApplicationContext().getBean(MetaInformationRepository.class).snapshot().get(getLastUpdatedAtKey()).orElseThrow();
 	}
 
 	private static List<Integer> valuesOf(String field, String body) {

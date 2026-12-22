@@ -15,7 +15,6 @@ import static dev.schoenberg.evergore.protocolParser.database.SortColumn.of;
 import static dev.schoenberg.evergore.protocolParser.database.storage.StorageDatabaseEntry.NAME_COLUMN;
 import static dev.schoenberg.evergore.protocolParser.database.storage.StorageDatabaseEntry.QUALITY_COLUMN;
 import static dev.schoenberg.evergore.protocolParser.database.storage.StorageDatabaseEntry.QUANTITY_COLUMN;
-import static java.sql.Timestamp.from;
 
 public class StorageDatabaseRepository extends LedgerDatabaseRepository<StorageEntry, StorageDatabaseEntry, StorageSortKey> implements StorageRepository {
 	public StorageDatabaseRepository(SqliteDatabase database) {
@@ -41,6 +40,6 @@ public class StorageDatabaseRepository extends LedgerDatabaseRepository<StorageE
 
 	@Override
 	protected StorageDatabaseEntry toRow(StorageEntry entry) {
-		return new StorageDatabaseEntry(from(entry.timeStamp()), entry.avatar(), entry.quantity(), entry.name(), entry.quality(), storedFormOf(entry.type()));
+		return new StorageDatabaseEntry(entry.timeStamp(), entry.avatar(), entry.quantity(), entry.name(), entry.quality(), storedFormOf(entry.type()));
 	}
 }

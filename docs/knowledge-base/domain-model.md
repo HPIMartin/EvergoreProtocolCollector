@@ -14,7 +14,7 @@ All domain types live framework-free under `…/domain` and `…/businessLogic`.
 | **BankEntry** | `businessLogic/banking/BankEntry(date, avatar, int amount, TransferType)` | A bank (gold) transaction. |
 | **StorageEntry** | `businessLogic/storage/StorageEntry(date, avatar, quantity, name, quality, TransferType)` | A storage (item) transaction. |
 | **EvergoreItem** | enum `domain/EvergoreItem` | The **item catalog** (see below). The heart of the value logic. |
-| **MetaInformation / MetaInformationKey** | `businessLogic/metaInformation/*` | Typed key/value store for computed results & the collection timestamp (`last_updated_at`, with its Berlin-text twin `last_updated`). |
+| **MetaInformation / MetaInformationKey** | `businessLogic/metaInformation/*` | Typed key/value store for computed results & the collection timestamp (`last_updated_at`). |
 
 ## Parser characterization pins (author-confirmed)
 
@@ -390,23 +390,15 @@ per avatar, sums start at **zero** and aggregate over **every stored entry** for
   2026-09-03). `/health` names the avatar for the operator, and the row itself carries the second consequence: it
   states that its sums are older than the last collection, and from when they are
   ([frontend.md](frontend.md)).
-- The `last_updated` key records **when data was last collected from the game**, not how complete the
+- The `last_updated_at` key records **when data was last collected from the game**, not how complete the
   recompute was (author clarification 2026-09-03). It is part of the same batch, derived from the
   same instant the per-avatar recompute keys carry, and is written on **every** run that completed, including one in which
   an avatar failed: a scrape happened either way. It is an operator's datum rather than a per-row
   freshness claim; "how current is this member's row" is answered by that row's own
   `sums_recomputed_at_<avatar>` instant, and "when did the member last move something" by its two
-  **last-activity** columns. Its instant twin `last_updated_at` is what `/api/v1/admin/status`
-  serves (below), not the overview.
-- That moment is stored twice, and every run writes both:
-  - `last_updated_at`, the run's instant cut to the minute as epoch millis, which the admin status
-    serves;
-  - `last_updated`, the same minute as Berlin wall-clock text (`dd.MM.yyyy HH:mm`), which a release
-    before `V4` reads and writes too.
-- Every start fills `last_updated_at` from `last_updated` when it is missing, unreadable or names
-  another minute, as after a release before `V4` ran:
-  - in the hour the clocks go back that fill takes the earlier pass, the one such a release serves;
-  - a `last_updated` that names no minute is logged and left alone.
+  **last-activity** columns.
+  - It holds the run's instant cut to the minute, as epoch millis.
+  - `/api/v1/admin/status` serves it, the overview does not.
 - The `sums_recomputed_at_<avatar>` key records **when that avatar's stored sums were last
   recomputed**, as **epoch millis**, written in the same batch as his four sums. An
   avatar whose recompute fails keeps the instant of the last run that reached him, and one no run
@@ -425,8 +417,8 @@ per avatar, sums start at **zero** and aggregate over **every stored entry** for
   per-avatar guard; the avatar's next successful recompute overwrites such a sum, and until then the
   overview, which reads every stored sum, cannot be served. "Older than the last collection" is
   decidable server-side as "older than the newest of these keys among the avatars whose sums are
-  stored", with no second run-level key to keep in step. Neither the comparison nor the seed reads `last_updated`, whose Berlin minute reads twice in the
-  hour the clocks go back.
+  stored", with no second run-level key to keep in step. Neither the comparison nor the seed reads `last_updated_at`, which is cut to the
+  minute.
 
 This makes evaluation **idempotent** (a second run yields identical sums) and **self-healing per
 avatar**: a failing avatar's own sums are withheld and recomputed cleanly on the next run that

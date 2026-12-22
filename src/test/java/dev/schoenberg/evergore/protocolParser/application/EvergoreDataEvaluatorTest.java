@@ -2,7 +2,6 @@ package dev.schoenberg.evergore.protocolParser.application;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -39,7 +38,6 @@ import static dev.schoenberg.evergore.protocolParser.businessLogic.base.Transfer
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankPlacement;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawl;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getLastUpdatedAtKey;
-import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getLastUpdatedKey;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageCraftSubsidy;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageDonation;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStoragePlacement;
@@ -134,7 +132,7 @@ class EvergoreDataEvaluatorTest {
 						getBankWithdrawl(STORAGE_ONLY_AVATAR).id, getStoragePlacement(STORAGE_ONLY_AVATAR).id, getStorageWithdrawl(STORAGE_ONLY_AVATAR).id,
 						getSumsRecomputedAt(STORAGE_ONLY_AVATAR).id, getStorageDonation(AVATAR).id, getStorageDonation(BANK_ONLY_AVATAR).id,
 						getStorageDonation(STORAGE_ONLY_AVATAR).id, getStorageCraftSubsidy(AVATAR).id, getStorageCraftSubsidy(BANK_ONLY_AVATAR).id,
-						getStorageCraftSubsidy(STORAGE_ONLY_AVATAR).id, getLastUpdatedKey().id, getLastUpdatedAtKey().id);
+						getStorageCraftSubsidy(STORAGE_ONLY_AVATAR).id, getLastUpdatedAtKey().id);
 	}
 
 	@Test
@@ -361,7 +359,6 @@ class EvergoreDataEvaluatorTest {
 	void seedsAcrossTheSecondPassOfTheBerlinFallBackHourWithoutLosingThatHour() {
 		Instant secondPassOfTheFallBack = Instant.parse("2025-10-26T01:30:00Z");
 		metaRepo.put(getSumsRecomputedAt(AVATAR), secondPassOfTheFallBack);
-		metaRepo.put(getLastUpdatedKey(), LocalDateTime.ofInstant(secondPassOfTheFallBack, APP_ZONE));
 		storedSums(AVATAR);
 		storedSums(UNREADABLE_AVATAR);
 		bankRepo.seedAvatars(List.of(AVATAR, UNREADABLE_AVATAR));
@@ -765,7 +762,7 @@ class EvergoreDataEvaluatorTest {
 
 		assertThat(flakyEvaluator.evaluateData().failedAvatarNames()).containsExactly(AVATAR);
 
-		assertThat(metaRepo.<LocalDateTime>get(getLastUpdatedKey())).contains(LocalDateTime.ofInstant(FIXED_NOW, ZoneOffset.UTC));
+		assertThat(metaRepo.<Instant>get(getLastUpdatedAtKey())).contains(FIXED_NOW);
 	}
 
 	@Test
@@ -784,20 +781,7 @@ class EvergoreDataEvaluatorTest {
 	}
 
 	@Test
-	void writesLastUpdatedInBerlinWallClockNotUtcAfterASuccessfulRun() {
-		Instant nearMidnightUtc = Instant.parse("2026-06-21T23:30:00Z");
-		tested = new EvergoreDataEvaluator(metaRepo, storageRepo, bankRepo, new KnownAvatars(bankRepo, storageRepo), shownMovements, Clock.fixed(nearMidnightUtc, APP_ZONE),
-				logger);
-		bankRepo.seedAvatars(List.of());
-		storageRepo.seedAvatars(List.of());
-
-		tested.evaluateData();
-
-		assertThat(metaRepo.<LocalDateTime>get(getLastUpdatedKey())).contains(LocalDateTime.of(2026, 6, 22, 1, 30));
-	}
-
-	@Test
-	void writesTheRunsInstantToTheMinuteBesideItsBerlinWallClock() {
+	void writesTheRunsInstantToTheMinute() {
 		Instant inTheSecondPassOfTwoThirty = Instant.parse("2026-10-25T01:30:20Z");
 		tested = new EvergoreDataEvaluator(metaRepo, storageRepo, bankRepo, new KnownAvatars(bankRepo, storageRepo), shownMovements,
 				Clock.fixed(inTheSecondPassOfTwoThirty, APP_ZONE), logger);
@@ -807,7 +791,6 @@ class EvergoreDataEvaluatorTest {
 		tested.evaluateData();
 
 		assertThat(metaRepo.<Instant>get(getLastUpdatedAtKey())).contains(Instant.parse("2026-10-25T01:30:00Z"));
-		assertThat(metaRepo.<LocalDateTime>get(getLastUpdatedKey())).contains(LocalDateTime.of(2026, 10, 25, 2, 30));
 	}
 
 	@Test

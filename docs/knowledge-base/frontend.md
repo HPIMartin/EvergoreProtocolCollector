@@ -798,8 +798,6 @@ service's only read surface.
   ([dev-environment.md](dev-environment.md), "JDK version (upgrade procedure)").
 - **`/api/v1/admin/status`'s `lastUpdated` is the recompute's instant cut to the minute**, also
   inside the hour the clocks go back.
-  - After a release before `V4` recomputed in the second pass of that hour, the start fills it with
-    the first pass ([domain-model.md](domain-model.md)).
 - **Timestamps** are ISO-8601 UTC and **`transferType`** is one of `DEPOSIT` / `WITHDRAWAL`; the
   client localizes both. The wire names come from `TransferTypeWireNames`, a visitor over the domain
   enum, so the German domain constants (`EINLAGERUNG`/`ENTNAHME`) never reach the contract and stay

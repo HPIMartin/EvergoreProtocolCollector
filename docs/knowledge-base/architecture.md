@@ -36,7 +36,7 @@
    EvergoreDataEvaluator.evaluateData()
         │  per avatar, full recompute from ALL stored entries (no cutoff): sum bank + value storage
         │  (TransferType visitor + EvergoreItem); overwrites MetaInformationRepository
-        │  a failing avatar is caught, named and skipped; last_updated stamped on every completed run
+        │  a failing avatar is caught, named and skipped; last_updated_at stamped on every completed run
         ▼
    LastRunStatus.recordSuccessfulRecompute(when, EvaluationResult)  (one atomic snapshot)
    (recompute failure ▶ recordRecomputeFailure(...), rethrown)   (monitoring seam)
@@ -359,7 +359,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
 - **Business logic (framework-free):** ports `BankRepository` and `StorageRepository` (each the
   generic `base/LedgerRepository` over its entry record, declaring nothing of its own),
   `MetaInformationRepository` · records `BankEntry`, `StorageEntry`, `MetaInformation` ·
-  `TransferType` + visitor · `MetaInformationKey` (typed: `DateTimeKey`/`InstantKey`/`LongKey`/
+  `TransferType` + visitor · `MetaInformationKey` (typed: `InstantKey`/`LongKey`/
   `DoubleKey`) · `contribution/{Contribution,AvatarContribution,AvatarContributions}` (the four
   ledger sums, their net and the guild total, assembled per known avatar) ·
   `account/{PasswordRule,PasswordRefusal}` (what a chosen password must hold, judged in the NFC form
@@ -375,27 +375,23 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   - both ledger ports answer `latestTimestampPerAvatar()` with **one grouped query** per ledger
     (`MAX(timeStampEpochMillis) GROUP BY avatar`), so the overview materializes one row per avatar instead of
     one per ledger entry;
-  - both ledgers carry an index on `(avatar, timeStampEpochMillis)` (migration `V4`), which serves this query
+  - both ledgers carry an index on `(avatar, timeStampEpochMillis)` (migration `V13`), which serves this query
     as a covering index and the per-avatar page and count as an index search, so none of the three
     scans the table;
   - `contribution/ActivityLine` draws the overview's 30-day line from those two maps (the newest
     activity of any avatar, less 30 calendar days on the Berlin clock, `Constants.APP_ZONE`, so a
     change of summer time moves no one across the line) and answers per avatar whether it is active; the overview
     serves the answer as `active`;
-  - the domain types are real instants, so nothing here reintroduces
-    `MetaInformationKey.DateTimeKey`'s ambiguity and the ledger times stay out of the meta store;
-  - a ledger row stores its time twice, whatever the JVM's zone:
-    - `timeStampEpochMillis`, the instant in milliseconds since the epoch;
-    - `timeStamp`, the same moment as text in UTC with its milliseconds padded to six digits
-      (`UtcDateStringType`);
-      - why: a release before `V4` reads and writes that text, so it can still run on the file;
-    - every read, the ingest window, the sort, the latest movement and the entry itself, takes the
-      instant;
-    - the text's `(avatar, timeStamp)` index (migration `V3`) stays for a release before `V4`.
+  - the domain types are real instants, so both passes of the hour the clocks go back stay apart;
+  - the ledger times stay out of the meta store;
+  - a ledger row stores its time once, as `timeStampEpochMillis`, the instant in milliseconds since
+    the epoch;
+  - every read, the ingest window, the sort, the latest movement and the entry itself, takes that
+    instant.
 - **The service runs in any time zone:**
   - no code reads the JVM's default zone;
-  - the meta store's minute is in `Constants.APP_ZONE`, beside its instant;
-  - the game's own times are read in `Constants.APP_ZONE` too.
+  - the meta store keeps the moment of the last run as an instant;
+  - the game's own times are read in `Constants.APP_ZONE`.
 - **Domain (framework-free):** `Entry`, `Item`, `EvergoreItem` (catalog + value math).
 - **REST** (what each endpoint answers: [build-run-deploy.md](build-run-deploy.md), "HTTP
   endpoints"; the JSON contract: [frontend.md](frontend.md)):
@@ -769,10 +765,10 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
       line, is never read as an escape, and never turns the text around;
     - every log line that carries a value from a request, the game or the store writes it through it:
       the avatar of a ledger request, the path and the browser of a request, the headline and the
-      item line of a protocol entry, an item name, an avatar whose sums cannot be recomputed, the
-      reason of a failed login to the game and a stored `last_updated` that names no minute;
+      item line of a protocol entry, an item name, an avatar whose sums cannot be recomputed and the
+      reason of a failed login to the game;
     - the message of an exception the log prints carries such a value only through it too: the
-      avatar of a ledger row without its instant, the unknown transfer type a row holds and the
+      unknown transfer type a row holds and the
       reason of a failed login to the game, which `SeleniumGameSessions` throws as a
       `GameSessionFailed` with the quoted reason and without the game's own exception as its
       cause (the trace of that exception is lost, its text is in the quoted reason; author

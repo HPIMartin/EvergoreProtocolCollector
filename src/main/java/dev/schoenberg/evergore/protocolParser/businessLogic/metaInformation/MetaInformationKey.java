@@ -1,18 +1,13 @@
 package dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
 import static java.lang.Double.parseDouble;
 import static java.lang.Long.parseLong;
 import static java.lang.String.valueOf;
 import static java.time.Instant.ofEpochMilli;
-import static java.time.LocalDateTime.parse;
-import static java.time.format.DateTimeFormatter.ofPattern;
 
 public abstract class MetaInformationKey<T> {
-	private static final DateTimeKey LAST_UPDATED = new DateTimeKey("last_updated");
 	private static final InstantKey LAST_UPDATED_AT = new InstantKey("last_updated_at");
 	private static final InstantKey LEGACY_MOVEMENTS_UNTIL = new InstantKey("legacy_movements_until");
 
@@ -25,10 +20,6 @@ public abstract class MetaInformationKey<T> {
 	public abstract String serialize(T value);
 
 	public abstract T deserialize(String raw);
-
-	public static MetaInformationKey<LocalDateTime> getLastUpdatedKey() {
-		return LAST_UPDATED;
-	}
 
 	public static MetaInformationKey<Instant> getLastUpdatedAtKey() {
 		return LAST_UPDATED_AT;
@@ -64,24 +55,6 @@ public abstract class MetaInformationKey<T> {
 
 	public static MetaInformationKey<Instant> getSumsRecomputedAt(String avatar) {
 		return new InstantKey("sums_recomputed_at_" + avatar);
-	}
-
-	private static class DateTimeKey extends MetaInformationKey<LocalDateTime> {
-		private static final DateTimeFormatter DATE_TIME_PATTERN = ofPattern("dd.MM.yyyy HH:mm");
-
-		private DateTimeKey(String id) {
-			super(id);
-		}
-
-		@Override
-		public String serialize(LocalDateTime value) {
-			return value.format(DATE_TIME_PATTERN);
-		}
-
-		@Override
-		public LocalDateTime deserialize(String raw) {
-			return parse(raw, DATE_TIME_PATTERN);
-		}
 	}
 
 	private static class InstantKey extends MetaInformationKey<Instant> {

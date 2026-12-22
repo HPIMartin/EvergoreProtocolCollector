@@ -1,6 +1,6 @@
 package dev.schoenberg.evergore.protocolParser.database.bank;
 
-import java.util.Date;
+import java.time.Instant;
 
 import com.j256.ormlite.field.DatabaseField;
 import com.j256.ormlite.table.DatabaseTable;
@@ -15,7 +15,7 @@ public class BankDatabaseEntry extends LedgerDatabaseEntry {
 	@DatabaseField(columnName = AMOUNT_COLUMN, canBeNull = false, throwIfNull = true)
 	public int amount;
 
-	public BankDatabaseEntry(Date timeStamp, String avatar, int amount, String type) {
+	public BankDatabaseEntry(Instant timeStamp, String avatar, int amount, String type) {
 		super(timeStamp, avatar, type);
 		this.amount = amount;
 	}

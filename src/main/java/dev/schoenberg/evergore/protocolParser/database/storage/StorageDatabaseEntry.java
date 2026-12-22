@@ -1,6 +1,6 @@
 package dev.schoenberg.evergore.protocolParser.database.storage;
 
-import java.util.Date;
+import java.time.Instant;
 
 import com.j256.ormlite.field.DatabaseField;
 import com.j256.ormlite.table.DatabaseTable;
@@ -23,7 +23,7 @@ public class StorageDatabaseEntry extends LedgerDatabaseEntry {
 	@DatabaseField(columnName = QUALITY_COLUMN, canBeNull = false, throwIfNull = true)
 	public int quality;
 
-	public StorageDatabaseEntry(Date timeStamp, String avatar, int quantity, String name, int quality, String type) {
+	public StorageDatabaseEntry(Instant timeStamp, String avatar, int quantity, String name, int quality, String type) {
 		super(timeStamp, avatar, type);
 		this.quantity = quantity;
 		this.name = name;

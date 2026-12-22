@@ -159,24 +159,27 @@
   - the `release/` Python test paths the dossier check counts as tests;
   - the project's own `gate/authentication-surface` read against the repository.
 
-### Instants beside their text
+### The drop of the timestamp texts
 
-- `UtcDateStringTypeTest` writes UTC with the milliseconds as six ASCII digits:
-  - in a zone with summer time;
-  - under a locale with digits of its own (`fa-IR`).
-- `UtcDateStringTypeTest` reads:
-  - the six-digit fraction as milliseconds;
-  - a text without a fraction as whole seconds;
-  - a text before the epoch.
-- `LedgerReadsTheInstantTest`: a row without its instant fails the read with a message naming the
-  row.
-- `DatabaseMigrationTest`, the fill of `last_updated_at`:
-  - a stored `last_updated` gets the instant its Berlin minute names when `last_updated_at` is
-    missing, unreadable or names another minute;
-  - in the hour the clocks go back the fill takes the earlier pass;
-  - an instant in the second pass that names the same minute stays;
-    - a fill comparing against the earlier pass fails it;
-  - a `last_updated` that names no minute is logged and leaves `last_updated_at` alone.
+`V13` drops the `timeStamp` text of both ledgers and the Berlin minute `last_updated`.
+`DatabaseMigrationTest` pins:
+
+- a ledger row keeps its stored instant;
+- a ledger row without one gets the instant its text names, the six-digit fraction read as
+  milliseconds (`.000123` as 123 ms);
+- both ledgers keep their key;
+- both ledgers keep their rows in the order they were stored;
+  - why: a read without a sort takes rows of one instant in that order, and the recompute adds its
+    `double` sums as they are read;
+- a ledger text that names no instant aborts the migration and leaves the database as it was;
+- a `last_updated_at` that names the minute `last_updated` holds stays, also in the second pass of
+  the hour the clocks go back;
+- one that is missing, unreadable or names another minute becomes the instant that minute names, in
+  the hour the clocks go back that of the first pass;
+  - the cases stand at both changes of summer time, in 2030 and 2027 too, where the last day of
+    March and of October is a Sunday;
+- a `last_updated` that names no minute, or a day or an hour that does not exist, goes and leaves
+  `last_updated_at` alone.
 
 ## Boot-signal seam
 
@@ -575,7 +578,7 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
 ## Coverage map
 
 **Has tests:** `EvergoreItem` (value math per item kind **plus** two all-items golden-master rules over the whole catalog) · `MetaInformation` (serialization) ·
-`EntryFactory` / `EntityParser` (the parsing contract: headline→entry, type mapping, quality defaulting, `+1` merging, quantity merging, `Impressum` terminator, malformed/out-of-range dates) · `EvergoreDataEvaluator` (bank aggregation, storage valuation, unknown item fallback + per-occurrence counting, full-recompute overwrite + idempotence + failed-run self-heal, avatar union, Berlin wall-clock `last_updated`) ·
+`EntryFactory` / `EntityParser` (the parsing contract: headline→entry, type mapping, quality defaulting, `+1` merging, quantity merging, `Impressum` terminator, malformed/out-of-range dates) · `EvergoreDataEvaluator` (bank aggregation, storage valuation, unknown item fallback + per-occurrence counting, full-recompute overwrite + idempotence + failed-run self-heal, avatar union, `last_updated_at` to the minute) ·
 `EvergoreDataExtractor` (parse→persist pipeline, window dedup via `getAllSince(min scraped timestamp)`: heals a still-visible entry missing from the database, no-duplicate + surplus-only dedup, oldest-first ingest) ·
 `BankDatabaseRepository` / `StorageDatabaseRepository` (`getAllSince` inclusive boundary, `getAllFor(avatar)` materialised on return, every read leaving nothing open, `countFor` per avatar, one commit per `add`, a file database) · `SqliteDatabase` (a commit SQLite refuses and a rollback SQLite makes itself leave no transaction and none of the rows, a transaction takes the write lock when it begins) ·
 the **evaluate→overview pipeline end-to-end** via `ProtocolEvaluationAcceptanceTest` (the JSON contract byte-exact, plus its paging and error cases) ·
@@ -1090,7 +1093,7 @@ not committed.
 | item name ascending | 26.3 ms | 158.8 ms | 186.9 ms (max 214.6 ms) |
 | item name descending | 23.6 ms | 159.1 ms | 185.9 ms (max 269.7 ms) |
 
-- Every order reads by the index (`SEARCH … USING INDEX storageEntries_avatar_timeStamp_idx`).
+- At `V3` every order reads by the index (`SEARCH … USING INDEX storageEntries_avatar_timeStamp_idx`).
 - The default order adds `USE TEMP B-TREE FOR RIGHT PART OF ORDER BY` for the `id`.
 - Every other column adds `USE TEMP B-TREE FOR ORDER BY`.
 - `0.2.0`'s page at `V2` is a `SCAN` of the whole table plus a temp B-tree, which is why its first

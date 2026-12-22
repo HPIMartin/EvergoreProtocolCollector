@@ -8,6 +8,7 @@ import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import dev.schoenberg.evergore.protocolParser.LoggerSpy;
 import dev.schoenberg.evergore.protocolParser.businessLogic.usage.UsageKind;
@@ -33,8 +35,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 class DatabaseMigrationTest {
-	private static final String RIGHT_TO_LEFT_OVERRIDE = String.valueOf((char) 0x202e);
 	private static final Path DB = Paths.get("build/tmp/test/migrationTest.sqlite");
+	private static final String BEFORE_THE_TEXTS_WENT = "12";
 
 	private static final String LAX_BANK = "CREATE TABLE `bankEntries` (`id` VARCHAR , `timeStamp` VARCHAR , `avatar` VARCHAR , `amount` INTEGER , `type` VARCHAR , PRIMARY KEY (`id`) )";
 	private static final String LAX_STORAGE = "CREATE TABLE `storageEntries` (`id` VARCHAR , `timeStamp` VARCHAR , `avatar` VARCHAR , `quantity` INTEGER , `name` VARCHAR , `quality` INTEGER , `type` VARCHAR , PRIMARY KEY (`id`) )";
@@ -307,9 +309,9 @@ class DatabaseMigrationTest {
 	void anEmptyDatabaseRefusesANullInEveryLedgerColumn() {
 		migrate();
 
-		assertRejectsNullInEveryColumn("bankEntries", "id, timeStamp, avatar, amount, type", List.of("'x'", "'2024-06-01 13:37:00.000000'", "'Aurora'", "1", "'EINLAGERUNG'"));
-		assertRejectsNullInEveryColumn("storageEntries", "id, timeStamp, avatar, quantity, name, quality, type",
-				List.of("'x'", "'2024-06-01 13:37:00.000000'", "'Aurora'", "1", "'Drachenhaut'", "80", "'EINLAGERUNG'"));
+		assertRejectsNullInEveryColumn("bankEntries", "id, timeStampEpochMillis, avatar, amount, type", List.of("'x'", "1717249020000", "'Aurora'", "1", "'EINLAGERUNG'"));
+		assertRejectsNullInEveryColumn("storageEntries", "id, timeStampEpochMillis, avatar, quantity, name, quality, type",
+				List.of("'x'", "1717249020000", "'Aurora'", "1", "'Drachenhaut'", "80", "'EINLAGERUNG'"));
 		assertRejectsNullInEveryColumn("metaInformation", "key, value", List.of("'k'", "'v'"));
 	}
 
@@ -318,12 +320,11 @@ class DatabaseMigrationTest {
 		createLaxSchema();
 		execute("INSERT INTO bankEntries VALUES ('a', '2024-06-01 13:37:00.000000', 'Aurora', 1000, 'EINLAGERUNG')");
 		execute("INSERT INTO storageEntries VALUES ('s', '2024-06-02 08:00:00.000000', 'Boreas', 3, 'Drachenhaut', 80, 'AUSLAGERUNG')");
-		execute("INSERT INTO metaInformation VALUES ('lastUpdated', '2024-06-02 09:00:00')");
-		List<String> before = allRows();
+		execute("INSERT INTO metaInformation VALUES ('bank_placement_Aurora', '1000')");
 
 		migrate();
 
-		assertThat(allRows()).isEqualTo(before);
+		assertThat(allRows()).containsExactly("a|1717249020000|Aurora|1000|EINLAGERUNG|", "s|1717315200000|Boreas|3|Drachenhaut|80|AUSLAGERUNG|", "bank_placement_Aurora|1000|");
 	}
 
 	@Test
@@ -487,7 +488,7 @@ class DatabaseMigrationTest {
 
 		migrate();
 
-		assertThatThrownBy(() -> execute("INSERT INTO bankEntries (id, timeStamp, avatar, amount, type) VALUES ('b', NULL, 'Boreas', 1, 'EINLAGERUNG')"))
+		assertThatThrownBy(() -> execute("INSERT INTO bankEntries (id, timeStampEpochMillis, avatar, amount, type) VALUES ('b', NULL, 'Boreas', 1, 'EINLAGERUNG')"))
 				.hasMessageContaining("NOT NULL constraint failed");
 	}
 
@@ -501,7 +502,7 @@ class DatabaseMigrationTest {
 		migrate();
 
 		assertThat(allRows()).isEqualTo(afterFirst);
-		assertThatThrownBy(() -> execute("INSERT INTO bankEntries (id, timeStamp, avatar, amount, type) VALUES ('b', NULL, 'Boreas', 1, 'EINLAGERUNG')"))
+		assertThatThrownBy(() -> execute("INSERT INTO bankEntries (id, timeStampEpochMillis, avatar, amount, type) VALUES ('b', NULL, 'Boreas', 1, 'EINLAGERUNG')"))
 				.hasMessageContaining("NOT NULL constraint failed");
 	}
 
@@ -514,7 +515,7 @@ class DatabaseMigrationTest {
 		migrate();
 
 		assertThat(tableNames()).contains("bankEntries", "storageEntries", "metaInformation");
-		assertThat(allRows()).containsExactly("a|2024-06-01 13:37:00.000000|Aurora|1000|EINLAGERUNG|");
+		assertThat(allRows()).containsExactly("a|1717249020000|Aurora|1000|EINLAGERUNG|");
 		assertRejectsNullInEveryColumn("metaInformation", "key, value", List.of("'k'", "'v'"));
 	}
 
@@ -539,12 +540,12 @@ class DatabaseMigrationTest {
 		assertThatThrownBy(this::migrate).hasMessageContaining("NOT NULL constraint failed");
 
 		assertThat(tableNames()).containsExactlyInAnyOrder("bankEntries", "flyway_schema_history", "metaInformation", "storageEntries");
-		assertThat(allRows()).containsExactly("a|null|Aurora|1000|EINLAGERUNG|");
+		assertThat(bankRowsWithTheirText()).containsExactly("a|null|Aurora|1000|EINLAGERUNG|");
 
 		execute("UPDATE bankEntries SET timeStamp = '2024-06-01 13:37:00.000000' WHERE id = 'a'");
 		migrate();
 
-		assertThat(allRows()).containsExactly("a|2024-06-01 13:37:00.000000|Aurora|1000|EINLAGERUNG|");
+		assertThat(allRows()).containsExactly("a|1717249020000|Aurora|1000|EINLAGERUNG|");
 	}
 
 	@ParameterizedTest
@@ -584,11 +585,10 @@ class DatabaseMigrationTest {
 
 		assertThat(indexColumns())
 				.containsExactly("account|account_name_key_idx|0|name_key|", "bankEntries|bankEntries_avatar_timeStampEpochMillis_idx|0|avatar|",
-						"bankEntries|bankEntries_avatar_timeStampEpochMillis_idx|1|timeStampEpochMillis|", "bankEntries|bankEntries_avatar_timeStamp_idx|0|avatar|",
-						"bankEntries|bankEntries_avatar_timeStamp_idx|1|timeStamp|", "storageEntries|storageEntries_avatar_timeStampEpochMillis_idx|0|avatar|",
-						"storageEntries|storageEntries_avatar_timeStampEpochMillis_idx|1|timeStampEpochMillis|", "storageEntries|storageEntries_avatar_timeStamp_idx|0|avatar|",
-						"storageEntries|storageEntries_avatar_timeStamp_idx|1|timeStamp|", "usage_record|usage_record_account_key_at_epoch_millis_idx|0|account_key|",
-						"usage_record|usage_record_account_key_at_epoch_millis_idx|1|at_epoch_millis|");
+						"bankEntries|bankEntries_avatar_timeStampEpochMillis_idx|1|timeStampEpochMillis|",
+						"storageEntries|storageEntries_avatar_timeStampEpochMillis_idx|0|avatar|",
+						"storageEntries|storageEntries_avatar_timeStampEpochMillis_idx|1|timeStampEpochMillis|",
+						"usage_record|usage_record_account_key_at_epoch_millis_idx|0|account_key|", "usage_record|usage_record_account_key_at_epoch_millis_idx|1|at_epoch_millis|");
 	}
 
 	@Test
@@ -606,18 +606,61 @@ class DatabaseMigrationTest {
 
 		assertThat(indexColumns())
 				.containsExactly("account|account_name_key_idx|0|name_key|", "bankEntries|bankEntries_avatar_timeStampEpochMillis_idx|0|avatar|",
-						"bankEntries|bankEntries_avatar_timeStampEpochMillis_idx|1|timeStampEpochMillis|", "bankEntries|bankEntries_avatar_timeStamp_idx|0|avatar|",
-						"bankEntries|bankEntries_avatar_timeStamp_idx|1|timeStamp|", "storageEntries|storageEntries_avatar_timeStampEpochMillis_idx|0|avatar|",
-						"storageEntries|storageEntries_avatar_timeStampEpochMillis_idx|1|timeStampEpochMillis|", "storageEntries|storageEntries_avatar_timeStamp_idx|0|avatar|",
-						"storageEntries|storageEntries_avatar_timeStamp_idx|1|timeStamp|", "usage_record|usage_record_account_key_at_epoch_millis_idx|0|account_key|",
-						"usage_record|usage_record_account_key_at_epoch_millis_idx|1|at_epoch_millis|");
+						"bankEntries|bankEntries_avatar_timeStampEpochMillis_idx|1|timeStampEpochMillis|",
+						"storageEntries|storageEntries_avatar_timeStampEpochMillis_idx|0|avatar|",
+						"storageEntries|storageEntries_avatar_timeStampEpochMillis_idx|1|timeStampEpochMillis|",
+						"usage_record|usage_record_account_key_at_epoch_millis_idx|0|account_key|", "usage_record|usage_record_account_key_at_epoch_millis_idx|1|at_epoch_millis|");
+	}
+
+	@Test
+	void anExistingDatabaseLosesTheTimestampTextOfBothLedgers() {
+		migrateTo(BEFORE_THE_TEXTS_WENT);
+
+		migrate();
+
+		assertThat(columnsOf("bankEntries")).containsExactly("id|", "timeStampEpochMillis|", "avatar|", "amount|", "type|");
+		assertThat(columnsOf("storageEntries")).containsExactly("id|", "timeStampEpochMillis|", "avatar|", "quantity|", "name|", "quality|", "type|");
+	}
+
+	@Test
+	void anExistingDatabaseKeepsEveryLedgerRowWithItsInstantInTheOrderItWasStored() {
+		migrateTo(BEFORE_THE_TEXTS_WENT);
+		execute(bankRow("c", "'2026-10-25 01:30:00.000123'", "1792891800123"));
+		execute(bankRow("a", "'2026-10-25 00:30:00.000000'", "1792888200000"));
+		execute(bankRow("b", "'2026-10-25 01:30:00.000123'", "1792891800123"));
+		execute(storageRow("z", "'2026-07-15 12:00:00.000000'", "1784116800000"));
+		execute(storageRow("x", "'2026-01-15 12:00:00.000000'", "1768478400000"));
+		execute(storageRow("y", "'2026-07-15 12:00:00.000000'", "1784116800000"));
+
+		migrate();
+
+		assertThat(dump("SELECT * FROM bankEntries ORDER BY rowid", 5))
+				.containsExactly("c|1792891800123|Aurora|1|Einlagerung|", "a|1792888200000|Aurora|1|Einlagerung|", "b|1792891800123|Aurora|1|Einlagerung|");
+		assertThat(dump("SELECT * FROM storageEntries ORDER BY rowid", 7))
+				.containsExactly("z|1784116800000|Boreas|3|Federn|100|Einlagerung|", "x|1768478400000|Boreas|3|Federn|100|Einlagerung|",
+						"y|1784116800000|Boreas|3|Federn|100|Einlagerung|");
+	}
+
+	@Test
+	void anExistingDatabaseStillRefusesASecondLedgerRowOfOneId() {
+		migrateTo(BEFORE_THE_TEXTS_WENT);
+		execute(bankRow("a", "'2026-10-25 00:30:00.000000'", "1792888200000"));
+		execute(storageRow("s", "'2026-10-25 00:30:00.000000'", "1792888200000"));
+
+		migrate();
+
+		assertThatThrownBy(() -> execute("INSERT INTO bankEntries (id, timeStampEpochMillis, avatar, amount, type) VALUES ('a', 1, 'Boreas', 2, 'Entnahme')"))
+				.hasMessageContaining("UNIQUE constraint failed: bankEntries.id");
+		assertThatThrownBy(
+				() -> execute("INSERT INTO storageEntries (id, timeStampEpochMillis, avatar, quantity, name, quality, type) VALUES ('s', 1, 'Aurora', 1, 'Zwirn', 90, 'Entnahme')"))
+				.hasMessageContaining("UNIQUE constraint failed: storageEntries.id");
 	}
 
 	@Test
 	void aLedgerRowWithoutItsInstantGetsTheInstantItsTextNamesAtTheNextMigration() {
-		migrate();
-		execute("INSERT INTO bankEntries (id, timeStamp, avatar, amount, type) VALUES ('a', '2026-10-25 01:30:00.000123', 'Aurora', 1, 'Einlagerung')");
-		execute("INSERT INTO storageEntries (id, timeStamp, avatar, quantity, name, quality, type) VALUES ('s', '2026-10-25 01:30:00.000123', 'Boreas', 3, 'Federn', 100, 'Einlagerung')");
+		migrateTo(BEFORE_THE_TEXTS_WENT);
+		execute(bankRow("a", "'2026-10-25 01:30:00.000123'", "NULL"));
+		execute(storageRow("s", "'2026-10-25 01:30:00.000123'", "NULL"));
 
 		migrate();
 		List<String> instants = instantsOfBothLedgers();
@@ -627,9 +670,9 @@ class DatabaseMigrationTest {
 
 	@Test
 	void aLedgerRowThatCarriesItsInstantKeepsItAtTheNextMigration() {
-		migrate();
-		execute("INSERT INTO bankEntries (id, timeStamp, timeStampEpochMillis, avatar, amount, type) VALUES ('a', '2026-10-25 01:30:00.000000', 1792888200000, 'Aurora', 1, 'Einlagerung')");
-		execute("INSERT INTO storageEntries (id, timeStamp, timeStampEpochMillis, avatar, quantity, name, quality, type) VALUES ('s', '2026-10-25 01:30:00.000000', 1792888200000, 'Boreas', 3, 'Federn', 100, 'Einlagerung')");
+		migrateTo(BEFORE_THE_TEXTS_WENT);
+		execute(bankRow("a", "'2026-10-25 01:30:00.000000'", "1792888200000"));
+		execute(storageRow("s", "'2026-10-25 01:30:00.000000'", "1792888200000"));
 
 		migrate();
 		List<String> instants = instantsOfBothLedgers();
@@ -638,83 +681,84 @@ class DatabaseMigrationTest {
 	}
 
 	@Test
-	void aStoredLastUpdatedWithoutItsInstantGetsTheInstantItsBerlinMinuteNamesAtTheNextMigration() {
-		migrate();
-		execute("INSERT INTO metaInformation (key, value) VALUES ('last_updated', '15.07.2026 14:00')");
+	void aLedgerTextThatNamesNoInstantAbortsTheMigrationAndLeavesTheDatabaseRetryable() {
+		migrateTo(BEFORE_THE_TEXTS_WENT);
+		execute(bankRow("a", "'2026-10-25 01:30:00.000000'", "NULL"));
+		execute(storageRow("s", "'yesterday'", "NULL"));
 
-		migrate();
-		List<String> instant = dump("SELECT value FROM metaInformation WHERE key = 'last_updated_at'", 1);
+		assertThatThrownBy(this::migrate).hasMessageContaining("NOT NULL constraint failed");
 
-		assertThat(instant).containsExactly("1784116800000|");
+		assertThat(dump("SELECT id, timeStamp FROM bankEntries UNION ALL SELECT id, timeStamp FROM storageEntries", 2))
+				.containsExactly("a|2026-10-25 01:30:00.000000|", "s|yesterday|");
+
+		execute("UPDATE storageEntries SET timeStamp = '2026-10-25 01:30:00.000000' WHERE id = 's'");
+		migrate();
+
+		assertThat(instantsOfBothLedgers()).containsExactly("a|1792891800000|", "s|1792891800000|");
 	}
 
 	@Test
-	void aLastUpdatedInstantThatNoLongerMatchesItsBerlinMinuteIsReplacedAtTheNextMigration() {
-		migrate();
+	void anExistingDatabaseLosesTheBerlinMinuteOfItsLastUpdateAndKeepsEveryOtherStoredValue() {
+		migrateTo(BEFORE_THE_TEXTS_WENT);
 		execute("INSERT INTO metaInformation (key, value) VALUES ('last_updated', '15.07.2026 14:00')");
+		execute("INSERT INTO metaInformation (key, value) VALUES ('last_updated_at', '1784116800000')");
+		execute("INSERT INTO metaInformation (key, value) VALUES ('bank_placement_last_updated', '17')");
+
+		migrate();
+
+		assertThat(storedValues()).containsExactly("bank_placement_last_updated|17|", "last_updated_at|1784116800000|");
+	}
+
+	@ParameterizedTest
+	@CsvSource({"15.07.2026 14:00, 2026-07-15T12:00:00Z", "15.01.2026 14:00, 2026-01-15T13:00:00Z", "01.01.2027 00:30, 2026-12-31T23:30:00Z",
+			"29.03.2026 01:59, 2026-03-29T00:59:00Z", "29.03.2026 03:00, 2026-03-29T01:00:00Z", "31.03.2030 01:59, 2030-03-31T00:59:00Z", "31.03.2030 03:00, 2030-03-31T01:00:00Z",
+			"25.10.2026 01:59, 2026-10-24T23:59:00Z", "25.10.2026 02:00, 2026-10-25T00:00:00Z", "25.10.2026 02:59, 2026-10-25T00:59:00Z", "25.10.2026 03:00, 2026-10-25T02:00:00Z",
+			"31.10.2027 02:59, 2027-10-31T00:59:00Z", "31.10.2027 03:00, 2027-10-31T02:00:00Z"})
+	void aLastUpdateWithoutItsInstantGetsTheInstantItsBerlinMinuteNames(String berlinMinute, Instant instant) {
+		migrateTo(BEFORE_THE_TEXTS_WENT);
+		execute("INSERT INTO metaInformation (key, value) VALUES ('last_updated', '" + berlinMinute + "')");
+
+		migrate();
+
+		assertThat(storedValues()).containsExactly("last_updated_at|" + instant.toEpochMilli() + "|");
+	}
+
+	@ParameterizedTest
+	@CsvSource({"15.07.2026 14:00, 1771156800000, 1784116800000", "15.07.2026 14:00, 1784120400000, 1784116800000", "15.07.2026 14:00, unreadable, 1784116800000",
+			"15.07.2026 14:00, 1784116800000x, 1784116800000", "25.10.2026 01:59, 1792889940000, 1792886340000", "25.10.2026 03:00, 1792897200000, 1792893600000"})
+	void aLastUpdateWhoseInstantNamesAnotherMinuteGetsTheInstantItsBerlinMinuteNames(String berlinMinute, String stored, String instant) {
+		migrateTo(BEFORE_THE_TEXTS_WENT);
+		execute("INSERT INTO metaInformation (key, value) VALUES ('last_updated', '" + berlinMinute + "')");
+		execute("INSERT INTO metaInformation (key, value) VALUES ('last_updated_at', '" + stored + "')");
+
+		migrate();
+
+		assertThat(storedValues()).containsExactly("last_updated_at|" + instant + "|");
+	}
+
+	@ParameterizedTest
+	@CsvSource({"25.10.2026 02:00, 1792890000000", "25.10.2026 02:30, 1792891800000", "25.10.2026 02:59, 1792893540000", "25.10.2026 02:30, 1792891859999",
+			"15.07.2026 14:00, 1784116859999"})
+	void aLastUpdateWhoseInstantNamesItsBerlinMinuteKeepsThatInstant(String berlinMinute, String instant) {
+		migrateTo(BEFORE_THE_TEXTS_WENT);
+		execute("INSERT INTO metaInformation (key, value) VALUES ('last_updated', '" + berlinMinute + "')");
+		execute("INSERT INTO metaInformation (key, value) VALUES ('last_updated_at', '" + instant + "')");
+
+		migrate();
+
+		assertThat(storedValues()).containsExactly("last_updated_at|" + instant + "|");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"2026-07-15T14:00", "15.13.2026 14:00", "15.07.2026 25:00", "15.07.2026 24:00", "31.02.2026 14:00", "15/07/2026 14:00", "15.07.2026 14:00:00", ""})
+	void aLastUpdateThatNamesNoBerlinMinuteGoesAndLeavesItsInstantAlone(String unreadable) {
+		migrateTo(BEFORE_THE_TEXTS_WENT);
+		execute("INSERT INTO metaInformation (key, value) VALUES ('last_updated', '" + unreadable + "')");
 		execute("INSERT INTO metaInformation (key, value) VALUES ('last_updated_at', '1771156800000')");
 
 		migrate();
-		List<String> instant = dump("SELECT value FROM metaInformation WHERE key = 'last_updated_at'", 1);
 
-		assertThat(instant).containsExactly("1784116800000|");
-	}
-
-	@Test
-	void aLastUpdatedInstantInTheSecondPassOfTheHourTheClocksGoBackKeepsIt() {
-		migrate();
-		execute("INSERT INTO metaInformation (key, value) VALUES ('last_updated', '25.10.2026 02:30')");
-		execute("INSERT INTO metaInformation (key, value) VALUES ('last_updated_at', '1792891800000')");
-
-		migrate();
-		List<String> instant = dump("SELECT value FROM metaInformation WHERE key = 'last_updated_at'", 1);
-
-		assertThat(instant).containsExactly("1792891800000|");
-	}
-
-	@Test
-	void aLastUpdatedInTheHourTheClocksGoBackWithoutItsInstantGetsTheFirstPass() {
-		migrate();
-		execute("INSERT INTO metaInformation (key, value) VALUES ('last_updated', '25.10.2026 02:30')");
-
-		migrate();
-		List<String> instant = dump("SELECT value FROM metaInformation WHERE key = 'last_updated_at'", 1);
-
-		assertThat(instant).containsExactly("1792888200000|");
-	}
-
-	@Test
-	void aLastUpdatedInstantThatCannotBeReadIsReplacedAtTheNextMigration() {
-		migrate();
-		execute("INSERT INTO metaInformation (key, value) VALUES ('last_updated', '15.07.2026 14:00')");
-		execute("INSERT INTO metaInformation (key, value) VALUES ('last_updated_at', 'unreadable')");
-
-		migrate();
-		List<String> instant = dump("SELECT value FROM metaInformation WHERE key = 'last_updated_at'", 1);
-
-		assertThat(instant).containsExactly("1784116800000|");
-	}
-
-	@Test
-	void aLastUpdatedThatCannotBeReadIsLoggedAndLeftAloneAtTheNextMigration() {
-		migrate();
-		execute("INSERT INTO metaInformation (key, value) VALUES ('last_updated', '2026-07-15T14:00')");
-
-		migrate();
-		List<String> instant = dump("SELECT value FROM metaInformation WHERE key = 'last_updated_at'", 1);
-
-		assertThat(instant).isEmpty();
-		assertThat(logger.warnMessages()).contains("The stored last_updated \"2026-07-15T14:00\" names no Berlin minute, so last_updated_at is left as it is");
-	}
-
-	@Test
-	void aLastUpdatedWithATurnedAroundTextIsLoggedQuotedAndEscaped() {
-		migrate();
-		execute("INSERT INTO metaInformation (key, value) VALUES ('last_updated', '2026-07-15T14:00" + RIGHT_TO_LEFT_OVERRIDE + "')");
-
-		migrate();
-
-		assertThat(logger.warnMessages()).contains("The stored last_updated \"2026-07-15T14:00\\u202e\" names no Berlin minute, so last_updated_at is left as it is");
+		assertThat(storedValues()).containsExactly("last_updated_at|1771156800000|");
 	}
 
 	@Test
@@ -773,6 +817,16 @@ class DatabaseMigrationTest {
 		return insert + " VALUES (1, 'Aurora', 1, 'Kristall-Schwert (Plan)', 100, '" + type + "')";
 	}
 
+	private static String bankRow(String id, String text, String instant) {
+		return "INSERT INTO bankEntries (id, timeStamp, timeStampEpochMillis, avatar, amount, type) VALUES ('" + id + "', " + text + ", " + instant
+				+ ", 'Aurora', 1, 'Einlagerung')";
+	}
+
+	private static String storageRow(String id, String text, String instant) {
+		return "INSERT INTO storageEntries (id, timeStamp, timeStampEpochMillis, avatar, quantity, name, quality, type) VALUES ('" + id + "', " + text + ", " + instant
+				+ ", 'Boreas', 3, 'Federn', 100, 'Einlagerung')";
+	}
+
 	private void assertRejectsNullInEveryColumn(String table, String columns, List<String> values) {
 		List<String> columnNames = List.of(columns.split(",\\s*"));
 		for (int nulled = 0; nulled < columnNames.size(); nulled++) {
@@ -811,10 +865,22 @@ class DatabaseMigrationTest {
 
 	private static List<String> allRows() {
 		List<String> rows = new ArrayList<>();
-		rows.addAll(dump("SELECT id, timeStamp, avatar, amount, type FROM bankEntries ORDER BY id", 5));
-		rows.addAll(dump("SELECT id, timeStamp, avatar, quantity, name, quality, type FROM storageEntries ORDER BY id", 7));
-		rows.addAll(dump("SELECT key, value FROM metaInformation ORDER BY key", 2));
+		rows.addAll(dump("SELECT id, timeStampEpochMillis, avatar, amount, type FROM bankEntries ORDER BY id", 5));
+		rows.addAll(dump("SELECT id, timeStampEpochMillis, avatar, quantity, name, quality, type FROM storageEntries ORDER BY id", 7));
+		rows.addAll(storedValues());
 		return rows;
+	}
+
+	private static List<String> bankRowsWithTheirText() {
+		return dump("SELECT id, timeStamp, avatar, amount, type FROM bankEntries ORDER BY id", 5);
+	}
+
+	private static List<String> storedValues() {
+		return dump("SELECT key, value FROM metaInformation ORDER BY key", 2);
+	}
+
+	private static List<String> columnsOf(String table) {
+		return dump("SELECT name FROM pragma_table_info('" + table + "') ORDER BY cid", 1);
 	}
 
 	private static List<String> accountRows() {
@@ -866,7 +932,7 @@ class DatabaseMigrationTest {
 
 	private static List<String> indexColumns() {
 		return dump(
-				"SELECT m.tbl_name, m.name, i.seqno, i.name FROM sqlite_master m, pragma_index_info(m.name) i WHERE m.type = 'index' AND m.sql IS NOT NULL AND m.tbl_name <> 'flyway_schema_history' ORDER BY m.name, i.seqno",
+				"SELECT m.tbl_name, m.name, i.seqno, i.name || CASE WHEN i.\"desc\" THEN ' DESC' ELSE '' END FROM sqlite_master m, pragma_index_xinfo(m.name) i WHERE i.key = 1 AND m.type = 'index' AND m.sql IS NOT NULL AND m.tbl_name <> 'flyway_schema_history' ORDER BY m.name, i.seqno",
 				4);
 	}
 

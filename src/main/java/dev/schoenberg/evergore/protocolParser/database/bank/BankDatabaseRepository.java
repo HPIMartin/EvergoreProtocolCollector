@@ -12,7 +12,6 @@ import static dev.schoenberg.evergore.protocolParser.database.LedgerDatabaseEntr
 import static dev.schoenberg.evergore.protocolParser.database.LedgerDatabaseEntry.TYPE_COLUMN;
 import static dev.schoenberg.evergore.protocolParser.database.SortColumn.of;
 import static dev.schoenberg.evergore.protocolParser.database.bank.BankDatabaseEntry.AMOUNT_COLUMN;
-import static java.sql.Timestamp.from;
 
 public class BankDatabaseRepository extends LedgerDatabaseRepository<BankEntry, BankDatabaseEntry, BankSortKey> implements BankRepository {
 	public BankDatabaseRepository(SqliteDatabase database) {
@@ -36,6 +35,6 @@ public class BankDatabaseRepository extends LedgerDatabaseRepository<BankEntry, 
 
 	@Override
 	protected BankDatabaseEntry toRow(BankEntry entry) {
-		return new BankDatabaseEntry(from(entry.timeStamp()), entry.avatar(), entry.amount(), storedFormOf(entry.type()));
+		return new BankDatabaseEntry(entry.timeStamp(), entry.avatar(), entry.amount(), storedFormOf(entry.type()));
 	}
 }

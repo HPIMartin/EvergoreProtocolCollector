@@ -7,8 +7,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TimeZone;
 
-import com.j256.ormlite.dao.Dao;
-import com.j256.ormlite.field.DataPersister;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,22 +53,33 @@ class LedgerTimesUnderSummerTimeTest {
 	}
 
 	@Test
-	void theTimestampColumnIsWrittenByTheUtcPersister() {
-		Dao<BankDatabaseEntry, String> rows = database.dao(BankDatabaseEntry.class);
-
-		DataPersister persister = rows.getTableInfo().getFieldTypeByColumnName(LedgerDatabaseEntry.TIMESTAMP_COLUMN).getDataPersister();
-
-		assertThat(persister).isSameAs(UtcDateStringType.getSingleton());
-	}
-
-	@Test
-	void theTimestampTextIsWrittenInUtcWithItsMillisecondsAsSixDigitsBesideTheInstant() {
+	void aMovementIsStoredAtItsInstantToTheMillisecond() {
 		BankDatabaseRepository tested = repository();
 
 		tested.add(List.of(deposit(SECOND_PASS_OF_TWO_THIRTY.plusMillis(123))));
-		List<String> stored = databaseFile.committedTexts(BankDatabaseEntry.TABLE, "timeStamp || '|' || timeStampEpochMillis");
+		List<String> stored = databaseFile.committedTexts(BankDatabaseEntry.TABLE, LedgerDatabaseEntry.INSTANT_COLUMN);
 
-		assertThat(stored).containsExactly("2026-10-25 01:30:00.000123|1792891800123");
+		assertThat(stored).containsExactly("1792891800123");
+	}
+
+	@Test
+	void aMovementReadsBackAtItsInstantToTheMillisecond() {
+		BankDatabaseRepository tested = repository();
+		tested.add(List.of(deposit(SECOND_PASS_OF_TWO_THIRTY.plusMillis(123))));
+
+		List<BankEntry> read = tested.getAllFor("Aurora");
+
+		assertThat(read).extracting(BankEntry::timeStamp).containsExactly(SECOND_PASS_OF_TWO_THIRTY.plusMillis(123));
+	}
+
+	@Test
+	void theIngestWindowStartsAtItsInstantToTheMillisecond() {
+		BankDatabaseRepository tested = repository();
+		tested.add(List.of(deposit(SECOND_PASS_OF_TWO_THIRTY.plusMillis(122)), deposit(SECOND_PASS_OF_TWO_THIRTY.plusMillis(123))));
+
+		List<BankEntry> since = tested.getAllSince(SECOND_PASS_OF_TWO_THIRTY.plusMillis(123));
+
+		assertThat(since).extracting(BankEntry::timeStamp).containsExactly(SECOND_PASS_OF_TWO_THIRTY.plusMillis(123));
 	}
 
 	@Test

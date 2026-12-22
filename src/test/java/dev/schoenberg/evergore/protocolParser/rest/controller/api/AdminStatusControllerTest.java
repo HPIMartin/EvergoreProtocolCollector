@@ -1,7 +1,6 @@
 package dev.schoenberg.evergore.protocolParser.rest.controller.api;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,7 +22,6 @@ import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.RoundTrip
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.RoundTripWire;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getLastUpdatedAtKey;
-import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getLastUpdatedKey;
 import static dev.schoenberg.evergore.protocolParser.domain.EvergoreItem.ACHAT_ARMBRUST;
 import static dev.schoenberg.evergore.protocolParser.domain.EvergoreItem.FEDERN;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -106,7 +104,6 @@ class AdminStatusControllerTest {
 
 	@Test
 	void servesTheStoredInstantAsLastUpdatedAlsoInTheSecondPassOfTheHourTheClocksGoBack() {
-		metaRepo.put(getLastUpdatedKey(), LocalDateTime.of(2026, 10, 25, 2, 30));
 		metaRepo.put(getLastUpdatedAtKey(), Instant.parse("2026-10-25T01:30:00Z"));
 
 		AdminStatus status = tested.status();

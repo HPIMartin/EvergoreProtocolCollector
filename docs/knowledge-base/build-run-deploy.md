@@ -557,10 +557,13 @@ live in "Versioning & release tags" above, in "Which stand is running?" below an
 - The new column or table goes beside the old, never in its place (`V4`'s `timeStampEpochMillis`
   beside `timeStamp`, "Schema migrations (Flyway)" below).
 - The release writes both, the old exactly as the previous release writes it.
-- At every start the new release fills each value the new still lacks from the old.
-- The old goes later as its own backlog row, once the release is stable (as the row that drops the
-  old timestamp columns, **D26**).
+- While both stand, the new release fills each value the new still lacks from the old at every
+  start.
+- The migration that drops the old fills what is still missing first, as `V13` does.
+- The old goes later as its own backlog row, once the release is stable (as `V13` dropped the
+  timestamp texts).
   - Why: while the old stands, the previous release stays a working rollback target.
+  - The drop closes the way back to every release that reads the old.
 
 ## Which stand is running?
 
@@ -601,14 +604,15 @@ docker images evergore-protocol-collector    # which tags are available to roll 
 - The deploy itself, `deploy/epc-deploy`, with its rehearsal ("Rehearsing on the work machine") and
   its steps 1 to 7: [deploy-home-server.md](deploy-home-server.md) (decision 2026-12-04).
 
-**Database compatibility:** the `bankEntries` / `storageEntries` columns and the `last_updated`,
-`bank_placement_<avatar>` and `bank_withdrawl_<avatar>` meta keys are stable, and the
+**Database compatibility:** the `bankEntries` / `storageEntries` columns, their `timeStamp` text
+excepted, and the `bank_placement_<avatar>` and `bank_withdrawl_<avatar>` meta keys are stable, and the
 `storage_placement_<avatar>` / `storage_withdrawl_<avatar>` keys, the `timeStampEpochMillis` columns
 (`V4`), the `last_updated_at` key, the `account` table (`V5`), the `usage_record` table (`V6`), the
 `shown_blueprint_movement` table (`V7`) and the `stock_reading` and `stock_holding` tables (`V8`) are
 additive, as is the `restock_threshold` table (`V11`); `V9` rebuilds `account` with the wider
 `role` check, every column kept, and `V10` and `V12` rebuild `usage_record` with the wider `what`
-check, every row and the index kept.
+check, every row and the index kept; `V13` rebuilds both ledgers without their `timeStamp` text, every
+row kept, and deletes the `last_updated` key.
 
 **Schema migrations (Flyway):** `SqliteDatabase.open` runs `src/main/resources/db/migration` before
 it opens the connection source, so the first start of a new version migrates the live database. `V1` creates
@@ -634,11 +638,14 @@ at_epoch_millis)`, and touches no other table; `V11` creates the empty `restock_
 1,000,000, the quality `-1` where an item has none, the variant `''` or `+1`) and touches no other
 table; `V12` rebuilds the `usage_record` table once more so that `what` admits `'VIEW_THRESHOLDS'`
 (the view of the page "Schwellen"), copying every row with its `id` and recreating the index on
-`(account_key, at_epoch_millis)`, and touches no other table.
+`(account_key, at_epoch_millis)`, and touches no other table; `V13` rebuilds both ledgers without
+the `timeStamp` text and the index on it, `timeStampEpochMillis` now `NOT NULL`, copying every row in
+the order it was stored and recreating the index on `(avatar, timeStampEpochMillis)`, brings
+`last_updated_at` in step with `last_updated` and deletes that key, and touches no other table.
 What this means for a deploy:
 
 - **Take the backup first** (step 1 of the deploy in [deploy-home-server.md](deploy-home-server.md) already does), because `V2` rewrites all three
-  tables rather than altering them in place.
+  tables and `V13` both ledgers rather than altering them in place.
 - The rebuild copies every row inside one transaction: it either completes or leaves the database as
   it was. `ProductionSnapshotMigrationCheck` proves that against a copy of the real snapshot and is
   the step to repeat before **every** deploy that carries a new migration:
@@ -666,61 +673,27 @@ What this means for a deploy:
     - counts and digests unchanged;
     - `V3` recorded successful in 0.2 s;
     - the file still 78.5 MB.
-- **Every migration ends by filling each ledger row's missing instant from its text**
-  (`afterMigrate__Fill_every_missing_instant_from_its_timestamp.sql`, a Flyway callback that runs at
-  every start):
+- **`V13` copies both ledgers once more:**
+  - on a compact synthetic file (3,000 bank and 40,000 storage rows, 2026-12-22) it took 0.1 s;
+  - that file grew from 10.1 MB to 15.3 MB;
+  - its time and its growth on a copy of production are not measured yet.
+- **`V13` fills each ledger row's missing instant from its text before it drops the text:**
   - the text is read as UTC, the form a release before `V4` writes in the container's zone;
   - the six-digit fraction counts as milliseconds (`.000123` is 123 ms);
   - a row that has its instant keeps it;
-  - a release before `V4` writes rows without one, so a start after a rollback fills them.
-- A row that carries a `NULL` in any column but the instant **aborts the boot** instead of being
-  dropped. That is
-  the intended strict behaviour (engineering-handbook §3), and the production snapshot holds no such
-  row in any of the three tables. The
-  abort rolls back whole, so fixing the row and restarting migrates cleanly with no `flyway repair`
-  in between.
-- Rolling back to a pre-Flyway image is safe: the old code ignores the `flyway_schema_history` table
-  and the `NOT NULL` constraints only reject writes it never makes.
-- Rolling back to `0.2.0` over a database at `V3` is safe: its Flyway, the same version and
-  configuration, ignores an applied migration it has no file for and starts.
-  - It logs `Schema "main" has a version (3) that is newer than the latest available migration
-    (2) !`.
-  - Proven 2026-10-10: `v0.2.0`'s `ProductionSnapshotRecomputeCheck` booted the real context over
-    a `V3` copy of `epc-20261010-214455.sqlite` and passed.
-  - In that run it recomputed and wrote the meta sums.
-  - `flyway_schema_history` kept its four rows.
-  - Both indexes stayed.
-- Rolling back to `0.3.0` over a database `0.4.0` ran on is safe: `0.4.0` adds no migration, so
-  both lines find the schema at `V3` and migrate nothing.
-  - Proven 2026-10-15 by `release/compare`, `v0.3.0` against the `0.4.0` candidate.
-  - Both sides ran on a copy of the database the candidate side had written in the release
-    comparison.
-  - That comparison started from a snapshot `0.3.0` wrote.
-  - `v0.3.0` logged `Schema "main" is up to date`.
-  - It recomputed and wrote the meta sums.
-  - The comparison found nothing.
-  - `flyway_schema_history` kept its four rows.
-  - Both indexes stayed.
-- Rolling back to `0.4.0` over a database at `V6` is safe, and so is starting `0.5.0` again after
-  it:
-  - `0.4.0` ignores `V4` to `V6` as newer migrations;
-    - it logs `Schema "main" has a version (6) that is newer than the latest available migration
-      (3) !`;
-  - it leaves the `account` and `usage_record` tables unread;
-  - it writes ledger rows without their instant and updates `last_updated` but not
-    `last_updated_at`;
-  - the next start of `0.5.0` runs no migration;
-  - that start fills those instants and `last_updated_at`.
-  - Proven on a copy of the 15.10.2026 snapshot, one side after another on the same copy:
-    - `0.5.0` applied `V4` to `V6`, without the game login, so it collected nothing;
-    - `0.4.0`, with the login, collected 124 bank and 4,553 storage rows, each without its
-      instant;
-    - `0.5.0`, with the login, filled all 4,677, each the instant its text names;
-    - no snapshot row was lost;
-    - the old timestamp columns stand;
-    - `release/compare` of `v0.4.0` against `0.5.0` over the copy found nothing.
-  - A second run, with the login on all three starts (`0.5.0`, `0.4.0`, `0.5.0`), found the same.
-    - There `0.4.0`, three minutes after `0.5.0`, had nothing new to collect.
+  - only a database a release before `V4` wrote to last holds a row without one.
+- **`V13` sets `last_updated_at` from the Berlin minute `last_updated` before it deletes that key,**
+  where the instant is missing, unreadable or names another minute:
+  - in the hour the clocks go back it takes the first pass, the one a release before `V4` serves;
+  - a `last_updated` that names no minute goes and leaves `last_updated_at` as it is.
+- A row that carries a `NULL` in any column but the instant, and a ledger row that has neither an
+  instant nor a text that names one, **fails the migration** instead of being dropped. That is
+  the intended strict behaviour (engineering-handbook §3), and the production snapshot holds no row
+  with such a `NULL` in any of the three tables. The
+  failed migration rolls back whole, so fixing the row and restarting migrates cleanly with no
+  `flyway repair` in between.
+  - The server starts all the same and answers every request with a 500, `/health` included, since
+    each access to the database runs into the failed migration (seen 2026-12-22 in a container).
 - Rolling back to `0.5.0` over a database at `V8` is safe, and so is starting `0.5.1` again after
   it:
   - `0.5.0` ignores `V7` and `V8` as newer migrations;
@@ -737,12 +710,25 @@ What this means for a deploy:
     under `0.5.1`.
   - With the row of `0.5.0` removed, it counted once.
     - That `0.5.0` stores such a movement again was proven by a unit run of its extractor.
-- `V9` (0.6.0) closes the way back to `0.5.x` for a database that holds a trader: a build before
-  `V9` cannot read the stored role `TRADER`, so after the first trader the way back is the copy the
-  deploy takes first ([deploy-home-server.md](deploy-home-server.md)), not a rollback over the live
-  file; the rollback from `0.5.1` to `0.5.0` above covers a database at `V8`.
-  - A rollback from `0.6.0` to `0.5.x` over a database at `V9` that holds no trader is not yet
-    proven; the release of `0.6.0` rehearses it.
+- **`0.6.0` closes the way back to every earlier release over the database it ran on:**
+  - `0.5.1` ignores `V9` to `V13` as newer migrations;
+  - at its first access to the database its fill of the missing instants then reads the dropped text;
+    - it fails with `no such column: timeStamp` and changes no row;
+    - the server starts, but its job of the daily collection cannot be created, so it collects
+      nothing;
+  - `0.5.0` carries the same fill; it was not run;
+  - a build before `V9` cannot read the role `TRADER` either.
+  - Proven 2026-12-22 on copies of a synthetic database `0.5.1` had written (3,000 bank and 40,000
+    storage rows), without the game login, so none collected:
+    - `0.6.0` applied `V9` to `V13`;
+    - `0.5.1` over the result failed as above;
+    - over the restored copy `0.5.1` started and recomputed;
+    - `0.6.0` over that file applied `V9` to `V13` again and kept every ledger row.
+- **The way back to a release before `0.5.0` is closed:**
+  - `0.4.0` starts on a database at `V13` and fails to recompute every member, with
+    `no such column: 'timeStamp'` (same day, same copies);
+  - no release before `0.5.0` was run on a database at `V8`, the schema of the copy the deploy of
+    `0.6.0` takes.
 - The first boot migrates from whichever thread gets there first, the scheduled collector or an
   early request; `migrate()` serializes them, so the rebuild runs once and the other threads wait.
 - If `V2` does refuse, the log names the column. Find the rows on the backup with
@@ -1392,8 +1378,7 @@ runner"). Test-only; the production scrape keeps its own browser.
   newest one stored when the first collection of the release starts is never paired, so a real item
   moved beside its blueprint after it, that night included, keeps its count.
 - **A rollback of the image to `0.5.0` without the restore counts every blueprint movement the game
-  shows during it twice, for good**: [deploy-home-server.md](deploy-home-server.md), step 7, and
-  "Schema migrations (Flyway)" above.
+  shows during it twice, for good** ("Schema migrations (Flyway)" above).
 - Scraping depends on live evergore.de markup/selectors and a valid login → brittle by nature.
 - Bundled `gecko-*-win.exe` drivers are Windows-only and version-pinned; the container uses its
   own Firefox/driver. Consider Selenium Manager / WebDriverManager.
