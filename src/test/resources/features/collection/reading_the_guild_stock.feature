@@ -24,6 +24,9 @@ Feature: Reading the guild's stock with every collection
   Rule: A collection keeps the stock it reads, with its moment
 
     Scenario Outline: <which> keeps every item of both storages under the game's name, and the Gildenkasse's balance
+      Today the answer names no category; the outline below, under the rule of the categories,
+      replaces this one once the answer names them.
+
       Given the game's Stadtlager holds:
         | Gegenstand                 | Qualität | Variante | Menge |
         | Eisenbarren                |          |          | 12    |
@@ -81,15 +84,15 @@ Feature: Reading the guild's stock with every collection
 
     Scenario Outline: A reading keeps the moment it started, after the protocols, not the moment it ended, on <surface>
       Given the game's Stadtlager holds:
-        | Gegenstand  | Qualität | Variante | Menge |
-        | Eisenbarren |          |          | 12    |
+        | Kategorie         | Gegenstand | Qualität | Variante | Menge |
+        | Handwerksmaterial | Zwirn      |          |          | 12    |
       And the game's Gildenlager holds nothing
       And the game's Gildenkasse holds 2500 Gold
       And the daily collection ran at 02.01.2026 05:00, its protocols and their recompute taking 2 minutes and its reading of the stock 3 minutes
       When <asking>
       Then <reader> finds the stock read 2 minutes after that collection started, with 2500 Gold in the Gildenkasse, holding exactly:
-        | Lager      | Gegenstand  | Qualität | Variante | Menge |
-        | Stadtlager | Eisenbarren |          |          | 12    |
+        | Lager      | Gegenstand | Qualität | Variante | Menge |
+        | Stadtlager | Zwirn      |          |          | 12    |
 
       Examples:
         | surface              | asking                                                     | reader       |
@@ -117,24 +120,82 @@ Feature: Reading the guild's stock with every collection
         | read of the protocols    | the game's protocols cannot be read |
         | recompute of the figures | the guild's figures cannot be saved |
 
+  @wip
+  Rule: A reading keeps the category the game lists each item under
+    The category is the game's own heading in its storage list, not the kind the price list gives an
+    item: "Eisenbarren" stands under "Rohstoffe", ammunition for bows under "Munition - Bögen", and a
+    blueprint under "Baupläne", whatever it makes. An empty "Kategorie" is an item of a stock kept
+    without categories.
+
+    Scenario Outline: <which> keeps every item of both storages under the game's name and category, and the Gildenkasse's balance
+      Given the game's Stadtlager holds:
+        | Kategorie               | Gegenstand                 | Qualität | Variante | Menge |
+        | Schwerter               | Kurzschwert                | 100      | +1       | 2     |
+        | Schwerter [2H]          | Bastardschwert [2H]        | 100      | +1       | 1     |
+        | Äxte                    | Streitaxt des Wegelagerers | 100      |          | 1     |
+        | Leichte Rüstung (Stoff) | Leinen-Schuhe              | 100      |          | 1     |
+        | Rohstoffe               | Eisenbarren                |          |          | 12    |
+        | Handwerksmaterial       | Zwirn                      |          |          | 5     |
+        | Handwerksmaterial       | Unobtainium                |          |          | 4     |
+        | Edelsteine              | Kristall                   |          |          | 3     |
+        | Munition - Bögen        | Mystischer Pfeil           |          |          | 7     |
+      And the game's Gildenlager holds:
+        | Kategorie            | Gegenstand              | Qualität | Variante | Menge |
+        | Edelsteine           | Kristall                |          |          | 250   |
+        | Baupläne             | Kristall-Schwert (Plan) |          |          | 2     |
+        | Munition - Armbrüste | Mystischer Bolzen       |          |          | 9     |
+      And the game's Gildenkasse holds 2500 Gold
+      And <collection>
+      When the operator asks the service for the guild's newest stock
+      Then the operator finds the stock read at <moment> with 2500 Gold in the Gildenkasse, holding exactly:
+        | Lager       | Kategorie               | Gegenstand                 | Qualität | Variante | Menge |
+        | Stadtlager  | Schwerter               | Kurzschwert                | 100      | +1       | 2     |
+        | Stadtlager  | Schwerter [2H]          | Bastardschwert [2H]        | 100      | +1       | 1     |
+        | Stadtlager  | Äxte                    | Streitaxt des Wegelagerers | 100      |          | 1     |
+        | Stadtlager  | Leichte Rüstung (Stoff) | Leinen-Schuhe              | 100      |          | 1     |
+        | Stadtlager  | Rohstoffe               | Eisenbarren                |          |          | 12    |
+        | Stadtlager  | Handwerksmaterial       | Zwirn                      |          |          | 5     |
+        | Stadtlager  | Handwerksmaterial       | Unobtainium                |          |          | 4     |
+        | Stadtlager  | Edelsteine              | Kristall                   |          |          | 3     |
+        | Stadtlager  | Munition - Bögen        | Mystischer Pfeil           |          |          | 7     |
+        | Gildenlager | Edelsteine              | Kristall                   |          |          | 250   |
+        | Gildenlager | Baupläne                | Kristall-Schwert (Plan)    |          |          | 2     |
+        | Gildenlager | Munition - Armbrüste    | Mystischer Bolzen          |          |          | 9     |
+
+      Examples:
+        | which                                  | collection                                                                                            | moment           |
+        | The daily collection                   | the daily collection ran at 02.01.2026 05:00                                                          | 02.01.2026 05:00 |
+        | A collection started on the admin page | the admin started a collection on the admin page at 02.01.2026 13:00 and that collection has finished | 02.01.2026 13:00 |
+
+    Scenario: A stock kept before the service read the game's categories is answered without them
+      Given the service holds the stock of 02.01.2026 05:00, kept before it read the game's categories, with 2500 Gold in the Gildenkasse, holding:
+        | Lager       | Gegenstand | Qualität | Variante | Menge |
+        | Stadtlager  | Zwirn      |          |          | 50    |
+        | Gildenlager | Kristall   |          |          | 240   |
+      When the operator asks the service for the guild's newest stock
+      Then the operator finds the stock read at 02.01.2026 05:00 with 2500 Gold in the Gildenkasse, holding exactly:
+        | Lager       | Kategorie | Gegenstand | Qualität | Variante | Menge |
+        | Stadtlager  |           | Zwirn      |          |          | 50    |
+        | Gildenlager |           | Kristall   |          |          | 240   |
+
   Rule: An earlier reading stays readable with its moment
 
     Scenario Outline: Asked for <which>, <surface> answers the stock read at <moment>
       Given the game's Stadtlager holds:
-        | Gegenstand  | Qualität | Variante | Menge |
-        | Eisenbarren |          |          | 12    |
+        | Kategorie         | Gegenstand | Qualität | Variante | Menge |
+        | Handwerksmaterial | Zwirn      |          |          | 12    |
       And the game's Gildenlager holds nothing
       And the game's Gildenkasse holds 2500 Gold
       And the daily collection ran at 02.01.2026 05:00
       And after that collection the game's Stadtlager holds:
-        | Gegenstand  | Qualität | Variante | Menge |
-        | Eisenbarren |          |          | 5     |
+        | Kategorie         | Gegenstand | Qualität | Variante | Menge |
+        | Handwerksmaterial | Zwirn      |          |          | 5     |
       And after that collection the game's Gildenkasse holds 3000 Gold
       And the daily collection ran at 03.01.2026 05:00
       When <asking>
       Then <reader> finds the stock read at <moment> with <gold> Gold in the Gildenkasse, holding exactly:
-        | Lager      | Gegenstand  | Qualität | Variante | Menge      |
-        | Stadtlager | Eisenbarren |          |          | <quantity> |
+        | Lager      | Gegenstand | Qualität | Variante | Menge      |
+        | Stadtlager | Zwirn      |          |          | <quantity> |
 
       Examples:
         | which                               | surface     | asking                                                                       | reader       | moment           | gold | quantity |

@@ -69,7 +69,7 @@ public class StockSteps {
 		stock.gildenkasseHolds(gold);
 	}
 
-	@Given("the game's {stockStorage} holds {int} different items, one of each, which the game lists from {string} to {string}")
+	@Given("the game's {stockStorage} holds {int} different items of Handwerksmaterial, one of each, which the game lists from {string} to {string}")
 	public void theGameStorageHoldsDifferentItems(Storage storage, int count, String first, String last) {
 		List<Row> rows = IntStream.rangeClosed(1, count).mapToObj(number -> Row.of(ITEM_PREFIX + String.format("%03d", number), ABSENT, ABSENT, 1)).toList();
 

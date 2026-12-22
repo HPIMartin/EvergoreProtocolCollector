@@ -49,6 +49,17 @@ Feature: A stock reading that fails
         | the game does not serve the Gildenkasse                                             | the Gildenkasse                               |
         | the Gildenkasse's balance cannot be read                                            | the Gildenkasse                               |
 
+      @wip
+      Examples: the game's categories do not fit the storage's rows ("Reading the guild's stock with every collection")
+        Above a storage's rows the game counts them per category, and most rows name their item's
+        kind themselves, such as "Edelstein" for an item under "Edelsteine".
+
+        | failure                                                                                    | part            |
+        | the game counts more rows under the Stadtlager's categories than its pages announce        | the Stadtlager  |
+        | the game counts fewer rows under the Stadtlager's categories than its pages announce       | the Stadtlager  |
+        | the game counts a row of the Stadtlager under another category than the kind the row names | the Stadtlager  |
+        | the game counts fewer rows under the Gildenlager's categories than its pages announce      | the Gildenlager |
+
   Rule: The admin page and the health report date a failed reading as a failure of its own
 
     Scenario Outline: A collection whose stock could not be read is dated on <surface> as a failed reading of the stock, its read of the protocols and its recompute as successful

@@ -113,6 +113,12 @@ Feature: Setting a restock threshold
         | removes a threshold                     | removes the threshold of "Eisenbarren"  |
         | asks for the thresholds                 | asks for the guild's restock thresholds |
 
+      @wip
+      Examples: the choice of what the stock page shows ("What the stock page shows")
+        | does                             | request                              |
+        | puts an item on the stock page   | puts "Eisenbarren" on the stock page |
+        | takes an item off the stock page | takes "Kristall" off the stock page  |
+
   Rule: A threshold is a whole number from 1 to 1.000.000 for an item the page "Schwellen" offers
 
     Scenario Outline: The page "Schwellen" <outcome> "<entry>" as the threshold of "Eisenbarren"
