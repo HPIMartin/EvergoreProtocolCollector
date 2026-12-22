@@ -7,7 +7,7 @@ plugins {
 }
 
 group = "dev.schoenberg.evergore"
-version = "0.5.1"
+version = "0.6.0"
 
 repositories {
 	mavenCentral()
