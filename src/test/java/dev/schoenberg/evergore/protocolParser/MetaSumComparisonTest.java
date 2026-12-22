@@ -50,9 +50,9 @@ class MetaSumComparisonTest {
 
 	@Test
 	void reportsNoRatioForAKeyThatWasStoredAtZero() {
-		MetaSumComparison comparison = comparing(sums("storage_withdrawl_Ada", "0.0"), sums("storage_withdrawl_Ada", "1234.5"));
+		MetaSumComparison comparison = comparing(sums("storage_withdrawal_Ada", "0.0"), sums("storage_withdrawal_Ada", "1234.5"));
 
-		assertThat(comparison.differences()).containsExactly(new MetaSumDifference("storage_withdrawl_Ada", "0.0", "1234.5", null));
+		assertThat(comparison.differences()).containsExactly(new MetaSumDifference("storage_withdrawal_Ada", "0.0", "1234.5", null));
 	}
 
 	@Test

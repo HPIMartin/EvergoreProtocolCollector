@@ -364,7 +364,8 @@ per avatar, sums start at **zero** and aggregate over **every stored entry** for
   - exactly one of the two can be non-zero per deposit;
   - a withdrawal counts into `withdrawal` alone.
 - Results are keyed per avatar (`getBankPlacement(avatar)`, `getBankWithdrawal`,
-  `getStoragePlacement`, `getStorageWithdrawal`, `getStorageDonation`, `getStorageCraftSubsidy`):
+  `getStoragePlacement`, `getStorageWithdrawal`, `getStorageDonation`, `getStorageCraftSubsidy`),
+  the bank sums in whole gold, the storage sums in thousandths:
   - they are handed to `MetaInformationRepository.add` as **one batch for the whole run**, which
     the adapter writes in **one transaction**;
   - a reader can see the state before the recompute or the state after it, never a mixture of

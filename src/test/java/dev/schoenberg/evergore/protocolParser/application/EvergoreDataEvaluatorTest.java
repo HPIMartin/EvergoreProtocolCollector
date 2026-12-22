@@ -309,8 +309,8 @@ class EvergoreDataEvaluatorTest {
 
 	@Test
 	void keepsRecomputingEveryOtherAvatarAndOverwritesAStoredSumThatCannotBeRead() {
-		Map<String, String> store = new HashMap<>(Map
-				.of(getBankPlacement(AVATAR).id, "not a number", getBankWithdrawal(AVATAR).id, "0", getStoragePlacement(AVATAR).id, "0.0", getStorageWithdrawal(AVATAR).id, "0.0"));
+		Map<String, String> store = new HashMap<>(
+				Map.of(getBankPlacement(AVATAR).id, "not a number", getBankWithdrawal(AVATAR).id, "0", getStoragePlacement(AVATAR).id, "0", getStorageWithdrawal(AVATAR).id, "0"));
 		MetaInformationRepository handEdited = new MetaInformationRepository() {
 			@Override
 			public MetaInformationSnapshot snapshot() {
@@ -337,7 +337,7 @@ class EvergoreDataEvaluatorTest {
 	@Test
 	void stopsNoRunOverAnUnreadableInstantOfAFailedAvatarWithoutStoredSums() {
 		Map<String, String> store = new HashMap<>(Map
-				.of(getBankPlacement(AVATAR).id, "0", getBankWithdrawal(AVATAR).id, "0", getStoragePlacement(AVATAR).id, "0.0", getStorageWithdrawal(AVATAR).id, "0.0",
+				.of(getBankPlacement(AVATAR).id, "0", getBankWithdrawal(AVATAR).id, "0", getStoragePlacement(AVATAR).id, "0", getStorageWithdrawal(AVATAR).id, "0",
 						getSumsRecomputedAt(UNREADABLE_AVATAR).id, "not an instant"));
 		MetaInformationRepository handEdited = new MetaInformationRepository() {
 			@Override

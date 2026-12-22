@@ -26,6 +26,7 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import dev.schoenberg.evergore.protocolParser.application.EvergoreDataExtractor;
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PostCollectionHook;
+import dev.schoenberg.evergore.protocolParser.database.DatabaseMigration;
 import dev.schoenberg.evergore.protocolParser.database.PreDatabaseConnectionHook;
 import dev.schoenberg.evergore.protocolParser.domain.EvergoreItem;
 import dev.schoenberg.evergore.protocolParser.domain.ExactGold;
@@ -62,6 +63,7 @@ class ProductionSnapshotRecomputeCheck {
 			Files.createDirectories(WORKING_DB.getParent());
 			Files.deleteIfExists(WORKING_DB);
 			Files.copy(SNAPSHOT, WORKING_DB);
+			new DatabaseMigration(new SnapshotConfiguration(), new LoggerSpy()).migrate();
 			sumsBeforeRecompute = StoredMetaSums.readFrom(WORKING_DB);
 		});
 	}

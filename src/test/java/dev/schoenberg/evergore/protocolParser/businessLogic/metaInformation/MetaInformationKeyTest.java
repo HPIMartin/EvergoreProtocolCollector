@@ -1,6 +1,8 @@
 package dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -8,7 +10,12 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import dev.schoenberg.evergore.protocolParser.domain.ExactGold;
 
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankPlacement;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawal;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageCraftSubsidy;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageDonation;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStoragePlacement;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawal;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getSumsRecomputedAt;
 import static dev.schoenberg.evergore.protocolParser.domain.ExactGolds.gold;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -54,17 +61,36 @@ class MetaInformationKeyTest {
 		assertThat(tested.deserialize(tested.serialize(recomputed))).isEqualTo(recomputed);
 	}
 
-	@ParameterizedTest
-	@ValueSource(strings = {"9889929.600000001", "9889929.5996"})
-	void readsAStoredSumAsTheNearestThousandthOfAGold(String raw) {
-		ExactGold stored = getStoragePlacement(AVATAR).deserialize(raw);
+	@Test
+	void namesTheSixSumsOfOneAvatar() {
+		List<String> ids = Stream
+				.of(getBankPlacement(AVATAR), getBankWithdrawal(AVATAR), getStoragePlacement(AVATAR), getStorageWithdrawal(AVATAR), getStorageDonation(AVATAR),
+						getStorageCraftSubsidy(AVATAR))
+				.map(key -> key.id)
+				.toList();
 
-		assertThat(stored).isEqualTo(gold("9889929.6"));
+		assertThat(ids)
+				.containsExactly("bank_placement_Aurora", "bank_withdrawal_Aurora", "storage_placement_Aurora", "storage_withdrawal_Aurora", "storage_donation_Aurora",
+						"storage_craft_subsidy_Aurora");
+	}
+
+	@Test
+	void storesAStorageSumAsItsThousandths() {
+		String stored = getStoragePlacement(AVATAR).serialize(gold("9889929.6"));
+
+		assertThat(stored).isEqualTo("9889929600");
+	}
+
+	@Test
+	void readsAStorageSumBackFromItsThousandths() {
+		ExactGold sum = getStoragePlacement(AVATAR).deserialize("9889929600");
+
+		assertThat(sum).isEqualTo(gold("9889929.6"));
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"NaN", "Infinity", "-Infinity"})
-	void refusesAStoredSumThatIsNoFiniteNumber(String raw) {
+	@ValueSource(strings = {"4.2", "NaN", "Infinity"})
+	void refusesAStoredStorageSumThatIsNoWholeNumberOfThousandths(String raw) {
 		Throwable refusal = catchThrowable(() -> getStoragePlacement(AVATAR).deserialize(raw));
 
 		assertThat(refusal).isInstanceOf(NumberFormatException.class);

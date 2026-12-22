@@ -263,6 +263,12 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
         ever opened;
     - a test records them through the registration it hands the source instead.
   - `database/metaInformation/*`, the meta store:
+    - it holds six sums per avatar, each under a key `<sum>_<avatar>` (`MetaInformationKey`):
+      - `bank_placement` and `bank_withdrawal` in whole gold;
+      - `storage_placement`, `storage_withdrawal`, `storage_donation` and `storage_craft_subsidy` in
+        thousandths of a gold (migration `V16`; author answers 2026-12-22);
+      - why two units: the bank moves whole gold alone, so its sums are exact as they are;
+    - a stored sum that is no whole number fails the read instead of being served;
     - a recompute's batch is written in one `SqliteDatabase` transaction;
     - the first read of the release that keeps a blueprint's ` (Plan)` adds a row
       `legacy_movements_until`, the newest movement instant already stored when that read starts

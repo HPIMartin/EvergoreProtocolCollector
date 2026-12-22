@@ -1,7 +1,5 @@
 package dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Instant;
 
 import dev.schoenberg.evergore.protocolParser.domain.ExactGold;
@@ -13,7 +11,6 @@ import static java.time.Instant.ofEpochMilli;
 public abstract class MetaInformationKey<T> {
 	private static final InstantKey LAST_UPDATED_AT = new InstantKey("last_updated_at");
 	private static final InstantKey LEGACY_MOVEMENTS_UNTIL = new InstantKey("legacy_movements_until");
-	private static final int DECIMALS_OF_A_THOUSANDTH = 3;
 
 	public final String id;
 
@@ -38,7 +35,7 @@ public abstract class MetaInformationKey<T> {
 	}
 
 	public static MetaInformationKey<Long> getBankWithdrawal(String avatar) {
-		return new LongKey("bank_withdrawl_" + avatar);
+		return new LongKey("bank_withdrawal_" + avatar);
 	}
 
 	public static MetaInformationKey<ExactGold> getStoragePlacement(String avatar) {
@@ -46,7 +43,7 @@ public abstract class MetaInformationKey<T> {
 	}
 
 	public static MetaInformationKey<ExactGold> getStorageWithdrawal(String avatar) {
-		return new ExactGoldKey("storage_withdrawl_" + avatar);
+		return new ExactGoldKey("storage_withdrawal_" + avatar);
 	}
 
 	public static MetaInformationKey<ExactGold> getStorageDonation(String avatar) {
@@ -100,12 +97,12 @@ public abstract class MetaInformationKey<T> {
 
 		@Override
 		public String serialize(ExactGold value) {
-			return BigDecimal.valueOf(value.thousandths(), DECIMALS_OF_A_THOUSANDTH).toPlainString();
+			return valueOf(value.thousandths());
 		}
 
 		@Override
 		public ExactGold deserialize(String raw) {
-			return new ExactGold(new BigDecimal(raw).movePointRight(DECIMALS_OF_A_THOUSANDTH).setScale(0, RoundingMode.HALF_UP).longValueExact());
+			return new ExactGold(parseLong(raw));
 		}
 	}
 }

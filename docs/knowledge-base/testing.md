@@ -194,6 +194,32 @@
 - a `last_updated` that names no minute, or a day or an hour that does not exist, goes and leaves
   `last_updated_at` alone.
 
+### The conversion of the value sums
+
+`V16` turns the four storage sums per avatar into thousandths of a gold and spells the keys of the
+two withdrawals correctly. `DatabaseMigrationTest` pins:
+
+- each storage sum becomes the nearest thousandth, a value with a floating-point error and one in
+  exponential notation included;
+- a bank sum keeps its text, a number a `double` cannot hold included;
+- the old withdrawal keys are gone, and every value stands under the new one;
+- an avatar whose name holds the old spelling keeps it;
+- every other key, the dead `storage_goods_value_<avatar>` included, keeps its value;
+- a sum that does not convert to its exact unit aborts the migration, leaves the database as it was,
+  and the migration runs once the row is fixed.
+
+`ProductionSnapshotMigrationCheck` holds the same on a copy of production, without the migration's own
+SQL:
+
+- no stored storage sum lies further than 0.1 thousandth from a whole one, or it is named as a
+  finding;
+- each converted sum is the one worked out in Java from the stored one;
+- the nine figures of every avatar and of the guild, worked out from the stored sums with the
+  `double` rule of the release before, are the ones the migrated copy serves;
+- a recompute over the migrated copy repeats every sum and every served figure;
+  - it stays red on a snapshot whose last recompute ran under another catalog, so it wants a fresh
+    copy of the running release's database.
+
 ## Boot-signal seam
 
 - `SmokeTest`, `ProtocolEvaluationAcceptanceTest`, and `HealthEndpointTest` need state written by a
@@ -1004,7 +1030,7 @@ recomputed value per key.
   snapshot, and 60 of its 84 storage placement and withdrawal keys differ. A release re-proves 1:1
   through the scripted comparison above.
 - The pre-deploy divergence is a **frozen absolute amount, not a growing one**: `Fugger`'s
-  `storage_withdrawl` sits `+27 922 355.4` below the recompute in *both* pre-deploy snapshots, two
+  storage withdrawal sits `+27 922 355.4` below the recompute in *both* pre-deploy snapshots, two
   months and 10 000 storage rows apart. It is `0` in the post-deploy one.
 - Same shape as the delta above: in the 15.08 snapshot bank deposits changed for 31 of 42 avatars
   and **every changed one moves down**, by at least 0.5 % (ratios `0.722` to `0.995`; the other 11

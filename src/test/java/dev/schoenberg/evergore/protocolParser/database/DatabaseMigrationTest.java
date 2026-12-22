@@ -37,6 +37,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 class DatabaseMigrationTest {
 	private static final Path DB = Paths.get("build/tmp/test/migrationTest.sqlite");
 	private static final String BEFORE_THE_TEXTS_WENT = "12";
+	private static final String BEFORE_THE_SUMS_WERE_EXACT = "15";
 
 	private static final String LAX_BANK = "CREATE TABLE `bankEntries` (`id` VARCHAR , `timeStamp` VARCHAR , `avatar` VARCHAR , `amount` INTEGER , `type` VARCHAR , PRIMARY KEY (`id`) )";
 	private static final String LAX_STORAGE = "CREATE TABLE `storageEntries` (`id` VARCHAR , `timeStamp` VARCHAR , `avatar` VARCHAR , `quantity` INTEGER , `name` VARCHAR , `quality` INTEGER , `type` VARCHAR , PRIMARY KEY (`id`) )";
@@ -874,6 +875,69 @@ class DatabaseMigrationTest {
 	}
 
 	@Test
+	void anExistingDatabaseHoldsItsStorageSumsInThousandthsAndEveryWithdrawalUnderItsNewKey() {
+		migrateTo(BEFORE_THE_SUMS_WERE_EXACT);
+		store("bank_placement_Älf Beispiel", "10485363");
+		store("bank_withdrawl_Älf Beispiel", "9007199254740993");
+		store("storage_placement_Älf Beispiel", "2733625.2");
+		store("storage_withdrawl_Älf Beispiel", "9889929.600000001");
+		store("storage_donation_Älf Beispiel", "6898416.0");
+		store("storage_craft_subsidy_Älf Beispiel", "0.0");
+		store("storage_goods_value_Älf Beispiel", "12.5");
+		store("sums_recomputed_at_Älf Beispiel", "1784116800000");
+		store("last_updated_at", "1784116800000");
+
+		migrate();
+
+		assertThat(storedValues())
+				.containsExactlyInAnyOrder("bank_placement_Älf Beispiel|10485363|", "bank_withdrawal_Älf Beispiel|9007199254740993|", "storage_placement_Älf Beispiel|2733625200|",
+						"storage_withdrawal_Älf Beispiel|9889929600|", "storage_donation_Älf Beispiel|6898416000|", "storage_craft_subsidy_Älf Beispiel|0|",
+						"storage_goods_value_Älf Beispiel|12.5|", "sums_recomputed_at_Älf Beispiel|1784116800000|", "last_updated_at|1784116800000|");
+	}
+
+	@ParameterizedTest
+	@CsvSource({"155.39999999999998, 155400", "163.79999999999995, 163800", "2.79223554E7, 27922355400", "1.0E-4, 0", "7, 7000", "0.0005, 1", "8999999999999, 8999999999999000"})
+	void aStoredStorageSumBecomesTheNearestThousandthOfAGold(String gold, String thousandths) {
+		migrateTo(BEFORE_THE_SUMS_WERE_EXACT);
+		store("storage_withdrawl_Aurora", gold);
+
+		migrate();
+
+		assertThat(storedValues()).containsExactly("storage_withdrawal_Aurora|" + thousandths + "|");
+	}
+
+	@Test
+	void anAvatarWhoseNameHoldsTheOldSpellingKeepsItThroughTheRenameOfItsKeys() {
+		migrateTo(BEFORE_THE_SUMS_WERE_EXACT);
+		store("bank_withdrawl_storage_withdrawl_x", "3");
+		store("storage_placement_bank_withdrawl_x", "4.2");
+
+		migrate();
+
+		assertThat(storedValues()).containsExactly("bank_withdrawal_storage_withdrawl_x|3|", "storage_placement_bank_withdrawl_x|4200|");
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {"storage_placement_Aurora|NaN", "storage_withdrawl_Aurora|Infinity", "storage_donation_Aurora|-Infinity",
+			"storage_craft_subsidy_Aurora|not a number", "storage_placement_Aurora|''", "storage_withdrawl_Aurora|4.2x", "storage_donation_Aurora|1.0E300",
+			"storage_donation_Aurora|9000000000000", "storage_donation_Aurora|-9000000000000", "bank_placement_Aurora|NaN", "bank_withdrawl_Aurora|4.5"})
+	void aStoredSumThatDoesNotConvertToItsExactUnitAbortsTheMigrationAndLeavesTheDatabaseRetryable(String key, String unreadable) {
+		migrateTo(BEFORE_THE_SUMS_WERE_EXACT);
+		store("storage_withdrawl_Boreas", "4.2");
+		store(key, unreadable);
+		List<String> before = storedValues();
+
+		Throwable refusal = catchThrowable(this::migrate);
+		List<String> after = storedValues();
+		execute("UPDATE metaInformation SET value = '3' WHERE key = '" + key + "'");
+		migrate();
+
+		assertThat(refusal).hasMessageContaining("CHECK constraint failed: every_stored_sum_converts_to_its_exact_unit");
+		assertThat(after).isEqualTo(before);
+		assertThat(storedValues()).contains("storage_withdrawal_Boreas|4200|").hasSize(2);
+	}
+
+	@Test
 	void migratingFromSeveralThreadsAtOnceMigratesTheDatabaseExactlyOnce() {
 		int threads = 8;
 		CountDownLatch startTogether = new CountDownLatch(1);
@@ -934,6 +998,10 @@ class DatabaseMigrationTest {
 	private static String shownBlueprintMovementOfType(String type) {
 		String insert = "INSERT INTO shown_blueprint_movement (at_epoch_millis, avatar, quantity, item, quality, type)";
 		return insert + " VALUES (1, 'Aurora', 1, 'Kristall-Schwert (Plan)', 100, '" + type + "')";
+	}
+
+	private static void store(String key, String value) {
+		execute("INSERT INTO metaInformation (key, value) VALUES ('" + key + "', '" + value + "')");
 	}
 
 	private static String bankRow(String id, String text, String instant) {

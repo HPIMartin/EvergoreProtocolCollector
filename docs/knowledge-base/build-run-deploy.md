@@ -605,8 +605,7 @@ docker images evergore-protocol-collector    # which tags are available to roll 
   its steps 1 to 7: [deploy-home-server.md](deploy-home-server.md) (decision 2026-12-04).
 
 **Database compatibility:** the `bankEntries` / `storageEntries` columns, their `timeStamp` text
-excepted, and the `bank_placement_<avatar>` and `bank_withdrawl_<avatar>` meta keys are stable, and the
-`storage_placement_<avatar>` / `storage_withdrawl_<avatar>` keys, the `timeStampEpochMillis` columns
+excepted, and the `bank_placement_<avatar>` meta keys are stable, and the `timeStampEpochMillis` columns
 (`V4`), the `last_updated_at` key, the `account` table (`V5`), the `usage_record` table (`V6`), the
 `shown_blueprint_movement` table (`V7`) and the `stock_reading` and `stock_holding` tables (`V8`) are
 additive, as are the `restock_threshold` table (`V11`), the nullable `category` column of
@@ -614,7 +613,9 @@ additive, as are the `restock_threshold` table (`V11`), the nullable `category` 
 (`V15`); `V9` rebuilds `account` with the wider
 `role` check, every column kept, and `V10` and `V12` rebuild `usage_record` with the wider `what`
 check, every row and the index kept; `V13` rebuilds both ledgers without their `timeStamp` text, every
-row kept, and deletes the `last_updated` key.
+row kept, and deletes the `last_updated` key; `V16` turns the four storage sums per avatar from gold
+into thousandths of a gold and renames the keys `bank_withdrawl_<avatar>` and
+`storage_withdrawl_<avatar>` to `bank_withdrawal_<avatar>` and `storage_withdrawal_<avatar>`.
 
 **Schema migrations (Flyway):** `SqliteDatabase.open` runs `src/main/resources/db/migration` before
 it opens the connection source, so the first start of a new version migrates the live database. `V1` creates
@@ -648,7 +649,10 @@ the order it was stored and recreating the index on `(avatar, timeStampEpochMill
 heading an item stands under) and touches no row, so a reading kept before it answers its holdings
 without a category; `V15` creates the empty `stock_page_choice` table (one row per item, quality and
 variant someone chose for, `shown` `1` or `0`, the quality `-1` where an item has none, the variant
-`''` or `+1`; it shares no row with a threshold) and touches no other table.
+`''` or `+1`; it shares no row with a threshold) and touches no other table;
+`V16` rewrites the six sums per avatar in `metaInformation`: the four storage sums as whole
+thousandths of a gold, the two withdrawals under a key spelled `withdrawal`, and touches no other key
+and no other table.
 What this means for a deploy:
 
 - **Take the backup first** (step 1 of the deploy in [deploy-home-server.md](deploy-home-server.md) already does), because `V2` rewrites all three
@@ -695,6 +699,21 @@ What this means for a deploy:
   where the instant is missing, unreadable or names another minute:
   - in the hour the clocks go back it takes the first pass, the one a release before `V4` serves;
   - a `last_updated` that names no minute goes and leaves `last_updated_at` as it is.
+- **`V16` converts a stored storage sum to the nearest thousandth of a gold:**
+  - every exact value is a whole number of thousandths ([domain-model.md](domain-model.md)), so the
+    rounding takes off the floating-point error alone;
+  - a bank sum keeps its text: it is whole gold;
+  - the dead keys `storage_goods_value_<avatar>` ("Notable runtime risks") stay as they are.
+- **`V16` fails on a stored sum that does not convert to its exact unit** (NaN, Infinity, a text that
+  is no number, a storage sum from 9 trillion gold on, above or below zero, a bank sum that is no
+  whole number):
+  - the log names `CHECK constraint failed: every_stored_sum_converts_to_its_exact_unit`;
+  - the process keeps running and answers every address with a 500, `/health` included (measured
+    2026-12-22), which is loud enough (author answer of that day);
+  - the migration rolls back whole, so fixing the row and restarting migrates cleanly;
+  - find the row with `SELECT key, value FROM metaInformation WHERE key GLOB 'storage_*' OR key GLOB
+    'bank_*';`;
+  - the next recompute overwrites the sum, so `0` is a safe repair.
 - A row that carries a `NULL` in any column but the instant, and a ledger row that has neither an
   instant nor a text that names one, **fails the migration** instead of being dropped. That is
   the intended strict behaviour (engineering-handbook §3), and the production snapshot holds no row
@@ -720,7 +739,7 @@ What this means for a deploy:
   - With the row of `0.5.0` removed, it counted once.
     - That `0.5.0` stores such a movement again was proven by a unit run of its extractor.
 - **`0.6.0` closes the way back to every earlier release over the database it ran on:**
-  - `0.5.1` ignores `V9` to `V13` as newer migrations, and by the same rule `V14` and `V15`
+  - `0.5.1` ignores `V9` to `V13` as newer migrations, and by the same rule `V14` to `V16`
     (not run);
   - at its first access to the database its fill of the missing instants then reads the dropped text;
     - it fails with `no such column: timeStamp` and changes no row;
