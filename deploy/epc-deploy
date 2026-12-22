@@ -638,7 +638,7 @@ Rollback moves two things back, and this step needs both.
   It discards every row written since that copy was taken,
   the stock readings, which the game cannot serve again, the restock thresholds and the trader roles included.
   A backup taken after this release's deploy does not serve.
-  Deploying this release again afterwards runs V9 to V13 again.
+  Deploying this release again afterwards runs its migrations from V9 on again.
 
 The restored state is observable for about 30 seconds; the collector then writes it forward.
 STATEMENT

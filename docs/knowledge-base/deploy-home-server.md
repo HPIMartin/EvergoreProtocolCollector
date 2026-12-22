@@ -440,12 +440,12 @@ CLI targets that same daemon; on the agent seat against its own daemon (above). 
        ([build-run-deploy.md](build-run-deploy.md), "Schema migrations (Flyway)").
      - The *database* going back brings those texts back and puts the schema to what the backup
        holds: for the copy the `0.6.0` deploy took, `V8`, the schema `0.5.1` ran on.
-     - A backup taken after that deploy holds `V13` and does not serve the step.
+     - A backup taken after that deploy holds those texts no more and does not serve the step.
      - The restore discards every row written since the copy was taken, among them:
        - the stock readings, which the game cannot serve again;
        - the restock thresholds;
        - the trader roles.
-     - A later deploy of this release runs `V9` to `V13` again over the restored file.
+     - A later deploy of this release runs its migrations from `V9` on again over the restored file.
      - The script prints both halves for the step from `0.6.0` to `0.5.1`.
      - That text holds for the step from `0.6.0` to `0.5.1` only, the one step proven (decision
        2026-10-11).
