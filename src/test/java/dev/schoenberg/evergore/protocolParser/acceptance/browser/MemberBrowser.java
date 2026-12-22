@@ -53,6 +53,7 @@ public final class MemberBrowser {
 	private final ComputedColours computedColours;
 	private final ShownNotes shownNotes;
 	private final ThresholdEntering thresholdEntering;
+	private final ThresholdChoosing thresholdChoosing;
 	private WebDriver driver;
 	private String lastReachedUrl;
 	private String host;
@@ -75,6 +76,7 @@ public final class MemberBrowser {
 		this.computedColours = new ComputedColours(this);
 		this.shownNotes = new ShownNotes(this);
 		this.thresholdEntering = new ThresholdEntering(this);
+		this.thresholdChoosing = new ThresholdChoosing(this);
 	}
 
 	public DashboardOpening opening() {
@@ -252,6 +254,10 @@ public final class MemberBrowser {
 
 	public ThresholdEntering thresholdEntering() {
 		return thresholdEntering;
+	}
+
+	public ThresholdChoosing thresholdChoosing() {
+		return thresholdChoosing;
 	}
 
 	public Navigation navigation() {

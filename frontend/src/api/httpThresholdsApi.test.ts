@@ -12,9 +12,15 @@ import { httpThresholdsApi } from './httpThresholdsApi.ts'
 
 const THRESHOLDS_BODY = JSON.stringify({
   items: [
-    { item: 'Eisenbarren', threshold: 600 },
-    { item: 'Kristall', threshold: null },
-    { item: 'Kurzschwert', quality: 100, variant: '+1', threshold: 3 },
+    { item: 'Eisenbarren', threshold: 600, shown: true },
+    { item: 'Kristall', threshold: null, shown: false },
+    {
+      item: 'Kurzschwert',
+      quality: 100,
+      variant: '+1',
+      threshold: 3,
+      shown: null,
+    },
   ],
 })
 
@@ -59,9 +65,27 @@ describe('the HTTP thresholds API', () => {
 
     expect(fetched.urls).toStrictEqual(['/api/v1/thresholds'])
     expect(offered).toStrictEqual([
-      { item: 'Eisenbarren', quality: null, variant: null, threshold: 600 },
-      { item: 'Kristall', quality: null, variant: null, threshold: null },
-      { item: 'Kurzschwert', quality: 100, variant: '+1', threshold: 3 },
+      {
+        item: 'Eisenbarren',
+        quality: null,
+        variant: null,
+        threshold: 600,
+        shown: true,
+      },
+      {
+        item: 'Kristall',
+        quality: null,
+        variant: null,
+        threshold: null,
+        shown: false,
+      },
+      {
+        item: 'Kurzschwert',
+        quality: 100,
+        variant: '+1',
+        threshold: 3,
+        shown: null,
+      },
     ])
   })
 
@@ -100,6 +124,68 @@ describe('the HTTP thresholds API', () => {
     const read = tested.thresholds()
 
     await expect(read).rejects.toBeInstanceOf(MalformedResponse)
+  })
+
+  it.each([
+    ['a shown that is missing', '{"items":[{"item":"A","threshold":null}]}'],
+    [
+      'a shown that is no boolean',
+      '{"items":[{"item":"A","threshold":null,"shown":"ja"}]}',
+    ],
+    ['a shown of 1', '{"items":[{"item":"A","threshold":null,"shown":1}]}'],
+  ])('refuses an offer with %s as a malformed answer', async (_what, body) => {
+    const fetched = answering(200, body)
+    const tested = httpThresholdsApi(fetched.get, fetched.put)
+
+    const read = tested.thresholds()
+
+    await expect(read).rejects.toBeInstanceOf(MalformedResponse)
+  })
+
+  it('puts a choice with its item, quality and variant to the route of the choices and no threshold', async () => {
+    const fetched = answering(204, null)
+    const tested = httpThresholdsApi(fetched.get, fetched.put)
+
+    await tested.setShown(
+      { item: 'Kurzschwert', quality: 100, variant: '+1' },
+      true,
+    )
+
+    expect(fetched.sent).toStrictEqual([
+      {
+        url: '/api/v1/thresholds/shown',
+        body: '{"item":"Kurzschwert","quality":100,"variant":"+1","shown":true}',
+      },
+    ])
+  })
+
+  it('puts a choice to take an item off the stock page, leaving out the quality and the variant it has none of', async () => {
+    const fetched = answering(204, null)
+    const tested = httpThresholdsApi(fetched.get, fetched.put)
+
+    await tested.setShown(
+      { item: 'Zwirn', quality: null, variant: null },
+      false,
+    )
+
+    expect(fetched.sent[0]?.body).toBe('{"item":"Zwirn","shown":false}')
+  })
+
+  it.each([
+    [400, RequestFailed],
+    [401, Unauthorized],
+    [403, Forbidden],
+    [500, RequestFailed],
+  ])('refuses the choice the service answers %d', async (status, error) => {
+    const fetched = answering(status, null)
+    const tested = httpThresholdsApi(fetched.get, fetched.put)
+
+    const choosing = tested.setShown(
+      { item: 'Zwirn', quality: null, variant: null },
+      true,
+    )
+
+    await expect(choosing).rejects.toBeInstanceOf(error)
   })
 
   it('puts a threshold with its item, quality and variant to the thresholds route', async () => {

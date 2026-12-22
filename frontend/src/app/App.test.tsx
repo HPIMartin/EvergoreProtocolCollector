@@ -4189,8 +4189,8 @@ const TRADER_LOGIN: Me = {
 
 const THRESHOLDS_BODY = JSON.stringify({
   items: [
-    { item: 'Eisenbarren', threshold: 600 },
-    { item: 'Kristall', threshold: null },
+    { item: 'Eisenbarren', threshold: 600, shown: true },
+    { item: 'Kristall', threshold: null, shown: false },
   ],
 })
 

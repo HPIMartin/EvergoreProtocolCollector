@@ -42,7 +42,7 @@ public final class ThresholdEntering {
 		return browser.driver().findElement(By.cssSelector("input[aria-label='Schwelle von " + label + "']"));
 	}
 
-	private static String labelOf(String item, Optional<Integer> quality, Optional<String> variant) {
+	static String labelOf(String item, Optional<Integer> quality, Optional<String> variant) {
 		return Stream.of(Optional.of(item), quality.map(String::valueOf), variant).flatMap(Optional::stream).reduce((first, second) -> first + " " + second).orElseThrow();
 	}
 

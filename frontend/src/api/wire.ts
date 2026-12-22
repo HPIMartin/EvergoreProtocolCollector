@@ -181,6 +181,7 @@ function thresholdOfferFrom(item: unknown): ThresholdOffer {
     variant:
       offer['variant'] === undefined ? null : stringFrom(offer, 'variant'),
     threshold: optionalThresholdFrom(offer, 'threshold'),
+    shown: optionalBooleanFrom(offer, 'shown'),
   }
 }
 
@@ -492,6 +493,13 @@ function booleanFrom(source: WireObject, field: string): boolean {
   }
 
   return value
+}
+
+function optionalBooleanFrom(
+  source: WireObject,
+  field: string,
+): boolean | null {
+  return source[field] === null ? null : booleanFrom(source, field)
 }
 
 export function stringFrom(source: WireObject, field: string): string {

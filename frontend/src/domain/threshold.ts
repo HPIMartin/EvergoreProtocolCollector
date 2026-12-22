@@ -14,6 +14,7 @@ export interface ThresholdItem {
 
 export interface ThresholdOffer extends ThresholdItem {
   readonly threshold: number | null
+  readonly shown: boolean | null
 }
 
 export interface ThresholdEntry {

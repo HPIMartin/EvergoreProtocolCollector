@@ -73,6 +73,22 @@ public class ThresholdsPageSteps {
 		}
 	}
 
+	@Given("the admin has chosen on the page \"Schwellen\" what the stock page shows:")
+	public void theAdminHasChosenWhatTheStockPageShows(DataTable choices) {
+		theMemberHasChosenWhatTheStockPageShows(choices);
+	}
+
+	@Given("the member has chosen on the page \"Schwellen\" what the stock page shows:")
+	public void theMemberHasChosenWhatTheStockPageShows(DataTable choices) {
+		browser.opening().open(THRESHOLDS);
+		for (Map<String, String> row : choices.asMaps()) {
+			browser
+					.thresholdChoosing()
+					.tickTo(cell(row, "Gegenstand"), Optional.of(cell(row, "Qualität")).filter(text -> !text.isEmpty()).map(Integer::valueOf),
+							Optional.of(cell(row, "Variante")).filter(text -> !text.isEmpty()), cell(row, "Zeigen").equals("ja"));
+		}
+	}
+
 	@When("the member saves {string} as the threshold of {string} on the page \"Schwellen\"")
 	public void theMemberSavesAsTheThresholdOf(String entry, String item) {
 		browser.thresholdEntering().save(item, Optional.empty(), Optional.empty(), entry);
@@ -83,6 +99,13 @@ public class ThresholdsPageSteps {
 		List<List<String>> offered = viewed.current().thresholdsPage().rows();
 
 		assertThat(offered).containsExactlyInAnyOrderElementsOf(rowsOf(expected));
+	}
+
+	@Then("the page \"Schwellen\" shows for the stock page exactly:")
+	public void thePageShowsForTheStockPageExactly(DataTable expected) {
+		List<List<String>> chosen = viewed.current().thresholdsPage().choices();
+
+		assertThat(chosen).containsExactlyInAnyOrderElementsOf(rowsOf(expected));
 	}
 
 	@Then("the page offers no item and no threshold")

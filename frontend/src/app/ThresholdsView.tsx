@@ -3,7 +3,7 @@ import type { SubmitEvent } from 'react'
 
 import type { ThresholdsApi } from '../api'
 import { Unauthorized } from '../api'
-import type { ThresholdOffer } from '../domain'
+import type { ThresholdItem, ThresholdOffer } from '../domain'
 import { THRESHOLD_REFUSAL, thresholdEntryOf } from '../domain'
 import { formatCount, StatusPanel } from '../ui'
 
@@ -13,6 +13,7 @@ import { failureOf, useLoad } from './useLoad.ts'
 
 const RESERVED = 'Diese Seite ist den Händlern und dem Admin vorbehalten.'
 const NOT_SAVED = 'Die Schwelle konnte nicht gespeichert werden.'
+const NOT_CHOSEN = 'Die Auswahl konnte nicht gespeichert werden.'
 
 export interface ThresholdsViewProps {
   readonly api: ThresholdsApi
@@ -38,6 +39,7 @@ export function ThresholdsView({ api }: ThresholdsViewProps) {
                   <th>Qualität</th>
                   <th>Variante</th>
                   <th>Schwelle</th>
+                  <th>Zeigen</th>
                 </tr>
               </thead>
               <tbody>
@@ -65,9 +67,7 @@ interface ThresholdRowProps {
 }
 
 function ThresholdRow({ offer, api, onUnauthorized }: ThresholdRowProps) {
-  const label = [offer.item, offer.quality, offer.variant]
-    .filter((part) => part !== null)
-    .join(' ')
+  const label = labelOf(offer)
   const [kept, setKept] = useState(offer.threshold)
   const [entry, setEntry] = useState(shown(offer.threshold))
   const [message, setMessage] = useState<string | null>(null)
@@ -133,8 +133,89 @@ function ThresholdRow({ offer, api, onUnauthorized }: ThresholdRowProps) {
           )}
         </form>
       </td>
+      <td>
+        {offer.shown === null ? null : (
+          <ShownTick
+            offer={offer}
+            label={label}
+            shown={offer.shown}
+            api={api}
+            onUnauthorized={onUnauthorized}
+          />
+        )}
+      </td>
     </tr>
   )
+}
+
+interface ShownTickProps {
+  readonly offer: ThresholdOffer
+  readonly label: string
+  readonly shown: boolean
+  readonly api: ThresholdsApi
+  readonly onUnauthorized: (refusal: Unauthorized) => void
+}
+
+function ShownTick({
+  offer,
+  label,
+  shown: initial,
+  api,
+  onUnauthorized,
+}: ShownTickProps) {
+  const [kept, setKept] = useState(initial)
+  const [ticked, setTicked] = useState(initial)
+  const [message, setMessage] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function choose(wanted: boolean): Promise<void> {
+    if (busy) {
+      return
+    }
+    setBusy(true)
+    setMessage(null)
+    setTicked(wanted)
+    try {
+      await api.setShown(
+        { item: offer.item, quality: offer.quality, variant: offer.variant },
+        wanted,
+      )
+      setKept(wanted)
+    } catch (failure) {
+      if (failure instanceof Unauthorized) {
+        onUnauthorized(failure)
+
+        return
+      }
+      setTicked(kept)
+      setMessage(NOT_CHOSEN)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <input
+        type="checkbox"
+        aria-label={`Zeigen von ${label}`}
+        checked={ticked}
+        aria-disabled={busy}
+        onChange={(event) => {
+          void choose(event.target.checked)
+        }}
+      />
+      {message === null ? null : (
+        <StatusPanel variant="error" message={message} />
+      )}
+    </>
+  )
+}
+
+function labelOf(item: ThresholdItem): string {
+  return [item.item, item.quality, item.variant]
+    .filter((part) => part !== null)
+    .join(' ')
 }
 
 function shown(threshold: number | null): string {

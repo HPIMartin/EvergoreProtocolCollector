@@ -214,6 +214,19 @@ Five top-level folders under `frontend/src/`:
     - A save the service refuses with 401 shows the login (above), as the admin page's actions do.
     - A row is `aria-busy` while its save runs.
     - While its save runs the row's field and button are disabled and take no second save.
+    - A column „Zeigen“ holds a checkbox per item, named „Zeigen von <item with quality and
+      variant>“, ticked where the stock page shows the item, and none where the offer's `shown` is
+      `null` (no storage holds the item).
+    - A tick saves by itself at the change with `PUT /api/v1/thresholds/shown` and sends no
+      threshold; a threshold save sends no choice; the two keep their own busy state, message and
+      draft, so an unsaved threshold survives a tick's save and a tick survives a threshold save;
+      a choice can be taken while the threshold of its row is saved, and the reverse.
+    - The tick shows the wanted state while its save runs and is `aria-disabled`, never `disabled`,
+      so that it keeps the keyboard focus; a second change while the save runs sends nothing.
+    - A choice the service does not keep says „Die Auswahl konnte nicht gespeichert werden.“ and
+      shows the tick as the service kept it last; the message goes when the next choice starts, so
+      a second failure is announced again; a 401 shows the login.
+    - An offer whose `shown` is missing or neither a boolean nor `null` is a malformed answer.
     - A login without the trader or admin role is answered 403 by the service and reads „Diese
       Seite ist den Händlern und dem Admin vorbehalten.“ with no item and no field.
   - `/admin` and `/password` are below.
@@ -701,8 +714,8 @@ service's only read surface.
 | `POST /api/v1/usage/notice` | The member's answer to the notice, without a body, behind a login: **204** once kept (shape: build-run-deploy.md, "HTTP endpoints"). `httpSessionApi.understandNotice` posts it and rejects with the ended-login error on a 401 and with the failed-request error on any other failure; the page ignores both. |
 | `POST /api/v1/usage/events` | One report of a view or an option, one JSON object, behind a login (shapes: build-run-deploy.md, "HTTP endpoints"). The API's `report` takes a `UsageReport` of `domain/usageReport.ts`, posts it as it is and returns at once, waiting for no answer: a status the service answers, a failure of the network and a throw of the sending itself change nothing on the page and are told to nobody. |
 | `GET /api/v1/admin/accounts` | Behind the admin role like the status; its shape is in build-run-deploy.md, "HTTP endpoints" (`accountsFrom` reads it; the page is under the views above). |
-| `GET /api/v1/thresholds` | Behind a login with the trader role or the admin role (a member's login is answered 403): `{"items": [{item, quality, variant, threshold, shown}]}`, the items the page "Schwellen" offers, `threshold` `null` where none is set, `shown` `true`, `false` or `null` where no storage of the newest stock holds the item; `httpThresholdsApi` does not read `shown` yet (shape: build-run-deploy.md, "HTTP endpoints"). |
-| `PUT /api/v1/thresholds/shown` | Behind the same roles: `{item, quality, variant, shown}`, `shown` a boolean; **204**, or a **400** with `{"refusal": "item-not-in-stock"}`, a bare **400** for an unreadable body, a **415** for a body not sent as JSON; no client of it yet (shape: build-run-deploy.md, "HTTP endpoints"). |
+| `GET /api/v1/thresholds` | Behind a login with the trader role or the admin role (a member's login is answered 403): `{"items": [{item, quality, variant, threshold, shown}]}`, the items the page "Schwellen" offers, `threshold` `null` where none is set, `shown` `true`, `false` or `null` where no storage of the newest stock holds the item; `httpThresholdsApi` reads it, a missing or non-boolean `shown` is a malformed answer (shape: build-run-deploy.md, "HTTP endpoints"). |
+| `PUT /api/v1/thresholds/shown` | Behind the same roles: `{item, quality, variant, shown}`, `shown` a boolean; **204**, or a **400** with `{"refusal": "item-not-in-stock"}`, a bare **400** for an unreadable body, a **415** for a body not sent as JSON; `httpThresholdsApi.setShown` is its client, sending the quality and the variant only where the item has them (shape: build-run-deploy.md, "HTTP endpoints"). |
 | `PUT /api/v1/thresholds` | Behind the same roles: `{item, quality, variant, threshold}`, `threshold` a whole number from 1 to 1,000,000 or `null` to remove; **204**, or a **400** with `{"refusal": "not-a-threshold"}` or `{"refusal": "item-not-offered"}` (shape: build-run-deploy.md, "HTTP endpoints"). |
 | `GET /api/v1/stock` | Behind any login: `{readAt, gildenkasse, holdings}`, `holdings` `[{storage, item, quality, variant, category, quantity, shown}]`; `category` is the heading the game lists the item under, left out for a holding of a reading kept before the service read categories, `shown` whether the stock page shows the holding, and `holdingFrom` in `api/wire.ts` reads neither yet (shape: build-run-deploy.md, "HTTP endpoints"). |
 | `GET /api/v1/stock/warnings` | Behind any login: `{"warnings": [{item, quality, variant, quantity, threshold}]}`, the items of the newest stock under their restock threshold, `quantity` over both storages (shape: build-run-deploy.md, "HTTP endpoints"). |

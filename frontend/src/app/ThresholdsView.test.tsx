@@ -23,9 +23,15 @@ interface Setting {
   readonly threshold: number | null
 }
 
+interface Choice {
+  readonly item: ThresholdItem
+  readonly shown: boolean
+}
+
 interface Recording {
   readonly api: ThresholdsApi
   readonly settings: Setting[]
+  readonly choices: Choice[]
 }
 
 function offer(
@@ -33,18 +39,22 @@ function offer(
   threshold: number | null,
   quality: number | null = null,
   variant: string | null = null,
+  shown: boolean | null = true,
 ): ThresholdOffer {
-  return { item, quality, variant, threshold }
+  return { item, quality, variant, threshold, shown }
 }
 
 function recording(
   read: () => Promise<readonly ThresholdOffer[]>,
   save: () => Promise<void> = () => Promise.resolve(),
+  choose: () => Promise<void> = () => Promise.resolve(),
 ): Recording {
   const settings: Setting[] = []
+  const choices: Choice[] = []
 
   return {
     settings,
+    choices,
     api: {
       thresholds: read,
       setThreshold: (item, threshold) => {
@@ -52,8 +62,28 @@ function recording(
 
         return save()
       },
+      setShown: (item, shown) => {
+        choices.push({ item, shown })
+
+        return choose()
+      },
     },
   }
+}
+
+function tickOf(label: string): HTMLInputElement {
+  const tick = screen.getByRole('checkbox', { name: `Zeigen von ${label}` })
+  if (!(tick instanceof HTMLInputElement)) {
+    throw new TypeError('The tick is no field')
+  }
+
+  return tick
+}
+
+async function ticked(label: string): Promise<void> {
+  await act(async () => {
+    fireEvent.click(tickOf(label))
+  })
 }
 
 async function shown(tested: Recording): Promise<void> {
@@ -105,10 +135,10 @@ function disabledOf(label: string): { field: boolean; button: boolean } {
 }
 
 const OFFERED = [
-  offer('Eisenbarren', 600),
-  offer('Kristall', null),
-  offer('Kurzschwert', 3, 100, '+1'),
-  offer('Kurzschwert', null, 80),
+  offer('Eisenbarren', 600, null, null, true),
+  offer('Kristall', null, null, null, false),
+  offer('Kurzschwert', 3, 100, '+1', null),
+  offer('Kurzschwert', null, 80, null, true),
 ]
 
 describe('the page "Schwellen"', () => {
@@ -431,5 +461,316 @@ describe('the page "Schwellen"', () => {
     expect(screen.getByTestId('thresholds-page').textContent).not.toContain(
       'Die Schwelle konnte nicht gespeichert werden.',
     )
+  })
+
+  it('heads a column "Zeigen"', async () => {
+    await shown(recording(() => Promise.resolve(OFFERED)))
+
+    const headers = screen
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent)
+
+    expect(headers).toStrictEqual([
+      'Gegenstand',
+      'Qualität',
+      'Variante',
+      'Schwelle',
+      'Zeigen',
+    ])
+  })
+
+  it('offers a tick per item that a storage holds, named after the item, ticked where the stock page shows it', async () => {
+    await shown(recording(() => Promise.resolve(OFFERED)))
+
+    const ticks = screen
+      .getAllByRole('checkbox')
+      .map((tick) => [
+        tick.getAttribute('aria-label'),
+        tick instanceof HTMLInputElement && tick.checked,
+      ])
+
+    expect(ticks).toStrictEqual([
+      ['Zeigen von Eisenbarren', true],
+      ['Zeigen von Kristall', false],
+      ['Zeigen von Kurzschwert 80', true],
+    ])
+  })
+
+  it('offers no tick where no storage holds the item', async () => {
+    await shown(recording(() => Promise.resolve(OFFERED)))
+
+    const ticks = within(rows()[2] as HTMLElement).queryAllByRole('checkbox')
+
+    expect(ticks).toStrictEqual([])
+  })
+
+  it('saves a choice by itself once the tick changes, naming the item with its quality and variant, and sends no threshold', async () => {
+    const tested = recording(() => Promise.resolve(OFFERED))
+    await shown(tested)
+
+    await ticked('Kurzschwert 80')
+
+    const tick = tickOf('Kurzschwert 80').checked
+    expect(tested.choices).toStrictEqual([
+      {
+        item: { item: 'Kurzschwert', quality: 80, variant: null },
+        shown: false,
+      },
+    ])
+    expect(tested.settings).toStrictEqual([])
+    expect(tick).toBe(false)
+  })
+
+  it('puts an item on the stock page where its tick is set', async () => {
+    const tested = recording(() => Promise.resolve(OFFERED))
+    await shown(tested)
+
+    await ticked('Kristall')
+
+    const tick = tickOf('Kristall').checked
+    expect(tested.choices).toStrictEqual([
+      {
+        item: { item: 'Kristall', quality: null, variant: null },
+        shown: true,
+      },
+    ])
+    expect(tick).toBe(true)
+  })
+
+  it('sends no choice where a threshold is saved', async () => {
+    const tested = recording(() => Promise.resolve(OFFERED))
+    await shown(tested)
+
+    await saved('Eisenbarren', '700')
+
+    expect(tested.settings).toHaveLength(1)
+    expect(tested.choices).toStrictEqual([])
+  })
+
+  it('says so and shows the tick as it was where the service does not keep the choice', async () => {
+    const tested = recording(
+      () => Promise.resolve(OFFERED),
+      () => Promise.resolve(),
+      () => Promise.reject(new RequestFailed(500)),
+    )
+    await shown(tested)
+
+    await ticked('Eisenbarren')
+
+    const tick = tickOf('Eisenbarren').checked
+    expect(tick).toBe(true)
+    expect(screen.getByTestId('thresholds-page').textContent).toContain(
+      'Die Auswahl konnte nicht gespeichert werden.',
+    )
+  })
+
+  it('takes the message back once a later choice is kept', async () => {
+    let asked = 0
+    const tested = recording(
+      () => Promise.resolve(OFFERED),
+      () => Promise.resolve(),
+      () => {
+        asked += 1
+
+        return asked === 1
+          ? Promise.reject(new RequestFailed(500))
+          : Promise.resolve()
+      },
+    )
+    await shown(tested)
+    await ticked('Eisenbarren')
+
+    await ticked('Eisenbarren')
+
+    const tick = tickOf('Eisenbarren').checked
+    expect(screen.queryByText(/Die Auswahl konnte nicht/)).toBeNull()
+    expect(tick).toBe(false)
+  })
+
+  it('sends the browser to the login where the service answers a choice with 401', async () => {
+    window.history.replaceState(null, '', '/thresholds')
+    const navigated: string[] = []
+    const tested = recording(
+      () => Promise.resolve(OFFERED),
+      () => Promise.resolve(),
+      () => Promise.reject(new Unauthorized()),
+    )
+    render(
+      <LoginNavigation
+        value={(target) => {
+          navigated.push(target)
+        }}
+      >
+        <ThresholdsView api={tested.api} />
+      </LoginNavigation>,
+    )
+    await act(async () => undefined)
+
+    await ticked('Eisenbarren')
+
+    expect(navigated).toStrictEqual(['/login?next=%2Fthresholds'])
+    expect(screen.getByTestId('thresholds-page').textContent).not.toContain(
+      'Die Auswahl konnte nicht gespeichert werden.',
+    )
+  })
+
+  it('sends no second choice while one runs and marks the tick as disabled until it is kept', async () => {
+    let keep: () => void = () => undefined
+    const tested = recording(
+      () => Promise.resolve(OFFERED),
+      () => Promise.resolve(),
+      () =>
+        new Promise<void>((resolve) => {
+          keep = resolve
+        }),
+    )
+    await shown(tested)
+    await ticked('Eisenbarren')
+    const whileKeeping = tickOf('Eisenbarren').getAttribute('aria-disabled')
+
+    await ticked('Eisenbarren')
+    await act(async () => {
+      keep()
+    })
+
+    const afterwards = tickOf('Eisenbarren').getAttribute('aria-disabled')
+    expect({ whileKeeping, afterwards }).toStrictEqual({
+      whileKeeping: 'true',
+      afterwards: 'false',
+    })
+    expect(tested.choices).toHaveLength(1)
+  })
+
+  it('leaves the tick enabled while its save runs, so that it keeps the keyboard focus', async () => {
+    const tested = recording(
+      () => Promise.resolve(OFFERED),
+      () => Promise.resolve(),
+      () => new Promise<void>(() => undefined),
+    )
+    await shown(tested)
+
+    await ticked('Eisenbarren')
+
+    const disabled = tickOf('Eisenbarren').matches(':disabled')
+    expect(disabled).toBe(false)
+  })
+
+  it('shows the tick as wanted while its save runs', async () => {
+    const tested = recording(
+      () => Promise.resolve(OFFERED),
+      () => Promise.resolve(),
+      () => new Promise<void>(() => undefined),
+    )
+    await shown(tested)
+
+    await ticked('Eisenbarren')
+
+    const tick = tickOf('Eisenbarren').checked
+    expect(tick).toBe(false)
+  })
+
+  it('shows the choice the service kept last where a later choice fails', async () => {
+    let asked = 0
+    const tested = recording(
+      () => Promise.resolve(OFFERED),
+      () => Promise.resolve(),
+      () => {
+        asked += 1
+
+        return asked === 1
+          ? Promise.resolve()
+          : Promise.reject(new RequestFailed(500))
+      },
+    )
+    await shown(tested)
+    await ticked('Eisenbarren')
+
+    await ticked('Eisenbarren')
+
+    const tick = tickOf('Eisenbarren').checked
+    expect(tick).toBe(false)
+  })
+
+  it('takes the message back once the next choice starts, so that a second failure is announced again', async () => {
+    let asked = 0
+    const tested = recording(
+      () => Promise.resolve(OFFERED),
+      () => Promise.resolve(),
+      () => {
+        asked += 1
+
+        return asked === 1
+          ? Promise.reject(new RequestFailed(500))
+          : new Promise<void>(() => undefined)
+      },
+    )
+    await shown(tested)
+    await ticked('Eisenbarren')
+
+    await ticked('Eisenbarren')
+
+    const message = screen.queryByText(/Die Auswahl konnte nicht/)
+    expect(message).toBeNull()
+  })
+
+  it('takes a choice while the threshold of the same row is being saved', async () => {
+    const tested = recording(
+      () => Promise.resolve(OFFERED),
+      () => new Promise<void>(() => undefined),
+    )
+    await shown(tested)
+    await saved('Eisenbarren', '700')
+    const disabledWhileSaving = tickOf('Eisenbarren').matches(':disabled')
+
+    await ticked('Eisenbarren')
+
+    expect(disabledWhileSaving).toBe(false)
+    expect(tested.choices).toHaveLength(1)
+  })
+
+  it('saves a threshold while the choice of the same row is being saved', async () => {
+    const tested = recording(
+      () => Promise.resolve(OFFERED),
+      () => Promise.resolve(),
+      () => new Promise<void>(() => undefined),
+    )
+    await shown(tested)
+    await ticked('Eisenbarren')
+
+    await saved('Eisenbarren', '700')
+
+    expect(tested.settings).toHaveLength(1)
+  })
+
+  it('keeps an unsaved threshold of the same row and of another row where a choice is saved', async () => {
+    const tested = recording(() => Promise.resolve(OFFERED))
+    await shown(tested)
+    fireEvent.change(fieldOf('Eisenbarren'), { target: { value: '700' } })
+    fireEvent.change(fieldOf('Kristall'), { target: { value: '9' } })
+
+    await ticked('Eisenbarren')
+
+    const sameRow = fieldOf('Eisenbarren').value
+    const otherRow = fieldOf('Kristall').value
+    expect({ sameRow, otherRow }).toStrictEqual({
+      sameRow: '700',
+      otherRow: '9',
+    })
+  })
+
+  it('keeps the tick of the same row and of another row where a threshold is saved', async () => {
+    const tested = recording(() => Promise.resolve(OFFERED))
+    await shown(tested)
+    await ticked('Eisenbarren')
+    await ticked('Kristall')
+
+    await saved('Eisenbarren', '700')
+
+    const sameRow = tickOf('Eisenbarren').checked
+    const otherRow = tickOf('Kristall').checked
+    expect({ sameRow, otherRow }).toStrictEqual({
+      sameRow: false,
+      otherRow: true,
+    })
   })
 })
