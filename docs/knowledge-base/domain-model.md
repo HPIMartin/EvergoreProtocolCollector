@@ -546,6 +546,22 @@ Read on 2026-12-07 through `GameCatalogScrapeCheck`, with the scraper's account 
   - `31` Rohstoffe, `32` Handwerksmaterial, `33` Bauteile, `34` Edelsteine, `35` Baupläne,
     `39` Bandagen.
   - `41` to `43` ammunition; `1` to `25` weapons, staffs, armour and shields.
+  - Every page carries the **category menu**, from the line `Auswahl der Kategorie (alle anzeigen)`
+    down to the paging line: one line `<name> (<rows>)` per category, 30 on each of the two storages,
+    those without a row (`Sprengstoffe (0)`, `Dietriche (0)`) included, then the line `Lagerstand …
+    (max. 640000 kg)`, which is no entry.
+    - The names are the game's own headings: `Schwerter`, `Schwerter [2H]`, `Dolche`, `Äxte`,
+      `Äxte [2H]`, `Keulen`, `Keulen [2H]`, `Stangenwaffen [2H]`, `Bögen`, `Armbrüste`, `Feuerstäbe`,
+      `Wasserstäbe`, `Erdstäbe`, `Luftstäbe`, `Munition - Bögen`, `Munition - Armbrüste`,
+      `Munition - Magiestäbe`, `Leichte Rüstung (Stoff)`, `Leichte Rüstung (Leder)`,
+      `Schwere Rüstung (Metall)`, `Leichte Schilde`, `Schwere Schilde`, `Rohstoffe`,
+      `Handwerksmaterial`, `Bauteile`, `Edelsteine`, `Baupläne`, `Sprengstoffe`, `Dietriche`,
+      `Bandagen`; a name may hold parentheses.
+    - The counts add up to the paging line's `N`: 460 and 114 on the recorded pages.
+    - The rows of `selection=0` stand in the menu's order, except that the three categories whose
+      name starts with `Munition` come last, although the menu names them after `Luftstäbe`.
+    - No row names its category; its position over all pages of the storage, against the counts
+      cumulated in that order, does.
 - **The rows** stand between the paging line that holds `(Gesamt: N)` and the line
   `Hilfe & Informationen`.
   - Above them the page carries the reading character's gold on a line of its own (`1098 Gold`),
@@ -576,6 +592,28 @@ Read on 2026-12-07 through `GameCatalogScrapeCheck`, with the scraper's account 
     (`5  (3)`), empty parentheses (`3 X ()`) or a quality above 100 (`3 X (150)`).
   - A row it cannot read, a quantity that adds up past the `int` range, or rows that do not add up
     to the page's `(Gesamt: N)`, fail the whole reading and name the storage.
+  - The holding keeps the game's category of its rows (`StockHolding.category`, `StockCategories`),
+    read from the menu of the storage's pages as above: `Eisenbarren` stands under `Rohstoffe`,
+    ammunition under `Munition - Bögen`, a blueprint under `Baupläne`, whatever it makes.
+    - The same item (name, quality and variant) under two categories of one storage fails the
+      reading the same way, since `stock_holding` keeps one row per storage, item, quality and
+      variant; an item in both storages stands under its category in each, two holdings.
+    - Counts that add up to more or fewer rows than `N`, a page without a menu over rows, or a
+      later page whose menu counts otherwise than the first page's, fail the reading as an
+      unreadable storage, naming the storage and no row.
+    - Most rows name their kind, and where one does it must fit its category, else the reading
+      fails the same way:
+      - gear, on the line `<weight> kg, <kind>, Stufe …`: `Schwerter` fits `Schwerter` and
+        `Schwerter [2H]`, `Dolche` `Dolche`, `Äxte` and `Keulen` their two, `Stangenwaffen`
+        `Stangenwaffen [2H]`, `Bögen`, `Armbrüste`, `Feuermagie` `Feuerstäbe`, `Wassermagie`
+        `Wasserstäbe`, `Erdmagie` `Erdstäbe`, `Luftmagie` `Luftstäbe`, `Leichte Rüstungen`
+        `Leichte Rüstung (Stoff)`, `Leichte Rüstung (Leder)` and `Leichte Schilde`, `Schwere
+        Rüstungen` `Schwere Rüstung (Metall)` and `Schwere Schilde`, `Bandagieren` `Bandagen`;
+      - a good, on its second line `<kind> (Verarbeitung ab Stufe n)`: `Rohstoff` fits `Rohstoffe`,
+        `Handwerksmaterial`, `Edelstein` `Edelsteine`, `Bauteil` `Bauteile`;
+      - an item line ending in ` (Plan)` fits `Baupläne` alone.
+    - Ammunition names no kind the check uses, and neither do the blueprints' craft lines
+      (`Schmieden (Dolche)`), so an unknown kind is no contradiction.
 - **What the protocols' item-line reading drops** (`EntryFactory`):
   - the variant: it matches `+1` and keeps no trace of it, as the parser pin above intends for the
     protocols;

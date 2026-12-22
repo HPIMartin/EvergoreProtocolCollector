@@ -66,9 +66,9 @@ class ThresholdsControllerTest {
 		Unirest.config().defaultBaseUrl("http://localhost:" + server.getPort());
 		thresholds.all().forEach(threshold -> thresholds.remove(threshold.item()));
 		newestReading()
-				.holds(new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 400),
-						new StockHolding(GILDENLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 150),
-						new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 2));
+				.holds(new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 400, Optional.empty()),
+						new StockHolding(GILDENLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 150, Optional.empty()),
+						new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 2, Optional.empty()));
 	}
 
 	@Test

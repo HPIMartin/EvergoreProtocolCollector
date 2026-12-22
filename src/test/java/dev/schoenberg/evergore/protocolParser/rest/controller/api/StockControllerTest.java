@@ -72,10 +72,10 @@ class StockControllerTest {
 
 	@Test
 	void answersTheNewestReadingWithItsMomentTheGildenkasseAndEveryHolding() {
-		kept().kept.add(reading(FIRST, 2500, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 12)));
+		kept().kept.add(reading(FIRST, 2500, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 12, Optional.empty())));
 		kept().kept
-				.add(reading(SECOND, 3000, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 5),
-						new StockHolding(GILDENLAGER, "Kristall", Optional.empty(), Optional.empty(), 250)));
+				.add(reading(SECOND, 3000, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 5, Optional.empty()),
+						new StockHolding(GILDENLAGER, "Kristall", Optional.empty(), Optional.empty(), 250, Optional.empty())));
 
 		HttpResponse<String> response = Unirest.get(NEWEST).header("Cookie", LoginCookie.headerFor(server)).asString();
 
@@ -95,7 +95,7 @@ class StockControllerTest {
 
 	@Test
 	void givesTheQualityAndTheVariantOfAHoldingThatHasThem() {
-		kept().kept.add(reading(FIRST, 0, new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 2)));
+		kept().kept.add(reading(FIRST, 0, new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 2, Optional.empty())));
 
 		HttpResponse<String> response = Unirest.get(NEWEST).header("Cookie", LoginCookie.headerFor(server)).asString();
 
@@ -107,7 +107,7 @@ class StockControllerTest {
 
 	@Test
 	void leavesOutTheQualityAndTheVariantOfAHoldingThatHasNone() {
-		kept().kept.add(reading(FIRST, 0, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 12)));
+		kept().kept.add(reading(FIRST, 0, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 12, Optional.empty())));
 
 		HttpResponse<String> response = Unirest.get(NEWEST).header("Cookie", LoginCookie.headerFor(server)).asString();
 
@@ -148,8 +148,8 @@ class StockControllerTest {
 
 	@Test
 	void answersTheReadingThatStartedAtTheMomentAskedFor() {
-		kept().kept.add(reading(FIRST, 2500, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 12)));
-		kept().kept.add(reading(SECOND, 3000, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 5)));
+		kept().kept.add(reading(FIRST, 2500, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 12, Optional.empty())));
+		kept().kept.add(reading(SECOND, 3000, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 5, Optional.empty())));
 
 		HttpResponse<String> response = Unirest.get(NEWEST).queryString("at", "2026-01-02T04:00:00Z").header("Cookie", LoginCookie.headerFor(server)).asString();
 

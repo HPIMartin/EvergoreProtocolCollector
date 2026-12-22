@@ -262,7 +262,7 @@ class GuildStockReadingTest {
 	}
 
 	private static List<String> storagePages(Storage storage, String... itemLines) {
-		List<String> rows = new ArrayList<>();
+		List<StockPageTexts.Entry> rows = new ArrayList<>();
 		for (String itemLine : itemLines) {
 			rows.add(StockPageTexts.row(storage, itemLine, "Lagerzugriff Nilda"));
 		}
@@ -270,7 +270,7 @@ class GuildStockReadingTest {
 	}
 
 	private static StockHolding holding(Storage storage, String item, Optional<Integer> quality, Optional<String> variant, int quantity) {
-		return new StockHolding(storage, item, quality, variant, quantity);
+		return new StockHolding(storage, item, quality, variant, quantity, Optional.of("Handwerksmaterial"));
 	}
 
 	private static final class KeptReadings implements StockReadings {

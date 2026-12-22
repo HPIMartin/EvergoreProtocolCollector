@@ -73,6 +73,7 @@ public class StockReadingDatabaseRepository implements StockReadings {
 	}
 
 	private StockHolding holdingOf(StockHoldingEntry entry) {
-		return new StockHolding(Storage.valueOf(entry.storage), entry.item, ItemKeyColumns.qualityOf(entry.quality), ItemKeyColumns.variantOf(entry.variant), entry.quantity);
+		return new StockHolding(Storage.valueOf(entry.storage), entry.item, ItemKeyColumns.qualityOf(entry.quality), ItemKeyColumns.variantOf(entry.variant), entry.quantity,
+				Optional.empty());
 	}
 }

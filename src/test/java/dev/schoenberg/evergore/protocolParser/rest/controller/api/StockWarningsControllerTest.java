@@ -71,9 +71,9 @@ class StockWarningsControllerTest {
 
 	@Test
 	void answersTheItemsUnderTheirThresholdInBothStoragesTogetherWithQuantityAndThreshold() {
-		keepAReading(new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 400),
-				new StockHolding(GILDENLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 150),
-				new StockHolding(GILDENLAGER, "Kristall", Optional.empty(), Optional.empty(), 240));
+		keepAReading(new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 400, Optional.empty()),
+				new StockHolding(GILDENLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 150, Optional.empty()),
+				new StockHolding(GILDENLAGER, "Kristall", Optional.empty(), Optional.empty(), 240, Optional.empty()));
 		thresholds.set(new RestockThreshold(EISENBARREN, 551));
 		thresholds.set(new RestockThreshold(KRISTALL, 240));
 
@@ -92,7 +92,7 @@ class StockWarningsControllerTest {
 
 	@Test
 	void givesTheQualityAndTheVariantOfAnItemThatHasThem() {
-		keepAReading(new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 2));
+		keepAReading(new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 2, Optional.empty()));
 		thresholds.set(new RestockThreshold(KURZSCHWERT_PLUS_ONE, 3));
 
 		HttpResponse<String> response = Unirest.get(WARNINGS).header("Cookie", LoginCookie.memberHeaderFor(server, "Aurora")).asString();
@@ -105,7 +105,7 @@ class StockWarningsControllerTest {
 
 	@Test
 	void answersAnItemNeitherStorageHoldsWithAQuantityOfZero() {
-		keepAReading(new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 400));
+		keepAReading(new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 400, Optional.empty()));
 		thresholds.set(new RestockThreshold(KRISTALL, 100));
 
 		HttpResponse<String> response = Unirest.get(WARNINGS).header("Cookie", LoginCookie.memberHeaderFor(server, "Aurora")).asString();
@@ -119,7 +119,7 @@ class StockWarningsControllerTest {
 	@Test
 	void answersAnEmptyListWhereNothingWarnsAndBeforeAnyReadingWasKept() {
 		HttpResponse<String> beforeAnyReading = Unirest.get(WARNINGS).header("Cookie", LoginCookie.memberHeaderFor(server, "Aurora")).asString();
-		keepAReading(new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 400));
+		keepAReading(new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 400, Optional.empty()));
 		thresholds.set(new RestockThreshold(EISENBARREN, 400));
 		HttpResponse<String> atTheThreshold = Unirest.get(WARNINGS).header("Cookie", LoginCookie.memberHeaderFor(server, "Aurora")).asString();
 

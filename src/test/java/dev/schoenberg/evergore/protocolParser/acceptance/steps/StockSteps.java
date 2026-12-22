@@ -93,6 +93,21 @@ public class StockSteps {
 		stock.servesFewerRowsThanItAnnounces(storage);
 	}
 
+	@Given("the game counts more rows under the {stockStorage}'s categories than its pages announce")
+	public void theGameCountsMoreRowsUnderTheCategories(Storage storage) {
+		stock.countsMoreRowsUnderItsCategoriesThanItAnnounces(storage);
+	}
+
+	@Given("the game counts fewer rows under the {stockStorage}'s categories than its pages announce")
+	public void theGameCountsFewerRowsUnderTheCategories(Storage storage) {
+		stock.countsFewerRowsUnderItsCategoriesThanItAnnounces(storage);
+	}
+
+	@Given("the game counts a row of the {stockStorage} under another category than the kind the row names")
+	public void theGameCountsARowUnderAnotherCategory(Storage storage) {
+		stock.countsARowUnderAnotherCategoryThanItsKind(storage);
+	}
+
 	@Given("the game's {stockStorage} serves the row {string}, whose quantity is no number")
 	public void theGameServesARowWhoseQuantityIsNoNumber(Storage storage, String row) {
 		stock.servesTheRowWithNoNumber(storage, row);

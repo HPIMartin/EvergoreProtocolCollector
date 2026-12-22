@@ -1,10 +1,15 @@
 package dev.schoenberg.evergore.protocolParser.dataExtraction.parser;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding;
@@ -16,6 +21,7 @@ import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage
 import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.STADTLAGER;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.assertj.core.api.Assertions.tuple;
 
 class StockPageReaderTest {
 	private final StockPageReader tested = new StockPageReader();
@@ -69,11 +75,11 @@ class StockPageReaderTest {
 
 	@Test
 	void keepsABlueprintsMarkInItsName() {
-		List<String> pages = List.of(page(1, townRow("2 Kristall-Schwert (Plan)")));
+		List<String> pages = List.of(pageCounting("Baupläne (1)", 1, townRow("2 Kristall-Schwert (Plan)")));
 
 		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
 
-		assertThat(holdings).containsExactly(holding(STADTLAGER, "Kristall-Schwert (Plan)", Optional.empty(), Optional.empty(), 2));
+		assertThat(holdings).containsExactly(new StockHolding(STADTLAGER, "Kristall-Schwert (Plan)", Optional.empty(), Optional.empty(), 2, Optional.of("Baupläne")));
 	}
 
 	@Test
@@ -105,6 +111,114 @@ class StockPageReaderTest {
 		assertThat(holdings)
 				.containsExactlyInAnyOrder(holding(GILDENLAGER, "Kristall", Optional.empty(), Optional.empty(), 250),
 						holding(GILDENLAGER, "Achat", Optional.empty(), Optional.empty(), 203));
+	}
+
+	@Test
+	void readsTheCategoryOfEachRowFromTheMenuInTheOrderOfTheRows() {
+		List<String> pages = List
+				.of(pageCounting("Schwerter (1)\nDolche (2)", 3, gearRow("1 Kurzschwert (100) +1", "Schwerter"), gearRow("1 Stoßdolch (100) +1", "Dolche"),
+						gearRow("1 Spitzdolch (100)", "Dolche")));
+
+		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
+
+		assertThat(holdings)
+				.extracting(StockHolding::item, StockHolding::category)
+				.containsExactly(tuple("Kurzschwert", Optional.of("Schwerter")), tuple("Stoßdolch", Optional.of("Dolche")), tuple("Spitzdolch", Optional.of("Dolche")));
+	}
+
+	@Test
+	void readsACategoryThatRunsOverThePagesWhereEveryPageCarriesTheSameMenu() {
+		String[] swords = IntStream.rangeClosed(1, 22).mapToObj(number -> gearRow("1 Schwert " + number + " (100)", "Schwerter")).toArray(String[]::new);
+		String[] firstPageSwords = Arrays.copyOfRange(swords, 0, 20);
+		String[] secondPageRows = Stream.concat(Arrays.stream(swords, 20, 22), Stream.of(gearRow("1 Stoßdolch (100)", "Dolche"))).toArray(String[]::new);
+		List<String> pages = List.of(pageCounting("Schwerter (22)\nDolche (1)", 23, firstPageSwords), pageCounting("Schwerter (22)\nDolche (1)", 23, secondPageRows));
+
+		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
+
+		List<Optional<String>> expected = Stream.concat(Collections.nCopies(22, Optional.of("Schwerter")).stream(), Stream.of(Optional.of("Dolche"))).toList();
+		assertThat(holdings).extracting(StockHolding::category).containsExactlyElementsOf(expected);
+	}
+
+	@Test
+	void readsAmmunitionLastEvenWhereTheMenuNamesItBeforeTheArmour() {
+		List<String> pages = List
+				.of(pageCounting("Munition - Bögen (1)\nLeichte Rüstung (Stoff) (1)", 2, gearRow("1 Leinen-Schuhe (100)", "Leichte Rüstungen"),
+						ammunitionRow("7 Mystischer Pfeil")));
+
+		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
+
+		assertThat(holdings)
+				.extracting(StockHolding::item, StockHolding::category)
+				.containsExactly(tuple("Leinen-Schuhe", Optional.of("Leichte Rüstung (Stoff)")), tuple("Mystischer Pfeil", Optional.of("Munition - Bögen")));
+	}
+
+	@Test
+	void readsNoRowUnderACategoryTheMenuCountsNoRowsFor() {
+		List<String> pages = List.of(pageCounting("Schwerter (0)\nDolche (1)", 1, gearRow("1 Stoßdolch (100)", "Dolche")));
+
+		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
+
+		assertThat(holdings).extracting(StockHolding::category).containsExactly(Optional.of("Dolche"));
+	}
+
+	@Test
+	void failsNamingTheStorageWhenTheMenuCountsMoreRowsThanThePageTotal() {
+		List<String> pages = List.of(pageCounting("Schwerter (2)", 1, gearRow("1 Kurzschwert (100)", "Schwerter")));
+
+		Throwable thrown = catchThrowable(() -> tested.read(STADTLAGER, pages));
+
+		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.STADTLAGER).hasFieldOrPropertyWithValue("row", Optional.empty());
+	}
+
+	@Test
+	void failsNamingTheStorageWhenTheMenuCountsFewerRowsThanThePageTotal() {
+		List<String> pages = List.of(pageCounting("Schwerter (1)", 2, gearRow("1 Kurzschwert (100)", "Schwerter"), gearRow("1 Langschwert (100)", "Schwerter")));
+
+		Throwable thrown = catchThrowable(() -> tested.read(STADTLAGER, pages));
+
+		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.STADTLAGER).hasFieldOrPropertyWithValue("row", Optional.empty());
+	}
+
+	@Test
+	void failsNamingTheStorageWhenAPageHasNoMenuAndRows() {
+		List<String> pages = List.of("Kyllburg\n\n<< 1 bis 20 >>   (Gesamt: 1)\n" + townRow("1 Zwirn") + "\n\nHilfe & Informationen\nImpressum");
+
+		Throwable thrown = catchThrowable(() -> tested.read(STADTLAGER, pages));
+
+		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.STADTLAGER).hasFieldOrPropertyWithValue("row", Optional.empty());
+	}
+
+	@ParameterizedTest(name = "the row \"{1}\" counted under \"{0}\"")
+	@CsvSource(delimiter = '|', value = {"Dolche|1 Kurzschwert (100) +1|4.000 kg, Schwerter, Stufe 1 1200 Gold", "Rohstoffe|1 Kristall|Edelstein (Verarbeitung ab Stufe 0)",
+			"Edelsteine|1 Kristall-Schwert (Plan)|25.000 kg 500 Gold / Stk."})
+	void failsNamingTheStorageWhenARowIsCountedUnderAnotherCategoryThanTheKindItNames(String category, String itemLine, String kindLine) {
+		List<String> pages = List.of(pageCounting(category + " (1)", 1, itemLine + "\n" + kindLine + "\nLagerzugriff Nilda"));
+
+		Throwable thrown = catchThrowable(() -> tested.read(STADTLAGER, pages));
+
+		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.STADTLAGER).hasFieldOrPropertyWithValue("row", Optional.empty());
+	}
+
+	@Test
+	void failsNamingTheStorageWhenALaterPagesMenuCountsOtherwiseThanTheFirst() {
+		String[] cloth = IntStream.rangeClosed(1, 20).mapToObj(number -> gearRow("1 Stoff " + number + " (100)", "Leichte Rüstungen")).toArray(String[]::new);
+		List<String> pages = List
+				.of(pageCounting("Leichte Rüstung (Stoff) (21)\nLeichte Rüstung (Leder) (1)", 22, cloth), pageCounting("Leichte Rüstung (Stoff) (20)\nLeichte Rüstung (Leder) (2)",
+						22, gearRow("1 Leder 1 (100)", "Leichte Rüstungen"), gearRow("1 Leder 2 (100)", "Leichte Rüstungen")));
+
+		Throwable thrown = catchThrowable(() -> tested.read(STADTLAGER, pages));
+
+		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.STADTLAGER).hasFieldOrPropertyWithValue("row", Optional.empty());
+	}
+
+	@Test
+	void failsNamingTheStorageWhenOneItemStandsUnderTwoCategories() {
+		String row = gearRow("1 Haube (100)", "Leichte Rüstungen");
+		List<String> pages = List.of(pageCounting("Leichte Rüstung (Stoff) (1)\nLeichte Rüstung (Leder) (1)", 2, row, row));
+
+		Throwable thrown = catchThrowable(() -> tested.read(STADTLAGER, pages));
+
+		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.STADTLAGER).hasFieldOrPropertyWithValue("row", Optional.empty());
 	}
 
 	@Test
@@ -228,12 +342,25 @@ class StockPageReaderTest {
 	}
 
 	private static StockHolding holding(Storage storage, String item, Optional<Integer> quality, Optional<String> variant, int quantity) {
-		return new StockHolding(storage, item, quality, variant, quantity);
+		return new StockHolding(storage, item, quality, variant, quantity, Optional.of("Edelsteine"));
 	}
 
 	private static String page(int total, String... rows) {
-		return "Kyllburg\n1098 Gold\nLager - Waren entnehmen\n\nLagerstand 240174.909 kg (max. 640000 kg)\n\n<< 1 bis 20 >>   (Gesamt: " + total + ")\n" + String.join("\n", rows)
+		return pageCounting("Edelsteine (" + total + ")", total, rows);
+	}
+
+	private static String pageCounting(String menuEntries, int total, String... rows) {
+		return "Kyllburg\n1098 Gold\nLager - Waren entnehmen\n\nAuswahl der Kategorie (alle anzeigen)\n" + menuEntries
+				+ "\nLagerstand 240174.909 kg (max. 640000 kg)\n\n<< 1 bis 20 >>   (Gesamt: " + total + ")\n" + String.join("\n", rows)
 				+ "\n\nHilfe & Informationen\nBesitzer, Mitbesitzer und die Gildenzugehörigkeit\nImpressum";
+	}
+
+	private static String gearRow(String itemLine, String kind) {
+		return itemLine + "\n9-13 Schaden, schnell\n4.000 kg, " + kind + ", Stufe 1 1200 Gold\nLagerzugriff Nilda";
+	}
+
+	private static String ammunitionRow(String itemLine) {
+		return itemLine + "\n+11% Wirkung\n345.000 kg 0 Gold / Stk.\nLagerzugriff Nilda";
 	}
 
 	private static String townRow(String itemLine) {

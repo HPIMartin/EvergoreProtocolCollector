@@ -74,8 +74,8 @@ class ManageRestockThresholdsTest {
 	@Test
 	void offersAnItemInItsQualityAndVariantApartFromTheOthersOfTheSameName() {
 		readings
-				.holds(new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 2),
-						new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(80), Optional.empty(), 1));
+				.holds(new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 2, Optional.empty()),
+						new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(80), Optional.empty(), 1, Optional.empty()));
 		thresholds.set(new RestockThreshold(KURZSCHWERT_80, 5));
 
 		List<OfferedItem> offered = tested.offer();
@@ -120,7 +120,7 @@ class ManageRestockThresholdsTest {
 
 	@Test
 	void refusesAThresholdForAnItemOfAnotherQualityThanTheOnesThePageOffers() {
-		readings.holds(new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 2));
+		readings.holds(new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 2, Optional.empty()));
 
 		ThresholdOutcome outcome = tested.set(new RestockThreshold(item("Kurzschwert", Optional.of(90), Optional.of("+1")), 100));
 
@@ -152,7 +152,7 @@ class ManageRestockThresholdsTest {
 	}
 
 	private static StockHolding holding(Storage storage, String item, int quantity) {
-		return new StockHolding(storage, item, Optional.empty(), Optional.empty(), quantity);
+		return new StockHolding(storage, item, Optional.empty(), Optional.empty(), quantity, Optional.empty());
 	}
 
 	private static StockItem item(String name, Optional<Integer> quality, Optional<String> variant) {

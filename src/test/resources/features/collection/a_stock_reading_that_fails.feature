@@ -3,8 +3,8 @@ Feature: A stock reading that fails
   complete inventory. When the game cannot be reached, does not serve a storage's stock or the
   Gildenkasse, serves fewer rows of a storage's stock than its pages announce, or serves a page or a
   row that cannot be read, the service keeps no reading of that collection and names the failure in
-  its log, a row that cannot be read with its text. The protocols and their recompute come before the
-  stock, and a failed reading leaves them as they would be without it: the service stays up ("The
+  its log, a row that cannot be read with its text. A reading whose categories do not fit its rows is
+  dropped too. The protocols and their recompute come before the stock, and a failed reading leaves them as they would be without it: the service stays up ("The
   service's health check: its verdict"), and the movements the collection collected stay in the
   ledgers ("Collecting the guild protocols from the game"). The scrape the admin page dates ("Letzter
   Scrape") is the read of the game's protocols and the storing of their new movements. The admin page and the health report date a failed
@@ -49,7 +49,6 @@ Feature: A stock reading that fails
         | the game does not serve the Gildenkasse                                             | the Gildenkasse                               |
         | the Gildenkasse's balance cannot be read                                            | the Gildenkasse                               |
 
-      @wip
       Examples: the game's categories do not fit the storage's rows ("Reading the guild's stock with every collection")
         Above a storage's rows the game counts them per category, and most rows name their item's
         kind themselves, such as "Edelstein" for an item under "Edelsteine".

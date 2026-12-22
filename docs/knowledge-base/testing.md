@@ -80,6 +80,11 @@
   - an untouched `GameStock` serves empty storages and 0 Gold;
   - the rows it serves are read back by `StockPageReader` as the scenario gave them, quality and variant included, the two
     storages apart, more than twenty rows on pages that add up, and the rows of one item of several owners as one sum;
+  - a row is read back in the category the scenario named for it, `Handwerksmaterial` where it names none and `Baupläne` for
+    an item ending in ` (Plan)`; the rows stand in the game's order of categories, ammunition last, also where a category
+    runs over a page boundary;
+  - a storage whose menu counts one row more or fewer than its pages announce, or counts its rows under another category
+    than the kind they name, serves pages the reader refuses, naming that storage;
   - it serves the balance `GildenkassePageReader` reads and the last state a scenario set;
   - a storage whose page the scenario spoiled serves a page the reader refuses, naming that storage, and the other storage
     stays readable;
@@ -227,12 +232,15 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
   shares it between the step classes of one scenario.
   - `GameStock`: what the game's Stadtlager and Gildenlager hold and what its Gildenkasse holds, nothing and 0 Gold
     until a scenario says otherwise; the `StockPageSource` bean serves it as the page texts of the game, 20 rows a page with
-    `(Gesamt: N)`, the owner and access mark of a row included, so the real readers read it (`GameStockTest`).
+    `(Gesamt: N)`, the owner and access mark of a row included, and the category menu of the game's 30 categories above the
+    rows, with the kind each category names on its rows (`StockPageTexts`), so the real readers read it (`GameStockTest`).
+    A row of a table with no category is `Handwerksmaterial`, or `Baupläne` where its item ends in ` (Plan)`.
     `the game's Stadtlager holds:` (or `Gildenlager`, `holds nothing`, `the game's Gildenkasse holds 2500 Gold`) sets it,
     also as `after that collection …`; `the game's protocols cannot be read` cuts the protocols off and leaves the stock;
     `the game serves a stock page of the Stadtlager that cannot be read` spoils one storage's page, and the
-    other failure Givens (`does not serve`, `serves fewer rows … than its pages announce`, `serves the row "abc Kristall",
-    whose quantity is no number`, the Gildenkasse's two, `serves the Stadtlager's stock again`) do the rest; `the game
+    other failure Givens (`does not serve`, `serves fewer rows … than its pages announce`, `counts more` or `fewer rows
+    under the … categories than its pages announce`, `counts a row of the … under another category than the kind the row
+    names`, `serves the row "abc Kristall", whose quantity is no number`, the Gildenkasse's two, `serves the Stadtlager's stock again`) do the rest; `the game
     cannot be reached` cuts the stock off with the protocols, and its source then fails for the whole stock, as the real one
     does (`the game's protocols cannot be read` leaves it). `the operator finds the failed
     reading of … named in the service's log` reads the log from the start of the collection it names.
@@ -1301,8 +1309,12 @@ date, **per line**, so a later partial re-scrape re-dates only the rows it touch
     text has an expectation made apart from it.
   - Its 574 `stock` lines match the pages' totals, `(Gesamt: 460)` and `(Gesamt: 114)`.
 - `RecordedStockPagesTest` reads the pages of each storage with `StockPageReader` and holds the
-  holdings it returns to the facts, summed per place, item, quality and variant.
+  holdings it returns to the facts, summed per place, item, quality, variant and category.
   - The pages reach the reader as text, as the nightly stock reading hands them in.
+  - The facts name no category; the test holds the row counts of the menu per category
+    (`domain-model.md`, "The guild's stock in the game") in the order of the rows and gives each
+    row of the facts its category by position, and a second case holds the first and the last item
+    of each category to the recorded pages.
 - `SeleniumStockPageSourceTest` serves the same pages per URL from a `RecordingWebDriver`
   (`RecordedStockPages`), so the pages asked for are held to the pages of the read.
 - A storage that holds nothing is unrecorded: the tests serve it as a page with `(Gesamt: 0)`

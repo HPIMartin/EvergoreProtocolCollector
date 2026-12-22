@@ -103,8 +103,8 @@ class ReadRestockWarningsTest {
 	@Test
 	void holdsEachQualityAndVariantOfAnItemAgainstItsOwnThreshold() {
 		readings
-				.holds(new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 2),
-						new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(80), Optional.empty(), 1));
+				.holds(new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 2, Optional.empty()),
+						new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(80), Optional.empty(), 1, Optional.empty()));
 		thresholds.set(new RestockThreshold(KURZSCHWERT_PLUS_ONE, 3));
 		thresholds.set(new RestockThreshold(KURZSCHWERT_80, 1));
 
@@ -116,8 +116,8 @@ class ReadRestockWarningsTest {
 	@Test
 	void listsTheWarningsInTheOrderOfThePageNamesGermanQualitiesFromTheHighestDown() {
 		readings
-				.holds(new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(80), Optional.empty(), 1),
-						new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 1), holding(STADTLAGER, "Eisenbarren", 1));
+				.holds(new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(80), Optional.empty(), 1, Optional.empty()),
+						new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 1, Optional.empty()), holding(STADTLAGER, "Eisenbarren", 1));
 		thresholds.set(new RestockThreshold(KURZSCHWERT_80, 5));
 		thresholds.set(new RestockThreshold(KURZSCHWERT_PLUS_ONE, 5));
 		thresholds.set(new RestockThreshold(EISENBARREN, 5));
@@ -128,7 +128,7 @@ class ReadRestockWarningsTest {
 	}
 
 	private static StockHolding holding(Storage storage, String item, int quantity) {
-		return new StockHolding(storage, item, Optional.empty(), Optional.empty(), quantity);
+		return new StockHolding(storage, item, Optional.empty(), Optional.empty(), quantity, Optional.empty());
 	}
 
 	private static StockItem item(String name, Optional<Integer> quality, Optional<String> variant) {

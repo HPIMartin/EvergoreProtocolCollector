@@ -1,9 +1,11 @@
 package dev.schoenberg.evergore.protocolParser.acceptance.world;
 
 import java.time.Duration;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,7 +23,9 @@ import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.StockPageRea
 import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.GILDENLAGER;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.STADTLAGER;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
+import static org.assertj.core.api.Assertions.tuple;
 
 class GameStockTest {
 	private final StockPageReader storageReader = new StockPageReader();
@@ -49,9 +53,9 @@ class GameStockTest {
 		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager());
 
 		assertThat(holdings)
-				.containsExactly(new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 12),
-						new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 2),
-						new StockHolding(STADTLAGER, "Kristall-Schwert (Plan)", Optional.empty(), Optional.empty(), 3));
+				.containsExactly(new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 12, Optional.of("Handwerksmaterial")),
+						new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 2, Optional.of("Handwerksmaterial")),
+						new StockHolding(STADTLAGER, "Kristall-Schwert (Plan)", Optional.empty(), Optional.empty(), 3, Optional.of("Baupläne")));
 	}
 
 	@Test
@@ -62,7 +66,86 @@ class GameStockTest {
 
 		List<StockHolding> gildenlager = storageReader.read(GILDENLAGER, pages.gildenlager());
 
-		assertThat(gildenlager).containsExactly(new StockHolding(GILDENLAGER, "Kristall", Optional.empty(), Optional.empty(), 250));
+		assertThat(gildenlager).containsExactly(new StockHolding(GILDENLAGER, "Kristall", Optional.empty(), Optional.empty(), 250, Optional.of("Handwerksmaterial")));
+	}
+
+	@Test
+	void servesARowInTheCategoryTheScenarioNamesForIt() {
+		tested.holds(STADTLAGER, List.of(Row.of("Kurzschwert", "100", "+1", 2).inCategory("Schwerter"), Row.of("Mystischer Pfeil", "", "", 7).inCategory("Munition - Bögen")));
+		StockPages pages = tested.pages();
+
+		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager());
+
+		assertThat(holdings).extracting(StockHolding::category).containsExactly(Optional.of("Schwerter"), Optional.of("Munition - Bögen"));
+	}
+
+	@Test
+	void servesTheRowsOfAStorageInTheOrderOfTheGamesCategoriesWithAmmunitionLast() {
+		tested
+				.holds(STADTLAGER,
+						List
+								.of(Row.of("Mystischer Pfeil", "", "", 7).inCategory("Munition - Bögen"), Row.of("Kristall", "", "", 3).inCategory("Edelsteine"),
+										Row.of("Eisenbarren", "", "", 12).inCategory("Rohstoffe"), Row.of("Kurzschwert", "100", "+1", 2).inCategory("Schwerter")));
+		StockPages pages = tested.pages();
+
+		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager());
+
+		assertThat(holdings)
+				.extracting(StockHolding::item, StockHolding::category)
+				.containsExactly(tuple("Kurzschwert", Optional.of("Schwerter")), tuple("Eisenbarren", Optional.of("Rohstoffe")), tuple("Kristall", Optional.of("Edelsteine")),
+						tuple("Mystischer Pfeil", Optional.of("Munition - Bögen")));
+	}
+
+	@Test
+	void servesACategoryWhoseRowsRunOverThePageBoundary() {
+		List<Row> swords = IntStream.rangeClosed(1, 25).mapToObj(number -> Row.of("Schwert " + number, "100", "", 1).inCategory("Schwerter")).toList();
+		List<Row> daggers = IntStream.rangeClosed(1, 20).mapToObj(number -> Row.of("Dolch " + number, "100", "", 1).inCategory("Dolche")).toList();
+		tested.holds(STADTLAGER, Stream.concat(daggers.stream(), swords.stream()).toList());
+		StockPages pages = tested.pages();
+
+		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager());
+
+		List<Optional<String>> expected = Stream
+				.concat(Collections.nCopies(25, Optional.of("Schwerter")).stream(), Collections.nCopies(20, Optional.of("Dolche")).stream())
+				.toList();
+		assertThat(pages.stadtlager()).hasSize(3);
+		assertThat(holdings).extracting(StockHolding::category).containsExactlyElementsOf(expected);
+	}
+
+	@ParameterizedTest
+	@EnumSource(Storage.class)
+	void countsMoreRowsUnderItsCategoriesThanItAnnounces(Storage storage) {
+		tested.holds(storage, List.of(Row.of("Eisenbarren", "", "", 12)));
+		tested.countsMoreRowsUnderItsCategoriesThanItAnnounces(storage);
+		List<String> served = pagesOf(tested.pages(), storage);
+
+		Throwable thrown = catchThrowable(() -> storageReader.read(storage, served));
+
+		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.of(storage)).hasFieldOrPropertyWithValue("row", Optional.empty());
+	}
+
+	@ParameterizedTest
+	@EnumSource(Storage.class)
+	void countsFewerRowsUnderItsCategoriesThanItAnnounces(Storage storage) {
+		tested.holds(storage, List.of(Row.of("Eisenbarren", "", "", 12)));
+		tested.countsFewerRowsUnderItsCategoriesThanItAnnounces(storage);
+		List<String> served = pagesOf(tested.pages(), storage);
+
+		Throwable thrown = catchThrowable(() -> storageReader.read(storage, served));
+
+		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.of(storage)).hasFieldOrPropertyWithValue("row", Optional.empty());
+	}
+
+	@ParameterizedTest
+	@EnumSource(Storage.class)
+	void countsARowUnderAnotherCategoryThanTheKindItNames(Storage storage) {
+		tested.holds(storage, List.of(Row.of("Eisenbarren", "", "", 12)));
+		tested.countsARowUnderAnotherCategoryThanItsKind(storage);
+		List<String> served = pagesOf(tested.pages(), storage);
+
+		Throwable thrown = catchThrowable(() -> storageReader.read(storage, served));
+
+		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.of(storage)).hasFieldOrPropertyWithValue("row", Optional.empty());
 	}
 
 	@Test
@@ -86,7 +169,7 @@ class GameStockTest {
 
 		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager());
 
-		assertThat(holdings).containsExactly(new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 3));
+		assertThat(holdings).containsExactly(new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 3, Optional.of("Handwerksmaterial")));
 		assertThat(String.join("\n", pages.stadtlager())).contains("Lagerzugriff Aurora", "Kein Lagerzugriff Boreas");
 	}
 
@@ -120,7 +203,7 @@ class GameStockTest {
 
 		List<StockHolding> gildenlager = storageReader.read(GILDENLAGER, pages.gildenlager());
 
-		assertThat(gildenlager).containsExactly(new StockHolding(GILDENLAGER, "Kristall", Optional.empty(), Optional.empty(), 250));
+		assertThat(gildenlager).containsExactly(new StockHolding(GILDENLAGER, "Kristall", Optional.empty(), Optional.empty(), 250, Optional.of("Handwerksmaterial")));
 	}
 
 	@ParameterizedTest
@@ -200,7 +283,7 @@ class GameStockTest {
 
 		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager());
 
-		assertThat(holdings).containsExactly(new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 12));
+		assertThat(holdings).containsExactly(new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 12, Optional.of("Handwerksmaterial")));
 	}
 
 	@Test
@@ -227,7 +310,7 @@ class GameStockTest {
 
 		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager());
 
-		assertThat(holdings).containsExactly(new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 5));
+		assertThat(holdings).containsExactly(new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 5, Optional.of("Handwerksmaterial")));
 	}
 
 	private static List<String> pagesOf(StockPages pages, Storage storage) {
