@@ -8,7 +8,7 @@ import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.StockFail
 import static org.assertj.core.api.Assertions.assertThat;
 
 class StockControllerLastFailureTest {
-	private final StockController tested = new StockController(null, new LastRunStatus());
+	private final StockController tested = new StockController(null, new LastRunStatus(), null);
 
 	@Test
 	void givesNoMomentWhileNoReadingFailed() {

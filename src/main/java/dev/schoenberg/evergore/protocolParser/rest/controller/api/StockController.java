@@ -11,7 +11,9 @@ import io.micronaut.http.annotation.QueryValue;
 import io.micronaut.http.exceptions.HttpStatusException;
 
 import dev.schoenberg.evergore.protocolParser.application.LastRunStatus;
+import dev.schoenberg.evergore.protocolParser.application.StockPageChoices;
 import dev.schoenberg.evergore.protocolParser.application.StockReadings;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockPageShowing;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockReading;
 import dev.schoenberg.evergore.protocolParser.exceptions.NoElementFound;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.StockFailureWire;
@@ -29,17 +31,20 @@ public class StockController {
 
 	private final StockReadings readings;
 	private final LastRunStatus lastRunStatus;
+	private final StockPageChoices choices;
 
-	public StockController(StockReadings readings, LastRunStatus lastRunStatus) {
+	public StockController(StockReadings readings, LastRunStatus lastRunStatus, StockPageChoices choices) {
 		this.readings = readings;
 		this.lastRunStatus = lastRunStatus;
+		this.choices = choices;
 	}
 
 	@Get
 	@Produces(APPLICATION_JSON)
 	public StockWire stock(@QueryValue("at") Optional<String> at) {
 		Optional<StockReading> found = at.map(this::startedAt).orElseGet(readings::newest);
-		return found.map(StockWire::of).orElseThrow(() -> new NoElementFound("the stock asked for"));
+		StockPageShowing showing = StockPageShowing.of(choices.all());
+		return found.map(reading -> StockWire.of(reading, showing)).orElseThrow(() -> new NoElementFound("the stock asked for"));
 	}
 
 	@Get("/moments")

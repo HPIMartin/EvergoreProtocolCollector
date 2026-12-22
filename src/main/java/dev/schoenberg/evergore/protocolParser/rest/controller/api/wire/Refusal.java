@@ -18,6 +18,7 @@ public record Refusal(@JsonProperty("refusal") String refusal) {
 	public static final Refusal TOO_EARLY = new Refusal("too-early");
 	public static final Refusal NOT_A_THRESHOLD = new Refusal("not-a-threshold");
 	public static final Refusal ITEM_NOT_OFFERED = new Refusal("item-not-offered");
+	public static final Refusal ITEM_NOT_IN_STOCK = new Refusal("item-not-in-stock");
 
 	public static Refusal of(PasswordRefusal refusal) {
 		return refusal.accept(new PasswordRefusalVisitor<>() {

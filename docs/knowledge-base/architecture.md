@@ -414,17 +414,26 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     `StockController` (the newest stock reading, the one that started at an instant and the moments of
     the readings, from the port `application/StockReadings`, and the moment of the last failed
     reading, `/last-failure`, from the `application/LastRunStatus` memory, behind any login; no stock
-    is a `NoElementFound`, a bare 404, an instant that cannot be read, or lies beyond the range of milliseconds, a bare 400);
-  - `ThresholdsController` serves `GET` and `PUT /api/v1/thresholds`:
-    - its use case is `application/ManageRestockThresholds`, over the ports `StockReadings` and
-      `RestockThresholds`;
-    - `GET` answers the items the page "Schwellen" offers with their thresholds, `PUT` sets or
-      removes one;
+    is a `NoElementFound`, a bare 404, an instant that cannot be read, or lies beyond the range of milliseconds, a bare 400;
+    each holding carries `shown`, judged by `businessLogic/stock/StockPageShowing` over the choices
+    of the port `application/StockPageChoices`, and none is left out);
+  - `ThresholdsController` serves `GET` and `PUT /api/v1/thresholds` and `PUT /api/v1/thresholds/shown`:
+    - its use case is `application/ManageRestockThresholds`, over the ports `StockReadings`,
+      `RestockThresholds` and `StockPageChoices`;
+    - `GET` answers the items the page "Schwellen" offers with their thresholds and whether the
+      stock page shows them, `PUT` sets or removes one threshold, `PUT /shown` keeps one choice;
     - the offer is the newest reading's items plus every item that holds a threshold, sorted by
       `businessLogic/stock/StockItemOrder`;
-    - it holds no authentication logic, the role check is the `AccessFilter`'s;
+    - `shown` of an offered item is present for an item a storage of the newest reading holds (the
+      choice for it, else the rule, and `true` where either storage's holding is shown) and empty
+      for an item offered for its threshold alone, even where someone chose for it;
+    - a choice is taken only for an item a storage of the newest reading holds, else `ChoiceOutcome`
+      `NOT_IN_STOCK` (a 400 `item-not-in-stock`); it never reads or writes a threshold, and a
+      threshold set or removed never reads or writes a choice;
+    - it holds no authentication logic, the role check is the `AccessFilter`'s, which covers every
+      path below `/api/v1/thresholds`;
   - `StockWarningsController` serves `GET /api/v1/stock/warnings`, behind any login:
-    - its use case is `application/ReadRestockWarnings`, over the same two ports;
+    - its use case is `application/ReadRestockWarnings`, over the two ports `StockReadings` and `RestockThresholds`;
     - it answers the items of the newest reading whose quantity in both storages together lies
       under their threshold;
   - `AdminStatusController` keeps the operator's facts apart from the login-protected member-facing

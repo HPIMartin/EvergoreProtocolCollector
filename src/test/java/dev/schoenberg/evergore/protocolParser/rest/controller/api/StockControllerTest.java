@@ -26,9 +26,13 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import dev.schoenberg.evergore.protocolParser.LoginCookie;
 import dev.schoenberg.evergore.protocolParser.application.EvergoreDataExtractor;
+import dev.schoenberg.evergore.protocolParser.application.InMemoryStockPageChoices;
 import dev.schoenberg.evergore.protocolParser.application.LastRunStatus;
+import dev.schoenberg.evergore.protocolParser.application.StockPageChoices;
 import dev.schoenberg.evergore.protocolParser.application.StockReadings;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockItem;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockPageChoice;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockReading;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PostCollectionHook;
 import dev.schoenberg.evergore.protocolParser.database.PreDatabaseConnectionHook;
@@ -61,12 +65,14 @@ class StockControllerTest {
 	private @Inject EmbeddedServer server;
 	private @Inject StockReadings readings;
 	private @Inject LastRunStatus lastRunStatus;
+	private @Inject StockPageChoices pageChoices;
 
 	@BeforeEach
 	void setup() {
 		Unirest.config().verifySsl(false);
 		Unirest.config().defaultBaseUrl("http://localhost:" + server.getPort());
 		kept().kept.clear();
+		choices().forgetEveryChoice();
 		lastRunStatus.recordStockReadingFailure(null);
 	}
 
@@ -124,7 +130,87 @@ class StockControllerTest {
 
 		assertThat(response.getStatus()).isEqualTo(200);
 		JSONObject holding = new JSONObject(response.getBody()).getJSONArray("holdings").getJSONObject(0);
-		assertThat(holding.keySet()).containsExactlyInAnyOrder("storage", "item", "quantity");
+		assertThat(holding.keySet()).containsExactlyInAnyOrder("storage", "item", "quantity", "shown");
+	}
+
+	@Test
+	void leavesNoHoldingOutAndSaysOfEachWhetherTheStockPageShowsIt() {
+		kept().kept
+				.add(reading(FIRST, 0, new StockHolding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 50, Optional.of("Handwerksmaterial")),
+						new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 400, Optional.of("Rohstoffe")),
+						new StockHolding(GILDENLAGER, "Kristall", Optional.empty(), Optional.empty(), 240, Optional.empty())));
+
+		HttpResponse<String> response = Unirest.get(NEWEST).header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		JSONArray holdings = new JSONObject(response.getBody()).getJSONArray("holdings");
+		assertThat(holdings.length()).isEqualTo(3);
+		assertThat(holdings.getJSONObject(0).getBoolean("shown")).isTrue();
+		assertThat(holdings.getJSONObject(1).getBoolean("shown")).isFalse();
+		assertThat(holdings.getJSONObject(2).getBoolean("shown")).isTrue();
+	}
+
+	@Test
+	void saysByTheChoiceForAnItemWhetherTheStockPageShowsItInBothStorages() {
+		choices().choose(new StockPageChoice(new StockItem("Eisenbarren", Optional.empty(), Optional.empty()), true));
+		choices().choose(new StockPageChoice(new StockItem("Zwirn", Optional.empty(), Optional.empty()), false));
+		kept().kept
+				.add(reading(FIRST, 0, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 400, Optional.of("Rohstoffe")),
+						new StockHolding(GILDENLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 100, Optional.of("Rohstoffe")),
+						new StockHolding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 50, Optional.of("Handwerksmaterial")),
+						new StockHolding(GILDENLAGER, "Zwirn", Optional.empty(), Optional.empty(), 5, Optional.of("Handwerksmaterial"))));
+
+		HttpResponse<String> response = Unirest.get(NEWEST).header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		JSONArray holdings = new JSONObject(response.getBody()).getJSONArray("holdings");
+		List<Boolean> shown = shownOf(holdings);
+		assertThat(shown).containsExactly(true, true, false, false);
+	}
+
+	@Test
+	void saysByTheChoiceForAnItemOfItsOwnQualityAndVariantAndForNoOtherOfTheSameName() {
+		choices().choose(new StockPageChoice(new StockItem("Kurzschwert", Optional.of(100), Optional.of("+1")), true));
+		kept().kept
+				.add(reading(FIRST, 0, new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 2, Optional.of("Schwerter")),
+						new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.empty(), 1, Optional.of("Schwerter")),
+						new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(80), Optional.empty(), 1, Optional.of("Schwerter"))));
+
+		HttpResponse<String> response = Unirest.get(NEWEST).header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		JSONArray holdings = new JSONObject(response.getBody()).getJSONArray("holdings");
+		List<Boolean> shown = shownOf(holdings);
+		assertThat(shown).containsExactly(true, false, false);
+	}
+
+	@Test
+	void saysWhetherTheStockPageShowsEachHoldingOfAReadingAskedForByItsMomentByTheChoicesOfNow() {
+		choices().choose(new StockPageChoice(new StockItem("Eisenbarren", Optional.empty(), Optional.empty()), true));
+		kept().kept.add(reading(FIRST, 0, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 400, Optional.of("Rohstoffe"))));
+		kept().kept.add(reading(SECOND, 0, new StockHolding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 50, Optional.of("Rohstoffe"))));
+
+		HttpResponse<String> response = Unirest.get(NEWEST).queryString("at", "2026-01-02T04:00:00Z").header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		JSONArray holdings = new JSONObject(response.getBody()).getJSONArray("holdings");
+		List<Boolean> shown = shownOf(holdings);
+		assertThat(shown).containsExactly(true);
+	}
+
+	@Test
+	void showsAHoldingOfAReadingAskedForByItsMomentThatNobodyChoseForOnlyWhereItIsHandwerksmaterial() {
+		kept().kept
+				.add(reading(FIRST, 0, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 400, Optional.of("Rohstoffe")),
+						new StockHolding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 50, Optional.of("Handwerksmaterial"))));
+		kept().kept.add(reading(SECOND, 0));
+
+		HttpResponse<String> response = Unirest.get(NEWEST).queryString("at", "2026-01-02T04:00:00Z").header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		JSONArray holdings = new JSONObject(response.getBody()).getJSONArray("holdings");
+		List<Boolean> shown = shownOf(holdings);
+		assertThat(shown).containsExactly(false, true);
 	}
 
 	@Test
@@ -289,6 +375,23 @@ class StockControllerTest {
 		assertThat(withoutALogin.getStatus()).isEqualTo(401);
 		assertThat(withAMembersLogin.getStatus()).isEqualTo(200);
 		assertThat(momentsWithAMembersLogin.getStatus()).isEqualTo(200);
+	}
+
+	private static List<Boolean> shownOf(JSONArray holdings) {
+		List<Boolean> shown = new ArrayList<>();
+		for (int at = 0; at < holdings.length(); at++) {
+			shown.add(holdings.getJSONObject(at).getBoolean("shown"));
+		}
+		return shown;
+	}
+
+	private InMemoryStockPageChoices choices() {
+		return (InMemoryStockPageChoices) pageChoices;
+	}
+
+	@MockBean(StockPageChoices.class)
+	InMemoryStockPageChoices keptChoices() {
+		return new InMemoryStockPageChoices();
 	}
 
 	private KeptReadings kept() {

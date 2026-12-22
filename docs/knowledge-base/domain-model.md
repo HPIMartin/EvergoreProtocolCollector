@@ -614,6 +614,15 @@ Read on 2026-12-07 through `GameCatalogScrapeCheck`, with the scraper's account 
       - an item line ending in ` (Plan)` fits `Baupläne` alone.
     - Ammunition names no kind the check uses, and neither do the blueprints' craft lines
       (`Schmieden (Dolche)`), so an unknown kind is no contradiction.
+- **What the stock page shows** (`StockPageShowing`):
+  - a holding is shown where someone chose so for its item, the item with its quality and its
+    variant, whatever the storage; where nobody chose, it is shown when it holds no category (a
+    stock kept before the readings held categories) or its category is exactly `Handwerksmaterial`;
+  - a choice (`StockPageChoice`: item, shown) is kept by the port `StockPageChoices`, one per item,
+    and stays when the item leaves the stock;
+  - the rule judges a holding, so an item whose storages list it under two categories can be shown
+    in one and left out in the other; the item's own answer (the tick on the page "Schwellen") is
+    `shown` where any of its holdings is shown.
 - **What the protocols' item-line reading drops** (`EntryFactory`):
   - the variant: it matches `+1` and keeps no trace of it, as the parser pin above intends for the
     protocols;

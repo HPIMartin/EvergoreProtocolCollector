@@ -78,7 +78,6 @@ Feature: Who the service lets in
         | the threshold of "Eisenbarren" removed           | refuses | refused for lacking a login |
         | the restock warnings of the guild's newest stock | refuses | refused for lacking a login |
 
-      @wip
       Examples:
         | what                                | answer  | result                      |
         | "Eisenbarren" put on the stock page | refuses | refused for lacking a login |

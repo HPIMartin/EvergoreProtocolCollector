@@ -43,6 +43,7 @@ import dev.schoenberg.evergore.protocolParser.application.RestingAccounts;
 import dev.schoenberg.evergore.protocolParser.application.RestockThresholds;
 import dev.schoenberg.evergore.protocolParser.application.ShownBlueprintMovements;
 import dev.schoenberg.evergore.protocolParser.application.SignedLogins;
+import dev.schoenberg.evergore.protocolParser.application.StockPageChoices;
 import dev.schoenberg.evergore.protocolParser.application.StockReadings;
 import dev.schoenberg.evergore.protocolParser.application.ThreadEnd;
 import dev.schoenberg.evergore.protocolParser.application.UsageFigures;
@@ -76,6 +77,7 @@ import dev.schoenberg.evergore.protocolParser.database.account.AccountDatabaseRe
 import dev.schoenberg.evergore.protocolParser.database.bank.BankDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.metaInformation.MetaInformationDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.stock.RestockThresholdDatabaseRepository;
+import dev.schoenberg.evergore.protocolParser.database.stock.StockPageChoiceDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.stock.StockReadingDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.storage.ShownBlueprintMovementDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.storage.StorageDatabaseRepository;
@@ -199,8 +201,13 @@ public class ApplicationFactory {
 	}
 
 	@Singleton
-	public ManageRestockThresholds manageRestockThresholds(StockReadings readings, RestockThresholds thresholds) {
-		return new ManageRestockThresholds(readings, thresholds);
+	public StockPageChoiceDatabaseRepository stockPageChoiceDatabaseRepository(SqliteDatabase database) {
+		return new StockPageChoiceDatabaseRepository(database);
+	}
+
+	@Singleton
+	public ManageRestockThresholds manageRestockThresholds(StockReadings readings, RestockThresholds thresholds, StockPageChoices choices) {
+		return new ManageRestockThresholds(readings, thresholds, choices);
 	}
 
 	@Singleton

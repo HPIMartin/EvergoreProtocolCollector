@@ -89,7 +89,7 @@ Feature: Setting a restock threshold
         | Kurzschwert | 100      | +1       |          |
         | Kurzschwert | 80       |          |          |
 
-  Rule: Only a trader and the admin see the page "Schwellen" and set thresholds, and the service refuses a member even past the page
+  Rule: Only a trader and the admin see the page "Schwellen", set thresholds and choose what the stock page shows, and the service refuses a member even past the page
 
     Scenario: A login to an account with the role "member" that opens the page "Schwellen" is told it is reserved and is offered no item and no threshold
       Given Aurora's account has the role "member"
@@ -113,7 +113,6 @@ Feature: Setting a restock threshold
         | removes a threshold                     | removes the threshold of "Eisenbarren"  |
         | asks for the thresholds                 | asks for the guild's restock thresholds |
 
-      @wip
       Examples: the choice of what the stock page shows ("What the stock page shows")
         | does                             | request                              |
         | puts an item on the stock page   | puts "Eisenbarren" on the stock page |

@@ -84,6 +84,12 @@ public class RestockThresholdSteps {
 		assertThat(received.current().body()).isEqualTo("{\"refusal\":\"not-a-threshold\"}");
 	}
 
+	@Then("the operator finds the request refused for naming an item no storage holds")
+	public void theOperatorFindsTheRequestRefusedForNamingAnItemNoStorageHolds() {
+		assertThat(received.current().status()).isEqualTo(BAD_REQUEST);
+		assertThat(received.current().body()).isEqualTo("{\"refusal\":\"item-not-in-stock\"}");
+	}
+
 	@Then("the operator finds the request refused for naming an item the page \"Schwellen\" does not offer")
 	public void theOperatorFindsTheRequestRefusedForNamingAnItemThePageDoesNotOffer() {
 		assertThat(received.current().status()).isEqualTo(BAD_REQUEST);

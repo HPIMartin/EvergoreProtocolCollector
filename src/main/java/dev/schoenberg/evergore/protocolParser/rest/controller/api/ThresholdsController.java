@@ -11,11 +11,14 @@ import io.micronaut.http.annotation.Get;
 import io.micronaut.http.annotation.Produces;
 import io.micronaut.http.annotation.Put;
 
+import dev.schoenberg.evergore.protocolParser.application.ChoiceOutcome;
 import dev.schoenberg.evergore.protocolParser.application.ManageRestockThresholds;
 import dev.schoenberg.evergore.protocolParser.application.ThresholdOutcome;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.RestockThreshold;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockItem;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockPageChoice;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.Refusal;
+import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.ShownRequest;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.ThresholdRequest;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.ThresholdsWire;
 
@@ -53,6 +56,17 @@ public class ThresholdsController {
 			return HttpResponse.badRequest(Refusal.NOT_A_THRESHOLD);
 		}
 		return answerTo(thresholds.set(new RestockThreshold(item.get(), threshold.get())));
+	}
+
+	@Put("/shown")
+	@Consumes(APPLICATION_JSON)
+	@Produces(APPLICATION_JSON)
+	public HttpResponse<?> choose(@Body @Nullable ShownRequest body) {
+		Optional<StockPageChoice> choice = body == null ? Optional.empty() : body.choice();
+		if (choice.isEmpty()) {
+			return HttpResponse.badRequest();
+		}
+		return thresholds.choose(choice.get()) == ChoiceOutcome.TAKEN ? HttpResponse.noContent() : HttpResponse.badRequest(Refusal.ITEM_NOT_IN_STOCK);
 	}
 
 	private static HttpResponse<?> answerTo(ThresholdOutcome outcome) {

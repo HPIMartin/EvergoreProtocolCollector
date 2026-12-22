@@ -106,7 +106,7 @@ public class ClientLoginSteps {
 			+ "|the name it is logged in under|the health check|the guild's usage figures|the role \"(?:member|trader|admin|superuser)\" for (?:\"[^\"]+\"|the name \"Aurora\" followed by a NUL character)|a report of a view a member's page showed|an answer to the notice about the usage records"
 			+ "|the guild's newest stock|the guild's stock read at a given moment|the moments of the guild's stock readings"
 			+ "|the moment of the guild stock's last failed reading|the guild's restock thresholds|the threshold of \"Eisenbarren\" set to 100|the threshold of \"Eisenbarren\" removed"
-			+ "|the restock warnings of the guild's newest stock")
+			+ "|the restock warnings of the guild's newest stock|\"Eisenbarren\" put on the stock page|\"Zwirn\" taken off the stock page")
 	public List<Asking> askedFor(String phrase) {
 		return switch (phrase) {
 			case "the login page" -> List.of(Asking.get("/login"));
@@ -132,6 +132,8 @@ public class ClientLoginSteps {
 			case "the threshold of \"Eisenbarren\" set to 100" -> List.of(ThresholdAskings.of("sets the threshold of \"Eisenbarren\" to 100"));
 			case "the threshold of \"Eisenbarren\" removed" -> List.of(ThresholdAskings.of("removes the threshold of \"Eisenbarren\""));
 			case "the restock warnings of the guild's newest stock" -> List.of(Asking.get(StockQuestions.WARNINGS));
+			case "\"Eisenbarren\" put on the stock page" -> List.of(ThresholdAskings.of("puts \"Eisenbarren\" on the stock page"));
+			case "\"Zwirn\" taken off the stock page" -> List.of(ThresholdAskings.of("takes \"Zwirn\" off the stock page"));
 			default -> otherAskings(phrase);
 		};
 	}

@@ -59,7 +59,10 @@
   - the bound never decides a verdict.
 - `StockControllerTest`:
   - `GET /api/v1/stock` answers the newest reading by its moment with the moment, the gold and every holding, a quality and
-    a variant only where a holding has them, its category where one is kept, and the moment to the millisecond;
+    a variant only where a holding has them, its category where one is kept, `shown` for each, and the moment to the
+    millisecond;
+  - no holding is left out, and `shown` follows the choice for the item (its quality and variant, both storages) or else the
+    rule, also for a reading asked for by `?at=`;
   - `?at=` finds the reading that started at that instant, also to the millisecond, a bare 404 where none did, also for an
     instant between two milliseconds of a reading, and a bare 400 where it is no instant (the fake `StockReadings` finds by
     the millisecond, as the adapter does);
@@ -69,8 +72,14 @@
     `null` while none failed);
   - a member's login is answered, no login is answered 401.
 - `ThresholdsControllerTest`:
-  - `GET /api/v1/thresholds` answers the items the page offers with `threshold` `null` where none is set, to a trader and
-    an admin login, a 403 to a member's login and a 401 to none;
+  - `GET /api/v1/thresholds` answers the items the page offers with `threshold` `null` where none is set and `shown`
+    `true`, `false` or an explicit `null` for an item only a threshold holds (even where someone chose for it), to a trader
+    and an admin login, a 403 to a member's login and a 401 to none;
+  - `PUT /api/v1/thresholds/shown` keeps and changes a choice with a 204 for a trader, the admin key's login and an admin
+    account; an item, quality or variant no storage holds is a 400 `item-not-in-stock`, a body without a boolean `shown`
+    (missing, `null`, `"true"`, `1`, `0`) or otherwise unreadable a bare 400, each leaving the choices as they were; a
+    member's login is a 403 and no login a 401, each before the body is read; a body not sent as JSON is a 415; a choice
+    leaves the thresholds as they were;
   - `PUT` keeps, changes and removes a threshold with a 204; a number that is no whole number from 1 to 1,000,000 and an
     item, quality or variant the page does not offer are a 400 with their refusal, an unreadable body a bare 400, each
     leaving the thresholds as they were.
