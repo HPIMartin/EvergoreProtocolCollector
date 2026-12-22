@@ -887,8 +887,8 @@ service's only read surface.
   - `micronaut.server.netty.responses.file.cache-seconds: 0` lets the browser keep no page or
     file without asking again: a page it shows from its cache still asks and gets 304, so the
     usage records count it as loaded (author decision 2026-11-26).
-  - The client routes (`/overview`, `/stock`, `/avatars/{avatar}/bank`, `/avatars/{avatar}/storage`,
-    `/explanation`, `/password`, `/admin`) are the SPA's.
+  - The client routes (`/overview`, `/stock`, `/thresholds`, `/avatars/{avatar}/bank`,
+    `/avatars/{avatar}/storage`, `/explanation`, `/password`, `/admin`) are the SPA's.
 - **The login page is a second bundle** (`login.html`, `src/login/main.tsx`,
   `vite.login.config.ts`):
   - it is built with the base `/login/` into `build/dist/login`, so the jar carries it under
