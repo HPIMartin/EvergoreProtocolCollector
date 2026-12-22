@@ -48,6 +48,9 @@ class DatabaseMigrationTest {
 	private static final String RESTOCK_THRESHOLD_COLUMNS = "item, quality, variant, threshold";
 	private static final List<String> RESTOCK_THRESHOLD_VALUES = List.of("'Zwirn'", "100", "''", "550");
 
+	private static final String STOCK_PAGE_CHOICE_COLUMNS = "item, quality, variant, shown";
+	private static final List<String> STOCK_PAGE_CHOICE_VALUES = List.of("'Zwirn'", "100", "''", "1");
+
 	private final LoggerSpy logger = new LoggerSpy();
 
 	@BeforeEach
@@ -337,6 +340,81 @@ class DatabaseMigrationTest {
 		Throwable thrown = catchThrowable(() -> execute(restockThresholdInsertWith("threshold", "6")));
 
 		assertThat(thrown).hasMessageContaining("UNIQUE constraint failed");
+	}
+
+	@Test
+	void createsTheStockPageChoiceTableWithItsColumns() {
+		migrate();
+
+		List<String> columns = dump("SELECT name, type FROM pragma_table_info('stock_page_choice') ORDER BY cid", 2);
+
+		assertThat(columns).containsExactly("id|INTEGER|", "item|VARCHAR|", "quality|INTEGER|", "variant|VARCHAR|", "shown|INTEGER|");
+	}
+
+	@Test
+	void anEmptyDatabaseRefusesAStockPageChoiceWithoutAnyOfItsColumns() {
+		migrate();
+
+		assertRejectsNullInEveryColumn("stock_page_choice", STOCK_PAGE_CHOICE_COLUMNS, STOCK_PAGE_CHOICE_VALUES);
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', quoteCharacter = '"', value = {"variant|'+2'", "quality|-2", "shown|2", "shown|-1"})
+	void anEmptyDatabaseRefusesAStockPageChoiceThatBreaksOneOfItsChecks(String column, String value) {
+		migrate();
+		String insert = stockPageChoiceInsertWith(column, value);
+
+		Throwable thrown = catchThrowable(() -> execute(insert));
+
+		assertThat(thrown).hasMessageContaining("CHECK constraint failed");
+	}
+
+	@Test
+	void anEmptyDatabaseTakesAStockPageChoiceToShowAndOneNotToShowEachVariantAndNoQualityApartFromQualityZero() {
+		migrate();
+
+		List<String> count = new ArrayList<>();
+		Throwable taking = catchThrowable(() -> {
+			execute(stockPageChoiceInsertWith("shown", "1"));
+			execute("INSERT INTO stock_page_choice (item, quality, variant, shown) VALUES ('Salz', 100, '', 0)");
+			execute(stockPageChoiceInsertWith("variant", "'+1'"));
+			execute(stockPageChoiceInsertWith("quality", "0"));
+			execute(stockPageChoiceInsertWith("quality", "-1"));
+			count.addAll(dump("SELECT COUNT(*) FROM stock_page_choice", 1));
+		});
+
+		assertThat(taking).isNull();
+		assertThat(count).containsExactly("5|");
+	}
+
+	@Test
+	void anEmptyDatabaseRefusesASecondStockPageChoiceForOneItemQualityAndVariant() {
+		migrate();
+
+		Throwable thrown = catchThrowable(() -> {
+			execute(stockPageChoiceInsertWith("shown", "1"));
+			execute(stockPageChoiceInsertWith("shown", "0"));
+		});
+
+		assertThat(thrown).hasMessageContaining("UNIQUE constraint failed");
+	}
+
+	@Test
+	void anExistingDatabaseKeepsEveryThresholdAndHoldingAndGetsTheStockPageChoiceTableThroughTheMigration() {
+		migrateTo("14");
+		execute(stockReadingAt("1"));
+		execute("INSERT INTO stock_holding (reading_id, storage, item, quality, variant, quantity, category) VALUES (1, 'STADTLAGER', 'Zwirn', -1, '', 50, 'Handwerksmaterial')");
+		execute("INSERT INTO restock_threshold (item, quality, variant, threshold) VALUES ('Zwirn', -1, '', 100)");
+		String rows = "SELECT item, quality, variant, quantity, category FROM stock_holding UNION ALL SELECT item, quality, variant, threshold, NULL FROM restock_threshold";
+		List<String> before = dump(rows, 5);
+
+		migrate();
+
+		List<String> after = dump(rows, 5);
+		List<String> tables = tableNames();
+		assertThat(after).containsExactlyElementsOf(before);
+		assertThat(after).hasSize(2);
+		assertThat(tables).contains("stock_page_choice");
 	}
 
 	@Test
@@ -824,7 +902,7 @@ class DatabaseMigrationTest {
 
 		assertThat(tableNames())
 				.containsExactlyInAnyOrder("account", "bankEntries", "flyway_schema_history", "metaInformation", "restock_threshold", "shown_blueprint_movement", "stock_holding",
-						"stock_reading", "storageEntries", "usage_record");
+						"stock_page_choice", "stock_reading", "storageEntries", "usage_record");
 		assertRejectsNullInEveryColumn("metaInformation", "key, value", List.of("'k'", "'v'"));
 	}
 
@@ -833,6 +911,13 @@ class DatabaseMigrationTest {
 		List<String> values = new ArrayList<>(RESTOCK_THRESHOLD_VALUES);
 		values.set(columns.indexOf(column), value);
 		return "INSERT INTO restock_threshold (" + RESTOCK_THRESHOLD_COLUMNS + ") VALUES (" + String.join(", ", values) + ")";
+	}
+
+	private static String stockPageChoiceInsertWith(String column, String value) {
+		List<String> columns = List.of(STOCK_PAGE_CHOICE_COLUMNS.split(",\\s*"));
+		List<String> values = new ArrayList<>(STOCK_PAGE_CHOICE_VALUES);
+		values.set(columns.indexOf(column), value);
+		return "INSERT INTO stock_page_choice (" + STOCK_PAGE_CHOICE_COLUMNS + ") VALUES (" + String.join(", ", values) + ")";
 	}
 
 	private static String stockReadingAt(String instant) {

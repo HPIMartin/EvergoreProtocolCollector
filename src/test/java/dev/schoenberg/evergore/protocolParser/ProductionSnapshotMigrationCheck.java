@@ -46,7 +46,7 @@ class ProductionSnapshotMigrationCheck {
 
 	private static final Map<String, List<String>> COLUMNS_THAT_MAY_BE_EMPTY = Map
 			.of("account", List.of("last_login_epoch_millis"), "usage_record", List.of("id", "detail"), "shown_blueprint_movement", List.of("id"), "stock_reading", List.of("id"),
-					"stock_holding", List.of("id", "category"), "restock_threshold", List.of("id"));
+					"stock_holding", List.of("id", "category"), "restock_threshold", List.of("id"), "stock_page_choice", List.of("id"));
 
 	private static final Map<String, List<String>> LEDGER_COLUMNS = Map
 			.of("bankEntries", List.of("id VARCHAR key", "timeStampEpochMillis INTEGER", "avatar VARCHAR", "amount INTEGER", "type VARCHAR"), "storageEntries",
@@ -63,6 +63,7 @@ class ProductionSnapshotMigrationCheck {
 		EVERY_ROW.put("stock_reading", "SELECT id, read_at_epoch_millis, gildenkasse_gold FROM stock_reading ORDER BY id");
 		EVERY_ROW.put("stock_holding", "SELECT id, reading_id, storage, item, quality, variant, quantity FROM stock_holding ORDER BY id");
 		EVERY_ROW.put("restock_threshold", "SELECT id, item, quality, variant, threshold FROM restock_threshold ORDER BY id");
+		EVERY_ROW.put("stock_page_choice", "SELECT id, item, quality, variant, shown FROM stock_page_choice ORDER BY id");
 	}
 
 	@Test

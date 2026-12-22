@@ -358,6 +358,18 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     - the domain record `businessLogic/stock/RestockThreshold` refuses a threshold outside 1 to
       1,000,000 with an `IllegalArgumentException`;
     - its item is the record `StockItem` (name, quality, variant).
+  - `database/stock/StockPageChoiceDatabaseRepository` implements the port
+    `application/StockPageChoices` (`all`, `choose`) over the table `stock_page_choice` (migration
+    `V15`), which holds what someone chose for each item of the guild's stock:
+    - a choice belongs to an item with its quality and its variant and to no storage, and is the
+      record `businessLogic/stock/StockPageChoice` (item, whether the stock page shows it);
+    - the columns are `id`, `item`, `quality`, `variant` and `shown`, `1` or `0` by a `CHECK`;
+      quality and variant are encoded as the thresholds encode them (`ItemKeyColumns`), an item,
+      quality and variant hold one choice by a `UNIQUE`, and every column but `id` is `NOT NULL`;
+    - `choose` changes the row of the item or creates it, in one `SqliteDatabase` transaction;
+      `all` answers every choice in the order it was first made in;
+    - the table shares no row and no statement with `restock_threshold`: a threshold set or
+      removed leaves the choice, and a choice leaves the threshold.
 - **Business logic (framework-free):** ports `BankRepository` and `StorageRepository` (each the
   generic `base/LedgerRepository` over its entry record, declaring nothing of its own),
   `MetaInformationRepository` · records `BankEntry`, `StorageEntry`, `MetaInformation` ·

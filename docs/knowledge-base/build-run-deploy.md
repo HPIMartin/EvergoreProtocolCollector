@@ -609,8 +609,9 @@ excepted, and the `bank_placement_<avatar>` and `bank_withdrawl_<avatar>` meta k
 `storage_placement_<avatar>` / `storage_withdrawl_<avatar>` keys, the `timeStampEpochMillis` columns
 (`V4`), the `last_updated_at` key, the `account` table (`V5`), the `usage_record` table (`V6`), the
 `shown_blueprint_movement` table (`V7`) and the `stock_reading` and `stock_holding` tables (`V8`) are
-additive, as are the `restock_threshold` table (`V11`) and the nullable `category` column of
-`stock_holding` (`V14`), which no row of an earlier reading holds; `V9` rebuilds `account` with the wider
+additive, as are the `restock_threshold` table (`V11`), the nullable `category` column of
+`stock_holding` (`V14`), which no row of an earlier reading holds, and the `stock_page_choice` table
+(`V15`); `V9` rebuilds `account` with the wider
 `role` check, every column kept, and `V10` and `V12` rebuild `usage_record` with the wider `what`
 check, every row and the index kept; `V13` rebuilds both ledgers without their `timeStamp` text, every
 row kept, and deletes the `last_updated` key.
@@ -645,7 +646,9 @@ the order it was stored and recreating the index on `(avatar, timeStampEpochMill
 `last_updated_at` in step with `last_updated` and deletes that key, and touches no other table;
 `V14` adds a nullable `category` column to `stock_holding` (`ALTER TABLE … ADD COLUMN`, the game's
 heading an item stands under) and touches no row, so a reading kept before it answers its holdings
-without a category.
+without a category; `V15` creates the empty `stock_page_choice` table (one row per item, quality and
+variant someone chose for, `shown` `1` or `0`, the quality `-1` where an item has none, the variant
+`''` or `+1`; it shares no row with a threshold) and touches no other table.
 What this means for a deploy:
 
 - **Take the backup first** (step 1 of the deploy in [deploy-home-server.md](deploy-home-server.md) already does), because `V2` rewrites all three
@@ -717,7 +720,8 @@ What this means for a deploy:
   - With the row of `0.5.0` removed, it counted once.
     - That `0.5.0` stores such a movement again was proven by a unit run of its extractor.
 - **`0.6.0` closes the way back to every earlier release over the database it ran on:**
-  - `0.5.1` ignores `V9` to `V13` as newer migrations, and by the same rule `V14` (not run);
+  - `0.5.1` ignores `V9` to `V13` as newer migrations, and by the same rule `V14` and `V15`
+    (not run);
   - at its first access to the database its fill of the missing instants then reads the dropped text;
     - it fails with `no such column: timeStamp` and changes no row;
     - the server starts, but its job of the daily collection cannot be created, so it collects
