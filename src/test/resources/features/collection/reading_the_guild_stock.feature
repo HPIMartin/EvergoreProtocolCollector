@@ -4,8 +4,8 @@ Feature: Reading the guild's stock with every collection
   in the guild's town hold, the Stadtlager and the Gildenlager, and the gold the Gildenkasse holds,
   and keeps each reading with its moment, so a stock is read and never computed from the protocols. A
   reading names, per storage, each item under the name the game writes, a blueprint with its "
-  (Plan)", with its quality and its variant ("+1") where the game gives them, and the quantity summed
-  over the game's rows; a row's owner and its access mark are not kept. Unlike the protocols, where
+  (Plan)", with its quality and its variant ("+1") where the game gives them, with the category the
+  game lists it under, and the quantity summed over the game's rows; a row's owner and its access mark are not kept. Unlike the protocols, where
   "+1" counts as the same item without the mark ("Reading the entries of the game's protocols"), the
   stock keeps an item with "+1" apart from the same item without it. Gear has a quality, a good has
   none. Its moment is the moment the reading starts; in these scenarios the protocols and their
@@ -15,46 +15,14 @@ Feature: Reading the guild's stock with every collection
   is in "The names in the guild's stock"; a reading that fails is in "A stock reading that fails".
   Every login reads the stock through the service's interface for programs; the operator asks with the
   admin key unless a scenario says otherwise. A stock that "holds exactly" some rows holds these and
-  no others, in any order; an empty cell is a quality or a variant the item does not have. The
+  no others, in any order; an empty cell is a quality or a variant the item does not have, and a
+  table without a "Kategorie" column claims nothing about the categories. The
   scenarios give every time as German wall-clock time; the operator's request and the service's answer
   write it in UTC, so 02.01.2026 05:00 reads 2026-01-02T04:00:00Z. Where a scenario names no stock,
   the game's storages hold nothing and its Gildenkasse 0 Gold, and the reading succeeds. Out of scope
   here: the restock thresholds and the trader role.
 
   Rule: A collection keeps the stock it reads, with its moment
-
-    Scenario Outline: <which> keeps every item of both storages under the game's name, and the Gildenkasse's balance
-      Today the answer names no category; the outline below, under the rule of the categories,
-      replaces this one once the answer names them.
-
-      Given the game's Stadtlager holds:
-        | Gegenstand                 | Qualität | Variante | Menge |
-        | Eisenbarren                |          |          | 12    |
-        | Kurzschwert                | 100      | +1       | 2     |
-        | Streitaxt des Wegelagerers | 100      |          | 1     |
-        | Unobtainium                |          |          | 4     |
-        | Kristall                   |          |          | 3     |
-      And the game's Gildenlager holds:
-        | Gegenstand              | Qualität | Variante | Menge |
-        | Kristall                |          |          | 250   |
-        | Kristall-Schwert (Plan) |          |          | 2     |
-      And the game's Gildenkasse holds 2500 Gold
-      And <collection>
-      When the operator asks the service for the guild's newest stock
-      Then the operator finds the stock read at <moment> with 2500 Gold in the Gildenkasse, holding exactly:
-        | Lager       | Gegenstand                 | Qualität | Variante | Menge |
-        | Stadtlager  | Eisenbarren                |          |          | 12    |
-        | Stadtlager  | Kurzschwert                | 100      | +1       | 2     |
-        | Stadtlager  | Streitaxt des Wegelagerers | 100      |          | 1     |
-        | Stadtlager  | Unobtainium                |          |          | 4     |
-        | Stadtlager  | Kristall                   |          |          | 3     |
-        | Gildenlager | Kristall                   |          |          | 250   |
-        | Gildenlager | Kristall-Schwert (Plan)    |          |          | 2     |
-
-      Examples:
-        | which                                  | collection                                                                                            | moment           |
-        | The daily collection                   | the daily collection ran at 02.01.2026 05:00                                                          | 02.01.2026 05:00 |
-        | A collection started on the admin page | the admin started a collection on the admin page at 02.01.2026 13:00 and that collection has finished | 02.01.2026 13:00 |
 
     Scenario: Rows of one item are added together per quality and variant, and the answer names no owner and no access mark
       Given the game's Stadtlager holds:
@@ -120,7 +88,6 @@ Feature: Reading the guild's stock with every collection
         | read of the protocols    | the game's protocols cannot be read |
         | recompute of the figures | the guild's figures cannot be saved |
 
-  @wip
   Rule: A reading keeps the category the game lists each item under
     The category is the game's own heading in its storage list, not the kind the price list gives an
     item: "Eisenbarren" stands under "Rohstoffe", ammunition for bows under "Munition - Bögen", and a

@@ -69,11 +69,11 @@ public class StockReadingDatabaseRepository implements StockReadings {
 
 	private StockHoldingEntry entryOf(long readingId, StockHolding holding) {
 		return new StockHoldingEntry(readingId, holding.storage().name(), holding.item(), ItemKeyColumns.qualityColumn(holding.quality()),
-				ItemKeyColumns.variantColumn(holding.variant()), holding.quantity());
+				ItemKeyColumns.variantColumn(holding.variant()), holding.quantity(), holding.category().orElse(null));
 	}
 
 	private StockHolding holdingOf(StockHoldingEntry entry) {
 		return new StockHolding(Storage.valueOf(entry.storage), entry.item, ItemKeyColumns.qualityOf(entry.quality), ItemKeyColumns.variantOf(entry.variant), entry.quantity,
-				Optional.empty());
+				Optional.ofNullable(entry.category));
 	}
 }

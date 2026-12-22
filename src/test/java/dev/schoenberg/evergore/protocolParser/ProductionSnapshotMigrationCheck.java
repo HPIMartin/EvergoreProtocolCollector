@@ -46,7 +46,7 @@ class ProductionSnapshotMigrationCheck {
 
 	private static final Map<String, List<String>> COLUMNS_THAT_MAY_BE_EMPTY = Map
 			.of("account", List.of("last_login_epoch_millis"), "usage_record", List.of("id", "detail"), "shown_blueprint_movement", List.of("id"), "stock_reading", List.of("id"),
-					"stock_holding", List.of("id"), "restock_threshold", List.of("id"));
+					"stock_holding", List.of("id", "category"), "restock_threshold", List.of("id"));
 
 	private static final Map<String, List<String>> LEDGER_COLUMNS = Map
 			.of("bankEntries", List.of("id VARCHAR key", "timeStampEpochMillis INTEGER", "avatar VARCHAR", "amount INTEGER", "type VARCHAR"), "storageEntries",

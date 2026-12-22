@@ -106,6 +106,17 @@ class StockControllerTest {
 	}
 
 	@Test
+	void givesTheCategoryOfAHoldingThatHasOne() {
+		kept().kept.add(reading(FIRST, 0, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 12, Optional.of("Rohstoffe"))));
+
+		HttpResponse<String> response = Unirest.get(NEWEST).header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		JSONObject holding = new JSONObject(response.getBody()).getJSONArray("holdings").getJSONObject(0);
+		assertThat(holding.getString("category")).isEqualTo("Rohstoffe");
+	}
+
+	@Test
 	void leavesOutTheQualityAndTheVariantOfAHoldingThatHasNone() {
 		kept().kept.add(reading(FIRST, 0, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 12, Optional.empty())));
 

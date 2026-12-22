@@ -59,7 +59,7 @@
   - the bound never decides a verdict.
 - `StockControllerTest`:
   - `GET /api/v1/stock` answers the newest reading by its moment with the moment, the gold and every holding, a quality and
-    a variant only where a holding has them, and the moment to the millisecond;
+    a variant only where a holding has them, its category where one is kept, and the moment to the millisecond;
   - `?at=` finds the reading that started at that instant, also to the millisecond, a bare 404 where none did, also for an
     instant between two milliseconds of a reading, and a bare 400 where it is no instant (the fake `StockReadings` finds by
     the millisecond, as the adapter does);
@@ -246,6 +246,10 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
     reading of … named in the service's log` reads the log from the start of the collection it names.
     The operator asks the service for the stock with the admin key (`StockRequests`), a client with its own login, and the
     answer is read by `StockAnswer`: the moment in UTC as the service writes it, the gold, the holdings as rows.
+    A table with a "Kategorie" column names the category of each row the game holds, an empty cell leaves it to the
+    default above, and as the answer's expectation it holds each holding's category too, an empty cell being a holding with
+    none; a table without the column claims nothing about the categories. `the service holds the stock of …, kept before it
+    read the game's categories, … holding:` stores a reading with no category through the service's `StockReadings`.
   - `GameProtocols`: the game's bank and storage protocol pages, newest entry first; the
     `PageSource` bean reads them in place of `SeleniumPageSource`. `the game's bank protocol
     shows:` (or `storage`) replaces that page with its text line for line, lines no entry can hold

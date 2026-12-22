@@ -26,13 +26,17 @@ public class StockHoldingEntry {
 	@DatabaseField(columnName = "quantity", canBeNull = false, throwIfNull = true)
 	public int quantity;
 
-	public StockHoldingEntry(long readingId, String storage, String item, int quality, String variant, int quantity) {
+	@DatabaseField(columnName = "category")
+	public String category;
+
+	public StockHoldingEntry(long readingId, String storage, String item, int quality, String variant, int quantity, String category) {
 		this.readingId = readingId;
 		this.storage = storage;
 		this.item = item;
 		this.quality = quality;
 		this.variant = variant;
 		this.quantity = quantity;
+		this.category = category;
 	}
 
 	protected StockHoldingEntry() {}

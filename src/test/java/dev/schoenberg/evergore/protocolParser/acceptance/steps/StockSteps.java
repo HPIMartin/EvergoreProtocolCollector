@@ -3,6 +3,7 @@ package dev.schoenberg.evergore.protocolParser.acceptance.steps;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.IntStream;
@@ -19,11 +20,14 @@ import dev.schoenberg.evergore.protocolParser.acceptance.operator.StockAnswer;
 import dev.schoenberg.evergore.protocolParser.acceptance.operator.StockAsker;
 import dev.schoenberg.evergore.protocolParser.acceptance.operator.StockQuestions;
 import dev.schoenberg.evergore.protocolParser.acceptance.operator.StockRequests;
+import dev.schoenberg.evergore.protocolParser.acceptance.service.RunningService;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.CollectionRuns;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtocols;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameStock;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameStock.Row;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.ServiceLog;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockReading;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
 
 import static dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtocol.MINUTE;
@@ -33,6 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class StockSteps {
 	private static final String ABSENT = "";
 	private static final String ROW_SEPARATOR = "|";
+	private static final String CATEGORY_COLUMN = "Kategorie";
 	private static final String WHOLE_STOCK = "the stock";
 	private static final String ITEM_PREFIX = "Artikel ";
 	private static final int NOT_FOUND = 404;
@@ -44,9 +49,11 @@ public class StockSteps {
 	private final ClientAnswer received;
 	private final CollectionRuns runs;
 	private final ServiceLog log;
+	private final RunningService service;
 
-	public StockSteps(GameStock stock, GameProtocols protocols, StockRequests requests, ClientAnswer received, CollectionRuns runs, ServiceLog log) {
+	public StockSteps(GameStock stock, GameProtocols protocols, StockRequests requests, ClientAnswer received, CollectionRuns runs, ServiceLog log, RunningService service) {
 		this.log = log;
+		this.service = service;
 		this.stock = stock;
 		this.protocols = protocols;
 		this.requests = requests;
@@ -62,6 +69,13 @@ public class StockSteps {
 	@Given("(after that collection )the game's {stockStorage} holds nothing")
 	public void theGameStorageHoldsNothing(Storage storage) {
 		stock.holds(storage, List.of());
+	}
+
+	@Given("the service holds the stock of {moment}, kept before it read the game's categories, with {int} Gold in the Gildenkasse, holding:")
+	public void theServiceHoldsAStockKeptBeforeItReadTheCategories(LocalDateTime moment, int gold, DataTable holdings) {
+		List<StockHolding> kept = holdings.asMaps().stream().map(StockSteps::holdingOf).toList();
+
+		service.storeTheStockReading(new StockReading(instantOf(moment), gold, kept));
 	}
 
 	@Given("(after that collection )the game's Gildenkasse holds {int} Gold")
@@ -154,7 +168,7 @@ public class StockSteps {
 
 		assertThat(answer.readAt()).as("the moment the reading started").isEqualTo(instantOf(moment).toString());
 		assertThat(answer.gildenkasse()).as("the Gildenkasse's gold").isEqualTo(gold);
-		assertThat(answer.holdingRows()).as("what the reading holds").containsExactlyInAnyOrderElementsOf(rowsOf(expected));
+		assertThat(holdingsOf(answer, expected)).as("what the reading holds").containsExactlyInAnyOrderElementsOf(rowsOf(expected));
 	}
 
 	@Then("the operator finds the stock read at {moment} with {int} Gold in the Gildenkasse and no item")
@@ -173,7 +187,7 @@ public class StockSteps {
 
 		assertThat(answer.readAt()).as("the moment the reading started").isEqualTo(started.toString());
 		assertThat(answer.gildenkasse()).as("the Gildenkasse's gold").isEqualTo(gold);
-		assertThat(answer.holdingRows()).as("what the reading holds").containsExactlyInAnyOrderElementsOf(rowsOf(expected));
+		assertThat(holdingsOf(answer, expected)).as("what the reading holds").containsExactlyInAnyOrderElementsOf(rowsOf(expected));
 	}
 
 	@Then("the operator finds none of {namesWithAnd} in that answer")
@@ -243,18 +257,33 @@ public class StockSteps {
 	}
 
 	private static Row rowOf(Map<String, String> cells) {
-		Row row = Row.of(cell(cells, "Gegenstand"), cell(cells, "Qualität"), cell(cells, "Variante"), Integer.parseInt(cell(cells, "Menge")));
+		Row item = Row.of(cell(cells, "Gegenstand"), cell(cells, "Qualität"), cell(cells, "Variante"), Integer.parseInt(cell(cells, "Menge")));
+		Row row = Optional.of(cell(cells, CATEGORY_COLUMN)).filter(name -> !name.isBlank()).map(item::inCategory).orElse(item);
 		Optional<String> owner = Optional.of(cell(cells, "Besitzer")).filter(name -> !name.isBlank());
 		Optional<String> access = Optional.of(cell(cells, "Zugriff")).filter(mark -> !mark.isBlank());
 		return owner.isPresent() && access.isPresent() ? row.ownedBy(owner.get(), access.get()) : row;
 	}
 
+	private static List<String> holdingsOf(StockAnswer answer, DataTable expected) {
+		return namesCategory(expected) ? answer.holdingRowsWithTheirCategory() : answer.holdingRows();
+	}
+
+	private static boolean namesCategory(DataTable expected) {
+		return expected.row(0).contains(CATEGORY_COLUMN);
+	}
+
+	private static StockHolding holdingOf(Map<String, String> cells) {
+		Storage storage = Storage.valueOf(cell(cells, "Lager").toUpperCase(Locale.ROOT));
+		Optional<Integer> quality = Optional.of(cell(cells, "Qualität")).filter(text -> !text.isBlank()).map(Integer::valueOf);
+		Optional<String> variant = Optional.of(cell(cells, "Variante")).filter(text -> !text.isBlank());
+		return new StockHolding(storage, cell(cells, "Gegenstand"), quality, variant, Integer.parseInt(cell(cells, "Menge")), Optional.empty());
+	}
+
 	private static List<String> rowsOf(DataTable expected) {
-		return expected
-				.asMaps()
-				.stream()
-				.map(cells -> String.join(ROW_SEPARATOR, cell(cells, "Lager"), cell(cells, "Gegenstand"), cell(cells, "Qualität"), cell(cells, "Variante"), cell(cells, "Menge")))
-				.toList();
+		List<String> columns = namesCategory(expected)
+				? List.of("Lager", CATEGORY_COLUMN, "Gegenstand", "Qualität", "Variante", "Menge")
+				: List.of("Lager", "Gegenstand", "Qualität", "Variante", "Menge");
+		return expected.asMaps().stream().map(cells -> String.join(ROW_SEPARATOR, columns.stream().map(column -> cell(cells, column)).toList())).toList();
 	}
 
 	private static String cell(Map<String, String> cells, String column) {

@@ -609,7 +609,8 @@ excepted, and the `bank_placement_<avatar>` and `bank_withdrawl_<avatar>` meta k
 `storage_placement_<avatar>` / `storage_withdrawl_<avatar>` keys, the `timeStampEpochMillis` columns
 (`V4`), the `last_updated_at` key, the `account` table (`V5`), the `usage_record` table (`V6`), the
 `shown_blueprint_movement` table (`V7`) and the `stock_reading` and `stock_holding` tables (`V8`) are
-additive, as is the `restock_threshold` table (`V11`); `V9` rebuilds `account` with the wider
+additive, as are the `restock_threshold` table (`V11`) and the nullable `category` column of
+`stock_holding` (`V14`), which no row of an earlier reading holds; `V9` rebuilds `account` with the wider
 `role` check, every column kept, and `V10` and `V12` rebuild `usage_record` with the wider `what`
 check, every row and the index kept; `V13` rebuilds both ledgers without their `timeStamp` text, every
 row kept, and deletes the `last_updated` key.
@@ -641,7 +642,10 @@ table; `V12` rebuilds the `usage_record` table once more so that `what` admits `
 `(account_key, at_epoch_millis)`, and touches no other table; `V13` rebuilds both ledgers without
 the `timeStamp` text and the index on it, `timeStampEpochMillis` now `NOT NULL`, copying every row in
 the order it was stored and recreating the index on `(avatar, timeStampEpochMillis)`, brings
-`last_updated_at` in step with `last_updated` and deletes that key, and touches no other table.
+`last_updated_at` in step with `last_updated` and deletes that key, and touches no other table;
+`V14` adds a nullable `category` column to `stock_holding` (`ALTER TABLE … ADD COLUMN`, the game's
+heading an item stands under) and touches no row, so a reading kept before it answers its holdings
+without a category.
 What this means for a deploy:
 
 - **Take the backup first** (step 1 of the deploy in [deploy-home-server.md](deploy-home-server.md) already does), because `V2` rewrites all three
@@ -713,7 +717,7 @@ What this means for a deploy:
   - With the row of `0.5.0` removed, it counted once.
     - That `0.5.0` stores such a movement again was proven by a unit run of its extractor.
 - **`0.6.0` closes the way back to every earlier release over the database it ran on:**
-  - `0.5.1` ignores `V9` to `V13` as newer migrations;
+  - `0.5.1` ignores `V9` to `V13` as newer migrations, and by the same rule `V14` (not run);
   - at its first access to the database its fill of the missing instants then reads the dropped text;
     - it fails with `no such column: timeStamp` and changes no row;
     - the server starts, but its job of the daily collection cannot be created, so it collects
@@ -1027,7 +1031,7 @@ answered (measured on Micronaut 4.10.9).
 | `GET /favicon.ico` | Favicon: behind a login like the rest of the dashboard. |
 | `GET /login`, `/login/`, `/login/**` | The login page (`LoginPageController` serves its `login.html` at `/login` and `/login/`) and its own bundle under `/login/assets/`: public, but rate-limited and logged; an unknown path below `/login` keeps its 404, the dashboard's fallback never answers it. |
 | `GET /health` | Micronaut management health endpoint, open without a login: the liveness/last-run monitor hook, its details for an admin login only (what it reports and to whom: bullets below the table). |
-| `GET /api/v1/stock`, `GET /api/v1/stock?at=<instant>` | JSON, behind any login (a member's too): the guild's newest stock reading, or with `at` the one that started at exactly that instant (an ISO instant as `Instant.parse` reads it, to the millisecond), `{readAt, gildenkasse, holdings}`: `readAt` is the instant the reading started, in UTC and to the millisecond (`2026-01-02T04:00:00Z`, `2026-01-02T04:00:00.123Z`), `gildenkasse` the Gildenkasse's gold, `holdings` `[{storage, item, quality, variant, quantity}]` with `storage` `"stadtlager"` or `"gildenlager"`, `item` as the game writes it (a blueprint with its ` (Plan)`), `quality` and `variant` (`"+1"`) left out where the game gives none and `quantity` summed over the game's rows; no owner and no access mark. A bare **404** while no reading is kept and where none started at the instant `at` names (one between two milliseconds included); a bare **400** where `at` is no instant (empty, a date, a number, text) or lies beyond the range a reading's moment can have in milliseconds (past about the year 292 million, either way). |
+| `GET /api/v1/stock`, `GET /api/v1/stock?at=<instant>` | JSON, behind any login (a member's too): the guild's newest stock reading, or with `at` the one that started at exactly that instant (an ISO instant as `Instant.parse` reads it, to the millisecond), `{readAt, gildenkasse, holdings}`: `readAt` is the instant the reading started, in UTC and to the millisecond (`2026-01-02T04:00:00Z`, `2026-01-02T04:00:00.123Z`), `gildenkasse` the Gildenkasse's gold, `holdings` `[{storage, item, quality, variant, category, quantity}]` with `storage` `"stadtlager"` or `"gildenlager"`, `item` as the game writes it (a blueprint with its ` (Plan)`), `quality` and `variant` (`"+1"`) left out where the game gives none, `category` the heading the game lists the item under (`"Rohstoffe"`, `"Munition - Bögen"`, `"Baupläne"`), left out for a holding of a reading kept before the service read categories, and `quantity` summed over the game's rows; no owner and no access mark. A bare **404** while no reading is kept and where none started at the instant `at` names (one between two milliseconds included); a bare **400** where `at` is no instant (empty, a date, a number, text) or lies beyond the range a reading's moment can have in milliseconds (past about the year 292 million, either way). |
 | `GET /api/v1/stock/moments` | JSON `{"moments": [...]}`, behind any login: the `readAt` of every kept reading, newest first, empty before the first reading. |
 | `GET /api/v1/stock/last-failure` | JSON `{"failedAt": <instant or null>}`, behind any login: the moment the guild stock's last failed reading failed (in UTC, to the millisecond), `null` while none failed since the service started; the service forgets it when it restarts. |
 | `GET /api/v1/stock/warnings` | JSON `{"warnings": [{item, quality, variant, quantity, threshold}]}`, behind any login (a member's too): the items of the newest kept stock reading whose `quantity`, the Stadtlager's and the Gildenlager's together, lies strictly under their `threshold`. An item that holds a threshold and that neither storage holds is listed with `quantity` 0. The items are in German alphabetical order of the names, an item's qualities from the highest down and its plain variant before `+1`; `item`, `quality` and `variant` as in `GET /api/v1/stock`. The list is empty (a 200, no 404) while nothing warns and before the first reading, which holds no threshold either: a threshold is set only for an item the page "Schwellen" offers. A failed reading is kept nowhere, so after one the warnings count against the older stock. |

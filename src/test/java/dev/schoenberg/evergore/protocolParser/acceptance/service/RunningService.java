@@ -26,9 +26,11 @@ import dev.schoenberg.evergore.protocolParser.acceptance.world.ServiceLog;
 import dev.schoenberg.evergore.protocolParser.application.AccountRepository;
 import dev.schoenberg.evergore.protocolParser.application.EvergoreDataExtractor;
 import dev.schoenberg.evergore.protocolParser.application.PasswordHasher;
+import dev.schoenberg.evergore.protocolParser.application.StockReadings;
 import dev.schoenberg.evergore.protocolParser.application.UsageRecordQueue;
 import dev.schoenberg.evergore.protocolParser.businessLogic.account.LoginName;
 import dev.schoenberg.evergore.protocolParser.businessLogic.account.PasswordState;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockReading;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageEntry;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageRepository;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.EntityParser;
@@ -225,6 +227,10 @@ public class RunningService {
 				.flatMap(entry -> entry.items().stream().map(item -> new StorageEntry(entry.date(), entry.avatar(), item.quantity(), item.name(), item.quality(), entry.type())))
 				.toList();
 		OwnThread.run(() -> context.getBean(StorageRepository.class).add(entries));
+	}
+
+	public void storeTheStockReading(StockReading reading) {
+		OwnThread.run(() -> context.getBean(StockReadings.class).keep(reading));
 	}
 
 	public void storeTheChosenPassword(String avatar, String password) {

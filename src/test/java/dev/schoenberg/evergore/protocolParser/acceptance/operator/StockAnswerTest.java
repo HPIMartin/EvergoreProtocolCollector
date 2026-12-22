@@ -14,6 +14,10 @@ class StockAnswerTest {
 			+ "{\"storage\":\"stadtlager\",\"item\":\"Kurzschwert\",\"quality\":100,\"variant\":\"+1\",\"quantity\":2},"
 			+ "{\"storage\":\"gildenlager\",\"item\":\"Kristall\",\"quantity\":250}]}";
 
+	private static final String READING_WITH_A_CATEGORY = "{\"readAt\":\"2026-01-02T04:00:00Z\",\"gildenkasse\":2500,\"holdings\":["
+			+ "{\"storage\":\"stadtlager\",\"item\":\"Kurzschwert\",\"quality\":100,\"variant\":\"+1\",\"category\":\"Schwerter\",\"quantity\":2},"
+			+ "{\"storage\":\"gildenlager\",\"item\":\"Kristall\",\"quantity\":250}]}";
+
 	@Test
 	void readsTheMomentAndTheGoldOfAReading() {
 		StockAnswer tested = StockAnswer.of(answer(200, READING));
@@ -32,6 +36,15 @@ class StockAnswerTest {
 		List<String> rows = tested.holdingRows();
 
 		assertThat(rows).containsExactly("Stadtlager|Kurzschwert|100|+1|2", "Gildenlager|Kristall|||250");
+	}
+
+	@Test
+	void readsEachHoldingAsARowWithItsCategoryAfterItsStorageAndAnEmptyCellWhereTheAnswerNamesNone() {
+		StockAnswer tested = StockAnswer.of(answer(200, READING_WITH_A_CATEGORY));
+
+		List<String> rows = tested.holdingRowsWithTheirCategory();
+
+		assertThat(rows).containsExactly("Stadtlager|Schwerter|Kurzschwert|100|+1|2", "Gildenlager||Kristall|||250");
 	}
 
 	@Test

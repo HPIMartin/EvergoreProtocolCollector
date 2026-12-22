@@ -5,6 +5,7 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -39,13 +40,20 @@ public final class StockAnswer {
 	}
 
 	public List<String> holdingRows() {
+		return holdingsAs(holding -> String
+				.join("|", storageName(holding.path("storage").asText()), holding.path("item").asText(), holding.path("quality").asText(), holding.path("variant").asText(),
+						holding.path("quantity").asText()));
+	}
+
+	public List<String> holdingRowsWithTheirCategory() {
+		return holdingsAs(holding -> String
+				.join("|", storageName(holding.path("storage").asText()), holding.path("category").asText(), holding.path("item").asText(), holding.path("quality").asText(),
+						holding.path("variant").asText(), holding.path("quantity").asText()));
+	}
+
+	private List<String> holdingsAs(Function<JsonNode, String> row) {
 		List<String> rows = new ArrayList<>();
-		for (JsonNode holding : node().path("holdings")) {
-			rows
-					.add(String
-							.join("|", storageName(holding.path("storage").asText()), holding.path("item").asText(), holding.path("quality").asText(),
-									holding.path("variant").asText(), holding.path("quantity").asText()));
-		}
+		node().path("holdings").forEach(holding -> rows.add(row.apply(holding)));
 		return rows;
 	}
 

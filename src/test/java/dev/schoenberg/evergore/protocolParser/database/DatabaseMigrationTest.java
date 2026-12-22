@@ -156,7 +156,41 @@ class DatabaseMigrationTest {
 
 		List<String> columns = dump("SELECT name, type FROM pragma_table_info('stock_holding') ORDER BY cid", 2);
 
-		assertThat(columns).containsExactly("id|INTEGER|", "reading_id|INTEGER|", "storage|VARCHAR|", "item|VARCHAR|", "quality|INTEGER|", "variant|VARCHAR|", "quantity|INTEGER|");
+		assertThat(columns)
+				.containsExactly("id|INTEGER|", "reading_id|INTEGER|", "storage|VARCHAR|", "item|VARCHAR|", "quality|INTEGER|", "variant|VARCHAR|", "quantity|INTEGER|",
+						"category|VARCHAR|");
+	}
+
+	@Test
+	void anExistingDatabaseKeepsEveryStockHoldingWithNoCategoryAfterTheMigration() {
+		migrateTo("13");
+		execute(stockReadingAt("1"));
+		execute("INSERT INTO stock_holding (reading_id, storage, item, quality, variant, quantity) VALUES (1, 'STADTLAGER', 'Zwirn', -1, '', 50)");
+		execute("INSERT INTO stock_holding (reading_id, storage, item, quality, variant, quantity) VALUES (1, 'GILDENLAGER', 'Kurzschwert', 100, '+1', 2)");
+		String rows = "SELECT id, reading_id, storage, item, quality, variant, quantity FROM stock_holding ORDER BY id";
+		List<String> before = dump(rows, 7);
+
+		migrate();
+
+		List<String> after = dump(rows, 7);
+		List<String> categories = dump("SELECT category FROM stock_holding ORDER BY id", 1);
+		assertThat(after).containsExactlyElementsOf(before);
+		assertThat(after).hasSize(2);
+		assertThat(categories).containsExactly("null|", "null|");
+	}
+
+	@Test
+	void anExistingDatabaseTakesAStockHoldingWithACategoryAfterTheMigration() {
+		migrateTo("13");
+		execute(stockReadingAt("1"));
+		migrate();
+
+		Throwable taking = catchThrowable(() -> execute(
+				"INSERT INTO stock_holding (reading_id, storage, item, quality, variant, quantity, category) VALUES (1, 'STADTLAGER', 'Eisenbarren', -1, '', 12, 'Rohstoffe')"));
+
+		List<String> kept = dump("SELECT item, category FROM stock_holding", 2);
+		assertThat(taking).isNull();
+		assertThat(kept).containsExactly("Eisenbarren|Rohstoffe|");
 	}
 
 	@Test

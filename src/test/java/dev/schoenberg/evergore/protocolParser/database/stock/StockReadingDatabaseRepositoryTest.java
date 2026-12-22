@@ -128,12 +128,23 @@ class StockReadingDatabaseRepositoryTest {
 	void keepsWhatTheReaderReadsOfOneItemAtQualityZeroAndWithNoQuality() {
 		List<String> pages = StockPageTexts
 				.pages(List.of(StockPageTexts.row(STADTLAGER, "5 Zwirn (0)", "Lagerzugriff Nilda"), StockPageTexts.row(STADTLAGER, "3 Zwirn", "Lagerzugriff Nilda")));
-		List<StockHolding> read = new StockPageReader().read(STADTLAGER, pages);
-		tested.keep(new StockReading(FIRST, 1L, read));
+		StockReading reading = new StockReading(FIRST, 1L, new StockPageReader().read(STADTLAGER, pages));
+		tested.keep(reading);
 
 		Optional<StockReading> newest = tested.newest();
 
-		assertThat(newest.orElseThrow().holdings()).usingRecursiveComparison().ignoringFields("category").isEqualTo(read);
+		assertThat(newest).contains(reading);
+	}
+
+	@Test
+	void keepsTheCategoryOfAHoldingAndGivesBackAHoldingKeptWithNoneWithoutOne() {
+		StockReading reading = readingOf(FIRST, 1L, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 12, Optional.of("Rohstoffe")),
+				holding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 1));
+		tested.keep(reading);
+
+		Optional<StockReading> newest = tested.newest();
+
+		assertThat(newest).contains(reading);
 	}
 
 	@Test
