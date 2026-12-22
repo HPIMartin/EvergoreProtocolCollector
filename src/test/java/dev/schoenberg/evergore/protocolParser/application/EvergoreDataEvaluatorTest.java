@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +32,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.roundTrip.RoundTrip;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageEntry;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageRepositoryStub;
 import dev.schoenberg.evergore.protocolParser.domain.EvergoreItem;
+import dev.schoenberg.evergore.protocolParser.domain.ExactGold;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.APP_ZONE;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.base.TransferType.EINLAGERUNG;
@@ -43,11 +45,14 @@ import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformati
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStoragePlacement;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawal;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getSumsRecomputedAt;
+import static dev.schoenberg.evergore.protocolParser.domain.EvergoreItem.DIAMANT_ARMBRUST;
 import static dev.schoenberg.evergore.protocolParser.domain.EvergoreItem.ERDE_EIBENLANZE;
 import static dev.schoenberg.evergore.protocolParser.domain.EvergoreItem.FEDERN;
+import static dev.schoenberg.evergore.protocolParser.domain.EvergoreItem.KRIEGSPFEILE;
 import static dev.schoenberg.evergore.protocolParser.domain.EvergoreItem.LEINENTUCH;
 import static dev.schoenberg.evergore.protocolParser.domain.EvergoreItem.MAGIESPLITTER;
 import static dev.schoenberg.evergore.protocolParser.domain.EvergoreItem.STERNENSTAUB;
+import static dev.schoenberg.evergore.protocolParser.domain.ExactGolds.gold;
 import static java.util.Arrays.stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
@@ -229,7 +234,7 @@ class EvergoreDataEvaluatorTest {
 		storedSums(AVATAR);
 		metaRepo.put(getBankPlacement(UNREADABLE_AVATAR), 0L);
 		metaRepo.put(getBankWithdrawal(UNREADABLE_AVATAR), 0L);
-		metaRepo.put(getStoragePlacement(UNREADABLE_AVATAR), 0.0);
+		metaRepo.put(getStoragePlacement(UNREADABLE_AVATAR), gold("0"));
 		bankRepo.seedAvatars(List.of(AVATAR, UNREADABLE_AVATAR));
 		storageRepo.seedAvatars(List.of());
 		bankRepo.failOn(UNREADABLE_AVATAR);
@@ -419,10 +424,35 @@ class EvergoreDataEvaluatorTest {
 
 		tested.evaluateData();
 
-		double expectedPlacement = LEINENTUCH.getStorageValue() * quantity * (quality / 100D);
-		double expectedWithdrawal = LEINENTUCH.getWithdrawalValue() * quantity * (quality / 100D);
-		assertThat(metaRepo.<Double>get(getStoragePlacement(AVATAR))).contains(expectedPlacement);
-		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(expectedWithdrawal);
+		assertThat(metaRepo.get(getStoragePlacement(AVATAR))).contains(gold("54"));
+		assertThat(metaRepo.get(getStorageWithdrawal(AVATAR))).contains(gold("54"));
+	}
+
+	@Test
+	void addsTheCreditsAndTheCostsOfALedgerWithoutLosingAThousandthOfAGold() {
+		List<StorageEntry> ledger = new ArrayList<>(Collections.nCopies(37, storagePlacement(KRIEGSPFEILE.ingameName, 1, 100)));
+		ledger.addAll(Collections.nCopies(37, storageWithdrawal(KRIEGSPFEILE.ingameName, 1, 100)));
+		storageRepo.seedEntries(AVATAR, ledger);
+		storageRepo.seedAvatars(List.of(AVATAR));
+		bankRepo.seedAvatars(List.of());
+
+		tested.evaluateData();
+
+		assertThat(metaRepo.get(getStoragePlacement(AVATAR))).contains(gold("155.4"));
+		assertThat(metaRepo.get(getStorageWithdrawal(AVATAR))).contains(gold("155.4"));
+	}
+
+	@Test
+	void keepsTheStoredSumsOfAnAvatarWithALineTooLargeToCount() {
+		metaRepo.put(getStorageWithdrawal(AVATAR), gold("7"));
+		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawal(DIAMANT_ARMBRUST.ingameName, Integer.MAX_VALUE, 100)));
+		storageRepo.seedAvatars(List.of(AVATAR));
+		bankRepo.seedAvatars(List.of());
+
+		EvaluationResult result = tested.evaluateData();
+
+		assertThat(result.failedAvatarNames()).containsExactly(AVATAR);
+		assertThat(metaRepo.get(getStorageWithdrawal(AVATAR))).contains(gold("7"));
 	}
 
 	@Test
@@ -435,9 +465,9 @@ class EvergoreDataEvaluatorTest {
 
 		tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStoragePlacement(AVATAR))).contains(240.0);
-		assertThat(metaRepo.<Double>get(getStorageCraftSubsidy(AVATAR))).contains(96.0);
-		assertThat(metaRepo.<Double>get(getStorageDonation(AVATAR))).contains(0.0);
+		assertThat(metaRepo.get(getStoragePlacement(AVATAR))).contains(gold("240"));
+		assertThat(metaRepo.get(getStorageCraftSubsidy(AVATAR))).contains(gold("96"));
+		assertThat(metaRepo.get(getStorageDonation(AVATAR))).contains(gold("0"));
 	}
 
 	@Test
@@ -450,9 +480,9 @@ class EvergoreDataEvaluatorTest {
 
 		tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStoragePlacement(AVATAR))).contains(0.0);
-		assertThat(metaRepo.<Double>get(getStorageDonation(AVATAR))).contains(72.0);
-		assertThat(metaRepo.<Double>get(getStorageCraftSubsidy(AVATAR))).contains(0.0);
+		assertThat(metaRepo.get(getStoragePlacement(AVATAR))).contains(gold("0"));
+		assertThat(metaRepo.get(getStorageDonation(AVATAR))).contains(gold("72"));
+		assertThat(metaRepo.get(getStorageCraftSubsidy(AVATAR))).contains(gold("0"));
 	}
 
 	@Test
@@ -463,9 +493,9 @@ class EvergoreDataEvaluatorTest {
 
 		tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStorageDonation(AVATAR))).contains(72.0);
-		assertThat(metaRepo.<Double>get(getStorageCraftSubsidy(AVATAR))).contains(96.0);
-		assertThat(metaRepo.<Double>get(getStoragePlacement(AVATAR))).contains(240.0);
+		assertThat(metaRepo.get(getStorageDonation(AVATAR))).contains(gold("72"));
+		assertThat(metaRepo.get(getStorageCraftSubsidy(AVATAR))).contains(gold("96"));
+		assertThat(metaRepo.get(getStoragePlacement(AVATAR))).contains(gold("240"));
 	}
 
 	@Test
@@ -476,9 +506,9 @@ class EvergoreDataEvaluatorTest {
 
 		tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStorageDonation(AVATAR))).contains(0.0);
-		assertThat(metaRepo.<Double>get(getStorageCraftSubsidy(AVATAR))).contains(0.0);
-		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(72.0);
+		assertThat(metaRepo.get(getStorageDonation(AVATAR))).contains(gold("0"));
+		assertThat(metaRepo.get(getStorageCraftSubsidy(AVATAR))).contains(gold("0"));
+		assertThat(metaRepo.get(getStorageWithdrawal(AVATAR))).contains(gold("72"));
 	}
 
 	@Test
@@ -489,21 +519,21 @@ class EvergoreDataEvaluatorTest {
 
 		tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStoragePlacement(AVATAR))).contains(ERDE_EIBENLANZE.getStorageValue());
+		assertThat(metaRepo.get(getStoragePlacement(AVATAR))).contains(ERDE_EIBENLANZE.getStorageValue());
 	}
 
 	@ParameterizedTest(name = "{0} deposited")
-	@CsvSource({"Marmor, 72.0", "Granit, 54.0", "Schiefer, 36.0"})
-	void creditsADepositOfARawStoneNothingAndBooksItAsADonation(String itemName, double expectedDonation) {
+	@CsvSource({"Marmor, 72", "Granit, 54", "Schiefer, 36"})
+	void creditsADepositOfARawStoneNothingAndBooksItAsADonation(String itemName, String expectedDonation) {
 		storageRepo.seedEntries(AVATAR, List.of(storagePlacement(itemName, 1, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 
 		tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStoragePlacement(AVATAR))).contains(0.0);
-		assertThat(metaRepo.<Double>get(getStorageDonation(AVATAR))).contains(expectedDonation);
-		assertThat(metaRepo.<Double>get(getStorageCraftSubsidy(AVATAR))).contains(0.0);
+		assertThat(metaRepo.get(getStoragePlacement(AVATAR))).contains(gold("0"));
+		assertThat(metaRepo.get(getStorageDonation(AVATAR))).contains(gold(expectedDonation));
+		assertThat(metaRepo.get(getStorageCraftSubsidy(AVATAR))).contains(gold("0"));
 	}
 
 	@ParameterizedTest(name = "[{0}]")
@@ -516,19 +546,19 @@ class EvergoreDataEvaluatorTest {
 		EvaluationResult result = tested.evaluateData();
 
 		assertThat(result.unknownItemNames()).containsExactly(nearMiss);
-		assertThat(metaRepo.<Double>get(getStorageDonation(AVATAR))).contains(0.0);
+		assertThat(metaRepo.get(getStorageDonation(AVATAR))).contains(gold("0"));
 	}
 
 	@ParameterizedTest(name = "{0} withdrawn")
-	@CsvSource({"Marmor, 72.0", "Granit, 54.0", "Schiefer, 36.0"})
-	void valuesAWithdrawalOfARawStoneUnderTheNameTheGameUses(String itemName, double expectedCost) {
+	@CsvSource({"Marmor, 72", "Granit, 54", "Schiefer, 36"})
+	void valuesAWithdrawalOfARawStoneUnderTheNameTheGameUses(String itemName, String expectedCost) {
 		storageRepo.seedEntries(AVATAR, List.of(storageWithdrawal(itemName, 1, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 
 		tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(expectedCost);
+		assertThat(metaRepo.get(getStorageWithdrawal(AVATAR))).contains(gold(expectedCost));
 	}
 
 	@ParameterizedTest(name = "{0}")
@@ -540,7 +570,7 @@ class EvergoreDataEvaluatorTest {
 
 		EvaluationResult result = tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(plainItemNamed(affixedName).getWithdrawalValue());
+		assertThat(metaRepo.get(getStorageWithdrawal(AVATAR))).contains(plainItemNamed(affixedName).getWithdrawalValue());
 		assertThat(result.unknownItemNames()).isEmpty();
 	}
 
@@ -558,7 +588,7 @@ class EvergoreDataEvaluatorTest {
 
 		tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(marketValue * 0.6);
+		assertThat(metaRepo.get(getStorageWithdrawal(AVATAR))).contains(new ExactGold(marketValue * 600L));
 	}
 
 	@ParameterizedTest(name = "{0}")
@@ -571,8 +601,8 @@ class EvergoreDataEvaluatorTest {
 		EvaluationResult result = tested.evaluateData();
 
 		assertThat(result.unknownItemNames()).isEmpty();
-		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(0.0);
-		assertThat(metaRepo.<Double>get(getStorageDonation(AVATAR))).contains(0.0);
+		assertThat(metaRepo.get(getStorageWithdrawal(AVATAR))).contains(gold("0"));
+		assertThat(metaRepo.get(getStorageDonation(AVATAR))).contains(gold("0"));
 	}
 
 	@Test
@@ -597,7 +627,7 @@ class EvergoreDataEvaluatorTest {
 		EvaluationResult result = tested.evaluateData();
 
 		assertThat(result.unknownItemNames()).containsExactly(bareName);
-		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(0.0);
+		assertThat(metaRepo.get(getStorageWithdrawal(AVATAR))).contains(gold("0"));
 	}
 
 	@ParameterizedTest(name = "{0}")
@@ -609,7 +639,7 @@ class EvergoreDataEvaluatorTest {
 
 		EvaluationResult result = tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(marketValue * 0.6);
+		assertThat(metaRepo.get(getStorageWithdrawal(AVATAR))).contains(new ExactGold(marketValue * 600L));
 		assertThat(result.unknownItemNames()).isEmpty();
 	}
 
@@ -622,7 +652,7 @@ class EvergoreDataEvaluatorTest {
 
 		EvaluationResult result = tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(marketValue * 0.6);
+		assertThat(metaRepo.get(getStorageWithdrawal(AVATAR))).contains(new ExactGold(marketValue * 600L));
 		assertThat(result.unknownItemNames()).isEmpty();
 	}
 
@@ -636,7 +666,7 @@ class EvergoreDataEvaluatorTest {
 		EvaluationResult result = tested.evaluateData();
 
 		assertThat(result.unknownItemNames()).containsExactly(ledgerName);
-		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(0.0);
+		assertThat(metaRepo.get(getStorageWithdrawal(AVATAR))).contains(gold("0"));
 	}
 
 	@Test
@@ -659,7 +689,7 @@ class EvergoreDataEvaluatorTest {
 
 		tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStoragePlacement(AVATAR))).contains(0.0);
+		assertThat(metaRepo.get(getStoragePlacement(AVATAR))).contains(gold("0"));
 		assertThat(logger.warnMessages()).contains("Unable to find item: \"" + unknownItemName + "\"");
 	}
 
@@ -711,15 +741,15 @@ class EvergoreDataEvaluatorTest {
 
 	@Test
 	void overwritesAPreviouslyStoredValueWithTheFreshRecompute() {
-		metaRepo.put(getStoragePlacement(AVATAR), 999.0);
+		metaRepo.put(getStoragePlacement(AVATAR), gold("999"));
 		storageRepo.seedEntries(AVATAR, List.of(storagePlacement(LEINENTUCH.ingameName, 1, 100)));
 		storageRepo.seedAvatars(List.of(AVATAR));
 		bankRepo.seedAvatars(List.of());
 
 		tested.evaluateData();
 
-		double expected = LEINENTUCH.getStorageValue() * 1 * 1.0;
-		assertThat(metaRepo.<Double>get(getStoragePlacement(AVATAR))).contains(expected);
+		ExactGold expected = LEINENTUCH.getStorageValue();
+		assertThat(metaRepo.get(getStoragePlacement(AVATAR))).contains(expected);
 	}
 
 	@Test
@@ -747,8 +777,8 @@ class EvergoreDataEvaluatorTest {
 		assertThat(flakyEvaluator.evaluateData().failedAvatarNames()).containsExactly(AVATAR);
 		flakyEvaluator.evaluateData();
 
-		double expected = LEINENTUCH.getStorageValue() * 1 * 1.0;
-		assertThat(metaRepo.<Double>get(getStoragePlacement(AVATAR))).contains(expected);
+		ExactGold expected = LEINENTUCH.getStorageValue();
+		assertThat(metaRepo.get(getStoragePlacement(AVATAR))).contains(expected);
 	}
 
 	@Test
@@ -775,8 +805,8 @@ class EvergoreDataEvaluatorTest {
 		tested.evaluateData();
 
 		assertThat(metaRepo.<Long>get(getBankPlacement(BANK_ONLY_AVATAR))).contains(10L);
-		assertThat(metaRepo.<Double>get(getStoragePlacement(BANK_ONLY_AVATAR))).contains(0.0);
-		assertThat(metaRepo.<Double>get(getStoragePlacement(STORAGE_ONLY_AVATAR))).contains(LEINENTUCH.getStorageValue() * 1 * 1.0);
+		assertThat(metaRepo.get(getStoragePlacement(BANK_ONLY_AVATAR))).contains(gold("0"));
+		assertThat(metaRepo.get(getStoragePlacement(STORAGE_ONLY_AVATAR))).contains(LEINENTUCH.getStorageValue());
 		assertThat(metaRepo.<Long>get(getBankPlacement(STORAGE_ONLY_AVATAR))).contains(0L);
 	}
 
@@ -820,7 +850,7 @@ class EvergoreDataEvaluatorTest {
 
 		tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(2 * EvergoreItem.KRISTALL_SCHWERT.getWithdrawalValue());
+		assertThat(metaRepo.get(getStorageWithdrawal(AVATAR))).contains(EvergoreItem.KRISTALL_SCHWERT.getWithdrawalValue().times(2));
 	}
 
 	@Test
@@ -832,7 +862,7 @@ class EvergoreDataEvaluatorTest {
 
 		tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(EvergoreItem.KRISTALL_SCHWERT.getWithdrawalValue());
+		assertThat(metaRepo.get(getStorageWithdrawal(AVATAR))).contains(EvergoreItem.KRISTALL_SCHWERT.getWithdrawalValue());
 	}
 
 	@Test
@@ -844,7 +874,7 @@ class EvergoreDataEvaluatorTest {
 
 		tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(2 * EvergoreItem.KRISTALL_SCHWERT.getWithdrawalValue());
+		assertThat(metaRepo.get(getStorageWithdrawal(AVATAR))).contains(EvergoreItem.KRISTALL_SCHWERT.getWithdrawalValue().times(2));
 	}
 
 	@Test
@@ -855,7 +885,7 @@ class EvergoreDataEvaluatorTest {
 
 		tested.evaluateData();
 
-		assertThat(metaRepo.<Double>get(getStorageWithdrawal(AVATAR))).contains(2 * EvergoreItem.KRISTALL_SCHWERT.getWithdrawalValue());
+		assertThat(metaRepo.get(getStorageWithdrawal(AVATAR))).contains(EvergoreItem.KRISTALL_SCHWERT.getWithdrawalValue().times(2));
 	}
 
 	@Test
@@ -959,8 +989,8 @@ class EvergoreDataEvaluatorTest {
 	private void storedSums(String avatar) {
 		metaRepo.put(getBankPlacement(avatar), 0L);
 		metaRepo.put(getBankWithdrawal(avatar), 0L);
-		metaRepo.put(getStoragePlacement(avatar), 0.0);
-		metaRepo.put(getStorageWithdrawal(avatar), 0.0);
+		metaRepo.put(getStoragePlacement(avatar), gold("0"));
+		metaRepo.put(getStorageWithdrawal(avatar), gold("0"));
 	}
 
 	private BankRepositoryStub runFailingOn(Instant runInstant, String... failing) {

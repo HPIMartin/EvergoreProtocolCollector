@@ -16,6 +16,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.Meta
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationRepository;
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationSnapshot;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageRepositoryStub;
+import dev.schoenberg.evergore.protocolParser.domain.ExactGold;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.AvatarSummary;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.AvatarSummaryPage;
 import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.GuildTotals;
@@ -95,8 +96,8 @@ class AvatarSummariesSnapshotTest {
 			for (String avatar : avatars) {
 				store.put(getBankPlacement(avatar).id, getBankPlacement(avatar).serialize(value));
 				store.put(getBankWithdrawal(avatar).id, getBankWithdrawal(avatar).serialize(value));
-				store.put(getStoragePlacement(avatar).id, getStoragePlacement(avatar).serialize((double) value));
-				store.put(getStorageWithdrawal(avatar).id, getStorageWithdrawal(avatar).serialize((double) value));
+				store.put(getStoragePlacement(avatar).id, getStoragePlacement(avatar).serialize(ExactGold.ofWholeGold(value)));
+				store.put(getStorageWithdrawal(avatar).id, getStorageWithdrawal(avatar).serialize(ExactGold.ofWholeGold(value)));
 			}
 			return store;
 		}

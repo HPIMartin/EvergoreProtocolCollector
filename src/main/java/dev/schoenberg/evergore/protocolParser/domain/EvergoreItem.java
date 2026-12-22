@@ -845,20 +845,20 @@ public enum EvergoreItem {
 		return Stream.concat(Stream.of(ingameName), alternativeNames.stream()).toList();
 	}
 
-	public double placement() {
-		return trade == Trade.SOLD_BY_THE_GAMES_TRADER ? Category.HANDWERKSMATERIAL.placement : category.placement;
+	public int placementPercent() {
+		return trade == Trade.SOLD_BY_THE_GAMES_TRADER ? Category.HANDWERKSMATERIAL.placementPercent : category.placementPercent;
 	}
 
 	public boolean creditsMoreThanItsWithdrawalCosts() {
-		return placement() > category.withdrawal;
+		return placementPercent() > category.withdrawalPercent;
 	}
 
-	public double getStorageValue() {
-		return marketValue * placement();
+	public ExactGold getStorageValue() {
+		return ExactGold.ofWholeGold(marketValue).percent(placementPercent());
 	}
 
-	public double getWithdrawalValue() {
-		return marketValue * category.withdrawal;
+	public ExactGold getWithdrawalValue() {
+		return ExactGold.ofWholeGold(marketValue).percent(category.withdrawalPercent);
 	}
 
 	public enum Trade {
@@ -867,42 +867,42 @@ public enum EvergoreItem {
 	}
 
 	public enum Category {
-		ARMBRUESTE(0.6d, 0.6d),
-		AEXTE(0.6d, 0.6d),
-		AEXTE_2H(0.6d, 0.6d),
-		BANDAGEN(0.6d, 0.6d),
-		BAUTEILE(0.6d, 0.6d),
-		BOEGEN(0.6d, 0.6d),
-		DOLCHE(0.6d, 0.6d),
-		EDELSTEINE(0d, 0.6d),
-		ERDSTAEBE(0.6d, 0.6d),
-		FEUERSTAEBE(0.6d, 0.6d),
-		HANDWERKSMATERIAL(1d, 0.6d),
-		JAGDBEUTEN(0d, 0.6d),
-		KEULEN(0.6d, 0.6d),
-		KEULEN_2H(0.6d, 0.6d),
-		LEICHTE_RUESTUNG_LEDER(0.6d, 0.6d),
-		LEICHTE_RUESTUNG_STOFF(0.6d, 0.6d),
-		LEICHTE_SCHILDE(0.6d, 0.6d),
-		LUFTSTAEBE(0.6d, 0.6d),
-		MUNITION_ARMBRUESTE(0.6d, 0.6d),
-		MUNITION_BOEGEN(0.6d, 0.6d),
-		MUNITION_MAGIESTAEBE(0.6d, 0.6d),
-		ROHSTOFFE(0d, 0.6d),
-		SCHWERTER(0.6d, 0.6d),
-		SCHWERTER_2H(0.6d, 0.6d),
-		SCHWERER_SCHILDE(0.6d, 0.6d),
-		SCHWERE_RUESTUNG_METALL(0.6d, 0.6d),
-		STANGENWAFFEN_2H(0.6d, 0.6d),
-		VERARBEITETE_ROHSTOFFE(0.6d, 0.6d),
-		WASSERSTAEBE(0.6d, 0.6d);
+		ARMBRUESTE(60, 60),
+		AEXTE(60, 60),
+		AEXTE_2H(60, 60),
+		BANDAGEN(60, 60),
+		BAUTEILE(60, 60),
+		BOEGEN(60, 60),
+		DOLCHE(60, 60),
+		EDELSTEINE(0, 60),
+		ERDSTAEBE(60, 60),
+		FEUERSTAEBE(60, 60),
+		HANDWERKSMATERIAL(100, 60),
+		JAGDBEUTEN(0, 60),
+		KEULEN(60, 60),
+		KEULEN_2H(60, 60),
+		LEICHTE_RUESTUNG_LEDER(60, 60),
+		LEICHTE_RUESTUNG_STOFF(60, 60),
+		LEICHTE_SCHILDE(60, 60),
+		LUFTSTAEBE(60, 60),
+		MUNITION_ARMBRUESTE(60, 60),
+		MUNITION_BOEGEN(60, 60),
+		MUNITION_MAGIESTAEBE(60, 60),
+		ROHSTOFFE(0, 60),
+		SCHWERTER(60, 60),
+		SCHWERTER_2H(60, 60),
+		SCHWERER_SCHILDE(60, 60),
+		SCHWERE_RUESTUNG_METALL(60, 60),
+		STANGENWAFFEN_2H(60, 60),
+		VERARBEITETE_ROHSTOFFE(60, 60),
+		WASSERSTAEBE(60, 60);
 
-		public final double placement;
-		public final double withdrawal;
+		public final int placementPercent;
+		public final int withdrawalPercent;
 
-		Category(double placement, double withdrawal) {
-			this.placement = placement;
-			this.withdrawal = withdrawal;
+		Category(int placementPercent, int withdrawalPercent) {
+			this.placementPercent = placementPercent;
+			this.withdrawalPercent = withdrawalPercent;
 		}
 	}
 

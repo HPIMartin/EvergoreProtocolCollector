@@ -3,9 +3,16 @@ package dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation;
 import java.time.Instant;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
+import dev.schoenberg.evergore.protocolParser.domain.ExactGold;
+
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStoragePlacement;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getSumsRecomputedAt;
+import static dev.schoenberg.evergore.protocolParser.domain.ExactGolds.gold;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 class MetaInformationKeyTest {
 
@@ -45,5 +52,21 @@ class MetaInformationKeyTest {
 		Instant recomputed = Instant.parse("2026-03-29T00:30:00Z");
 
 		assertThat(tested.deserialize(tested.serialize(recomputed))).isEqualTo(recomputed);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"9889929.600000001", "9889929.5996"})
+	void readsAStoredSumAsTheNearestThousandthOfAGold(String raw) {
+		ExactGold stored = getStoragePlacement(AVATAR).deserialize(raw);
+
+		assertThat(stored).isEqualTo(gold("9889929.6"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"NaN", "Infinity", "-Infinity"})
+	void refusesAStoredSumThatIsNoFiniteNumber(String raw) {
+		Throwable refusal = catchThrowable(() -> getStoragePlacement(AVATAR).deserialize(raw));
+
+		assertThat(refusal).isInstanceOf(NumberFormatException.class);
 	}
 }

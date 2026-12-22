@@ -183,8 +183,7 @@
   milliseconds (`.000123` as 123 ms);
 - both ledgers keep their key;
 - both ledgers keep their rows in the order they were stored;
-  - why: a read without a sort takes rows of one instant in that order, and the recompute adds its
-    `double` sums as they are read;
+  - why: a read without a sort takes rows of one instant in that order;
 - a ledger text that names no instant aborts the migration and leaves the database as it was;
 - a `last_updated_at` that names the minute `last_updated` holds stays, also in the second pass of
   the hour the clocks go back;
@@ -1088,13 +1087,9 @@ the same lines) on the devcontainer's `/workspaces` bind mount.
   and the grouped query.
 - The table above measures the page without a sort; the sorted page is measured in the next
   section.
-- The index sets the order of a read that names none: `getAllFor(avatar)` returns an avatar's rows in time order, so
-  the recompute adds its `double` sums in that order: on the snapshot one recomputed sum,
-  `storageWithdrawal` of one avatar, moves in its last bit (`…002E7` → `…001E7`), and the other 167
-  of the keys the snapshot stores come out bitwise equal (the domain gate's probe through the real
-  repository and catalog). The overview's whole gold is unchanged, and so is the snapshot recompute
-  check's count of changed keys (its 60 are catalog changes the snapshot predates);
-  only that one key's recomputed figure differs.
+- The index sets the order of a read that names none: `getAllFor(avatar)` returns an avatar's rows in
+  time order.
+  - No sum rests on that order, since the recompute adds in exact gold.
 
 ### The sorted ledger page on real data (2026-10-10)
 

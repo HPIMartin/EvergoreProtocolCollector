@@ -19,6 +19,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.Meta
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageEntry;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageRepositoryStub;
+import dev.schoenberg.evergore.protocolParser.domain.ExactGold;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.base.TransferType.EINLAGERUNG;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankPlacement;
@@ -26,6 +27,7 @@ import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformati
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStoragePlacement;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawal;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getSumsRecomputedAt;
+import static dev.schoenberg.evergore.protocolParser.domain.ExactGolds.gold;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
@@ -83,8 +85,8 @@ class AvatarContributionsTest {
 		bankRepo.seedAvatars(List.of("Aurora", "Brynja"));
 		metaRepo.put(getBankPlacement("Aurora"), 0L);
 		metaRepo.put(getBankWithdrawal("Aurora"), 0L);
-		metaRepo.put(getStoragePlacement("Aurora"), 0.0);
-		metaRepo.put(getStorageWithdrawal("Aurora"), 0.0);
+		metaRepo.put(getStoragePlacement("Aurora"), gold("0"));
+		metaRepo.put(getStorageWithdrawal("Aurora"), gold("0"));
 		recomputed("Brynja", LATER);
 
 		List<AvatarContribution> all = tested.ofEveryKnownAvatar().avatars();
@@ -115,12 +117,13 @@ class AvatarContributionsTest {
 		bankRepo.seedAvatars(List.of("Aurora"));
 		metaRepo.put(getBankPlacement("Aurora"), 1500L);
 		metaRepo.put(getBankWithdrawal("Aurora"), 200L);
-		metaRepo.put(getStoragePlacement("Aurora"), 185.04);
-		metaRepo.put(getStorageWithdrawal("Aurora"), 300.0);
+		metaRepo.put(getStoragePlacement("Aurora"), gold("185.04"));
+		metaRepo.put(getStorageWithdrawal("Aurora"), gold("300"));
 
 		List<AvatarContribution> all = tested.ofEveryKnownAvatar().avatars();
 
-		assertThat(all).containsExactly(new AvatarContribution("Aurora", Optional.of(new Contribution(1500, 200, 185.04, 300.0, Optional.empty())), null, null, null, true));
+		assertThat(all)
+				.containsExactly(new AvatarContribution("Aurora", Optional.of(new Contribution(1500, 200, gold("185.04"), gold("300"), Optional.empty())), null, null, null, true));
 	}
 
 	@Test
@@ -154,7 +157,7 @@ class AvatarContributionsTest {
 		bankRepo.seedAvatars(List.of("Aurora"));
 		metaRepo.put(getBankPlacement("Aurora"), 1500L);
 		metaRepo.put(getBankWithdrawal("Aurora"), 200L);
-		metaRepo.put(getStoragePlacement("Aurora"), 185.04);
+		metaRepo.put(getStoragePlacement("Aurora"), gold("185.04"));
 
 		AvatarContribution aurora = tested.ofEveryKnownAvatar().avatars().getFirst();
 
@@ -197,9 +200,11 @@ class AvatarContributionsTest {
 		recomputed("Aurora", LATER);
 		recomputed("Brynja", LATER);
 		metaRepo.put(getBankPlacement("Aurora"), 1500L);
-		metaRepo.put(getStorageWithdrawal("Brynja"), 300.0);
+		metaRepo.put(getStorageWithdrawal("Brynja"), gold("300"));
 
-		assertThat(tested.ofEveryKnownAvatar().total()).contains(new Contribution(1500, 0, 0, 300.0, Optional.empty()));
+		Optional<Contribution> total = tested.ofEveryKnownAvatar().total();
+
+		assertThat(total).contains(new Contribution(1500, 0, ExactGold.NOTHING, gold("300"), Optional.empty()));
 	}
 
 	@Test
@@ -248,15 +253,15 @@ class AvatarContributionsTest {
 	private void recomputed(String avatar, Instant at) {
 		metaRepo.put(getBankPlacement(avatar), 0L);
 		metaRepo.put(getBankWithdrawal(avatar), 0L);
-		metaRepo.put(getStoragePlacement(avatar), 0.0);
-		metaRepo.put(getStorageWithdrawal(avatar), 0.0);
+		metaRepo.put(getStoragePlacement(avatar), gold("0"));
+		metaRepo.put(getStorageWithdrawal(avatar), gold("0"));
 		metaRepo.put(getSumsRecomputedAt(avatar), at);
 	}
 
 	private void recomputedWithout(MetaInformationKey<?> missing, String avatar) {
 		List<MetaInformation<?>> sums = List
 				.of(new MetaInformation<>(getBankPlacement(avatar), 0L), new MetaInformation<>(getBankWithdrawal(avatar), 0L),
-						new MetaInformation<>(getStoragePlacement(avatar), 0.0), new MetaInformation<>(getStorageWithdrawal(avatar), 0.0));
+						new MetaInformation<>(getStoragePlacement(avatar), gold("0")), new MetaInformation<>(getStorageWithdrawal(avatar), gold("0")));
 		metaRepo.add(sums.stream().filter(sum -> !sum.key().id.equals(missing.id)).toList());
 		metaRepo.put(getSumsRecomputedAt(avatar), LATER);
 	}

@@ -53,11 +53,11 @@ import static dev.schoenberg.evergore.protocolParser.domain.EvergoreItem.STERNEN
 import static dev.schoenberg.evergore.protocolParser.domain.EvergoreItem.STERNENSTAUB;
 import static dev.schoenberg.evergore.protocolParser.domain.EvergoreItem.UEBUNGSSTUECK_KUPFERSCHWERT;
 import static dev.schoenberg.evergore.protocolParser.domain.EvergoreItem.UNDEFINED;
+import static dev.schoenberg.evergore.protocolParser.domain.ExactGolds.gold;
 import static java.util.Arrays.stream;
 import static java.util.stream.Collectors.toSet;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.within;
 
 class EvergoreItemTest {
 	private static final String PRACTICE_PIECE = "Übungsstück-";
@@ -83,76 +83,76 @@ class EvergoreItemTest {
 	@Test
 	void everyItemCostsSixtyPercentOfItsMarketValueWhenWithdrawn() {
 		for (EvergoreItem item : EvergoreItem.values()) {
-			double cost = item.getWithdrawalValue();
+			ExactGold cost = item.getWithdrawalValue();
 
-			assertThat(cost).as("withdrawal value of %s", item.name()).isCloseTo(item.marketValue * 0.6d, within(0.0001d));
+			assertThat(cost).as("withdrawal value of %s", item.name()).isEqualTo(new ExactGold(item.marketValue * 600L));
 		}
 	}
 
 	@Test
 	void depositingMinedRawMaterialCreditsNothing() {
-		double credited = KUPFERERZ.getStorageValue();
+		ExactGold credited = KUPFERERZ.getStorageValue();
 
-		assertThat(credited).isZero();
+		assertThat(credited).isEqualTo(ExactGold.NOTHING);
 	}
 
 	@Test
 	void depositingHuntLootCreditsNothing() {
-		double credited = STERNENSTAUB.getStorageValue();
+		ExactGold credited = STERNENSTAUB.getStorageValue();
 
-		assertThat(credited).isZero();
+		assertThat(credited).isEqualTo(ExactGold.NOTHING);
 	}
 
 	@Test
 	void depositingGemsCreditsNothing() {
-		double credited = KRISTALL.getStorageValue();
+		ExactGold credited = KRISTALL.getStorageValue();
 
-		assertThat(credited).isZero();
+		assertThat(credited).isEqualTo(ExactGold.NOTHING);
 	}
 
 	@Test
 	void depositingGoodsBoughtAtTheMarketStallCreditsTheirFullMarketValue() {
-		double credited = MAGIESPLITTER.getStorageValue();
+		ExactGold credited = MAGIESPLITTER.getStorageValue();
 
-		assertThat(credited).isCloseTo(60d, within(0.0001d));
+		assertThat(credited).isEqualTo(gold("60"));
 	}
 
 	@Test
 	void depositingTheAmmunitionTheGamesTraderSellsCreditsItsFullMarketValue() {
 		for (EvergoreItem ammunition : List.of(PFEILE, BOLZEN, MAGIEESSENZ)) {
-			double credited = ammunition.getStorageValue();
+			ExactGold credited = ammunition.getStorageValue();
 
-			assertThat(credited).as("credit of %s", ammunition.name()).isCloseTo(ammunition.marketValue, within(0.0001d));
+			assertThat(credited).as("credit of %s", ammunition.name()).isEqualTo(ExactGold.ofWholeGold(ammunition.marketValue));
 		}
 	}
 
 	@Test
 	void depositingAmmunitionThatCanOnlyBeCraftedCreditsSixtyPercentOfItsMarketValue() {
 		for (EvergoreItem ammunition : List.of(JAGDPFEILE, JAGDBOLZEN, STERNENESSENZ)) {
-			double credited = ammunition.getStorageValue();
+			ExactGold credited = ammunition.getStorageValue();
 
-			assertThat(credited).as("credit of %s", ammunition.name()).isCloseTo(ammunition.marketValue * 0.6d, within(0.0001d));
+			assertThat(credited).as("credit of %s", ammunition.name()).isEqualTo(new ExactGold(ammunition.marketValue * 600L));
 		}
 	}
 
 	@Test
 	void depositingCraftedGoodsCreditsSixtyPercentOfTheirMarketValue() {
-		double credited = MAGISCHE_AETHERBINDE.getStorageValue();
+		ExactGold credited = MAGISCHE_AETHERBINDE.getStorageValue();
 
-		assertThat(credited).isCloseTo(154.2d, within(0.0001d));
+		assertThat(credited).isEqualTo(gold("154.2"));
 	}
 
 	@Test
 	void depositingProcessedRawMaterialCreditsSixtyPercentOfItsMarketValue() {
-		double credited = EISENBARREN.getStorageValue();
+		ExactGold credited = EISENBARREN.getStorageValue();
 
-		assertThat(credited).isCloseTo(72d, within(0.0001d));
+		assertThat(credited).isEqualTo(gold("72"));
 	}
 
 	@Test
 	void everyCategorySitsInTheCreditTierItsOriginPutsItIn() {
 		for (Category category : Category.values()) {
-			double placement = category.placement;
+			int placement = category.placementPercent;
 
 			assertThat(placement).as("placement of %s", category.name()).isEqualTo(expectedPlacementOf(category));
 		}
@@ -160,72 +160,72 @@ class EvergoreItemTest {
 
 	@Test
 	void onlyTheGoodsBoughtAtTheMarketStallAndTheAmmunitionTheGamesTraderSellsAreCreditedInFull() {
-		Set<String> creditedInFull = stream(EvergoreItem.values()).filter(item -> item.placement() == 1d).map(item -> item.ingameName).collect(toSet());
+		Set<String> creditedInFull = stream(EvergoreItem.values()).filter(item -> item.placementPercent() == 100).map(item -> item.ingameName).collect(toSet());
 
 		assertThat(creditedInFull).containsExactlyInAnyOrderElementsOf(Stream.concat(TRADER_GOODS.stream(), AMMUNITION_THE_GAMES_TRADER_SELLS.stream()).toList());
 	}
 
 	@Test
 	void theUnknownItemFallbackCannotEarnACreditOfItsOwn() {
-		double placement = UNDEFINED.category.placement;
+		int placement = UNDEFINED.category.placementPercent;
 
 		assertThat(placement).isZero();
 	}
 
 	@Test
 	void theGuildsArrowExampleGainsTwoHundredFiftyEightGoldWithTheArrowsCreditedInFull() {
-		double gain = valueGainOfCrafting(PFEILE);
+		ExactGold gain = valueGainOfCrafting(PFEILE);
 
-		assertThat(gain).isCloseTo(258d, within(0.0001d));
+		assertThat(gain).isEqualTo(gold("258"));
 	}
 
 	@Test
 	void theGuildsArrowExampleTakesItsIngredientsFromTheStorageForOneHundredFortySeven() {
-		double ingredientCost = withdrawalCostOfIngredientsOf(PFEILE);
+		ExactGold ingredientCost = withdrawalCostOfIngredientsOf(PFEILE);
 
-		assertThat(ingredientCost).isCloseTo(147d, within(0.0001d));
+		assertThat(ingredientCost).isEqualTo(gold("147"));
 	}
 
 	@Test
 	void smeltingIronBarsGainsOneHundredTwentyGold() {
-		double gain = valueGainOfCrafting(EISENBARREN);
+		ExactGold gain = valueGainOfCrafting(EISENBARREN);
 
-		assertThat(gain).isCloseTo(120d, within(0.0001d));
+		assertThat(gain).isEqualTo(gold("120"));
 	}
 
 	@Test
 	void whatIngredientsCostDoesNotDependOnTheCreditTierTheySitIn() {
-		double ingredientCost = withdrawalCostOfIngredientsOf(EISENBARREN);
+		ExactGold ingredientCost = withdrawalCostOfIngredientsOf(EISENBARREN);
 
-		assertThat(ingredientCost).isCloseTo(0.6d * ingredientMarketValueOf(EISENBARREN), within(0.0001d));
+		assertThat(ingredientCost).isEqualTo(new ExactGold(600 * ingredientMarketValueOf(EISENBARREN)));
 	}
 
 	@Test
 	void aCraftingGainIsSixtyPercentOfTheMarginBetweenProductAndIngredientsForAProductCreditedAtSixtyPercent() {
-		double gain = valueGainOfCrafting(EISENBARREN);
+		ExactGold gain = valueGainOfCrafting(EISENBARREN);
 
-		assertThat(gain).isCloseTo(0.6d * (EISENBARREN.marketValue * amountOf(EISENBARREN) - ingredientMarketValueOf(EISENBARREN)), within(0.0001d));
+		assertThat(gain).isEqualTo(new ExactGold(600 * (EISENBARREN.marketValue * amountOf(EISENBARREN) - ingredientMarketValueOf(EISENBARREN))));
 	}
 
 	@Test
 	void takingACraftedGoodOutAndPuttingItBackIsNeutral() {
-		double roundTrip = MAGISCHE_AETHERBINDE.getStorageValue() - MAGISCHE_AETHERBINDE.getWithdrawalValue();
+		ExactGold roundTrip = MAGISCHE_AETHERBINDE.getStorageValue().minus(MAGISCHE_AETHERBINDE.getWithdrawalValue());
 
-		assertThat(roundTrip).isZero();
+		assertThat(roundTrip).isEqualTo(ExactGold.NOTHING);
 	}
 
 	@Test
 	void takingHuntLootOutAndPuttingItBackCostsWhatTheWithdrawalCost() {
-		double roundTrip = STERNENSTAUB.getStorageValue() - STERNENSTAUB.getWithdrawalValue();
+		ExactGold roundTrip = STERNENSTAUB.getStorageValue().minus(STERNENSTAUB.getWithdrawalValue());
 
-		assertThat(roundTrip).isCloseTo(-72d, within(0.0001d));
+		assertThat(roundTrip).isEqualTo(gold("-72"));
 	}
 
 	@Test
 	void takingTraderGoodsOutAndPuttingThemBackEarnsFortyPercentOfTheirMarketValue() {
-		double roundTrip = MAGIESPLITTER.getStorageValue() - MAGIESPLITTER.getWithdrawalValue();
+		ExactGold roundTrip = MAGIESPLITTER.getStorageValue().minus(MAGIESPLITTER.getWithdrawalValue());
 
-		assertThat(roundTrip).isCloseTo(24d, within(0.0001d));
+		assertThat(roundTrip).isEqualTo(gold("24"));
 	}
 
 	@Test
@@ -248,9 +248,9 @@ class EvergoreItemTest {
 
 	@Test
 	void aPracticePieceCostsTheApprenticeExactlyWhatWithdrawingItsMaterialCharges() {
-		double valueGain = valueGainOfCrafting(UEBUNGSSTUECK_KUPFERSCHWERT);
+		ExactGold valueGain = valueGainOfCrafting(UEBUNGSSTUECK_KUPFERSCHWERT);
 
-		assertThat(valueGain).isCloseTo(-120d, within(0.0001d));
+		assertThat(valueGain).isEqualTo(gold("-120"));
 	}
 
 	@Test
@@ -401,7 +401,7 @@ class EvergoreItemTest {
 	@Test
 	void everyCraftableIsCreditedAtLeastWhatItsWithdrawalCharges() {
 		List<String> creditedBelowTheirCost = stream(EvergoreItem.values())
-				.filter(item -> !ingredientsOf(item).isEmpty() && item.category.placement < item.category.withdrawal)
+				.filter(item -> !ingredientsOf(item).isEmpty() && item.category.placementPercent < item.category.withdrawalPercent)
 				.map(item -> item.ingameName)
 				.toList();
 
@@ -411,7 +411,7 @@ class EvergoreItemTest {
 	@Test
 	void onlyGatheredGoodsSitInACategoryThatCreditsADepositNothing() {
 		List<String> craftedButUncredited = stream(EvergoreItem.values())
-				.filter(item -> item.category.placement == 0d && !ingredientsOf(item).isEmpty())
+				.filter(item -> item.category.placementPercent == 0 && !ingredientsOf(item).isEmpty())
 				.map(item -> item.ingameName)
 				.toList();
 
@@ -455,16 +455,16 @@ class EvergoreItemTest {
 		return item.ingameName.startsWith(PRACTICE_PIECE) || item.ingameName.startsWith("Mystisch");
 	}
 
-	private static double valueGainOfCrafting(EvergoreItem product) {
-		return product.getStorageValue() * amountOf(product) - withdrawalCostOfIngredientsOf(product);
+	private static ExactGold valueGainOfCrafting(EvergoreItem product) {
+		return product.getStorageValue().times(amountOf(product)).minus(withdrawalCostOfIngredientsOf(product));
 	}
 
-	private static double withdrawalCostOfIngredientsOf(EvergoreItem product) {
-		return ingredientsOf(product).stream().mapToDouble(ingredient -> ingredient.amount * ingredient.item.getWithdrawalValue()).sum();
+	private static ExactGold withdrawalCostOfIngredientsOf(EvergoreItem product) {
+		return ingredientsOf(product).stream().map(ingredient -> ingredient.item.getWithdrawalValue().times(ingredient.amount)).reduce(ExactGold.NOTHING, ExactGold::plus);
 	}
 
-	private static double ingredientMarketValueOf(EvergoreItem product) {
-		return ingredientsOf(product).stream().mapToDouble(ingredient -> ingredient.amount * ingredient.item.marketValue).sum();
+	private static long ingredientMarketValueOf(EvergoreItem product) {
+		return ingredientsOf(product).stream().mapToLong(ingredient -> (long) ingredient.amount * ingredient.item.marketValue).sum();
 	}
 
 	private static int amountOf(EvergoreItem item) {
@@ -475,10 +475,10 @@ class EvergoreItemTest {
 		return item.recipe instanceof Published published ? published.ingredients : List.of();
 	}
 
-	private static double expectedPlacementOf(Category category) {
+	private static int expectedPlacementOf(Category category) {
 		if (DONATED_CATEGORIES.contains(category)) {
-			return 0d;
+			return 0;
 		}
-		return category == HANDWERKSMATERIAL ? 1d : 0.6d;
+		return category == HANDWERKSMATERIAL ? 100 : 60;
 	}
 }

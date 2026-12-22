@@ -8,7 +8,6 @@ import java.util.Optional;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.LongConsumer;
-import java.util.function.ToDoubleFunction;
 
 import dev.schoenberg.evergore.protocolParser.LogText;
 import dev.schoenberg.evergore.protocolParser.Logger;
@@ -30,6 +29,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageEntry
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageRepository;
 import dev.schoenberg.evergore.protocolParser.domain.CatalogLookup;
 import dev.schoenberg.evergore.protocolParser.domain.EvergoreItem;
+import dev.schoenberg.evergore.protocolParser.domain.ExactGold;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankPlacement;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawal;
@@ -134,11 +134,11 @@ public class EvergoreDataEvaluator {
 		return asList(new MetaInformation<>(bankPlacementKey, bank.placement), new MetaInformation<>(bankWithdrawalKey, bank.withdrawal));
 	}
 
-	private List<MetaInformation<Double>> storageInformationOf(String avatar, List<ResolvedStorageEntry> resolvedEntries) {
-		MetaInformationKey<Double> storagePlacementKey = getStoragePlacement(avatar);
-		MetaInformationKey<Double> storageWithdrawalKey = getStorageWithdrawal(avatar);
-		MetaInformationKey<Double> storageDonationKey = getStorageDonation(avatar);
-		MetaInformationKey<Double> storageCraftSubsidyKey = getStorageCraftSubsidy(avatar);
+	private List<MetaInformation<ExactGold>> storageInformationOf(String avatar, List<ResolvedStorageEntry> resolvedEntries) {
+		MetaInformationKey<ExactGold> storagePlacementKey = getStoragePlacement(avatar);
+		MetaInformationKey<ExactGold> storageWithdrawalKey = getStorageWithdrawal(avatar);
+		MetaInformationKey<ExactGold> storageDonationKey = getStorageDonation(avatar);
+		MetaInformationKey<ExactGold> storageCraftSubsidyKey = getStorageCraftSubsidy(avatar);
 
 		StorageStatus storage = new StorageStatus();
 		resolvedEntries.forEach(entry -> entry.entry().type().accept(storageEntryVisitor).accept(storage, entry));
@@ -148,19 +148,19 @@ public class EvergoreDataEvaluator {
 	}
 
 	private static class StorageStatus {
-		private double placement;
-		private double withdrawal;
-		private double donation;
-		private double craftSubsidy;
+		private ExactGold placement = ExactGold.NOTHING;
+		private ExactGold withdrawal = ExactGold.NOTHING;
+		private ExactGold donation = ExactGold.NOTHING;
+		private ExactGold craftSubsidy = ExactGold.NOTHING;
 
-		public void addPlacement(double credited, double goodsValueOfTheDeposit) {
-			placement += credited;
-			donation += Math.max(goodsValueOfTheDeposit - credited, 0);
-			craftSubsidy += Math.max(credited - goodsValueOfTheDeposit, 0);
+		public void addPlacement(ExactGold credited, ExactGold goodsValueOfTheDeposit) {
+			placement = placement.plus(credited);
+			donation = donation.plus(goodsValueOfTheDeposit.excessOver(credited));
+			craftSubsidy = craftSubsidy.plus(credited.excessOver(goodsValueOfTheDeposit));
 		}
 
-		public void addWithdrawal(double cost) {
-			withdrawal += cost;
+		public void addWithdrawal(ExactGold cost) {
+			withdrawal = withdrawal.plus(cost);
 		}
 	}
 
@@ -177,8 +177,8 @@ public class EvergoreDataEvaluator {
 			return (status, entry) -> status.addWithdrawal(valueOf(entry, EvergoreItem::getWithdrawalValue));
 		}
 
-		private static double valueOf(ResolvedStorageEntry entry, ToDoubleFunction<EvergoreItem> valueFunction) {
-			return valueFunction.applyAsDouble(entry.item()) * entry.entry().quantity() * (entry.entry().quality() / 100D);
+		private static ExactGold valueOf(ResolvedStorageEntry entry, Function<EvergoreItem, ExactGold> valueFunction) {
+			return valueFunction.apply(entry.item()).times(entry.entry().quantity()).percent(entry.entry().quality());
 		}
 	}
 

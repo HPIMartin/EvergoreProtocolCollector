@@ -37,13 +37,13 @@ import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getLastUpdatedAtKey;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStoragePlacement;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawal;
+import static dev.schoenberg.evergore.protocolParser.domain.ExactGolds.gold;
 import static dev.schoenberg.evergore.protocolParser.helper.exceptionWrapper.ExceptionWrapper.silentThrow;
 import static io.micronaut.http.HttpStatus.BAD_REQUEST;
 import static io.micronaut.http.HttpStatus.NOT_FOUND;
 import static io.micronaut.http.HttpStatus.OK;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.within;
 
 @MicronautTest
 @Property(name = "evergore.collector.initial-delay", value = "0s")
@@ -264,13 +264,13 @@ class ProtocolEvaluationAcceptanceTest {
 	void storageValuationIsCorrectAtBeanLevel() {
 		MetaInformationRepository metaRepo = server.getApplicationContext().getBean(MetaInformationRepository.class);
 
-		assertThat(metaRepo.snapshot().get(getStoragePlacement("Aurora"))).isPresent().hasValueSatisfying(v -> assertThat(v).isCloseTo(308.4, within(1e-6)));
+		assertThat(metaRepo.snapshot().get(getStoragePlacement("Aurora"))).contains(gold("308.4"));
 
-		assertThat(metaRepo.snapshot().get(getStorageWithdrawal("Aurora"))).isPresent().hasValueSatisfying(v -> assertThat(v).isCloseTo(300.0, within(1e-6)));
+		assertThat(metaRepo.snapshot().get(getStorageWithdrawal("Aurora"))).contains(gold("300"));
 
-		assertThat(metaRepo.snapshot().get(getStoragePlacement("Boreas"))).isPresent().hasValueSatisfying(v -> assertThat(v).isCloseTo(77.1, within(1e-6)));
+		assertThat(metaRepo.snapshot().get(getStoragePlacement("Boreas"))).contains(gold("77.1"));
 
-		assertThat(metaRepo.snapshot().get(getStoragePlacement("Brynja"))).isPresent().hasValueSatisfying(v -> assertThat(v).isCloseTo(1216.8, within(1e-6)));
+		assertThat(metaRepo.snapshot().get(getStoragePlacement("Brynja"))).contains(gold("1216.8"));
 	}
 
 	@Test

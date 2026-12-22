@@ -129,9 +129,10 @@ EvergoreItem(String ingameName, int marketValue, Category category, Recipe recip
   facts ([testing.md](testing.md)) and stay in `/health`'s unknown names until the game prices them.
 - **`category`**: one of the `Category` values (weapon/armor families, `ROHSTOFFE`,
   `JAGDBEUTEN` (hunt loot), `EDELSTEINE` (gems), `HANDWERKSMATERIAL`, …). Each category carries
-  two multipliers, `placement` (what a deposit credits) and `withdrawal` (what a withdrawal costs),
-  and the category decides both, except that an entry marked `SOLD_BY_THE_GAMES_TRADER`
-  (`EvergoreItem.Trade`) credits in full whatever its category (`EvergoreItem.placement()`).
+  two percentages, `placementPercent` (what a deposit credits) and `withdrawalPercent` (what a
+  withdrawal costs), and the category decides both, except that an entry marked
+  `SOLD_BY_THE_GAMES_TRADER` (`EvergoreItem.Trade`) credits in full whatever its category
+  (`EvergoreItem.placementPercent()`).
 - **`recipe`**: a `Recipe`, one of three types the compiler tells apart rather than two equal
   instances of one class (`sealed interface Recipe permits Recipe.Published, Recipe.NotCraftable,
   Recipe.Unread`). `Recipe.Published(amount, Ingredient…)` names what the recipe consumes, where
@@ -203,7 +204,7 @@ of 2026-09-10, and the **100 % credit for the ammunition the market stall sells*
 
 **Withdrawal cost**: what *taking an item out* costs the member, for every category:
 ```
-getWithdrawalValue() = marketValue × category.withdrawal      // withdrawal is 0.6 everywhere
+getWithdrawalValue() = marketValue × category.withdrawalPercent %      // 60 % everywhere
 ```
 - `KUPFERERZ`: 20 × 0.6 = **12** ✓
 - `KRISTALL` (gem): 500 × 0.6 = **300** ✓
@@ -211,10 +212,10 @@ getWithdrawalValue() = marketValue × category.withdrawal      // withdrawal is 
 **Deposit credit**: what *putting an item in* credits the member, decided by its category, and for
 the three sorts the market stall sells by the entry:
 ```
-getStorageValue() = marketValue × placement()     // category.placement, or 1.0 for SOLD_BY_THE_GAMES_TRADER
+getStorageValue() = marketValue × placementPercent() %     // the category's, or 100 for SOLD_BY_THE_GAMES_TRADER
 ```
 
-| `placement` | Categories | Source | Why |
+| Share credited | Categories | Source | Why |
 |---|---|---|---|
 | **0** | `ROHSTOFFE`, `JAGDBEUTEN`, `EDELSTEINE` | announced | Mined or hunted, so they cost the member only time; depositing them **is** the guild's tax, which is what lets the guild run without levying one in gold |
 | **1.0** | `HANDWERKSMATERIAL` | **departs from the announcement**, which names only raw materials and gems as exceptions | Bought at the market stall with the member's own gold, and gold is measured 1:1, so a 60 % credit confiscates 40 % of every purchase and leaves the trader role unable to come out positive however well it haggles |
@@ -246,7 +247,7 @@ the software genuinely cannot see is which of the two happened, so a withdrawal 
 rather than an input reads identically to one that will come back.
 
 **Why crafting pays.** A crafting gain is what the product credits less `0.6 ×` its ingredients'
-market value, because `withdrawal` is 0.6 in every category: an ingredient's credit tier changes
+market value, because `withdrawalPercent` is 60 in every category: an ingredient's credit tier changes
 what *depositing* it would earn, never what *withdrawing* it costs. For a product credited at 60 %
 that is `0.6 × (the product's market value less its ingredients')`; a product credited in full
 earns more, its whole market value less 60 % of its inputs. The guild announced the gain with one
@@ -286,10 +287,8 @@ table's total row says the same, so the two never disagree. The measured figures
 the guild position in [testing.md](testing.md).
 
 > **Why the split loses nothing:** `credited + donation - craftSubsidy` equals the deposit's goods
-> value bit-for-bit, over every catalog item at every quality and quantity, because the three credit
-> tiers all sit within a factor two of the `withdrawal` rate and the subtraction therefore cancels
-> exactly. Measured 2026-09-10: a tier of 0.25 breaks it in 1,494 cases, one of 0.2 in 4,305. A new
-> tier far from 0.6 would need that checked again.
+> value to the thousandth, because every value is counted in whole thousandths of a gold
+> (`ExactGold`) and the split only adds and subtracts.
 
 > **Where the 100 % credit can be gamed:** a `HANDWERKSMATERIAL` deposit, and one of the three
 > ammunition sorts the market stall sells, credits 100 % while its withdrawal costs 60 %, so
@@ -321,7 +320,7 @@ per avatar, sums start at **zero** and aggregate over **every stored entry** for
   is the number of distinct names listed beside it; an avatar whose
   ledger read throws reports none, because both ledger adapters materialise their result before
   returning it, so the throw precedes every item lookup; the repository interface does not require
-  that), then add `itemValue × quantity × (quality / 100)` into `placement` / `withdrawal`, where
+  that), then add `itemValue × quantity × quality %` into `placement` / `withdrawal`, where
   `itemValue` is `getStorageValue()` for deposits and `getWithdrawalValue()` for withdrawals
   (`TransferTypeStorageEntryVisitor`). **Quality scales value linearly.**
   - Only equipment carries a quality in the game (weapons, staves, armour, shields; every sub-100
@@ -329,6 +328,8 @@ per avatar, sums start at **zero** and aggregate over **every stored entry** for
   - With whole prices and equipment priced in hundreds, every exact figure is a multiple of 0.2
     gold, never exactly half a gold.
   - That rests on the game alone: the parser and the valuation accept a quality on any item.
+  - Thousandths hold every value exactly whatever item carries the quality: a price is whole gold, a
+    credit or charge 0, 60 or 100 % of it, and a quality whole percent.
   - `EvergoreItemTest` keeps every equipment price a whole hundred.
 - **A blueprint movement stored under both names counts twice while the game shows it, once
   after** (`BlueprintTwins`, author answer 2026-12-08, open-questions.md):
@@ -452,9 +453,9 @@ independent readings by design, and no figure is derived from both.
   worked out from the exact record and rounded to whole gold **once**, halves away from zero
   (decisions 2026-09-27 and 2026-09-30). The read surface takes the guild total the same way: the
   exact records added up, then rounded, never the rounded rows added. The unrounded record stays the
-  domain's truth; only the read surface rounds. "Exact" is the stored `double` and the `double`
-  arithmetic on it: a half that only a floating-point error produces (`0.7 - 0.2` is
-  `0.49999999999999994`) may fall either way (decision 2026-09-30). The price: a shown figure can differ from the sum of
+  domain's truth; only the read surface rounds. "Exact" is a whole number of thousandths of a gold
+  (`ExactGold`), in the recompute and on the read side, so 0.7 in and 0.2 out leave 0.5, which rounds
+  to 1. The price: a shown figure can differ from the sum of
   the shown figures beside or above it, a row's net from its columns by up to one gold, the guild
   row from the sum of the shown rows by up to half a gold per row and half a gold more. The measured
   figures: the guild position in [testing.md](testing.md).

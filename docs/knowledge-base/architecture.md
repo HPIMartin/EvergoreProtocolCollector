@@ -374,7 +374,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   generic `base/LedgerRepository` over its entry record, declaring nothing of its own),
   `MetaInformationRepository` · records `BankEntry`, `StorageEntry`, `MetaInformation` ·
   `TransferType` + visitor · `MetaInformationKey` (typed: `InstantKey`/`LongKey`/
-  `DoubleKey`) · `contribution/{Contribution,AvatarContribution,AvatarContributions}` (the four
+  `ExactGoldKey`) · `contribution/{Contribution,AvatarContribution,AvatarContributions}` (the four
   ledger sums, their net and the guild total, assembled per known avatar) ·
   `account/{PasswordRule,PasswordRefusal}` (what a chosen password must hold, judged in the NFC form
   of `account/NormalForm`, where a special character is a punctuation or symbol code point, and why

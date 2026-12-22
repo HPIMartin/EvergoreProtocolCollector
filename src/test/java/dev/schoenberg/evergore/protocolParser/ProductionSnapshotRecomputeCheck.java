@@ -28,6 +28,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.Meta
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PostCollectionHook;
 import dev.schoenberg.evergore.protocolParser.database.PreDatabaseConnectionHook;
 import dev.schoenberg.evergore.protocolParser.domain.EvergoreItem;
+import dev.schoenberg.evergore.protocolParser.domain.ExactGold;
 import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankPlacement;
@@ -145,39 +146,43 @@ class ProductionSnapshotRecomputeCheck {
 						roundedOnce(exact.craftSubsidy()), roundedOnce(exact.balance()));
 	}
 
-	private static long roundedOnce(double exact) {
-		return new BigDecimal(exact).setScale(0, RoundingMode.HALF_UP).longValueExact();
+	private static long roundedOnce(ExactGold exact) {
+		return inGold(exact).setScale(0, RoundingMode.HALF_UP).longValueExact();
 	}
 
-	private record ExactFigures(double bank, double storageDeposited, double storageWithdrawn, double donation, double craftSubsidy) {
-		static final ExactFigures NOTHING = new ExactFigures(0, 0, 0, 0, 0);
+	private static BigDecimal inGold(ExactGold exact) {
+		return BigDecimal.valueOf(exact.thousandths(), 3);
+	}
+
+	private record ExactFigures(ExactGold bank, ExactGold storageDeposited, ExactGold storageWithdrawn, ExactGold donation, ExactGold craftSubsidy) {
+		static final ExactFigures NOTHING = new ExactFigures(ExactGold.NOTHING, ExactGold.NOTHING, ExactGold.NOTHING, ExactGold.NOTHING, ExactGold.NOTHING);
 
 		static ExactFigures of(StoredMetaSums recomputed, String avatar) {
-			return new ExactFigures(exactOf(recomputed, getBankPlacement(avatar)) - exactOf(recomputed, getBankWithdrawal(avatar)),
-					exactOf(recomputed, getStoragePlacement(avatar)), exactOf(recomputed, getStorageWithdrawal(avatar)), exactOf(recomputed, getStorageDonation(avatar)),
-					exactOf(recomputed, getStorageCraftSubsidy(avatar)));
+			return new ExactFigures(ExactGold.ofWholeGold(storedOr(0L, recomputed, getBankPlacement(avatar)) - storedOr(0L, recomputed, getBankWithdrawal(avatar))),
+					storedOr(ExactGold.NOTHING, recomputed, getStoragePlacement(avatar)), storedOr(ExactGold.NOTHING, recomputed, getStorageWithdrawal(avatar)),
+					storedOr(ExactGold.NOTHING, recomputed, getStorageDonation(avatar)), storedOr(ExactGold.NOTHING, recomputed, getStorageCraftSubsidy(avatar)));
 		}
 
 		ExactFigures plus(ExactFigures other) {
-			return new ExactFigures(bank + other.bank, storageDeposited + other.storageDeposited, storageWithdrawn + other.storageWithdrawn, donation + other.donation,
-					craftSubsidy + other.craftSubsidy);
+			return new ExactFigures(bank.plus(other.bank), storageDeposited.plus(other.storageDeposited), storageWithdrawn.plus(other.storageWithdrawn),
+					donation.plus(other.donation), craftSubsidy.plus(other.craftSubsidy));
 		}
 
-		double net() {
-			return bank + storageDeposited - storageWithdrawn;
+		ExactGold net() {
+			return bank.plus(storageDeposited).minus(storageWithdrawn);
 		}
 
-		double balance() {
-			return net() + donation - craftSubsidy;
+		ExactGold balance() {
+			return net().plus(donation).minus(craftSubsidy);
 		}
 
-		double storageValue() {
-			return storageDeposited + donation - craftSubsidy - storageWithdrawn;
+		ExactGold storageValue() {
+			return storageDeposited.plus(donation).minus(craftSubsidy).minus(storageWithdrawn);
 		}
 
-		private static double exactOf(StoredMetaSums recomputed, MetaInformationKey<? extends Number> key) {
+		private static <T> T storedOr(T nothing, StoredMetaSums recomputed, MetaInformationKey<T> key) {
 			String raw = recomputed.values().get(key.id);
-			return raw == null ? 0 : key.deserialize(raw).doubleValue();
+			return raw == null ? nothing : key.deserialize(raw);
 		}
 	}
 
@@ -200,7 +205,13 @@ class ProductionSnapshotRecomputeCheck {
 	void exportsTheValuationCatalogAndKeepsItemNamesUnique() {
 		StringBuilder catalog = new StringBuilder();
 		for (EvergoreItem item : EvergoreItem.values()) {
-			catalog.append(String.join(" | ", item.allNames())).append('\t').append(item.getStorageValue()).append('\t').append(item.getWithdrawalValue()).append('\n');
+			catalog
+					.append(String.join(" | ", item.allNames()))
+					.append('\t')
+					.append(inGold(item.getStorageValue()))
+					.append('\t')
+					.append(inGold(item.getWithdrawalValue()))
+					.append('\n');
 		}
 		write("itemCatalog.tsv", catalog.toString());
 

@@ -181,7 +181,7 @@ class ExplanationExamplesTest {
 	}
 
 	private static int shareOf(Line line, EvergoreItem item) {
-		return (int) Math.round((line.movement().equals(DEPOSIT) && !line.atGuildPrice() ? item.placement() : item.category.withdrawal) * 100);
+		return line.movement().equals(DEPOSIT) && !line.atGuildPrice() ? item.placementPercent() : item.category.withdrawalPercent;
 	}
 
 	private static boolean isTheGuild(String row) {
@@ -189,7 +189,7 @@ class ExplanationExamplesTest {
 	}
 
 	private static boolean isADepositBoughtAtTheMarketStall(Line line, EvergoreItem item) {
-		return line.movement().equals(DEPOSIT) && item.placement() == 1.0;
+		return line.movement().equals(DEPOSIT) && item.placementPercent() == 100;
 	}
 
 	private static double valueOf(Term term, Example example) {

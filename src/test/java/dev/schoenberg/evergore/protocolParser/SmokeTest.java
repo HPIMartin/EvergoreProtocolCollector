@@ -37,6 +37,7 @@ import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformati
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawal;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStoragePlacement;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawal;
+import static dev.schoenberg.evergore.protocolParser.domain.ExactGolds.gold;
 import static dev.schoenberg.evergore.protocolParser.helper.exceptionWrapper.ExceptionWrapper.silentThrow;
 import static java.time.Instant.EPOCH;
 import static java.util.Arrays.asList;
@@ -107,7 +108,8 @@ class SmokeTest {
 		try (SqliteDatabase database = SqliteDatabase.open(config, () -> {}, logger)) {
 			new BankDatabaseRepository(database).add(asList(new BankEntry(EPOCH, avatar, 0, EINLAGERUNG)));
 			new MetaInformationDatabaseRepository(database)
-					.add(asList(placement, withdrawal, new MetaInformation<>(getStoragePlacement(avatar), 0.0), new MetaInformation<>(getStorageWithdrawal(avatar), 0.0)));
+					.add(asList(placement, withdrawal, new MetaInformation<>(getStoragePlacement(avatar), gold("0")),
+							new MetaInformation<>(getStorageWithdrawal(avatar), gold("0"))));
 		}
 
 		HttpResponse<String> response = get("/api/v1/avatars");

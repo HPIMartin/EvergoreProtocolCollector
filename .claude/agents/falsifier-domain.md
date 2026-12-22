@@ -24,7 +24,7 @@ Inspect the changed files and commits.
 
 ## Attack checklist (domain lens)
 - **Value math:** recompute at least one concrete example by hand against `domain-model.md`
-  (`getStorageValue = marketValue·placement()`, `getWithdrawalValue = marketValue·0.6`) and the verified
+  (`getStorageValue = marketValue·placementPercent() %`, `getWithdrawalValue = marketValue·60 %`) and the verified
   Gildenmehrwert formula in `google-sheet.md`.
 - **Quality scaling:** `value·quantity·quality/100` at quality 0, 100 and with the +1 modifier;
   rounding behavior.

@@ -3,21 +3,23 @@ package dev.schoenberg.evergore.protocolParser.businessLogic.contribution;
 import java.util.Collection;
 import java.util.Optional;
 
-public record Contribution(long bankDeposited, long bankWithdrawn, double storageDeposited, double storageWithdrawn, Optional<GuildShare> guildShare) {
-	public static final Contribution NOTHING = new Contribution(0, 0, 0, 0, Optional.of(GuildShare.NOTHING));
+import dev.schoenberg.evergore.protocolParser.domain.ExactGold;
 
-	public double net() {
-		return bankDeposited - bankWithdrawn + storageDeposited - storageWithdrawn;
+public record Contribution(long bankDeposited, long bankWithdrawn, ExactGold storageDeposited, ExactGold storageWithdrawn, Optional<GuildShare> guildShare) {
+	public static final Contribution NOTHING = new Contribution(0, 0, ExactGold.NOTHING, ExactGold.NOTHING, Optional.of(GuildShare.NOTHING));
+
+	public ExactGold net() {
+		return ExactGold.ofWholeGold(bankDeposited - bankWithdrawn).plus(storageDeposited).minus(storageWithdrawn);
 	}
 
 	public WholeGoldContribution inWholeGold() {
-		return new WholeGoldContribution(bankDeposited, bankWithdrawn, wholeGoldOf(storageDeposited), wholeGoldOf(storageWithdrawn), wholeGoldOf(net()),
+		return new WholeGoldContribution(bankDeposited, bankWithdrawn, storageDeposited.inWholeGold(), storageWithdrawn.inWholeGold(), net().inWholeGold(),
 				guildShare.map(this::wholeGoldShareOf));
 	}
 
 	public Contribution plus(Contribution other) {
-		return new Contribution(bankDeposited + other.bankDeposited, bankWithdrawn + other.bankWithdrawn, storageDeposited + other.storageDeposited,
-				storageWithdrawn + other.storageWithdrawn, sumOf(guildShare, other.guildShare));
+		return new Contribution(bankDeposited + other.bankDeposited, bankWithdrawn + other.bankWithdrawn, storageDeposited.plus(other.storageDeposited),
+				storageWithdrawn.plus(other.storageWithdrawn), sumOf(guildShare, other.guildShare));
 	}
 
 	public static Contribution sumOf(Collection<Contribution> contributions) {
@@ -29,12 +31,8 @@ public record Contribution(long bankDeposited, long bankWithdrawn, double storag
 	}
 
 	private WholeGoldShare wholeGoldShareOf(GuildShare share) {
-		double storageValue = storageDeposited + share.donation() - share.craftSubsidy() - storageWithdrawn;
-		double balance = net() + share.donation() - share.craftSubsidy();
-		return new WholeGoldShare(wholeGoldOf(share.donation()), wholeGoldOf(share.craftSubsidy()), wholeGoldOf(storageValue), wholeGoldOf(balance));
-	}
-
-	private static long wholeGoldOf(double exact) {
-		return exact < 0 ? -Math.round(-exact) : Math.round(exact);
+		ExactGold storageValue = storageDeposited.plus(share.donation()).minus(share.craftSubsidy()).minus(storageWithdrawn);
+		ExactGold balance = net().plus(share.donation()).minus(share.craftSubsidy());
+		return new WholeGoldShare(share.donation().inWholeGold(), share.craftSubsidy().inWholeGold(), storageValue.inWholeGold(), balance.inWholeGold());
 	}
 }

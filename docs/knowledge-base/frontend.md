@@ -768,8 +768,8 @@ service's only read surface.
   `SortRequest` and the usage report's `ReportedUse` both read it. No name from the request reaches
   the SQL. Deposits sort before withdrawals in ascending order.
 - **The four sums are the sheet's columns 1 to 4, `net` its column 5, and all of them are whole gold**
-  (decision 2026-09-02): serving the raw `double` would put every value from 10^7 upward,
-  where the real sums sit, on the wire in exponential notation. `net` is **derived per request** and
+  (decision 2026-09-02): a member reads whole gold, and the thousandths a sum is counted in stay
+  inside the service. `net` is **derived per request** and
   stored nowhere. Each is its exact value rounded once, the totals' included, so a served figure can
   differ from the sum of those beside or above it; the rule lives in
   [domain-model.md](domain-model.md).
