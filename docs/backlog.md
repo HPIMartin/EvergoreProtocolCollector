@@ -58,35 +58,26 @@ what a decision needs in [open-questions.md](open-questions.md).
 
 **Next, in order** (decided 2026-12-18: 0.6.0 carries the guild's stock beside the migrations;
 both lanes of the agent seat start at once, each next session starting on its predecessor's
-landing, the exact sums excepted as lane B says; landings stay serialized)
+landing; landings stay serialized)
 
 Beside both lanes, on the PC, before the switch to the next Claude account, expected around the
 turn of the year 2026/27: the hand-over of what lives only in the Claude account (**H29**).
 
 Lane A, the guild's stock, as its last strand: a stock's course over time (**E53**).
 
-Lane B:
+Lane B, whose migrations are done:
 
-1. the exact fixed-point sums (**D25**) with the key rename (**D9**), in one migration;
-   - it may start as a chained strand from the tip of the pull request that drops the old timestamp
-     columns once that strand's gate has passed, and it lands after it (author answer 3a,
-     2026-12-22).
+1. Selenium's raise (**C32**), before the release, since this lane is free first (author answers 2a,
+   2026-12-21, and 2a, 2026-12-22).
 
-On whichever lane is free first, after a stock's course over time on lane A or after the exact
-sums on lane B: Selenium's raise (**C32**), before the release (author answers 2a, 2026-12-21, and
-2a, 2026-12-22).
+A migration takes the next free number at its strand's cut, and again at its rebase before the
+landing.
 
-The migrations of both lanes:
+The release of 0.6.0, on the PC, once the strands of lane A and Selenium's raise have landed:
 
-- a migration takes the next free number at its strand's cut, and again at its rebase before the
-  landing;
-- before each migration of lane B lands, the author runs `ProductionSnapshotMigrationCheck` on the
-  PC at the tip of its pull request, by the command its hand-over names (author answer
-  2026-12-18).
-
-The release of 0.6.0, on the PC, once the three strands of lane A, the two migrations of lane B
-and Selenium's raise have landed:
-
+- the comparison's list of expected additions, `RELEASE_STEP` in `release/release_step.py`, names
+  the step from `0.5.1` to `0.6.0`;
+  - until then every comparison of the two reports the one addition of the step before as a finding;
 - `ProductionSnapshotMigrationCheck` runs over a fresh copy of production, since the expectations
   the trader role (`V9`) added to it have not run yet (author answer 6a, 2026-12-12);
 - the rehearsal of the way back is the scripted rollback with its restore, since `V13` closes the
@@ -190,11 +181,9 @@ SOLID / hexagonal §1–§3, TDD §4, BDD §5, Definition of Done §8); not rest
 | ID | Item | Why | Acceptance | Effort |
 |----|------|-----|------------|--------|
 | **D3** | Restructure packages to `domain / application / adapters{in,out} / config`; keep core framework-free; fold in the package-naming cleanup (lowercase the camelCase packages; root package `protocolParser` vs the Collector repo name) | Make the boundaries explicit & enforceable | Micronaut/Selenium/ORMLite imports only under `adapters`+`config` | L |
-| **D9** | **Naming/consistency follow-ups** (conformance-audit findings): fix the pervasive `withdrawl`→`withdrawal` misspelling in identifiers **and** DB key strings (`bank_withdrawl_`→`bank_withdrawal_`, `storage_withdrawl_`→`storage_withdrawal_`, needs a one-time key migration); the key rename breaks the release comparison, whose `LONG_PREFIXES` and `DOUBLE_PREFIXES` in `release/exact_sums.py` name `bank_withdrawl` and `storage_withdrawl` | English-only + intention-revealing-name rules; consistency with `StorageEntry`/`StorageRepository` | Identifiers corrected; DB migration keeps values 1:1; the release comparison under `release/` reads the renamed keys | S |
 | **D6** | **Refactor the `EvergoreItem` catalog in-place**: the enum of about 600 constants (941 lines) is the project's biggest file. **Decision 2026-06-19: keep it an enum** (the compile-checked recipe hard-links are valued) and **do NOT externalize** to a config/YAML file. Refactor for readability/maintainability instead, e.g.: pull the nested `Category`/`Recipe`/`Ingredient` types into their own files; add concise recipe/ingredient factory helpers to shorten each constant; group constants. Approach TBD with the author. Any change **must** keep a **golden-master test** asserting `getStorageValue`/`getWithdrawalValue` are unchanged for all items | Tame the biggest file without losing the type-safe cross-references; eases value maintenance (relates to **D-3**) | A golden-master test asserts `getStorageValue`/`getWithdrawalValue` unchanged for all items (1:1) | not estimated |
 | **D11** | **Exception & logging hygiene, dead code** (setup review 2026-07-03): `ExceptionWrapper` catches `Throwable` and rethrows bare `RuntimeException`; adapters throw bare `RuntimeException` past the curated `exceptions/` hierarchy (`Browser`, `DiscFileLoader`, `ResourceFileLoader`, `TransferTypeDatabaseConverter`); `Slf4jLogger` does a full stack-walk with a hard-coded index on every log call; dead code (`Entry.print()`, the `toBeParsed.txt` placeholder baked into the jar, the unreachable `onUnknown` in the exception visitor). **`GuildCollection.scrape()`'s broad `catch (RuntimeException)` around `dataExtractor.loadData()` is a confirmed additional instance** (falsifier-robustness finding 2026-09-04): it cannot distinguish an ordinary scrape failure from a programming defect inside `loadData()`, both are swallowed and recorded identically as a routine scrape failure. **Ledger-index gate 2026-09-27:** `DatabaseMigration.migrate()` lets Flyway's `FlywayMigrateException` pass the curated hierarchy as well, so a failed migration reaches the boot as a raw library exception | Swallowed interrupts and bare exceptions defeat the curated error model; dead code violates the working agreements | Interrupt flag restored; adapters use `exceptions/`; dead code gone | M |
 | **D18** | **Pre-group the recompute's aggregation in SQL instead of loading every row into the JVM** (author proposal 2026-09-03, measured the same day): the evaluator loads all of an avatar's entries as objects and values them one by one, so both memory and time grow linearly with the log forever, the OOM path once the ledgers outgrow the heap. The valuation is **linear** in `quantity × quality`, so it factors exactly: `Σ storageValue(item) · quantity · quality/100 = storageValue(item)/100 · Σ(quantity · quality)`. A `GROUP BY avatar, name, type` with `SUM(quantity * quality)` therefore loses **nothing** and needs no `quality` in the key. Measured on the production snapshot: **4,510** storage groups and **47** bank groups instead of 245,072 rows (54× fewer), the whole guild in one statement in **~160 ms**, and the integer sums stay exact (largest group 225,941,200, far from int64). Group count grows with avatars × items × types, **not** with the log length. Hexagonally clean: SQL sums raw facts, the domain keeps the valuation rule (item value, category factor, recipe walk). The new read method lands once, on the ledger port and its database base. Shares its shape with **E12**'s windowed aggregation: the same query plus a `WHERE` on `timeStampEpochMillis` | A precompute whose cost and memory grow without bound will eventually fail rather than merely be slow, and the fix makes it grow with the catalog instead | The recompute reads pre-grouped sums, never whole ledgers; per-avatar values stay identical to today's on the production snapshot (1:1); memory no longer scales with row count; the round-trip detection, which needs every storage movement with its time (the 48-hour window of `RoundTripDetector`, younger than this row), keeps its per-entry rows or is reworked in the same strand | M |
-| **D25** | **Keep the value sums in exact fixed-point gold** (author decision 2026-09-30, from the rounding gate): the recompute adds and the read side subtracts `double`s, so a half that only a floating-point error produces rounds either way (`0,7` in and `0,2` out serve `0` where `0,5` rounds to `1`), and a non-finite stored sum would be served as `0` or saturated without a failure; the exact unit breaks the release comparison, whose `read_exact_sums` in `release/exact_sums.py` reads every sum as gold, the four storage sums with `float()` | The rounding rule is decided in decimal gold; only exact arithmetic end to end, in the recompute and on the read side, holds it for every half | The meta store holds the sums in an exact unit (e.g. thousandths of a gold as `long`), a migration converts the stored sums, `Contribution` and the read side compute on it, a test pins `0,7 - 0,2` to `1`, and the snapshot's served figures are unchanged, which the author checks on the PC at the tip of the pull request before the landing (author answer 2026-12-18); the release comparison under `release/` reads the exact unit | M |
 
 ## Epic E: Product, replace the Google Sheet `P2→P3`  *(in scope, full parity; no time pressure)*
 
@@ -297,6 +286,7 @@ The project doubles as an example of clean, AI-assisted development, so the "how
 | **G140** | **The lows of the restock thresholds' second gate round** (seat: agent): (1) `ThresholdsView.tsx` guards a second save with the `busy` state, not a ref, so two submits in one synchronous batch could both pass it, while the disabled fieldset blocks the click; (2) `quantityFrom` in `wire.ts` refuses a negative warning quantity, so a negative holding sum would fail the whole warnings answer; (3) `ThresholdsView.tsx` drops the keyboard focus from the row while its fieldset is disabled during a save; (4) `ThresholdEntering.save`, which the When step of refused entries uses, waits for `aria-busy` alone and checks neither that the PUT ran nor that it did not; (5) the open-questions row of 2026-12-22 on the thresholds' round-1 lows points at "process-learnings.md, 2026-12-22", a date two rows share; (6) two `/thresholds` bullets of frontend.md join several facts each (`httpThresholdsApi` with the `put` prop and `main.tsx`'s wiring; the 403 answer with its text and the empty page) | None is of the severe class (handbook §9), and each leaves the page a little less sure than it can be | Each is fixed, or the author drops it | S |
 | **G141** | **The low of the old timestamp columns' second gate round** (seat: agent): `DatabaseMigrationTest` holds the minute `V13` compares `last_updated_at` by only from inside (59.999 s after its start), so a `V13` that compares two minutes at a time passes (`V13__Drop_the_old_timestamp_columns.sql`, line 66; `DatabaseMigrationTest.java`, lines 726 and 727) | Not of the severe class (handbook §9): only a hand-altered database holds an instant that is one minute off its `last_updated` | `aLastUpdateWhoseInstantNamesAnotherMinuteGetsTheInstantItsBerlinMinuteNames` gets the next minute (`1784116860000`) and the millisecond before (`1784116799999`) for `15.07.2026 14:00`, or the author drops it | S |
 | **G142** | **A choice on the page "Schwellen" that fails after the user left the page fails unseen** (seat: agent): the tick "Zeigen" saves by itself (`ThresholdsView.tsx`, `ShownTick`), so a user who follows a link inside the SPA right after the change gets neither the message nor the login where the service then refuses the choice, and the stock page they open can ask for the stock before the choice is kept and show the state before it; a threshold's save has the same shape, though there the user presses a button. Read from the code by the frontend lens of the feature gate's round 1 (2026-12-22), not reproduced | The trader believes a choice is kept that is not, until they open the page again | A failed save is told to the user on whatever page of the SPA they are, or leaving the page waits for the running save; or the author drops it | S |
+| **G143** | **Two lows of the exact sums' second gate round** (seat: agent): (1) `keepsTheStoredSumsOfAnAvatarWithALineTooLargeToCount` in `EvergoreDataEvaluatorTest` stays green where `ExactGold.percent` multiplies without `multiplyExact`, since the wrapped product ends between two thousandths and that refusal throws instead; `ExactGoldTest` alone holds the overflow; (2) `V16` copies a bank sum that is a whole number with blanks around it (`' 5'`), which `Long.parseLong` refuses when the key is read, so such a store migrates and fails later (`V16__Keep_the_storage_sums_in_thousandths_of_a_gold.sql`, line 27) | Neither is of the severe class (handbook §9): the overflow has its own test, and release 0.5.1 writes a bank sum as its plain number, so only a hand-altered database holds such a value | (1) the evaluator's test takes a line whose wrapped product is a multiple of 100; (2) the abort test gets a bank sum with a blank, and the migration that next touches the sums refuses it; or the author drops either | S |
 
 ## Epic H: Dev environment & virtualization `P0→P2`
 
