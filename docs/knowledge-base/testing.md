@@ -735,14 +735,24 @@ The comparison is **scripted** (decision 2026-10-10) and **value-wise, not byte-
     `/api/v1/admin/status`;
   - each copy's exact sums from `metaInformation`, read-only, after both sides are stopped; this
     couples the script to the internal meta key names (decision 2026-10-10).
+    - The spelling of a store's withdrawal keys tells its unit (`release/exact_sums.py`):
+      - `bank_withdrawl_` and `storage_withdrawl_`: the four storage sums stand in gold, as decimals;
+      - `bank_withdrawal_` and `storage_withdrawal_`: they stand in thousandths of a gold, as whole
+        numbers.
+    - A sum in gold is read as the nearest thousandth, where it lies within 0.1 thousandth of it.
+      - Why: such a distance is the floating-point error of its additions.
+    - The bank sums are whole gold under either spelling.
+    - A store that holds both spellings, or storage sums without a withdrawal, crashes the
+      comparison (exit status 4), since its unit is unknown.
 - **Rules over the exact sums** (decisions 2026-10-10 and 2026-10-14):
   - Both sides are held to the rules `0.3.0` serves by, `release/candidate_rules.py`.
   - Every row and guild figure a side serves is the rounding of that side's exact sums, rounded
     once, halves away from zero; any other figure is a finding.
-  - Every exact sum of a member both sides list is compared; any difference, the last bit included,
-    is a finding.
+  - Every exact sum of a member both sides list is compared; any difference, one thousandth of a
+    gold included, is a finding.
 - **What it compares:**
   - a stored sum that is not finite is a finding that ends the comparison there;
+  - so is one that is no whole number of thousandths;
   - that both sides recomputed in this run: a side without `lastSuccessfulRecompute` is a finding;
   - so is a member whose `sums_recomputed_at_` in that side's copy predates the run's start;
   - a member with no stored sums on either side is exempt from that (decision 2026-10-10);
@@ -816,6 +826,8 @@ The comparison is **scripted** (decision 2026-10-10) and **value-wise, not byte-
   - The stub's candidate side serves the fields the step adds, read from `RELEASE_STEP`.
   - Its running side serves none of them.
   - `STUB_ADDITIONS_SIDES` lists the sides that serve them instead (default `candidate`).
+  - `STUB_CONVERTS_SIDES` lists the sides that convert their copy to thousandths under the keys
+    spelled `withdrawal`.
   - `STUB_EXTRA_FIELD` (`row:<field>` or `admin:<field>`) has the candidate side serve one more
     field.
   - It takes about two minutes.

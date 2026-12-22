@@ -7,7 +7,7 @@ import urllib.error
 from collections import Counter, namedtuple
 
 from candidate_rules import GUILD_FIGURES, guild_figures, member_figures
-from exact_sums import read_exact_sums, read_recompute_instants
+from exact_sums import STORAGE_SUMS, read_exact_sums, read_recompute_instants
 from process_group import is_alive, members_of, stop_group
 from release_step import NO_STEP, RELEASE_STEP, Addition
 from report import Report
@@ -29,9 +29,9 @@ FieldSets = namedtuple("FieldSets", "findings figures_missing added")
 def compare(running, candidate, started=None, step=NO_STEP):
     step = _each_addition_once(step)
     field_sets = _field_sets(running, candidate, step)
-    non_finite = list(_non_finite_sums("running", running)) + list(_non_finite_sums("candidate", candidate))
-    if non_finite:
-        return Report(non_finite + field_sets.findings, step=step, expected=field_sets.added)
+    inexact = list(_inexact_sums("running", running)) + list(_inexact_sums("candidate", candidate))
+    if inexact:
+        return Report(inexact + field_sets.findings, step=step, expected=field_sets.added)
     findings = list(field_sets.findings)
     row_gaps = list(_row_field_differences(running["overview"]["items"], candidate["overview"]["items"]))
     if row_gaps or field_sets.figures_missing:
@@ -63,17 +63,20 @@ def _each_addition_once(step):
     return step._replace(additions=tuple(dict.fromkeys(step.additions)))
 
 
-def _non_finite_sums(label, side):
+def _inexact_sums(label, side):
     for member, stored in sorted(side.get("exact", {}).items()):
         for key, value in sorted(stored.items()):
-            if isinstance(value, float) and not math.isfinite(value):
+            if isinstance(value, float) and math.isfinite(value):
+                yield f"{member}: exact {key} is {value} thousandths of a gold on the {label} side, which is no whole number"
+            elif isinstance(value, float):
                 yield f"{member}: exact {key} is {value} on the {label} side"
 
 
 def _exact_differences(differing):
     for member, keys in differing.items():
         for key, (running, candidate) in keys.items():
-            yield f"{member}: exact {key} differs, running {running!r}, candidate {candidate!r}"
+            unit = " thousandths of a gold" if key in STORAGE_SUMS else ""
+            yield f"{member}: exact {key} differs, running {running!r}, candidate {candidate!r}{unit}"
 
 
 def _ledger_differences(running, candidate, added_to_entries):

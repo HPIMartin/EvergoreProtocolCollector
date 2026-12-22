@@ -6,11 +6,11 @@ from sample_sides import side, side_of
 
 STORED = {
     "bank_placement": 500,
-    "bank_withdrawl": 100,
-    "storage_placement": 10.5,
-    "storage_withdrawl": 2.5,
-    "storage_donation": 0.5,
-    "storage_craft_subsidy": 0.25,
+    "bank_withdrawal": 100,
+    "storage_placement": 10500,
+    "storage_withdrawal": 2500,
+    "storage_donation": 500,
+    "storage_craft_subsidy": 250,
 }
 STEP = ReleaseStep(
     name="1.0.0 to 1.1.0",

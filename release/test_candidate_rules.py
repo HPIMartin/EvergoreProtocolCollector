@@ -4,17 +4,17 @@ from candidate_rules import guild_figures, member_figures, whole_gold_of
 
 STORED = {
     "bank_placement": 100,
-    "bank_withdrawl": 30,
-    "storage_placement": 10.5,
-    "storage_withdrawl": 2.5,
-    "storage_donation": 0.5,
-    "storage_craft_subsidy": 0.25,
+    "bank_withdrawal": 30,
+    "storage_placement": 10500,
+    "storage_withdrawal": 2500,
+    "storage_donation": 500,
+    "storage_craft_subsidy": 250,
 }
 
 
 class WholeGold(unittest.TestCase):
     def test_a_figure_is_rounded_to_the_nearest_whole_gold_with_halves_away_from_zero(self):
-        for exact, expected in ((-0.5, -1), (0.5, 1), (2.4999, 2), (0.49999999999999994, 0), (-2.5, -3), (2.5, 3)):
+        for exact, expected in ((-500, -1), (500, 1), (2499, 2), (499, 0), (-499, 0), (-2500, -3), (2500, 3)):
             with self.subTest(exact=exact):
                 tested = whole_gold_of(exact)
 
@@ -39,6 +39,13 @@ class MemberFigures(unittest.TestCase):
             tested,
         )
 
+    def test_a_half_that_only_exact_arithmetic_keeps_is_rounded_up(self):
+        nothing_else = {"bank_placement": 0, "bank_withdrawal": 0, "storage_donation": 0, "storage_craft_subsidy": 0}
+
+        tested = member_figures({**nothing_else, "storage_placement": 700, "storage_withdrawal": 200})
+
+        self.assertEqual((1, 1), (tested["net"], tested["balance"]))
+
     def test_a_member_without_a_stored_donation_has_null_flows_and_balance(self):
         stored = {k: v for k, v in STORED.items() if k != "storage_donation"}
 
@@ -47,7 +54,7 @@ class MemberFigures(unittest.TestCase):
         self.assertEqual((78, None, None, None), (tested["net"], tested["donation"], tested["craftSubsidy"], tested["balance"]))
 
     def test_a_member_whose_four_ledger_sums_are_not_all_stored_is_not_yet_computed(self):
-        stored = {k: v for k, v in STORED.items() if k != "storage_withdrawl"}
+        stored = {k: v for k, v in STORED.items() if k != "storage_withdrawal"}
 
         tested = member_figures(stored)
 
@@ -56,8 +63,8 @@ class MemberFigures(unittest.TestCase):
 
 class GuildFigures(unittest.TestCase):
     def test_the_exact_contributions_are_summed_before_the_total_is_rounded_once(self):
-        first = {**STORED, "storage_placement": 0.4, "storage_withdrawl": 0.0, "bank_placement": 0, "bank_withdrawl": 0}
-        second = {**first, "storage_placement": 0.4}
+        first = {**STORED, "storage_placement": 400, "storage_withdrawal": 0, "bank_placement": 0, "bank_withdrawal": 0}
+        second = {**first, "storage_placement": 400}
 
         tested = guild_figures([first, second])
 

@@ -237,6 +237,14 @@ class FullRun(unittest.TestCase):
         self.assertIn("PASS", tested.stdout)
         self.layout.assert_no_process_left(self)
 
+    def test_a_candidate_that_converts_its_store_to_thousandths_under_the_new_keys_passes(self):
+        tested = self.layout.run(STUB_CONVERTS_SIDES="candidate")
+
+        copies = {side: dict(stored_rows(self.layout.work / side / "database" / "temp.sqlite")) for side in ("running", "candidate")}
+        self.assertEqual(0, tested.returncode, tested.stdout + tested.stderr)
+        self.assertEqual(("0.6", None), (copies["running"].get("storage_withdrawl_Bob"), copies["running"].get("storage_withdrawal_Bob")))
+        self.assertEqual((None, "600"), (copies["candidate"].get("storage_withdrawl_Bob"), copies["candidate"].get("storage_withdrawal_Bob")))
+
     def test_a_run_that_passes_writes_nothing_to_stderr(self):
         tested = self.layout.run()
 

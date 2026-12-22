@@ -11,15 +11,26 @@ from temp_directories import temp_directory
 
 STORED = {
     "bank_placement": 500,
-    "bank_withdrawl": 100,
-    "storage_placement": 10.5,
-    "storage_withdrawl": 2.5,
-    "storage_donation": 0.5,
-    "storage_craft_subsidy": 0.25,
+    "bank_withdrawal": 100,
+    "storage_placement": 10500,
+    "storage_withdrawal": 2500,
+    "storage_donation": 500,
+    "storage_craft_subsidy": 250,
 }
 
 
-def write_side(directory, name, side, stored_by_member):
+def in_thousandths(stored):
+    return {key: str(value) for key, value in stored.items()}
+
+
+def in_gold_under_the_old_keys(stored):
+    return {
+        key.replace("withdrawal", "withdrawl"): str(value) if key.startswith("bank_") else repr(value / 1000)
+        for key, value in stored.items()
+    }
+
+
+def write_side(directory, name, side, stored_by_member, rows_of=in_thousandths):
     wire = {key: side[key] for key in ("overview", "ledgers", "admin")}
     wire_path = directory / f"{name}.json"
     wire_path.write_text(json.dumps(wire), encoding="utf-8")
@@ -28,7 +39,7 @@ def write_side(directory, name, side, stored_by_member):
     connection.execute("CREATE TABLE metaInformation (key VARCHAR, value VARCHAR)")
     for member, stored in stored_by_member.items():
         connection.executemany(
-            "INSERT INTO metaInformation VALUES (?, ?)", [(f"{key}_{member}", repr(value)) for key, value in stored.items()]
+            "INSERT INTO metaInformation VALUES (?, ?)", [(f"{key}_{member}", value) for key, value in rows_of(stored).items()]
         )
     connection.commit()
     connection.close()
@@ -44,9 +55,11 @@ def candidate_of(stored_by_member):
     return built
 
 
-def run_compare(test, running_stored, candidate_stored):
+def run_compare(test, running_stored, candidate_stored, running_rows_of=in_thousandths):
     directory = temp_directory(test)
-    running_wire, running_db = write_side(directory, "running", side_of({"Älf B": running_stored}), {"Älf B": running_stored})
+    running_wire, running_db = write_side(
+        directory, "running", side_of({"Älf B": running_stored}), {"Älf B": running_stored}, running_rows_of
+    )
     candidate_wire, candidate_db = write_side(
         directory, "candidate", candidate_of({"Älf B": candidate_stored}), {"Älf B": candidate_stored}
     )
@@ -71,6 +84,17 @@ class CompareCommand(unittest.TestCase):
 
         self.assertEqual(0, code)
         self.assertIn("PASS", report)
+
+    def test_a_running_store_in_gold_under_the_old_keys_passes_against_the_same_sums_in_thousandths(self):
+        code, report = run_compare(self, STORED, STORED, running_rows_of=in_gold_under_the_old_keys)
+
+        self.assertEqual(0, code, report)
+
+    def test_a_thousandth_between_a_running_store_in_gold_and_a_candidate_in_thousandths_is_a_finding(self):
+        code, report = run_compare(self, STORED, {**STORED, "storage_placement": 10501}, running_rows_of=in_gold_under_the_old_keys)
+
+        self.assertEqual(1, code)
+        self.assertIn("Älf B: exact storage_placement differs, running 10500, candidate 10501 thousandths of a gold", report)
 
     def test_a_differing_bank_sum_fails_with_exit_one_and_a_finding_naming_the_member(self):
         code, report = run_compare(self, STORED, {**STORED, "bank_placement": 501})

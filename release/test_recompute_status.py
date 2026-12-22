@@ -55,11 +55,11 @@ STARTED = 1760000000000
 
 STORED = {
     "bank_placement": 500,
-    "bank_withdrawl": 100,
-    "storage_placement": 10.0,
-    "storage_withdrawl": 2.0,
-    "storage_donation": 1.0,
-    "storage_craft_subsidy": 0.0,
+    "bank_withdrawal": 100,
+    "storage_placement": 10000,
+    "storage_withdrawal": 2000,
+    "storage_donation": 1000,
+    "storage_craft_subsidy": 0,
 }
 
 

@@ -16,9 +16,11 @@ from release_step import RELEASE_STEP
 from sample_sides import row, totals
 
 STARTED = time.time()
+DATABASE = "database/temp.sqlite"
 SIDE = os.path.basename(os.getcwd())
 TOKEN = os.environ["EVERGORE_SECURITY_API_TOKEN"]
-STORED = read_exact_sums("database/temp.sqlite")
+CONVERTS = SIDE in os.environ.get("STUB_CONVERTS_SIDES", "").split(",")
+STORED = read_exact_sums(DATABASE)
 LOGS_IN = SIDE in os.environ.get("STUB_LOGIN_SIDES", "").split(",")
 ADMIN_KEY = secrets.token_urlsafe(32) if LOGS_IN else None
 SESSION = secrets.token_urlsafe(16)
@@ -183,10 +185,23 @@ def record_start(port):
         json.dump(record, target)
 
 
+def convert_the_store():
+    if not CONVERTS:
+        return
+    connection = sqlite3.connect(DATABASE)
+    connection.execute("DELETE FROM metaInformation")
+    connection.executemany(
+        "INSERT INTO metaInformation VALUES (?, ?)",
+        [(f"{key}_{member}", str(value)) for member, stored in STORED.items() for key, value in stored.items()],
+    )
+    connection.commit()
+    connection.close()
+
+
 def record_recompute_instants():
     if os.environ.get("STUB_NO_RECOMPUTE_INSTANT"):
         return
-    connection = sqlite3.connect("database/temp.sqlite")
+    connection = sqlite3.connect(DATABASE)
     connection.executemany("DELETE FROM metaInformation WHERE key = ?", [(f"sums_recomputed_at_{m}",) for m in STORED])
     now = str(int(time.time() * 1000))
     connection.executemany(
@@ -202,6 +217,7 @@ def main():
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
     announce_the_admin_key()
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    convert_the_store()
     record_recompute_instants()
     exit_after = os.environ.get("STUB_EXIT_AFTER")
     if exit_after:

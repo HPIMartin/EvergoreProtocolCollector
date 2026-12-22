@@ -5,11 +5,11 @@ from sample_sides import row, side, side_of, totals
 
 STORED = {
     "bank_placement": 100,
-    "bank_withdrawl": 30,
-    "storage_placement": 10.5,
-    "storage_withdrawl": 2.5,
-    "storage_donation": 0.5,
-    "storage_craft_subsidy": 0.25,
+    "bank_withdrawal": 30,
+    "storage_placement": 10500,
+    "storage_withdrawal": 2500,
+    "storage_donation": 500,
+    "storage_craft_subsidy": 250,
 }
 
 ALICE = dict(
@@ -103,7 +103,7 @@ class CandidateRounding(unittest.TestCase):
         self.assertEqual(1, len(found))
 
 
-FRACTIONAL = dict(STORED, storage_placement=10.5, storage_withdrawl=2.4)
+FRACTIONAL = dict(STORED, storage_placement=10500, storage_withdrawal=2400)
 
 
 class RunningRounding(unittest.TestCase):

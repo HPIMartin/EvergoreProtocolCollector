@@ -2,7 +2,7 @@ from collections import namedtuple
 
 Difference = namedtuple("Difference", "scope figure running candidate")
 
-SUM_KEYS = ("bank_placement", "bank_withdrawl", "storage_placement", "storage_withdrawl")
+SUM_KEYS = ("bank_placement", "bank_withdrawal", "storage_placement", "storage_withdrawal")
 SHARE_KEYS = ("storage_donation", "storage_craft_subsidy")
 EXACT_KEYS = SUM_KEYS + SHARE_KEYS
 
