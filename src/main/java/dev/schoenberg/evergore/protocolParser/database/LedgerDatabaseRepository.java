@@ -24,7 +24,7 @@ import static java.util.stream.Collectors.toMap;
 public abstract class LedgerDatabaseRepository<E, R extends LedgerDatabaseEntry, K> implements LedgerRepository<E, K> {
 	private final SqliteDatabase database;
 	private final Class<R> rowType;
-	private final TransferTypeDatabaseVisitor transferTypeVisitor = new TransferTypeDatabaseVisitor();
+	private final TransferTypeDatabaseConverter transferTypes = new TransferTypeDatabaseConverter();
 
 	protected LedgerDatabaseRepository(SqliteDatabase database, Class<R> rowType) {
 		this.database = database;
@@ -108,11 +108,11 @@ public abstract class LedgerDatabaseRepository<E, R extends LedgerDatabaseEntry,
 	}
 
 	protected TransferType transferTypeOf(R row) {
-		return transferTypeVisitor.convert(row.type);
+		return transferTypes.convert(row.type);
 	}
 
 	protected String storedFormOf(TransferType type) {
-		return transferTypeVisitor.convert(type);
+		return transferTypes.convert(type);
 	}
 
 	private QueryBuilder<R, String> orderedBy(LedgerSort<K> sort, QueryBuilder<R, String> query) {

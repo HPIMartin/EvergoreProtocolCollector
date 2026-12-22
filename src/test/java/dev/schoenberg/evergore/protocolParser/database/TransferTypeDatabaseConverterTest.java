@@ -5,8 +5,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-class TransferTypeDatabaseVisitorTest {
-	private final TransferTypeDatabaseVisitor tested = new TransferTypeDatabaseVisitor();
+class TransferTypeDatabaseConverterTest {
+	private final TransferTypeDatabaseConverter tested = new TransferTypeDatabaseConverter();
 
 	@Test
 	void writesAnUnknownStoredStringQuotedAndEscapedIntoTheMessage() {

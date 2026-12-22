@@ -214,7 +214,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   - `database/LedgerDatabaseRepository` is the one ledger base:
     - the seven ledger operations live here once, over the `LedgerDatabaseEntry` row (the columns
       both ledger rows share);
-    - so does the transfer-type conversion through `TransferTypeDatabaseVisitor` (enum ⇄ German DB
+    - so does the transfer-type conversion through `TransferTypeDatabaseConverter` (enum ⇄ German DB
       strings "Einlagerung"/"Entnahme");
     - `database/{bank,storage}/*` add only their row and the mapping between that row and its entry
       record;

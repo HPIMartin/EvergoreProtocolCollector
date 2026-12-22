@@ -5,7 +5,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.base.TransferType;
 
 import static java.util.Arrays.stream;
 
-public class TransferTypeDatabaseVisitor {
+public class TransferTypeDatabaseConverter {
 
 	public TransferType convert(String type) {
 		return stream(TransferType.values())

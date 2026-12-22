@@ -11,7 +11,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.Meta
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationRepository;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageEntry;
 import dev.schoenberg.evergore.protocolParser.database.SqliteDatabase;
-import dev.schoenberg.evergore.protocolParser.database.TransferTypeDatabaseVisitor;
+import dev.schoenberg.evergore.protocolParser.database.TransferTypeDatabaseConverter;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getLegacyMovementsUntil;
 import static dev.schoenberg.evergore.protocolParser.helper.exceptionWrapper.ExceptionWrapper.silentThrow;
@@ -19,7 +19,7 @@ import static dev.schoenberg.evergore.protocolParser.helper.exceptionWrapper.Exc
 public class ShownBlueprintMovementDatabaseRepository implements ShownBlueprintMovements {
 	private final SqliteDatabase database;
 	private final MetaInformationRepository meta;
-	private final TransferTypeDatabaseVisitor transferTypes = new TransferTypeDatabaseVisitor();
+	private final TransferTypeDatabaseConverter transferTypes = new TransferTypeDatabaseConverter();
 
 	public ShownBlueprintMovementDatabaseRepository(SqliteDatabase database, MetaInformationRepository meta) {
 		this.database = database;
