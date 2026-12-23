@@ -8,7 +8,10 @@ import com.j256.ormlite.dao.Dao;
 import com.j256.ormlite.stmt.SelectArg;
 
 import dev.schoenberg.evergore.protocolParser.application.StockReadings;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockCourse;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockCourseReading;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockItem;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockReading;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
 import dev.schoenberg.evergore.protocolParser.database.SqliteDatabase;
@@ -19,6 +22,14 @@ public class StockReadingDatabaseRepository implements StockReadings {
 	private static final String ID_COLUMN = "id";
 	private static final String READ_AT_COLUMN = "read_at_epoch_millis";
 	private static final String READING_COLUMN = "reading_id";
+
+	private static final String COURSE_QUERY = """
+			SELECT r.read_at_epoch_millis, COALESCE(s.quantity, 0), COALESCE(g.quantity, 0)
+			FROM stock_reading r
+			LEFT JOIN stock_holding s ON s.reading_id = r.id AND s.storage = ? AND s.item = ? AND s.quality = ? AND s.variant = ?
+			LEFT JOIN stock_holding g ON g.reading_id = r.id AND g.storage = ? AND g.item = ? AND g.quality = ? AND g.variant = ?
+			ORDER BY r.read_at_epoch_millis DESC
+			""";
 
 	private final SqliteDatabase database;
 
@@ -56,6 +67,25 @@ public class StockReadingDatabaseRepository implements StockReadings {
 	public List<Instant> moments() {
 		Dao<StockReadingEntry, String> readings = database.dao(StockReadingEntry.class);
 		return silentThrow(() -> readings.queryBuilder().orderBy(READ_AT_COLUMN, false).query()).stream().map(entry -> Instant.ofEpochMilli(entry.readAtEpochMillis)).toList();
+	}
+
+	@Override
+	public Optional<StockCourse> courseOf(StockItem item) {
+		if (ItemKeyColumns.standsForAbsent(item.quality(), item.variant())) {
+			return Optional.empty();
+		}
+		Dao<StockReadingEntry, String> readings = database.dao(StockReadingEntry.class);
+		String quality = String.valueOf(ItemKeyColumns.qualityColumn(item.quality()));
+		String variant = ItemKeyColumns.variantColumn(item.variant());
+		List<StockCourseReading> course = silentThrow(() -> readings
+				.queryRaw(COURSE_QUERY, Storage.STADTLAGER.name(), item.item(), quality, variant, Storage.GILDENLAGER.name(), item.item(), quality, variant)
+				.getResults()).stream().map(StockReadingDatabaseRepository::courseReadingOf).toList();
+		boolean held = course.stream().anyMatch(reading -> reading.stadtlager() > 0 || reading.gildenlager() > 0);
+		return held ? Optional.of(new StockCourse(course)) : Optional.empty();
+	}
+
+	private static StockCourseReading courseReadingOf(String[] row) {
+		return new StockCourseReading(Instant.ofEpochMilli(Long.parseLong(row[0])), Integer.parseInt(row[1]), Integer.parseInt(row[2]));
 	}
 
 	private StockReading readingOf(StockReadingEntry entry) {

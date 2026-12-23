@@ -53,6 +53,8 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.base.LedgerSort;
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.FakeMetaInformationRepository;
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationRepository;
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationSnapshot;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockCourse;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockItem;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockReading;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageEntry;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageRepository;
@@ -408,6 +410,11 @@ class ApiReadsOffTheEventLoopTest {
 			public List<Instant> moments() {
 				witnessRead();
 				return List.of(reading.readAt());
+			}
+
+			@Override
+			public Optional<StockCourse> courseOf(StockItem item) {
+				return Optional.empty();
 			}
 		};
 	}

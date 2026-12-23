@@ -16,6 +16,10 @@ final class ItemKeyColumns {
 		return variant.orElse(NO_VARIANT);
 	}
 
+	static boolean standsForAbsent(Optional<Integer> quality, Optional<String> variant) {
+		return quality.filter(column -> column == NO_QUALITY).isPresent() || variant.filter(NO_VARIANT::equals).isPresent();
+	}
+
 	static Optional<Integer> qualityOf(int column) {
 		return column == NO_QUALITY ? Optional.empty() : Optional.of(column);
 	}

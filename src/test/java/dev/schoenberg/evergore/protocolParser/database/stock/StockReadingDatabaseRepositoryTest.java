@@ -5,13 +5,17 @@ import java.nio.file.Paths;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import dev.schoenberg.evergore.protocolParser.LoggerSpy;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockCourse;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockCourseReading;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockItem;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockReading;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPageTexts;
@@ -33,6 +37,7 @@ class StockReadingDatabaseRepositoryTest {
 	private static final Instant FIRST = Instant.parse("2026-01-01T05:00:00.123Z");
 	private static final Instant SECOND = Instant.parse("2026-01-02T05:00:00Z");
 	private static final Instant THIRD = Instant.parse("2026-01-03T05:00:00.5Z");
+	private static final StockItem ZWIRN = new StockItem("Zwirn", Optional.empty(), Optional.empty());
 
 	private final SqliteFile databaseFile = new SqliteFile(FRESH_DB_PATH);
 	private SqliteDatabase database;
@@ -264,6 +269,233 @@ class StockReadingDatabaseRepositoryTest {
 
 		assertThat(refusal).isNotNull();
 		assertThat(found).contains(kept);
+	}
+
+	@Test
+	void givesNoCourseBeforeAnyReadingWasKept() {
+		Optional<StockCourse> course = tested.courseOf(ZWIRN);
+
+		assertThat(course).isEmpty();
+	}
+
+	@Test
+	void givesNoCourseOfAnItemNoKeptReadingHolds() {
+		tested.keep(readingOf(FIRST, 1L, holding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 12)));
+
+		Optional<StockCourse> course = tested.courseOf(new StockItem("Unobtainium", Optional.empty(), Optional.empty()));
+
+		assertThat(course).isEmpty();
+	}
+
+	@Test
+	void givesTheQuantitiesOfBothStoragesApartForOneReading() {
+		tested
+				.keep(readingOf(FIRST, 1L, holding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 3),
+						holding(GILDENLAGER, "Zwirn", Optional.empty(), Optional.empty(), 4), holding(GILDENLAGER, "Eisen", Optional.empty(), Optional.empty(), 9)));
+
+		Optional<StockCourse> course = tested.courseOf(ZWIRN);
+
+		assertThat(course).contains(courseOf(new StockCourseReading(FIRST, 3, 4)));
+	}
+
+	@Test
+	void givesTheReadingsNewestFirstWhateverTheOrderTheyWereKeptIn() {
+		tested.keep(readingOf(SECOND, 2L, holding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 2)));
+		tested.keep(readingOf(THIRD, 3L, holding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 3)));
+		tested.keep(readingOf(FIRST, 1L, holding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 1)));
+
+		Optional<StockCourse> course = tested.courseOf(ZWIRN);
+
+		assertThat(course).contains(courseOf(new StockCourseReading(THIRD, 3, 0), new StockCourseReading(SECOND, 2, 0), new StockCourseReading(FIRST, 1, 0)));
+	}
+
+	@Test
+	void countsAKeptReadingBetweenTwoReadingsThatHoldTheItemWithZeroInBothStorages() {
+		tested.keep(readingOf(FIRST, 1L, holding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 1)));
+		tested.keep(readingOf(SECOND, 2L, holding(GILDENLAGER, "Eisen", Optional.empty(), Optional.empty(), 5)));
+		tested.keep(readingOf(THIRD, 3L, holding(GILDENLAGER, "Zwirn", Optional.empty(), Optional.empty(), 3)));
+
+		Optional<StockCourse> course = tested.courseOf(ZWIRN);
+
+		assertThat(course).contains(courseOf(new StockCourseReading(THIRD, 0, 3), new StockCourseReading(SECOND, 0, 0), new StockCourseReading(FIRST, 1, 0)));
+	}
+
+	@Test
+	void givesTheCourseOfAnItemHeldOnceAndGoneSinceWithZeroAfterwards() {
+		tested.keep(readingOf(FIRST, 1L, holding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 12)));
+		tested.keep(readingOf(SECOND, 2L));
+
+		Optional<StockCourse> course = tested.courseOf(ZWIRN);
+
+		assertThat(course).contains(courseOf(new StockCourseReading(SECOND, 0, 0), new StockCourseReading(FIRST, 12, 0)));
+	}
+
+	@Test
+	void keepsTheCoursesOfOneItemApartByQuality() {
+		tested
+				.keep(readingOf(FIRST, 1L, holding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.empty(), 2),
+						holding(STADTLAGER, "Kurzschwert", Optional.of(21), Optional.empty(), 5)));
+
+		Optional<StockCourse> course = tested.courseOf(new StockItem("Kurzschwert", Optional.of(100), Optional.empty()));
+
+		assertThat(course).contains(courseOf(new StockCourseReading(FIRST, 2, 0)));
+	}
+
+	@Test
+	void keepsTheCoursesOfOneItemApartByVariant() {
+		tested
+				.keep(readingOf(FIRST, 1L, holding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 7),
+						holding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.empty(), 3)));
+
+		Optional<StockCourse> course = tested.courseOf(new StockItem("Kurzschwert", Optional.of(100), Optional.of("+1")));
+
+		assertThat(course).contains(courseOf(new StockCourseReading(FIRST, 7, 0)));
+	}
+
+	@Test
+	void matchesAnAbsentQualityOnlyWithAnAbsentOne() {
+		tested
+				.keep(readingOf(FIRST, 1L, holding(STADTLAGER, "Zwirn", Optional.of(0), Optional.empty(), 5), holding(STADTLAGER, "Zwirn", Optional.of(100), Optional.empty(), 8),
+						holding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 3)));
+
+		Optional<StockCourse> course = tested.courseOf(ZWIRN);
+
+		assertThat(course).contains(courseOf(new StockCourseReading(FIRST, 3, 0)));
+	}
+
+	@Test
+	void matchesAnAbsentVariantOnlyWithAnAbsentOne() {
+		tested
+				.keep(readingOf(FIRST, 1L, holding(STADTLAGER, "Zwirn", Optional.empty(), Optional.of("+1"), 5),
+						holding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 3)));
+
+		Optional<StockCourse> course = tested.courseOf(ZWIRN);
+
+		assertThat(course).contains(courseOf(new StockCourseReading(FIRST, 3, 0)));
+	}
+
+	@Test
+	void givesNoCourseForAQualityOfMinusOneWhichTheColumnUsesForNoQuality() {
+		tested.keep(readingOf(FIRST, 1L, holding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 3)));
+
+		Optional<StockCourse> course = tested.courseOf(new StockItem("Zwirn", Optional.of(-1), Optional.empty()));
+
+		assertThat(course).isEmpty();
+	}
+
+	@Test
+	void givesNoCourseForAnEmptyVariantWhichTheColumnUsesForNoVariant() {
+		tested.keep(readingOf(FIRST, 1L, holding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 3)));
+
+		Optional<StockCourse> course = tested.courseOf(new StockItem("Zwirn", Optional.empty(), Optional.of("")));
+
+		assertThat(course).isEmpty();
+	}
+
+	@Test
+	void givesNoCourseForTheNameOfAnItemHeldInOtherQualityOnly() {
+		tested.keep(readingOf(FIRST, 1L, holding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 4)));
+
+		Optional<StockCourse> course = tested.courseOf(new StockItem("Kurzschwert", Optional.of(80), Optional.of("+1")));
+
+		assertThat(course).isEmpty();
+	}
+
+	@Test
+	void givesNoCourseForTheNameOfAnItemHeldWithOtherVariantOnly() {
+		tested.keep(readingOf(FIRST, 1L, holding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 4)));
+
+		Optional<StockCourse> course = tested.courseOf(new StockItem("Kurzschwert", Optional.of(100), Optional.empty()));
+
+		assertThat(course).isEmpty();
+	}
+
+	@Test
+	void givesNoCourseForAVariantOfAnItemHeldWithoutOne() {
+		tested.keep(readingOf(FIRST, 1L, holding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.empty(), 4)));
+
+		Optional<StockCourse> course = tested.courseOf(new StockItem("Kurzschwert", Optional.of(100), Optional.of("+1")));
+
+		assertThat(course).isEmpty();
+	}
+
+	@Test
+	void keepsOneCourseWhereTheCategoryOfAnItemChangesBetweenTwoReadings() {
+		tested.keep(readingOf(FIRST, 1L, new StockHolding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 1, Optional.of("Handwerksmaterial"))));
+		tested.keep(readingOf(SECOND, 2L, new StockHolding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 2, Optional.of("Rohstoffe"))));
+
+		Optional<StockCourse> course = tested.courseOf(ZWIRN);
+
+		assertThat(course).contains(courseOf(new StockCourseReading(SECOND, 2, 0), new StockCourseReading(FIRST, 1, 0)));
+	}
+
+	@Test
+	void countsAReadingKeptWithoutCategoriesLikeAnyOther() {
+		tested.keep(readingOf(FIRST, 1L, holding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 1)));
+		tested.keep(readingOf(SECOND, 2L, new StockHolding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 2, Optional.of("Handwerksmaterial"))));
+
+		Optional<StockCourse> course = tested.courseOf(ZWIRN);
+
+		assertThat(course).contains(courseOf(new StockCourseReading(SECOND, 2, 0), new StockCourseReading(FIRST, 1, 0)));
+	}
+
+	@Test
+	void findsTheCourseOfAnItemWhoseNameHoldsQuotesAndAnUmlautWithoutReadingItAsSql() {
+		String name = "Käse'-\"Schwert\u0000 (Plan)";
+		tested.keep(readingOf(FIRST, 1L, holding(STADTLAGER, name, Optional.empty(), Optional.empty(), 6)));
+
+		Optional<StockCourse> course = tested.courseOf(new StockItem(name, Optional.empty(), Optional.empty()));
+
+		assertThat(course).contains(courseOf(new StockCourseReading(FIRST, 6, 0)));
+	}
+
+	@Test
+	void givesAtEveryKeptReadingThePointsTheHoldingsOfThatReadingGive() {
+		StockReading first = readingOf(FIRST, 1L, holding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 3),
+				holding(GILDENLAGER, "Zwirn", Optional.empty(), Optional.empty(), 4), holding(STADTLAGER, "Kurzschwert (Plan)", Optional.of(100), Optional.of("+1"), 2),
+				holding(GILDENLAGER, "Kurzschwert (Plan)", Optional.of(0), Optional.empty(), 6), holding(STADTLAGER, "Eisen", Optional.of(0), Optional.empty(), 1),
+				holding(GILDENLAGER, "Eisen", Optional.empty(), Optional.empty(), 9));
+		StockReading second = readingOf(SECOND, 2L, holding(GILDENLAGER, "Zwirn", Optional.empty(), Optional.empty(), 5),
+				holding(GILDENLAGER, "Kurzschwert (Plan)", Optional.of(100), Optional.of("+1"), 7), holding(STADTLAGER, "Eisen", Optional.of(0), Optional.empty(), 8),
+				holding(STADTLAGER, "Eisen", Optional.empty(), Optional.empty(), 2));
+		tested.keep(first);
+		tested.keep(second);
+		List<StockItem> items = Stream
+				.of(first, second)
+				.flatMap(reading -> reading.holdings().stream())
+				.map(held -> new StockItem(held.item(), held.quality(), held.variant()))
+				.distinct()
+				.toList();
+
+		List<String> pointsOfTheCourses = items.stream().flatMap(item -> pointsOfTheCourse(item).stream()).toList();
+		List<String> pointsOfTheReadings = items.stream().flatMap(item -> Stream.of(SECOND, FIRST).map(readAt -> pointOfTheReading(item, readAt))).toList();
+
+		assertThat(pointsOfTheCourses).isEqualTo(pointsOfTheReadings);
+	}
+
+	private List<String> pointsOfTheCourse(StockItem item) {
+		return tested.courseOf(item).orElseThrow().readings().stream().map(reading -> pointText(item, reading.readAt(), reading.stadtlager(), reading.gildenlager())).toList();
+	}
+
+	private String pointOfTheReading(StockItem item, Instant readAt) {
+		List<StockHolding> holdings = tested.at(readAt).orElseThrow().holdings();
+		return pointText(item, readAt, quantityOf(holdings, STADTLAGER, item), quantityOf(holdings, GILDENLAGER, item));
+	}
+
+	private static int quantityOf(List<StockHolding> holdings, Storage storage, StockItem item) {
+		return holdings
+				.stream()
+				.filter(held -> held.storage() == storage && held.item().equals(item.item()) && held.quality().equals(item.quality()) && held.variant().equals(item.variant()))
+				.mapToInt(StockHolding::quantity)
+				.sum();
+	}
+
+	private static String pointText(StockItem item, Instant readAt, int stadtlager, int gildenlager) {
+		return item + " at " + readAt + ": " + stadtlager + " and " + gildenlager;
+	}
+
+	private static StockCourse courseOf(StockCourseReading... readings) {
+		return new StockCourse(List.of(readings));
 	}
 
 	private String firstReadingId() {

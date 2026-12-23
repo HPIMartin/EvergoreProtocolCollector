@@ -15,7 +15,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import dev.schoenberg.evergore.protocolParser.LoggerSpy;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockCourse;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockItem;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockReading;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSession;
@@ -310,6 +312,11 @@ class GuildStockReadingTest {
 		@Override
 		public List<Instant> moments() {
 			return kept.stream().map(StockReading::readAt).toList();
+		}
+
+		@Override
+		public Optional<StockCourse> courseOf(StockItem item) {
+			return Optional.empty();
 		}
 	}
 

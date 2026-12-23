@@ -30,6 +30,7 @@ import dev.schoenberg.evergore.protocolParser.application.InMemoryStockPageChoic
 import dev.schoenberg.evergore.protocolParser.application.LastRunStatus;
 import dev.schoenberg.evergore.protocolParser.application.StockPageChoices;
 import dev.schoenberg.evergore.protocolParser.application.StockReadings;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockCourse;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockItem;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockPageChoice;
@@ -428,6 +429,11 @@ class StockControllerTest {
 		@Override
 		public List<Instant> moments() {
 			return kept.stream().map(StockReading::readAt).sorted(Comparator.reverseOrder()).toList();
+		}
+
+		@Override
+		public Optional<StockCourse> courseOf(StockItem item) {
+			return Optional.empty();
 		}
 	}
 

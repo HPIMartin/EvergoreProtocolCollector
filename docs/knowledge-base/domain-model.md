@@ -617,6 +617,18 @@ Read on 2026-12-07 through `GameCatalogScrapeCheck`, with the scraper's account 
       - an item line ending in ` (Plan)` fits `Baupläne` alone.
     - Ammunition names no kind the check uses, and neither do the blueprints' craft lines
       (`Schmieden (Dolche)`), so an unknown kind is no contradiction.
+- **A stock's course** (`StockCourse`): the quantities of one item over the kept readings, newest
+  first, each with the Stadtlager's and the Gildenlager's quantity apart.
+  - The item is its name, quality and variant exactly; an absent quality or variant matches only
+    an absent one.
+  - A quality of -1 and an empty variant match nothing: they are the stored columns' stand-ins for
+    "absent" (`ItemKeyColumns`), so an asker never reaches the plain item through them.
+  - A kept reading without the item counts 0 in both storages, and one that holds it in a single
+    storage counts 0 in the other.
+  - The category plays no part: an item whose category changes between two readings keeps one
+    course, and a reading kept without categories counts like any other.
+  - An item no kept reading holds has no course; an item held once and gone has one, which counts
+    0 from then on.
 - **What the stock page shows** (`StockPageShowing`):
   - a holding is shown where someone chose so for its item, the item with its quality and its
     variant, whatever the storage; where nobody chose, it is shown when it holds no category (a

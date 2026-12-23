@@ -4,7 +4,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockCourse;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockItem;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockReading;
 
 public class NewestStockReading implements StockReadings {
@@ -38,5 +40,10 @@ public class NewestStockReading implements StockReadings {
 	@Override
 	public List<Instant> moments() {
 		return newest.map(reading -> List.of(reading.readAt())).orElse(List.of());
+	}
+
+	@Override
+	public Optional<StockCourse> courseOf(StockItem item) {
+		return Optional.empty();
 	}
 }

@@ -326,10 +326,15 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
       `ApplicationFactory` builds as an instance of its own over the same database, not the
       context's bean, so the boundary stays out of what wraps the guild's figures.
   - `database/stock/StockReadingDatabaseRepository` implements the port `application/StockReadings`
-    (`keep`, `newest`, `at`, `moments`) over the tables `stock_reading` and `stock_holding`
+    (`keep`, `newest`, `at`, `moments`, `courseOf`) over the tables `stock_reading` and `stock_holding`
     (migrations `V8` and `V14`), which hold the nightly readings of the guild's stock:
     - `keep` writes a reading and its holdings in one `SqliteDatabase` transaction, so a refused
       holding keeps nothing of its reading;
+    - `courseOf` reads an item's quantity in each storage for every reading with two left joins on
+      the unique key of `stock_holding`, newest first, so the cost grows with the readings, not with
+      all holdings; a reading without the item counts 0 in both storages, an item no kept reading
+      holds is no course, and a quality of -1 or an empty variant matches nothing
+      (`ItemKeyColumns.standsForAbsent`);
     - `newest` and `moments` order by the reading's moment, newest first; `at` finds the reading
       that started at exactly that millisecond;
     - a holding comes back in the order it was kept in, with no quality (stored as `-1`) apart from
