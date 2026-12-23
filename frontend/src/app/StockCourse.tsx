@@ -3,11 +3,13 @@ import { useRef, useState } from 'react'
 import type { ProtocolApi } from '../api'
 import type { CourseReading, CourseStorage, StockItem } from '../domain'
 import { nameOfItem } from '../domain'
-import { formatCount, formatTimestamp } from '../ui'
+import { CourseChart, formatCount, formatTimestamp } from '../ui'
 
 import { LoadedView } from './LoadedView.tsx'
 import { requestKeyOf } from './requestKey.ts'
 import { useLoad } from './useLoad.ts'
+
+const READ_ONCE = 'In diesem Zeitraum wurde der Bestand nur einmal gelesen.'
 
 export type CoursePlace = CourseStorage | 'warnings'
 
@@ -125,10 +127,27 @@ function CourseRow({ item, courses, columns }: CourseRowProps) {
           </button>
         </div>
         <LoadedView load={load}>
-          {(course) => <Readings readings={course.readings} />}
+          {(course) => <CourseBody readings={course.readings} />}
         </LoadedView>
       </td>
     </tr>
+  )
+}
+
+function CourseBody({
+  readings,
+}: {
+  readonly readings: readonly CourseReading[]
+}) {
+  return (
+    <>
+      {readings.length < 2 ? (
+        <p>{READ_ONCE}</p>
+      ) : (
+        <CourseChart readings={readings} />
+      )}
+      <Readings readings={readings} />
+    </>
   )
 }
 

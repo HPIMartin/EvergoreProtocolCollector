@@ -156,8 +156,9 @@ Five top-level folders under `frontend/src/`:
   meaning, "nothing happened here": a figure the view cannot compute says so.
   - The overview's "Vor Abzügen" returns no note for a row not yet computed, or the guild row while
     one is: the row's mark already names that state (author decision 2026-10-14).
-- **`CourseChart`** draws a stock's course (`readings`, any order, at least two: fewer throws);
-  `courseChartGeometry.ts` is the pure placement.
+- **`CourseChart`** draws a stock's course (`readings`, any order, at least two: fewer throws, the page
+  decides that one reading has no chart); `courseChartGeometry.ts` is the pure placement. Its caller
+  is the course of the stock page (`app/StockCourse.tsx`).
   - Places are percents of the drawing, unrounded: x by the reading's moment between the first and the
     last (oldest left), y by quantity from 0 at the foot to the highest of either storage at the top,
     one scale; all 0 lies at the foot.
@@ -247,6 +248,10 @@ Five top-level folders under `frontend/src/`:
     - The list (`stock-course-readings`, one `stock-course-reading` row per reading) has the columns
       „Zeitpunkt“, „Stadtlager“ and „Gildenlager“, the readings in the order served, newest first,
       the moments by `formatTimestamp` and the quantities by `formatCount`.
+    - Above the list the course draws the course chart (a primitive, above) of the same readings
+      where it holds two readings or more.
+    - A course of a single reading says „In diesem Zeitraum wurde der Bestand nur einmal gelesen.“
+      in the place of the chart, shows its list and draws no chart.
     - Loading, a failure and an ended login show inside the course as on every page that loads data
       (the six outcomes below):
       - a failure shows neither list nor chart and leaves the stock on the page;

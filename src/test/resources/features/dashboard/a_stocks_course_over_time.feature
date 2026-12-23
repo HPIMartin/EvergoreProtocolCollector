@@ -28,7 +28,6 @@ Feature: A stock's course over time
 
   Rule: The course shows the quantity in each storage at every kept reading, with its moment
 
-    @wip
     Scenario: A member sees how much of an item each storage held at every reading, the newest first, and both storages as lines in the chart
       Between the first and the second reading 500 "Zwirn" moved from the Stadtlager to the
       Gildenlager, which held none before.
@@ -62,7 +61,6 @@ Feature: A stock's course over time
         | 02.01.2026 05:00 | 1.000      | 500         |
         | 03.01.2026 05:00 | 1.200      | 500         |
 
-    @wip
     Scenario: The chart places a reading by its moment and its quantity, so the lines run a longer way over a night whose reading failed
       Given the game's Stadtlager holds:
         | Kategorie         | Gegenstand | Qualität | Variante | Menge |

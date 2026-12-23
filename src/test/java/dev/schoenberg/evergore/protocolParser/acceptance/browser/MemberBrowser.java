@@ -250,6 +250,10 @@ public final class MemberBrowser {
 		return List.of(read("read-stock-course.js", OpenedCourse[].class));
 	}
 
+	public CourseChartReading courseChart() {
+		return read("read-course-chart.js", CourseChartReading.class);
+	}
+
 	public CourseOpening courseOpening() {
 		return courseOpening;
 	}

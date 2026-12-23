@@ -1209,3 +1209,84 @@ describe('StockView, the course of an item', () => {
     )
   })
 })
+
+const ONCE_READ = 'In diesem Zeitraum wurde der Bestand nur einmal gelesen.'
+
+function pointsOfTheChart(storage: string): number {
+  return screen.queryAllByTestId(`course-chart-point-${storage}`).length
+}
+
+describe('StockView, the chart of a course', () => {
+  it.each([
+    ['two readings', TWO_READINGS, 2],
+    [
+      'three readings',
+      courseOf(
+        reading('2026-01-03T04:00:00Z', 1200, 500),
+        reading('2026-01-02T04:00:00Z', 1000, 500),
+        reading('2026-01-01T04:00:00Z', 1500, 0),
+      ),
+      3,
+    ],
+  ])(
+    'draws the chart of %s with a point per reading and storage',
+    async (_, course, readings) => {
+      await showingTheCourse(
+        { stock: stockOf([holding('Zwirn', 50)], []), lastFailure: null },
+        course,
+      )
+
+      await openCourse('stadtlager', 'Zwirn')
+      const stadtlager = pointsOfTheChart('stadtlager')
+      const gildenlager = pointsOfTheChart('gildenlager')
+
+      expect(stadtlager).toBe(readings)
+      expect(gildenlager).toBe(readings)
+    },
+  )
+
+  it('stands the chart in the course above the list of the readings', async () => {
+    await showingTheCourse({
+      stock: stockOf([holding('Zwirn', 50)], []),
+      lastFailure: null,
+    })
+
+    await openCourse('stadtlager', 'Zwirn')
+    const ids = [...(theCourse()?.querySelectorAll('[data-testid]') ?? [])].map(
+      (element) => element.getAttribute('data-testid'),
+    )
+    const chart = ids.indexOf('course-chart')
+    const list = ids.indexOf('stock-course-readings')
+
+    expect(chart).toBeGreaterThan(-1)
+    expect(list).toBeGreaterThan(chart)
+  })
+
+  it('says the stock was read once, and draws no chart, where the course holds a single reading, the list staying', async () => {
+    await showingTheCourse(
+      { stock: stockOf([holding('Zwirn', 50)], []), lastFailure: null },
+      courseOf(reading('2026-01-03T04:00:00Z', 1200, 500)),
+    )
+
+    await openCourse('stadtlager', 'Zwirn')
+    const text = theCourse()?.textContent
+    const chart = screen.queryByTestId('course-chart')
+    const readings = readingsOfTheCourse()
+
+    expect(text).toContain(ONCE_READ)
+    expect(chart).toBeNull()
+    expect(readings).toStrictEqual([['03.01.2026 05:00', '1.200', '500']])
+  })
+
+  it('says nothing of a single reading where the course holds two or more', async () => {
+    await showingTheCourse({
+      stock: stockOf([holding('Zwirn', 50)], []),
+      lastFailure: null,
+    })
+
+    await openCourse('stadtlager', 'Zwirn')
+    const text = theCourse()?.textContent
+
+    expect(text).not.toContain(ONCE_READ)
+  })
+})

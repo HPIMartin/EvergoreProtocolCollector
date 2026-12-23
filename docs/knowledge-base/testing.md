@@ -335,6 +335,15 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
     - it waits until the course shows no loading panel;
     - `read-stock-course.js` reads each course on the page for the `Then` steps: its table, heading, text,
       readings and the row above it.
+  - The steps of a course's chart (`CourseChartSteps`) read the chart as a member sees it, not from
+    attributes made for the test:
+    - `read-course-chart.js` finds each line through the legend, by the name a member reads and the
+      mark drawn beside it, and returns the places (percents) of that line's marks and segments, the
+      two end moments and the top quantity the chart names (the labels by their test ids);
+    - `ChartScale` turns a place into a moment to the minute and a quantity to the piece against them;
+    - `CourseChartReading` reads each line's points that way and checks that its segments join each point
+      to the next and nothing else;
+    - the steps compare moments and quantities, and distances and heights as ratios of the places.
   - `ServiceLog`: every line the service writes through its `Logger` port, recorded by
     `RecordedLog` (a `BeanCreatedEventListener` wrapping the port) before it reaches SLF4J. "The
     service's log" in a scenario is this record; the framework's own logging is not in it. A
