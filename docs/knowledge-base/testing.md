@@ -593,7 +593,8 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
   - `BrowserChoice.geckoDriver` calls `GeckoDriverExecutable.ofThisJvm` and the builder's
     `usingDriverExecutable`.
 - **The browser smoke tests start through the production browser** (`Browser.java`).
-  - The production browser runs Selenium Manager on each start.
+  - The production browser runs Selenium Manager on each start where no geckodriver stands on the
+    `PATH`, as in the devcontainer.
   - JUnit runs the smoke classes one after another.
   - `junit-platform.properties` runs only the scenarios in parallel.
 - **Two suites side by side are kept apart by the build lock of `./verify`**, not by Selenium
