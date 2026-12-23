@@ -14,6 +14,7 @@ export {
   UNCOMPUTED_NOTE,
   guildPositionOf,
 } from './guildPosition.ts'
+export { nameOfItem } from './itemName.ts'
 export type { Ledger, LedgerVisitor } from './ledger.ts'
 export { entriesOf, unknownAvatar } from './ledger.ts'
 export type { Page } from './page.ts'

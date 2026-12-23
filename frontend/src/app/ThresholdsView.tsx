@@ -3,8 +3,8 @@ import type { SubmitEvent } from 'react'
 
 import type { ThresholdsApi } from '../api'
 import { Unauthorized } from '../api'
-import type { StockItem, ThresholdOffer } from '../domain'
-import { THRESHOLD_REFUSAL, thresholdEntryOf } from '../domain'
+import type { ThresholdOffer } from '../domain'
+import { nameOfItem, THRESHOLD_REFUSAL, thresholdEntryOf } from '../domain'
 import { formatCount, StatusPanel } from '../ui'
 
 import { LoadedView } from './LoadedView.tsx'
@@ -67,7 +67,7 @@ interface ThresholdRowProps {
 }
 
 function ThresholdRow({ offer, api, onUnauthorized }: ThresholdRowProps) {
-  const label = labelOf(offer)
+  const label = nameOfItem(offer)
   const [kept, setKept] = useState(offer.threshold)
   const [entry, setEntry] = useState(shown(offer.threshold))
   const [message, setMessage] = useState<string | null>(null)
@@ -210,12 +210,6 @@ function ShownTick({
       )}
     </>
   )
-}
-
-function labelOf(item: StockItem): string {
-  return [item.item, item.quality, item.variant]
-    .filter((part) => part !== null)
-    .join(' ')
 }
 
 function shown(threshold: number | null): string {
