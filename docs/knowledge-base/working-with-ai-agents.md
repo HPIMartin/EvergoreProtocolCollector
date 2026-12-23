@@ -319,6 +319,9 @@ command) inside guardrails. Two files:
         directory of the session, so that the output target reads without a prompt.
       - The guard checks the target as written, not who owns it or whether a step of its path is
         a link: on a host that other users share, the author sets a folder of their own.
+      - Every session of one user writes into the same target, so where two sessions run at
+        once a file there carries its strand's name.
+        - Why: two sessions that write one file name read each other's output.
     - the worktree root where `AGENT_WORKTREES` gives none (below);
       - relative to the project or absolute;
       - `.claude/worktrees`, the default root of handbook §7;

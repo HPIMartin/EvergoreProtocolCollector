@@ -202,6 +202,10 @@ Harness-specific history hygiene:
       - The check of its checkout runs, `main`'s from the primary checkout, as for the gate
         ("The gate dossier", "The check").
       - Every fold of a round runs it, the second fold of the round included.
+      - The records of the reviewed tip stay as they are until the round's last fold.
+        - Why: the check before each fold reads the dossier at the reviewed tip, and a record
+          overwritten for the tree after the fold no longer proves that tip.
+      - A record run again for a fold waits outside the dossier until then.
       - Why: five feature gates folded rounds before their reviewer ran, and a required
         `reviewer.md` kept by memory did not stop the fourth or the fifth.
     <!-- /MODULE gate -->
@@ -410,6 +414,18 @@ and lands through the gateway; no commit is made on `main`
   names for a conflict resolution** (the bullet "Every rebase is followed by the full gateway
   build"), then present exactly what was resolved plus the compare range and wait for the author's
   go. Moving `origin/main` always stays with the author.
+- **A conflict in a dated log or a backlog table at a rebase is resolved row by row**, never by
+  keeping both sides whole.
+  - Why: keeping both doubles every row both sides edited.
+  - The rebase runs as `git -C <worktree> -c merge.conflictStyle=diff3 rebase <new base>`, so each
+    conflict shows the base beside both sides.
+  - Per row, found by its backlog ID or its opening cells, the side that changed the row wins.
+  - Then three checks hold for each such file:
+    - the sorted added and removed lines of `git diff <old tip> <new tip>` equal those of
+      `git diff <old base> <new base>`;
+    - the sorted added and removed lines of `git diff <new base> <new tip>` equal those of
+      `git diff <old base> <old tip>`;
+    - no backlog ID opens two rows at any commit of the strand.
 - **A dependency bot's update lands as a strand** through the hooks, the gate and a fast-forward,
   never by the merge button of its pull request.
   - On the agent seat the session closes the superseded bot pull request with
@@ -630,7 +646,12 @@ authentication surface ("Cadence").
   - a choice, an echo of the contract or a verdict quoted further into a line reads as none;
     - Why: a delta-round report quotes the round before it.
   - a report without its own verdict line, or a lens report without its `treeDiff:` field, is a
-    summary and is refused.
+    summary and is refused;
+  - a report that misses its contract (a verdict line with a remark behind it, a fingerprint
+    block copied wrongly, a missing field) is written again by the agent that wrote it, asked
+    in its own context.
+    - The orchestrator never edits a report.
+      - Why: an edited report is no longer the agent's final message.
 - **Required reports** follow the strand's diff: the doc-reviewer's and the reviewer's always, the
   robustness lens's for any path outside `*.md`, another lens's for a path its `needs_` value
   matches.
