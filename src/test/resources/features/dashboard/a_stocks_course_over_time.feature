@@ -1,4 +1,3 @@
-@wip
 Feature: A stock's course over time
   The stock page shows what the guild held at its newest stock reading ("The guild's stock page").
   An item of that page opens its course: how much of it the Stadtlager and the Gildenlager each
@@ -29,6 +28,7 @@ Feature: A stock's course over time
 
   Rule: The course shows the quantity in each storage at every kept reading, with its moment
 
+    @wip
     Scenario: A member sees how much of an item each storage held at every reading, the newest first, and both storages as lines in the chart
       Between the first and the second reading 500 "Zwirn" moved from the Stadtlager to the
       Gildenlager, which held none before.
@@ -62,6 +62,7 @@ Feature: A stock's course over time
         | 02.01.2026 05:00 | 1.000      | 500         |
         | 03.01.2026 05:00 | 1.200      | 500         |
 
+    @wip
     Scenario: The chart places a reading by its moment and its quantity, so the lines run a longer way over a night whose reading failed
       Given the game's Stadtlager holds:
         | Kategorie         | Gegenstand | Qualität | Variante | Menge |
@@ -154,6 +155,7 @@ Feature: A stock's course over time
         | 02.01.2026 05:00 | 50         | 0           |
         | 01.01.2026 05:00 | 0          | 0           |
 
+    @wip
     Scenario: An item gone for more than 30 days still has a chart, with both lines at 0
       The guild last held "Zwirn" on 01.01., 45 days before the newest reading. A login lasts 7 days,
       so the admin logs in anew before opening the course.
@@ -194,6 +196,7 @@ Feature: A stock's course over time
         | 02.01.2026 05:00 | 40         | 0           |
         | 01.01.2026 05:00 | 50         | 20          |
 
+    @wip
     Scenario Outline: With a single reading <where>, the course says so and draws no chart
       Given the game's Stadtlager holds:
         | Kategorie         | Gegenstand | Qualität | Variante | Menge |
@@ -214,6 +217,7 @@ Feature: A stock's course over time
         | ever kept           | no collection has ever run                   |
         | in the last 30 days | the daily collection ran at 01.01.2026 05:00 |
 
+  @wip
   Rule: The course first shows the last 30 days before the newest reading, and every reading on request
 
     The reading of 01.01. at 04:59 lies 30 days and one minute before the newest one, of 31.01. at

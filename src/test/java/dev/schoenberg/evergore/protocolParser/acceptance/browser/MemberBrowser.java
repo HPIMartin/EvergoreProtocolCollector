@@ -54,6 +54,7 @@ public final class MemberBrowser {
 	private final ShownNotes shownNotes;
 	private final ThresholdEntering thresholdEntering;
 	private final ThresholdChoosing thresholdChoosing;
+	private final CourseOpening courseOpening;
 	private WebDriver driver;
 	private String lastReachedUrl;
 	private String host;
@@ -77,6 +78,7 @@ public final class MemberBrowser {
 		this.shownNotes = new ShownNotes(this);
 		this.thresholdEntering = new ThresholdEntering(this);
 		this.thresholdChoosing = new ThresholdChoosing(this);
+		this.courseOpening = new CourseOpening(this);
 	}
 
 	public DashboardOpening opening() {
@@ -242,6 +244,14 @@ public final class MemberBrowser {
 
 	public StockPage stockPage() {
 		return read("read-stock-page.js", StockPage.class);
+	}
+
+	public List<OpenedCourse> openedCourses() {
+		return List.of(read("read-stock-course.js", OpenedCourse[].class));
+	}
+
+	public CourseOpening courseOpening() {
+		return courseOpening;
 	}
 
 	public String pageText() {

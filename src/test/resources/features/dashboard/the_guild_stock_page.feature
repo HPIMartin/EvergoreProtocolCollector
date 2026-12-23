@@ -20,10 +20,10 @@ Feature: The guild's stock page
   failed reading at the moment it failed, as the admin page does. A page that cannot load the stock
   shows the failure as the overview does ("Guild contribution overview"). The service forgets a
   failed reading when it restarts, and the collection that follows the start reads the stock anew;
-  what the page says between the two is not pinned. The page shows no figure per member. Out of
-  scope here, for later strands or not at all: a stock's course over time; an item's value in
-  gold; sorting the page's tables by a column; and what failed in a failed reading, which only the
-  service's log names.
+  what the page says between the two is not pinned. The page shows no figure per member. An item
+  opens its course over time on this page ("A stock's course over time"). Out of scope here, for
+  later strands or not at all: an item's value in gold; sorting the page's tables by a column; and
+  what failed in a failed reading, which only the service's log names.
 
   Rule: The page shows a reading with its moment, the Gildenkasse and both storages
 

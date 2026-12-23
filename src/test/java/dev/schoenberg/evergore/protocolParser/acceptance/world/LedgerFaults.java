@@ -17,6 +17,7 @@ public class LedgerFaults {
 	private final ThreadLocal<Boolean> collecting = ThreadLocal.withInitial(() -> false);
 	private volatile boolean figuresWithheld;
 	private volatile boolean figuresRefused;
+	private volatile boolean coursesWithheld;
 
 	public void makeUnreadable(String member) {
 		unreadableMembers.add(member);
@@ -44,6 +45,14 @@ public class LedgerFaults {
 
 	public void saveFiguresAgain() {
 		figuresRefused = false;
+	}
+
+	public void withholdCourses() {
+		coursesWithheld = true;
+	}
+
+	public <T> T guardStockReadings(Class<T> port, T readings) {
+		return guard(port, readings, (method, arguments) -> coursesWithheld && method.getName().equals("courseOf"));
 	}
 
 	public <T> T duringCollection(Supplier<T> collection) {

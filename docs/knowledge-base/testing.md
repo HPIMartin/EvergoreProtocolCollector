@@ -324,6 +324,17 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
     the recompute fails as a whole. A ledger that cannot be saved, bank or storage, fails every
     `add` of at least one row on it inside one, and lets its reads and an empty batch through. It
     knows the port types and the method name `add` only, no schema.
+    A course that cannot be loaded (`the course of an item cannot be loaded`) fails every `courseOf` call on
+    the `StockReadings` port, inside a collection or not, so the service cannot answer the course
+    (`UnloadableStockCourse` installs it).
+  - The steps of a stock's course (`StockCourseSteps`) work through the stock page:
+    - `CourseOpening` opens the stock page only where the browser is not on it yet, so an open course
+      stays open;
+    - it clicks the button „Verlauf von <item>“ of the table the step names and fails unless exactly one
+      stands there;
+    - it waits until the course shows no loading panel;
+    - `read-stock-course.js` reads each course on the page for the `Then` steps: its table, heading, text,
+      readings and the row above it.
   - `ServiceLog`: every line the service writes through its `Logger` port, recorded by
     `RecordedLog` (a `BeanCreatedEventListener` wrapping the port) before it reaches SLF4J. "The
     service's log" in a scenario is this record; the framework's own logging is not in it. A

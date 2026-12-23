@@ -226,6 +226,35 @@ Five top-level folders under `frontend/src/`:
       no figures), not a load failure.
     - A failed reading newer than the newest reading's start, or with no reading kept, is named
       above the stock as "Der Bestand konnte am … nicht gelesen werden."
+    - The name of an item, in a storage's table and under „Nachkaufen“, is a button
+      (`app/StockCourse.tsx`):
+      - its text is the item's name, unchanged;
+      - its accessible name is „Verlauf von <item with quality and variant>“;
+      - its `aria-expanded` tells whether the item's course is open.
+    - The button opens the item's course in a row of its own right under the item's row, across
+      all its columns (four in a storage, five under „Nachkaufen“), test id `stock-course`:
+      - the heading „Verlauf: <item with quality and variant>“ (`stock-course-heading`);
+      - a button „Verlauf schließen“ (`stock-course-close`);
+      - under them the list of the readings.
+    - Only one course is open over the whole page, whichever table:
+      - opening another closes the first;
+      - an item with a row in several tables shows its course only under the row it was opened
+        from;
+      - the item's button closes it too.
+    - After the close button closed the course, the keyboard focus is on the item's button.
+    - The course asks `stockCourse` once when it opens, with the item of its row (name, quality and
+      variant, each `null` where the item has none).
+    - The list (`stock-course-readings`, one `stock-course-reading` row per reading) has the columns
+      „Zeitpunkt“, „Stadtlager“ and „Gildenlager“, the readings in the order served, newest first,
+      the moments by `formatTimestamp` and the quantities by `formatCount`.
+    - Loading, a failure and an ended login show inside the course as on every page that loads data
+      (the six outcomes below):
+      - a failure shows neither list nor chart and leaves the stock on the page;
+      - an ended login leads to the login page as everywhere.
+    - A course that failed to load is asked for again where it is opened again.
+    - An answer that comes late for a course closed or replaced meanwhile shows nothing: neither the
+      page nor the course now open holds it.
+    - The course words nothing of a failed reading; the notice above the stock is the page's own.
   - `/thresholds` is the page "Schwellen" (`app/ThresholdsView.tsx`), where a trader and the admin
     set the restock thresholds of the items the service offers:
     - It reads `GET /api/v1/thresholds`.
@@ -755,7 +784,7 @@ service's only read surface.
 | `PUT /api/v1/thresholds` | Behind the same roles: `{item, quality, variant, threshold}`, `threshold` a whole number from 1 to 1,000,000 or `null` to remove; **204**, or a **400** with `{"refusal": "not-a-threshold"}` or `{"refusal": "item-not-offered"}` (shape: build-run-deploy.md, "HTTP endpoints"). |
 | `GET /api/v1/stock` | Behind any login: `{readAt, gildenkasse, holdings}`, `holdings` `[{storage, item, quality, variant, category, quantity, shown}]`; `category` is the heading the game lists the item under, left out for a holding of a reading kept before the service read categories, `shown` whether the stock page shows the holding, always `true` or `false` and for a reading asked for by `at` too; `holdingFrom` in `api/wire.ts` reads both, a missing or non-boolean `shown` or a `category` that is no text is a malformed answer (shape: build-run-deploy.md, "HTTP endpoints"). |
 | `GET /api/v1/stock/warnings` | Behind any login: `{"warnings": [{item, quality, variant, quantity, threshold}]}`, the items of the newest stock under their restock threshold, `quantity` over both storages (shape: build-run-deploy.md, "HTTP endpoints"). |
-| `GET /api/v1/stock/course?item=&quality=&variant=` | Behind any login: `{"recentFrom": <instant>, "readings": [{readAt, stadtlager, gildenlager}]}`, every kept reading of one item newest first, `quality` and `variant` sent only for an item that has them and the name encoded as a query value (an umlaut, a space, `+1` as `%2B1`), `recentFrom` the instant from which a reading counts as recent; a bare 404 where no kept reading holds the item and a bare 400 for an `item` that is missing or empty or a `quality` that is no whole number (shape: build-run-deploy.md, "HTTP endpoints"). `httpProtocolApi.stockCourse` reads it; a missing or unreadable instant, a quantity that is no whole number of at least 0 and an empty `readings` are a malformed answer, a 401 is the ended login, a 404 and every other failure the failed request; `domain/stockCourse.ts`'s `readingsOfPeriod` gives the readings of the recent period (a reading exactly at `recentFrom` included) or of all, in the served order. |
+| `GET /api/v1/stock/course?item=&quality=&variant=` | Behind any login: `{"recentFrom": <instant>, "readings": [{readAt, stadtlager, gildenlager}]}`, every kept reading of one item newest first, `quality` and `variant` sent only for an item that has them and the name encoded as a query value (an umlaut, a space, `+1` as `%2B1`), `recentFrom` the instant from which a reading counts as recent; a bare 404 where no kept reading holds the item and a bare 400 for an `item` that is missing or empty or a `quality` that is no whole number (shape: build-run-deploy.md, "HTTP endpoints"). `httpProtocolApi.stockCourse` reads it for the item a stock page row holds; a missing or unreadable instant, a quantity that is no whole number of at least 0 and an empty `readings` are a malformed answer, a 401 is the ended login, a 404 and every other failure the failed request; `domain/stockCourse.ts`'s `readingsOfPeriod` gives the readings of the recent period (a reading exactly at `recentFrom` included) or of all, in the served order. |
 | `GET /api/v1/admin/usage` | Behind the admin role like the status; its shape is in build-run-deploy.md, "HTTP endpoints". The API's `adminUsage` asks for it and `usageFrom` in `api/usageWire.ts` reads it into `Usage`. |
 | `POST /api/v1/admin/collection` | Starts a collection by hand, behind the admin role (`startCollection`): 202 accepted; 409 with `{"refusal": "running"}` or `{"refusal": "too-early"}` is thrown as the collection-refused error with that reason (a 409 naming another reason or no JSON is a malformed answer); 401 and 403 as everywhere. Shape in build-run-deploy.md, "HTTP endpoints". |
 | `GET /api/v1/admin/status` | Behind a login with the admin role (a member's login is answered 403, which the admin page shows as „Diese Seite ist dem Admin vorbehalten.“): `lastUpdated`, `lastSuccessfulScrape`, `lastScrapeFailure`, `lastSuccessfulRecompute`, `lastRecomputeFailure`, `lastStockReadingFailure`, `unknownItemNames`, `failedAvatarNames`, `roundTrips`, `roundTripAbstentions`, `collectionRunningSince`, `nextCollectionFrom` (the last two are described in [build-run-deploy.md](build-run-deploy.md), "HTTP endpoints"), every key always rendered (the two round-trip arrays as `[]` rather than `null` when empty). The operator-facing facts; see below. |

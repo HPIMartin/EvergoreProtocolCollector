@@ -1,9 +1,25 @@
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import type { ProtocolApi } from '../api'
-import { RequestFailed } from '../api'
-import type { RestockWarning, Stock, StockHolding, StockPage } from '../domain'
+import { RequestFailed, Unauthorized } from '../api'
+import type {
+  CourseReading,
+  RestockWarning,
+  Stock,
+  StockCourse,
+  StockHolding,
+  StockItem,
+  StockPage,
+} from '../domain'
+import { loginAddressFor } from '../domain'
 import { LOAD_FAILED_MESSAGE } from '../ui'
 
 import { LoginNavigation } from './LoginRequired.tsx'
@@ -592,6 +608,604 @@ describe('StockView', () => {
 
     expect(screen.getByTestId('status-panel').textContent).toBe(
       LOAD_FAILED_MESSAGE,
+    )
+  })
+})
+
+type PageToShow = Omit<StockPage, 'warnings'> & {
+  readonly warnings?: readonly RestockWarning[]
+}
+
+interface Courses {
+  readonly asked: StockItem[]
+  readonly navigated: string[]
+}
+
+function reading(
+  readAt: string,
+  stadtlager: number,
+  gildenlager: number,
+): CourseReading {
+  return { readAt: new Date(readAt), stadtlager, gildenlager }
+}
+
+function courseOf(...readings: readonly CourseReading[]): StockCourse {
+  return { recentFrom: new Date('2026-01-01T00:00:00Z'), readings }
+}
+
+const TWO_READINGS = courseOf(
+  reading('2026-01-03T04:00:00Z', 1200, 500),
+  reading('2026-01-01T04:00:00Z', 1500, 0),
+)
+
+async function showingCourses(
+  page: PageToShow,
+  answer: (item: StockItem) => Promise<StockCourse>,
+): Promise<Courses> {
+  const courses: Courses = { asked: [], navigated: [] }
+  const served: StockPage = { warnings: [], ...page }
+  const api: ProtocolApi = {
+    ...apiServing(() => Promise.resolve(served)),
+    stockCourse: (item) => {
+      courses.asked.push(item)
+
+      return answer(item)
+    },
+  }
+  render(
+    <LoginNavigation value={(target) => courses.navigated.push(target)}>
+      <StockView api={api} />
+    </LoginNavigation>,
+  )
+  await act(async () => undefined)
+
+  return courses
+}
+
+async function showingTheCourse(
+  page: PageToShow,
+  course: StockCourse = TWO_READINGS,
+): Promise<Courses> {
+  return showingCourses(page, () => Promise.resolve(course))
+}
+
+function openerIn(place: string, label: string): HTMLElement | null {
+  return within(screen.getByTestId(place)).queryByRole('button', {
+    name: `Verlauf von ${label}`,
+  })
+}
+
+function expandedOf(place: string, label: string): string | null | undefined {
+  return openerIn(place, label)?.getAttribute('aria-expanded')
+}
+
+async function pressTheItem(place: string, label: string): Promise<void> {
+  const opener = openerIn(place, label)
+  expect(opener, `the button of ${label} in ${place}`).not.toBeNull()
+  if (opener !== null) {
+    fireEvent.click(opener)
+    await act(async () => undefined)
+  }
+}
+
+async function openCourse(place: string, label: string): Promise<void> {
+  await pressTheItem(place, label)
+  const expanded = expandedOf(place, label)
+  expect(expanded, `the course of ${label} in ${place} is open`).toBe('true')
+}
+
+function theCourse(): HTMLElement | null {
+  return screen.queryByTestId('stock-course')
+}
+
+function headingOfTheCourse(): string | null | undefined {
+  return screen.queryByTestId('stock-course-heading')?.textContent
+}
+
+async function closeTheCourse(): Promise<void> {
+  const course = theCourse()
+  expect(course, 'the open course').not.toBeNull()
+  const close =
+    course === null
+      ? null
+      : within(course).queryByRole('button', { name: 'Verlauf schließen' })
+  expect(close, 'the close button of the open course').not.toBeNull()
+  if (close !== null) {
+    fireEvent.click(close)
+    await act(async () => undefined)
+  }
+}
+
+function readingsOfTheCourse(): string[][] {
+  const course = theCourse()
+  expect(course, 'the open course').not.toBeNull()
+
+  return course === null
+    ? []
+    : within(course)
+        .queryAllByTestId('stock-course-reading')
+        .map((row) => [...row.children].map((cell) => cell.textContent))
+}
+
+function deferred<T>(): {
+  readonly promise: Promise<T>
+  readonly resolve: (value: T) => void
+} {
+  let resolve: (value: T) => void = () => undefined
+  const promise = new Promise<T>((done) => {
+    resolve = done
+  })
+
+  return { promise, resolve }
+}
+
+describe('StockView, the course of an item', () => {
+  it('offers the name of an item in a storage as a button that is not expanded, with the text unchanged', async () => {
+    await shown({
+      stock: stockOf([holding('Zwirn', 50)], []),
+      lastFailure: null,
+    })
+
+    const opener = openerIn('stadtlager', 'Zwirn')
+    const text = opener?.textContent
+    const expanded = expandedOf('stadtlager', 'Zwirn')
+
+    expect(opener).not.toBeNull()
+    expect(text).toBe('Zwirn')
+    expect(expanded).toBe('false')
+  })
+
+  it('offers the name of an item under "Nachkaufen" as a button too', async () => {
+    await shown({
+      stock: stockOf([], []),
+      lastFailure: null,
+      warnings: [warning('Zwirn', 50, 100)],
+    })
+
+    const opener = openerIn('warnings', 'Zwirn')
+    const text = opener?.textContent
+    const expanded = expandedOf('warnings', 'Zwirn')
+
+    expect(opener).not.toBeNull()
+    expect(text).toBe('Zwirn')
+    expect(expanded).toBe('false')
+  })
+
+  it.each([
+    ['an item with neither', holding('Zwirn', 1), 'Zwirn'],
+    [
+      'an item with a quality and a variant',
+      holding('Kurzschwert', 1, 100, '+1'),
+      'Kurzschwert 100 +1',
+    ],
+    ['an item with a quality', holding('Kurzschwert', 1, 80), 'Kurzschwert 80'],
+    [
+      'an item with a variant',
+      holding('Kurzschwert', 1, null, '+1'),
+      'Kurzschwert +1',
+    ],
+  ])(
+    'names the button of %s in German with the item, its quality and its variant',
+    async (_, held, label) => {
+      await shown({
+        stock: stockOf([held], []),
+        lastFailure: null,
+      })
+
+      const opener = openerIn('stadtlager', label)
+
+      expect(opener).not.toBeNull()
+    },
+  )
+
+  it.each([
+    ['an item with neither', holding('Zwirn', 1), 'Zwirn', null, null],
+    [
+      'an item with a quality and a variant',
+      holding('Kurzschwert', 1, 100, '+1'),
+      'Kurzschwert 100 +1',
+      100,
+      '+1',
+    ],
+    [
+      'an item with a quality only',
+      holding('Kurzschwert', 1, 80),
+      'Kurzschwert 80',
+      80,
+      null,
+    ],
+  ])(
+    'asks the service once for the course of the item of the row, %s',
+    async (_, held, label, quality, variant) => {
+      const courses = await showingTheCourse({
+        stock: stockOf([held], []),
+        lastFailure: null,
+      })
+
+      await openCourse('stadtlager', label)
+
+      expect(courses.asked).toStrictEqual([
+        { item: held.item, quality, variant },
+      ])
+    },
+  )
+
+  it('asks the service for the course of an item of "Nachkaufen" by the item of its row', async () => {
+    const courses = await showingTheCourse({
+      stock: stockOf([], []),
+      lastFailure: null,
+      warnings: [warning('Kurzschwert', 2, 3, 100, '+1')],
+    })
+
+    await openCourse('warnings', 'Kurzschwert 100 +1')
+
+    expect(courses.asked).toStrictEqual([
+      { item: 'Kurzschwert', quality: 100, variant: '+1' },
+    ])
+  })
+
+  it('heads the open course "Verlauf:" with the item, its quality and its variant', async () => {
+    await showingTheCourse({
+      stock: stockOf([holding('Kurzschwert', 2, 100, '+1')], []),
+      lastFailure: null,
+    })
+
+    await openCourse('stadtlager', 'Kurzschwert 100 +1')
+    const heading = headingOfTheCourse()
+
+    expect(heading).toBe('Verlauf: Kurzschwert 100 +1')
+  })
+
+  it('marks the button of the open course as expanded and no other', async () => {
+    await showingTheCourse({
+      stock: stockOf([holding('Zwirn', 50), holding('Salz', 30)], []),
+      lastFailure: null,
+    })
+
+    await openCourse('stadtlager', 'Zwirn')
+    const opened = expandedOf('stadtlager', 'Zwirn')
+    const other = expandedOf('stadtlager', 'Salz')
+
+    expect(opened).toBe('true')
+    expect(other).toBe('false')
+  })
+
+  it('stands the course in a row of its own right under the row it was opened from, across the four columns of a storage', async () => {
+    await showingTheCourse({
+      stock: stockOf([holding('Zwirn', 50), holding('Salz', 30)], []),
+      lastFailure: null,
+    })
+
+    await openCourse('stadtlager', 'Zwirn')
+
+    const itemRow = openerIn('stadtlager', 'Zwirn')?.closest('tr')
+    const courseRow = theCourse()
+    const span = courseRow?.querySelector('td')?.getAttribute('colspan')
+
+    expect(courseRow?.tagName).toBe('TR')
+    expect(itemRow?.nextElementSibling).toBe(courseRow)
+    expect(courseRow?.children).toHaveLength(1)
+    expect(span).toBe('4')
+  })
+
+  it('stands the course under a row of "Nachkaufen" across its five columns', async () => {
+    await showingTheCourse({
+      stock: stockOf([], []),
+      lastFailure: null,
+      warnings: [warning('Zwirn', 50, 100), warning('Salz', 5, 9)],
+    })
+
+    await openCourse('warnings', 'Zwirn')
+
+    const itemRow = openerIn('warnings', 'Zwirn')?.closest('tr')
+    const courseRow = theCourse()
+    const span = courseRow?.querySelector('td')?.getAttribute('colspan')
+
+    expect(itemRow?.nextElementSibling).toBe(courseRow)
+    expect(span).toBe('5')
+  })
+
+  it('lists the readings under "Zeitpunkt", "Stadtlager" and "Gildenlager", in the served order, with Berlin moments and grouped quantities', async () => {
+    await showingTheCourse(
+      { stock: stockOf([holding('Zwirn', 50)], []), lastFailure: null },
+      courseOf(
+        reading('2026-01-03T04:00:00Z', 1200, 500),
+        reading('2026-01-02T04:00:00Z', 1000, 500),
+        reading('2026-01-01T04:00:00Z', 1500, 0),
+      ),
+    )
+
+    await openCourse('stadtlager', 'Zwirn')
+
+    const headers = within(screen.getByTestId('stock-course'))
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent)
+    const readings = readingsOfTheCourse()
+
+    expect(headers).toStrictEqual(['Zeitpunkt', 'Stadtlager', 'Gildenlager'])
+    expect(readings).toStrictEqual([
+      ['03.01.2026 05:00', '1.200', '500'],
+      ['02.01.2026 05:00', '1.000', '500'],
+      ['01.01.2026 05:00', '1.500', '0'],
+    ])
+  })
+
+  it('shows the rows of the stock beside the open course unchanged', async () => {
+    await showingTheCourse({
+      stock: stockOf([holding('Zwirn', 50), holding('Salz', 30)], []),
+      lastFailure: null,
+    })
+
+    await openCourse('stadtlager', 'Zwirn')
+    const rows = rowsOf('stadtlager')
+
+    expect(rows).toStrictEqual([
+      ['Zwirn', '', '', '50'],
+      ['Salz', '', '', '30'],
+    ])
+  })
+
+  it('closes the course with a button of its own', async () => {
+    await showingTheCourse({
+      stock: stockOf([holding('Zwirn', 50)], []),
+      lastFailure: null,
+    })
+    await openCourse('stadtlager', 'Zwirn')
+
+    await closeTheCourse()
+    const course = theCourse()
+    const expanded = expandedOf('stadtlager', 'Zwirn')
+
+    expect(course).toBeNull()
+    expect(expanded).toBe('false')
+  })
+
+  it('closes the course with the button of its item', async () => {
+    await showingTheCourse({
+      stock: stockOf([holding('Zwirn', 50)], []),
+      lastFailure: null,
+    })
+    await openCourse('stadtlager', 'Zwirn')
+
+    await pressTheItem('stadtlager', 'Zwirn')
+    const course = theCourse()
+    const expanded = expandedOf('stadtlager', 'Zwirn')
+
+    expect(course).toBeNull()
+    expect(expanded).toBe('false')
+  })
+
+  it('puts the keyboard focus on the button of the item after the close button closed the course', async () => {
+    await showingTheCourse({
+      stock: stockOf([holding('Zwirn', 50)], []),
+      lastFailure: null,
+    })
+    await openCourse('stadtlager', 'Zwirn')
+
+    await closeTheCourse()
+    const focused = document.activeElement
+    const opener = openerIn('stadtlager', 'Zwirn')
+
+    expect(opener).not.toBeNull()
+    expect(focused).toBe(opener)
+  })
+
+  it('shows one course at a time over the page: opening another closes the first, in another table too', async () => {
+    await showingTheCourse({
+      stock: stockOf([holding('Zwirn', 50)], [holding('Salz', 30)]),
+      lastFailure: null,
+    })
+    await openCourse('stadtlager', 'Zwirn')
+
+    await openCourse('gildenlager', 'Salz')
+    const courses = screen.queryAllByTestId('stock-course')
+    const heading = headingOfTheCourse()
+    const first = expandedOf('stadtlager', 'Zwirn')
+    const second = expandedOf('gildenlager', 'Salz')
+
+    expect(courses).toHaveLength(1)
+    expect(heading).toBe('Verlauf: Salz')
+    expect(first).toBe('false')
+    expect(second).toBe('true')
+  })
+
+  it('shows the course of an item with a row in several tables only under the row it was opened from', async () => {
+    await showingTheCourse({
+      stock: stockOf([holding('Zwirn', 50)], [holding('Zwirn', 20)]),
+      lastFailure: null,
+      warnings: [warning('Zwirn', 70, 100)],
+    })
+
+    await openCourse('gildenlager', 'Zwirn')
+    const where = screen
+      .queryAllByTestId('stock-course')
+      .map((course) => course.closest('table')?.getAttribute('data-testid'))
+    const stadtlager = expandedOf('stadtlager', 'Zwirn')
+    const warnings = expandedOf('warnings', 'Zwirn')
+
+    expect(where).toStrictEqual(['gildenlager'])
+    expect(stadtlager).toBe('false')
+    expect(warnings).toBe('false')
+  })
+
+  it('shows the course of an item opened from "Nachkaufen" under that row, though a storage holds the item too', async () => {
+    await showingTheCourse({
+      stock: stockOf([holding('Zwirn', 50)], []),
+      lastFailure: null,
+      warnings: [warning('Zwirn', 50, 100)],
+    })
+
+    await openCourse('warnings', 'Zwirn')
+    const where = screen
+      .queryAllByTestId('stock-course')
+      .map((course) => course.closest('table')?.getAttribute('data-testid'))
+    const stadtlager = expandedOf('stadtlager', 'Zwirn')
+    const warnings = expandedOf('warnings', 'Zwirn')
+
+    expect(where).toStrictEqual(['warnings'])
+    expect(stadtlager).toBe('false')
+    expect(warnings).toBe('true')
+  })
+
+  it.each([['Kurzschwert 100'], ['Kurzschwert 80'], ['Kurzschwert 100 +1']])(
+    'opens the course of %s alone among rows of one name that differ in quality or variant',
+    async (label) => {
+      const labels = ['Kurzschwert 100', 'Kurzschwert 80', 'Kurzschwert 100 +1']
+      await showingTheCourse({
+        stock: stockOf(
+          [
+            holding('Kurzschwert', 1, 100),
+            holding('Kurzschwert', 2, 80),
+            holding('Kurzschwert', 3, 100, '+1'),
+          ],
+          [],
+        ),
+        lastFailure: null,
+      })
+
+      await openCourse('stadtlager', label)
+      const courses = screen.queryAllByTestId('stock-course')
+      const heading = headingOfTheCourse()
+      const expanded = labels.map((other) => expandedOf('stadtlager', other))
+
+      expect(courses).toHaveLength(1)
+      expect(heading).toBe(`Verlauf: ${label}`)
+      expect(expanded).toStrictEqual(
+        labels.map((other) => String(other === label)),
+      )
+    },
+  )
+
+  it('asks the service again for a course that could not be loaded, where it is opened again', async () => {
+    const answers = [
+      () => Promise.reject(new RequestFailed(500)),
+      () => Promise.resolve(TWO_READINGS),
+    ]
+    const courses = await showingCourses(
+      { stock: stockOf([holding('Zwirn', 50)], []), lastFailure: null },
+      () => answers.shift()?.() ?? Promise.reject(new Error()),
+    )
+    await openCourse('stadtlager', 'Zwirn')
+    await pressTheItem('stadtlager', 'Zwirn')
+
+    await openCourse('stadtlager', 'Zwirn')
+    const readings = readingsOfTheCourse()
+
+    expect(readings).toHaveLength(2)
+    expect(courses.asked).toHaveLength(2)
+  })
+
+  it('shows that the course is loading, inside the course', async () => {
+    const pending = deferred<StockCourse>()
+    await showingCourses(
+      { stock: stockOf([holding('Zwirn', 50)], []), lastFailure: null },
+      () => pending.promise,
+    )
+
+    await openCourse('stadtlager', 'Zwirn')
+    const text = theCourse()?.textContent
+
+    expect(text).toContain('Wird geladen…')
+  })
+
+  it('says the course could not be loaded, with neither list nor chart, and leaves the stock on the page', async () => {
+    await showingCourses(
+      { stock: stockOf([holding('Zwirn', 50)], []), lastFailure: null },
+      () => Promise.reject(new RequestFailed(500)),
+    )
+
+    await openCourse('stadtlager', 'Zwirn')
+    const text = theCourse()?.textContent
+    const list = screen.queryByTestId('stock-course-readings')
+    const readings = screen.queryAllByTestId('stock-course-reading')
+    const chart = screen.queryByTestId('course-chart')
+    const rows = rowsOf('stadtlager')
+
+    expect(text).toContain(LOAD_FAILED_MESSAGE)
+    expect(list).toBeNull()
+    expect(readings).toStrictEqual([])
+    expect(chart).toBeNull()
+    expect(rows).toStrictEqual([['Zwirn', '', '', '50']])
+  })
+
+  it('leads to the login page where the login ended while the course loads', async () => {
+    const courses = await showingCourses(
+      { stock: stockOf([holding('Zwirn', 50)], []), lastFailure: null },
+      () => Promise.reject(new Unauthorized()),
+    )
+
+    await openCourse('stadtlager', 'Zwirn')
+    const wanted = loginAddressFor(
+      window.location.pathname + window.location.search,
+    )
+
+    expect(courses.navigated).toStrictEqual([wanted])
+  })
+
+  it('shows nothing of a late answer for a course closed meanwhile', async () => {
+    const late = deferred<StockCourse>()
+    await showingCourses(
+      { stock: stockOf([holding('Zwirn', 50)], []), lastFailure: null },
+      () => late.promise,
+    )
+    await openCourse('stadtlager', 'Zwirn')
+    await pressTheItem('stadtlager', 'Zwirn')
+
+    await act(async () => {
+      late.resolve(TWO_READINGS)
+    })
+    const course = theCourse()
+    const list = screen.queryByTestId('stock-course-readings')
+    const text = content()
+
+    expect(course).toBeNull()
+    expect(list).toBeNull()
+    expect(text).not.toContain('1.500')
+  })
+
+  it('shows nothing of a late answer for a course replaced meanwhile', async () => {
+    const first = deferred<StockCourse>()
+    const second = deferred<StockCourse>()
+    const answers = new Map([
+      ['Zwirn', first],
+      ['Salz', second],
+    ])
+    await showingCourses(
+      {
+        stock: stockOf([holding('Zwirn', 50), holding('Salz', 30)], []),
+        lastFailure: null,
+      },
+      (item) => answers.get(item.item)?.promise ?? Promise.reject(new Error()),
+    )
+    await openCourse('stadtlager', 'Zwirn')
+    await openCourse('stadtlager', 'Salz')
+
+    await act(async () => {
+      second.resolve(courseOf(reading('2026-01-02T04:00:00Z', 7, 8)))
+      first.resolve(TWO_READINGS)
+    })
+    const readings = readingsOfTheCourse()
+    const courses = screen.queryAllByTestId('stock-course')
+    const text = content()
+
+    expect(readings).toStrictEqual([['02.01.2026 05:00', '7', '8']])
+    expect(courses).toHaveLength(1)
+    expect(text).not.toContain('1.500')
+  })
+
+  it('words nothing of a failed reading in the course, which the notice above the stock keeps', async () => {
+    await showingTheCourse({
+      stock: stockOf([holding('Zwirn', 50)], []),
+      lastFailure: new Date('2026-01-04T04:00:00Z'),
+    })
+
+    await openCourse('stadtlager', 'Zwirn')
+    const inTheCourse = theCourse()?.textContent
+    const onThePage = content()
+
+    expect(inTheCourse).not.toContain('nicht gelesen werden')
+    expect(onThePage).toContain(
+      'Der Bestand konnte am 04.01.2026 05:00 nicht gelesen werden.',
     )
   })
 })
