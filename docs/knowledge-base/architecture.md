@@ -113,7 +113,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   last run reached, see the pipeline above) · `application/CreateAccounts` (the account step of the
   pipeline) · `application/{LogIn,ChooseNewPassword,AdminKey}` (a login by name and password, its
   second step after a reset, and the console's admin key, below). Plain objects, wired in `ApplicationFactory`.
-- **Extraction pipeline:** `helper/selenium/{Browser,Driver,FileLoader,BrowserProcess}` ·
+- **Extraction pipeline:** `helper/selenium/{Browser,Driver,FileLoader,InstalledGeckoDriver,BrowserProcess}` ·
   `dataExtraction/website/SeleniumPageSource` (Selenium adapter: pagination; reads through the session
   handed to `load` and never closes it, signs in nowhere, and fails the scrape where none is handed in
   or the one handed in is unusable; implements `PageSource`) ·
@@ -133,6 +133,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     - the ask navigates the held browser and costs one `bank_guild` request;
     - it never meets another reader of the held session: `Collections` lets one collection run at a time, by the running state `beginDaily` and `beginByHand` take under its monitor and `end` clears, and `GuildCollection.run` reads the protocols and then the stock one after the other on its thread.
   - `SeleniumGameSession.close()` fails where the browser's process still runs after the quit (`BrowserProcess`), and its callers log that failure.
+    - Why: the `quit()` of Selenium 4.35.0 returns without a failure when the browser or its driver hangs, and leaves the browser running.
   - `dataExtraction/website/SeleniumStockPageSource`, the Selenium adapter of the stock reading:
     - implements `StockPageSource`: `StockPages`, the page texts of the Stadtlager, the Gildenlager and the guild bank, page by page through a `GameSession`;
     - reads through the session handed to it (`GuildStockReading` hands in the one the `GameSessionHolder` holds);

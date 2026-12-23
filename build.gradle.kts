@@ -26,7 +26,7 @@ dependencies {
 	implementation("io.micronaut:micronaut-http-server-netty")
 	implementation("io.micronaut:micronaut-jackson-databind")
 	implementation("jakarta.annotation:jakarta.annotation-api")
-	implementation("org.seleniumhq.selenium:selenium-java:4.7.2")
+	implementation("org.seleniumhq.selenium:selenium-java:4.35.0")
 	implementation("com.j256.ormlite:ormlite-jdbc:6.1")
 	implementation("org.xerial:sqlite-jdbc:3.41.2.2")
 	implementation("org.flywaydb:flyway-core:11.20.3")
@@ -111,6 +111,7 @@ tasks.withType<Test> {
 
 	val browserProfiles = layout.buildDirectory.dir("tmp/browsers")
 	environment("TMPDIR", browserProfiles.get().asFile.absolutePath)
+	systemProperty("SE_AVOID_STATS", "true")
 	doFirst { browserProfiles.get().asFile.mkdirs() }
 
 	// `ProductionSnapshotRecomputeCheck` is opt-in rather than disabled, so both properties have to
@@ -163,7 +164,6 @@ tasks.test {
 		failOnNoDiscoveredTests = false
 	}
 	providers.systemProperty("cucumber.features").orNull?.let { systemProperty("cucumber.features", it) }
-	systemProperty("otel.logs.exporter", "none")
 	listOf(
 		"EPC_ACCEPTANCE_GRID" to "acceptance.grid",
 		"EPC_ACCEPTANCE_BROWSER" to "acceptance.browser",

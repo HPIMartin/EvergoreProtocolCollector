@@ -17,7 +17,7 @@ import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
 import static dev.schoenberg.evergore.protocolParser.helper.exceptionWrapper.ExceptionWrapper.silentThrow;
 import static java.lang.System.setProperty;
 import static java.nio.file.Files.createTempFile;
-import static org.openqa.selenium.firefox.FirefoxDriver.SystemProperty.BROWSER_LOGFILE;
+import static org.openqa.selenium.firefox.GeckoDriverService.GECKO_DRIVER_LOG_PROPERTY;
 
 public enum Browser {
 	FIREFOX("gecko", Browser::firefox, true),
@@ -60,7 +60,7 @@ public enum Browser {
 
 	private static WebDriver firefox(Configuration config) {
 		FirefoxOptions options = new FirefoxOptions();
-		setProperty(BROWSER_LOGFILE, getTempFilePath());
+		setProperty(GECKO_DRIVER_LOG_PROPERTY, getTempFilePath());
 		return new FirefoxDriver(options);
 	}
 
@@ -83,7 +83,7 @@ public enum Browser {
 		options.addArguments("--lang=de");
 		options.addArguments("--headless");
 		options.addPreference("intl.accept_languages", "de");
-		return new FirefoxDriver(options);
+		return new FirefoxDriver(InstalledGeckoDriver.writingTo(System.err), options);
 	}
 
 	private static String getTempFilePath() {

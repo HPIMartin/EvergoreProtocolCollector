@@ -25,7 +25,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noCodeUnits;
 class AcceptanceBrowserStartTest {
 	private static final DescribedPredicate<JavaCodeUnit> THE_SHARED_DRIVER_SERVICE = describe("BrowserChoice.geckoDriver",
 			unit -> unit.getOwner().isEquivalentTo(BrowserChoice.class) && unit.getName().equals("geckoDriver"));
-	private static final String WHY = "the default driver service runs Selenium Manager on every start, and parallel first starts of Selenium 4.7.2 run its binary half-written";
+	private static final String WHY = "the default driver service runs Selenium Manager on every start";
 
 	@ArchTest
 	static final ArchRule noAcceptanceBrowserStartsOnTheDefaultDriverService = noClasses()
