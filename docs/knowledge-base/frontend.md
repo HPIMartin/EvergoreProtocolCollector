@@ -168,8 +168,8 @@ Five top-level folders under `frontend/src/`:
     ring) drawn after it, so both stay visible where the lines lie on each other (the circle's rim
     shows round the square); lines 2px, round caps.
   - One `Mark` component draws both shapes for the points and for the legend.
-  - The sizes are fixed, chosen for about 31 nightly readings: at 390px about 9px lie between
-    two nights, and neighbours stay single marks; no resize listener.
+  - The sizes are fixed, chosen for the page's default view of about 31 nightly readings: at 390px
+    about 9px lie between two nights, and neighbours stay single marks; no resize listener.
   - Colours are the tokens `--color-course-stadtlager` and `--color-course-gildenlager`, used only here;
     every text is in the text tokens.
   - Text: the legend, "0" and the highest quantity (`formatCount`; only "0" where all is 0), the first
@@ -249,9 +249,18 @@ Five top-level folders under `frontend/src/`:
       „Zeitpunkt“, „Stadtlager“ and „Gildenlager“, the readings in the order served, newest first,
       the moments by `formatTimestamp` and the quantities by `formatCount`.
     - Above the list the course draws the course chart (a primitive, above) of the same readings
-      where it holds two readings or more.
-    - A course of a single reading says „In diesem Zeitraum wurde der Bestand nur einmal gelesen.“
-      in the place of the chart, shows its list and draws no chart.
+      where the chosen period holds two readings or more.
+    - Where the chosen period holds a single reading the course says „In diesem Zeitraum wurde der
+      Bestand nur einmal gelesen.“ in the place of the chart, shows its list and draws no chart.
+    - Above the chart the option switch „Zeitraum“ (`switch-course-period`) offers „Letzte 30 Tage“
+      and „Alles“:
+      - the course opens on „Letzte 30 Tage“, the readings from `recentFrom` on (`readingsOfPeriod`);
+      - list, chart and its scale follow the switch together;
+      - the switch asks the service nothing again, since the one answer holds every reading;
+      - it stays offered where the last 30 days hold a single reading, and „Alles“ then lists all
+        readings and draws the chart.
+    - Each course opened anew starts on „Letzte 30 Tage“, the same item opened again and another
+      item opened over it.
     - Loading, a failure and an ended login show inside the course as on every page that loads data
       (the six outcomes below):
       - a failure shows neither list nor chart and leaves the stock on the page;

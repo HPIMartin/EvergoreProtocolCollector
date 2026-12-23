@@ -254,6 +254,10 @@ public final class MemberBrowser {
 		return read("read-course-chart.js", CourseChartReading.class);
 	}
 
+	public CourseChartLabels courseChartLabels() {
+		return read("read-course-chart-labels.js", CourseChartLabels.class);
+	}
+
 	public CourseOpening courseOpening() {
 		return courseOpening;
 	}

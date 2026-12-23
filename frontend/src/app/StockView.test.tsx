@@ -1290,3 +1290,258 @@ describe('StockView, the chart of a course', () => {
     expect(text).not.toContain(ONCE_READ)
   })
 })
+
+const OLD_READINGS = {
+  recentFrom: new Date('2026-01-01T04:00:00Z'),
+  readings: [
+    reading('2026-01-31T04:00:00Z', 1500, 50),
+    reading('2026-01-15T04:00:00Z', 1500, 50),
+    reading('2026-01-01T04:00:00Z', 1000, 50),
+    reading('2026-01-01T03:59:00Z', 1000, 2000),
+  ],
+}
+
+const RECENT = ['31.01.2026 05:00', '15.01.2026 05:00', '01.01.2026 05:00']
+
+const ALL = [...RECENT, '01.01.2026 04:59']
+
+function momentsOfTheList(): string[] {
+  return readingsOfTheCourse().map((row) => row[0] ?? '')
+}
+
+function optionsOfThePeriod(): string[] {
+  const labels = theCourse()?.querySelectorAll(
+    '[data-testid=switch-course-period] label',
+  )
+
+  return [...(labels ?? [])].map((label) => label.textContent)
+}
+
+function chosenPeriod(): string[] {
+  const chosen = theCourse()?.querySelectorAll(
+    '[data-testid=switch-course-period] input:checked',
+  )
+
+  return [...(chosen ?? [])].map(
+    (input) => input.parentElement?.textContent ?? '',
+  )
+}
+
+function labelOfTheChart(testId: string): string | null | undefined {
+  return theCourse()?.querySelector(`[data-testid=${testId}]`)?.textContent
+}
+
+async function switchTheCourseTo(label: string): Promise<void> {
+  const course = theCourse()
+  expect(course, 'the open course').not.toBeNull()
+  const radio =
+    course === null
+      ? null
+      : within(course).queryByRole('radio', { name: label })
+  expect(radio, `the option ${label} of the open course`).not.toBeNull()
+  if (radio !== null) {
+    fireEvent.click(radio)
+    await act(async () => undefined)
+  }
+}
+
+async function showingTheOldReadings(): Promise<Courses> {
+  return showingTheCourse(
+    {
+      stock: stockOf([holding('Zwirn', 50), holding('Salz', 30)], []),
+      lastFailure: null,
+    },
+    OLD_READINGS,
+  )
+}
+
+describe('StockView, the period of a course', () => {
+  it('offers "Letzte 30 Tage" and "Alles" as the "Zeitraum" of the course, the first one chosen', async () => {
+    await showingTheOldReadings()
+
+    await openCourse('stadtlager', 'Zwirn')
+    const legend = theCourse()?.querySelector('legend')?.textContent
+    const options = optionsOfThePeriod()
+    const chosen = chosenPeriod()
+
+    expect(legend).toBe('Zeitraum')
+    expect(options).toStrictEqual(['Letzte 30 Tage', 'Alles'])
+    expect(chosen).toStrictEqual(['Letzte 30 Tage'])
+  })
+
+  it('stands the switch above the chart', async () => {
+    await showingTheOldReadings()
+
+    await openCourse('stadtlager', 'Zwirn')
+    const ids = [...(theCourse()?.querySelectorAll('[data-testid]') ?? [])].map(
+      (element) => element.getAttribute('data-testid'),
+    )
+    const period = ids.indexOf('switch-course-period')
+    const chart = ids.indexOf('course-chart')
+
+    expect(period).toBeGreaterThan(-1)
+    expect(chart).toBeGreaterThan(period)
+  })
+
+  it('opens on the last 30 days: the readings from the edge on, one exactly at the edge included and one a minute older left out', async () => {
+    await showingTheOldReadings()
+
+    await openCourse('stadtlager', 'Zwirn')
+    const moments = momentsOfTheList()
+
+    expect(moments).toStrictEqual(RECENT)
+  })
+
+  it('draws the chart of the last 30 days with the scale of those readings alone', async () => {
+    await showingTheOldReadings()
+
+    await openCourse('stadtlager', 'Zwirn')
+    const stadtlager = pointsOfTheChart('stadtlager')
+    const gildenlager = pointsOfTheChart('gildenlager')
+    const top = labelOfTheChart('course-chart-scale-top')
+    const first = labelOfTheChart('course-chart-moment-first')
+    const last = labelOfTheChart('course-chart-moment-last')
+
+    expect([stadtlager, gildenlager]).toStrictEqual([3, 3])
+    expect(top).toBe('1.500')
+    expect(first).toBe('01.01.2026 05:00')
+    expect(last).toBe('31.01.2026 05:00')
+  })
+
+  it('lists every reading after the switch to "Alles"', async () => {
+    await showingTheOldReadings()
+    await openCourse('stadtlager', 'Zwirn')
+
+    await switchTheCourseTo('Alles')
+    const moments = momentsOfTheList()
+
+    expect(moments).toStrictEqual(ALL)
+  })
+
+  it('draws every reading with the scale of all of them after the switch to "Alles"', async () => {
+    await showingTheOldReadings()
+    await openCourse('stadtlager', 'Zwirn')
+
+    await switchTheCourseTo('Alles')
+    const stadtlager = pointsOfTheChart('stadtlager')
+    const gildenlager = pointsOfTheChart('gildenlager')
+    const top = labelOfTheChart('course-chart-scale-top')
+    const first = labelOfTheChart('course-chart-moment-first')
+
+    expect([stadtlager, gildenlager]).toStrictEqual([4, 4])
+    expect(top).toBe('2.000')
+    expect(first).toBe('01.01.2026 04:59')
+  })
+
+  it('reads "Alles" as the chosen "Zeitraum" after the switch', async () => {
+    await showingTheOldReadings()
+    await openCourse('stadtlager', 'Zwirn')
+
+    await switchTheCourseTo('Alles')
+    const chosen = chosenPeriod()
+
+    expect(chosen).toStrictEqual(['Alles'])
+  })
+
+  it('shows list, chart and scale of the last 30 days again at the switch back to "Letzte 30 Tage"', async () => {
+    await showingTheOldReadings()
+    await openCourse('stadtlager', 'Zwirn')
+    await switchTheCourseTo('Alles')
+
+    await switchTheCourseTo('Letzte 30 Tage')
+    const moments = momentsOfTheList()
+    const points = pointsOfTheChart('stadtlager')
+    const top = labelOfTheChart('course-chart-scale-top')
+    const chosen = chosenPeriod()
+
+    expect(moments).toStrictEqual(RECENT)
+    expect(points).toBe(3)
+    expect(top).toBe('1.500')
+    expect(chosen).toStrictEqual(['Letzte 30 Tage'])
+  })
+
+  it('asks the service nothing again at a switch', async () => {
+    const courses = await showingTheOldReadings()
+    await openCourse('stadtlager', 'Zwirn')
+
+    await switchTheCourseTo('Alles')
+    await switchTheCourseTo('Letzte 30 Tage')
+
+    expect(courses.asked).toHaveLength(1)
+  })
+
+  it('opens the course of the same item again on the last 30 days after a switch to "Alles"', async () => {
+    await showingTheOldReadings()
+    await openCourse('stadtlager', 'Zwirn')
+    await switchTheCourseTo('Alles')
+    await pressTheItem('stadtlager', 'Zwirn')
+
+    await openCourse('stadtlager', 'Zwirn')
+    const chosen = chosenPeriod()
+    const moments = momentsOfTheList()
+
+    expect(chosen).toStrictEqual(['Letzte 30 Tage'])
+    expect(moments).toStrictEqual(RECENT)
+  })
+
+  it('opens another item\'s course on the last 30 days after a switch to "Alles"', async () => {
+    await showingTheOldReadings()
+    await openCourse('stadtlager', 'Zwirn')
+    await switchTheCourseTo('Alles')
+
+    await openCourse('stadtlager', 'Salz')
+    const chosen = chosenPeriod()
+    const moments = momentsOfTheList()
+
+    expect(chosen).toStrictEqual(['Letzte 30 Tage'])
+    expect(moments).toStrictEqual(RECENT)
+  })
+
+  describe('where the last 30 days hold a single reading and older ones are kept', () => {
+    const gone: StockCourse = {
+      recentFrom: new Date('2026-02-15T04:00:00Z'),
+      readings: [
+        reading('2026-02-15T04:00:00Z', 0, 0),
+        reading('2026-01-31T04:00:00Z', 0, 0),
+        reading('2026-01-01T04:00:00Z', 50, 0),
+      ],
+    }
+
+    it('still offers the switch and says the stock was read once', async () => {
+      await showingTheCourse(
+        { stock: stockOf([holding('Zwirn', 50)], []), lastFailure: null },
+        gone,
+      )
+
+      await openCourse('stadtlager', 'Zwirn')
+      const options = optionsOfThePeriod()
+      const text = theCourse()?.textContent
+      const moments = momentsOfTheList()
+
+      expect(options).toStrictEqual(['Letzte 30 Tage', 'Alles'])
+      expect(text).toContain(ONCE_READ)
+      expect(moments).toStrictEqual(['15.02.2026 05:00'])
+    })
+
+    it('lists all readings and draws the chart on "Alles", the sentence gone', async () => {
+      await showingTheCourse(
+        { stock: stockOf([holding('Zwirn', 50)], []), lastFailure: null },
+        gone,
+      )
+      await openCourse('stadtlager', 'Zwirn')
+
+      await switchTheCourseTo('Alles')
+      const moments = momentsOfTheList()
+      const points = pointsOfTheChart('stadtlager')
+      const text = theCourse()?.textContent
+
+      expect(moments).toStrictEqual([
+        '15.02.2026 05:00',
+        '31.01.2026 05:00',
+        '01.01.2026 05:00',
+      ])
+      expect(points).toBe(3)
+      expect(text).not.toContain(ONCE_READ)
+    })
+  })
+})

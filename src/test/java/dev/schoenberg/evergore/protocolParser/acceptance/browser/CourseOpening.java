@@ -11,6 +11,8 @@ public final class CourseOpening {
 	private static final String STOCK_PAGE = "/stock";
 	private static final String SETTLED = "(() => { const course = document.querySelector('[data-testid=stock-course]');"
 			+ " return course !== null && course.querySelector('[data-testid=status-panel][data-variant=loading]') === null })()";
+	private static final String CHOSEN = "[...document.querySelectorAll('[data-testid=stock-course] [data-testid=switch-course-period] input:checked')]"
+			+ ".some((input) => input.parentElement.textContent.trim() === arguments[0])";
 	private static final String CLOSED = "document.querySelector('[data-testid=stock-course]') === null";
 
 	private final MemberBrowser browser;
@@ -34,6 +36,13 @@ public final class CourseOpening {
 		assertThat(buttons).as("the buttons that close the open course").hasSize(1);
 		buttons.getFirst().click();
 		browser.awaitUntil(CLOSED);
+	}
+
+	public void switchTo(String option) {
+		List<WebElement> radios = browser.driver().findElements(By.xpath("//*[@data-testid='stock-course']//label[normalize-space(.)='" + option + "']/input"));
+		assertThat(radios).as("the options %s of the open course", option).hasSize(1);
+		radios.getFirst().click();
+		browser.awaitUntil(CHOSEN, option);
 	}
 
 	private boolean onTheStockPage() {

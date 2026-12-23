@@ -1,15 +1,27 @@
 import { useRef, useState } from 'react'
 
 import type { ProtocolApi } from '../api'
-import type { CourseReading, CourseStorage, StockItem } from '../domain'
-import { nameOfItem } from '../domain'
-import { CourseChart, formatCount, formatTimestamp } from '../ui'
+import type {
+  CoursePeriod,
+  CourseReading,
+  CourseStorage,
+  StockCourse,
+  StockItem,
+} from '../domain'
+import { nameOfItem, readingsOfPeriod } from '../domain'
+import { CourseChart, formatCount, formatTimestamp, OptionSwitch } from '../ui'
+import type { SwitchOption } from '../ui'
 
 import { LoadedView } from './LoadedView.tsx'
 import { requestKeyOf } from './requestKey.ts'
 import { useLoad } from './useLoad.ts'
 
 const READ_ONCE = 'In diesem Zeitraum wurde der Bestand nur einmal gelesen.'
+
+const PERIODS: readonly SwitchOption<CoursePeriod>[] = [
+  { value: 'recent', label: 'Letzte 30 Tage' },
+  { value: 'all', label: 'Alles' },
+]
 
 export type CoursePlace = CourseStorage | 'warnings'
 
@@ -127,20 +139,26 @@ function CourseRow({ item, courses, columns }: CourseRowProps) {
           </button>
         </div>
         <LoadedView load={load}>
-          {(course) => <CourseBody readings={course.readings} />}
+          {(course) => <CourseBody course={course} />}
         </LoadedView>
       </td>
     </tr>
   )
 }
 
-function CourseBody({
-  readings,
-}: {
-  readonly readings: readonly CourseReading[]
-}) {
+function CourseBody({ course }: { readonly course: StockCourse }) {
+  const [period, setPeriod] = useState<CoursePeriod>('recent')
+  const readings = readingsOfPeriod(course, period)
+
   return (
     <>
+      <OptionSwitch
+        legend="Zeitraum"
+        name="course-period"
+        onSelect={setPeriod}
+        options={PERIODS}
+        selected={period}
+      />
       {readings.length < 2 ? (
         <p>{READ_ONCE}</p>
       ) : (

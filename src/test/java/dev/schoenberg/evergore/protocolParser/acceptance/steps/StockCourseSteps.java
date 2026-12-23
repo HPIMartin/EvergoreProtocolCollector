@@ -96,6 +96,41 @@ public class StockCourseSteps {
 		browser.courseOpening().close();
 	}
 
+	@Given("the member has switched the course to {string}")
+	public void theMemberHasSwitchedTheCourseTo(String option) {
+		browser.courseOpening().switchTo(option);
+	}
+
+	@When("the member switches the course to {string}")
+	public void theMemberSwitchesTheCourseTo(String option) {
+		browser.courseOpening().switchTo(option);
+	}
+
+	@Then("the course offers {string} and {string} as its {string}")
+	public void theCourseOffersAsItsPeriod(String first, String second, String legend) {
+		OpenedCourse.Period period = theOnlyCourse().period();
+
+		assertThat(period).as("the switch of the open course").isNotNull();
+		assertThat(period.legend()).isEqualTo(legend);
+		assertThat(period.options()).containsExactly(first, second);
+	}
+
+	@Then("the course shows its {string} as {string}")
+	public void theCourseShowsItsPeriodAs(String legend, String option) {
+		OpenedCourse.Period period = theOnlyCourse().period();
+
+		assertThat(period).as("the switch of the open course").isNotNull();
+		assertThat(period.legend()).isEqualTo(legend);
+		assertThat(period.chosen()).containsExactly(option);
+	}
+
+	@Then("the course draws no chart")
+	public void theCourseDrawsNoChart() {
+		OpenedCourse course = theOnlyCourse();
+
+		assertThat(course.charted()).isFalse();
+	}
+
 	@Then("the course is headed {string}")
 	public void theCourseIsHeaded(String heading) {
 		OpenedCourse course = theOnlyCourse();

@@ -153,7 +153,6 @@ Feature: A stock's course over time
         | 02.01.2026 05:00 | 50         | 0           |
         | 01.01.2026 05:00 | 0          | 0           |
 
-    @wip
     Scenario: An item gone for more than 30 days still has a chart, with both lines at 0
       The guild last held "Zwirn" on 01.01., 45 days before the newest reading. A login lasts 7 days,
       so the admin logs in anew before opening the course.
@@ -194,7 +193,6 @@ Feature: A stock's course over time
         | 02.01.2026 05:00 | 40         | 0           |
         | 01.01.2026 05:00 | 50         | 20          |
 
-    @wip
     Scenario Outline: With a single reading <where>, the course says so and draws no chart
       Given the game's Stadtlager holds:
         | Kategorie         | Gegenstand | Qualität | Variante | Menge |
@@ -215,7 +213,6 @@ Feature: A stock's course over time
         | ever kept           | no collection has ever run                   |
         | in the last 30 days | the daily collection ran at 01.01.2026 05:00 |
 
-  @wip
   Rule: The course first shows the last 30 days before the newest reading, and every reading on request
 
     The reading of 01.01. at 04:59 lies 30 days and one minute before the newest one, of 31.01. at

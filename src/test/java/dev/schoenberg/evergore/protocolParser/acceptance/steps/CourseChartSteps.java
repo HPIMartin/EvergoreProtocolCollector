@@ -8,6 +8,7 @@ import io.cucumber.datatable.DataTable;
 import io.cucumber.java.en.Then;
 
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.ChartPoint;
+import dev.schoenberg.evergore.protocolParser.acceptance.browser.CourseChartLabels;
 import dev.schoenberg.evergore.protocolParser.acceptance.browser.CourseChartReading;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.ViewedBrowser;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
@@ -90,6 +91,38 @@ public class CourseChartSteps {
 			assertThat(placeOfTo).as("the point of %s after the point of %s", to, from).isEqualTo(placeOfFrom + 1);
 			assertThat(joined).as("the line %s runs straight from %s to %s", storage, from, to).isTrue();
 		}
+	}
+
+	@Then("the only quantity the course's chart names is {word}")
+	public void theOnlyQuantityTheChartNamesIs(String quantity) {
+		CourseChartLabels labels = theLabels();
+
+		assertThat(labels.quantities()).containsExactly(quantity);
+		assertThat(labels.drawingText()).as("the text inside the drawing").isEmpty();
+	}
+
+	@Then("the only quantities the course's chart names are {word} at its foot and {word} at its top")
+	public void theOnlyQuantitiesTheChartNamesAre(String foot, String top) {
+		CourseChartLabels labels = theLabels();
+
+		assertThat(labels.quantities()).hasSize(2);
+		assertThat(labels.foot()).isEqualTo(foot);
+		assertThat(labels.top()).isEqualTo(top);
+		assertThat(labels.drawingText()).as("the text inside the drawing").isEmpty();
+	}
+
+	@Then("the only moments the course's chart names are {moment} below its left end and {moment} below its right end")
+	public void theOnlyMomentsTheChartNamesAre(LocalDateTime left, LocalDateTime right) {
+		CourseChartLabels labels = theLabels();
+
+		assertThat(labels.moments()).containsExactly(MINUTE.format(left), MINUTE.format(right));
+	}
+
+	private CourseChartLabels theLabels() {
+		CourseChartLabels labels = viewed.current().courseChartLabels();
+
+		assertThat(labels).as("the chart of the open course").isNotNull();
+		return labels;
 	}
 
 	private CourseChartReading theChart() {
