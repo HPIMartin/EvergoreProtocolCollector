@@ -1,6 +1,7 @@
 package dev.schoenberg.evergore.protocolParser.acceptance.browser;
 
 import java.io.File;
+import java.util.List;
 import java.util.function.Supplier;
 
 import org.openqa.selenium.manager.SeleniumManager;
@@ -11,7 +12,7 @@ import static org.openqa.selenium.firefox.GeckoDriverService.GECKO_DRIVER_EXE_PR
 final class GeckoDriverExecutable {
 	private static final String DRIVER = "geckodriver";
 	private static final GeckoDriverExecutable OF_THIS_JVM = new GeckoDriverExecutable(
-			() -> pinnedOr(new ExecutableFinder().find(DRIVER), () -> new File(SeleniumManager.getInstance().getDriverPath(DRIVER))));
+			() -> pinnedOr(new ExecutableFinder().find(DRIVER), () -> new File(SeleniumManager.getInstance().getBinaryPaths(List.of("--driver", DRIVER)).getDriverPath())));
 
 	private final Supplier<File> lookUp;
 	private File resolved;

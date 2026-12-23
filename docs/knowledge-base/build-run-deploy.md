@@ -6,7 +6,7 @@
   platform `4.10.26`, **Java 25** (Gradle toolchain, auto-provisioned via the foojay resolver),
   runtime Netty. Main class `…​.Application`. Build and test: `./verify all` (the one entry point,
   below), which wraps `./gradlew clean build --no-build-cache`.
-- **Key deps:** Selenium 4.7.2, ORMLite-JDBC 6.1, sqlite-jdbc 3.41.2.2, flyway-core 11.20.3 (schema
+- **Key deps:** Selenium 4.35.0, ORMLite-JDBC 6.1, sqlite-jdbc 3.41.2.2, flyway-core 11.20.3 (schema
   migrations), micronaut-openapi (Swagger/RapiDoc/ReDoc), `micronaut-management` (health endpoint +
   indicators), snakeyaml (not bundled by Micronaut 4). Test only: micronaut-test-junit5, JUnit
   5 (+ `junit-platform-launcher`), unirest-java 3.11.11 (used by `SmokeTest`), AssertJ 3.27.7,
@@ -430,6 +430,12 @@ author has set it up, as the author states it, and a missing piece fails the run
     `ENTRYPOINT /opt/protocolParser/bin/protocolParser`, `WORKDIR /` so the SQLite path
     `database/temp.sqlite` resolves against the mounted `/database`. The image holds **no secret**:
     the Evergore login arrives as environment variables at `docker run`.
+    - The service hands Selenium the geckodriver on the image's `PATH` (`InstalledGeckoDriver`), so
+      Selenium Manager does not run there.
+      - Why: it runs on every browser start otherwise, asks GitHub for a driver and reports usage
+        statistics to `plausible.io` (author answer 2a, 2026-12-23).
+    - The output of geckodriver and Firefox goes to the container's log (author answer 3a,
+      2026-12-23).
   - `.dockerignore` keeps the build context lean: excludes DBs / the gitignored benchmark, plus
     `frontend/node_modules`, `frontend/build` and `frontend/.gradle`.
 - **`buildAndRun.bat`** (gitignored, machine-specific): `docker build` → `docker run -p 8080:8080
@@ -1380,9 +1386,6 @@ runner"). Test-only; the production scrape keeps its own browser.
   container is no container of its inner daemon (backlog **H14**).
 - Not in the grid: Opera, whose node image stopped at Selenium 3 (2021), and Safari, which runs
   only on macOS (`safaridriver`).
-- The test JVM sets `otel.logs.exporter=none`: Selenium 4.7.2 switches off OpenTelemetry's trace
-  and metrics exporters for a `RemoteWebDriver` but not the log exporter, whose OTLP default then
-  fails the session for want of the exporter.
 
 ## Notable runtime risks
 

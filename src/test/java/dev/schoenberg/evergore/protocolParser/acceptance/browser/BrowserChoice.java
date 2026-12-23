@@ -81,7 +81,7 @@ public class BrowserChoice {
 	}
 
 	private static GeckoDriverService geckoDriver(Map<String, String> environment) {
-		return new GeckoDriverService.Builder().usingDriverExecutable(GeckoDriverExecutable.ofThisJvm()).withEnvironment(environment).build();
+		return new GeckoDriverService.Builder().usingDriverExecutable(GeckoDriverExecutable.ofThisJvm()).withEnvironment(environment).withLogOutput(System.err).build();
 	}
 
 	private static Capabilities optionsFor(String browser) {

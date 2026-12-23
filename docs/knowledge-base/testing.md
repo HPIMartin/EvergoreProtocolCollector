@@ -603,20 +603,17 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
 - **A local Firefox start takes the geckodriver kept for its test JVM** (`GeckoDriverExecutable`):
   the pool's start and the dedicated time-zone one build their `GeckoDriverService` in
   `BrowserChoice.geckoDriver`, which hands the kept file to `usingDriverExecutable`.
-  - The look-up keeps Selenium's own order: `webdriver.gecko.driver`, defaulting to a geckodriver on
+  - The look-up has an order of its own: `webdriver.gecko.driver`, defaulting to a geckodriver on
     the PATH, then Selenium Manager.
   - Selenium Manager runs only when neither `webdriver.gecko.driver` nor a geckodriver on the PATH
     answers.
   - A look-up runs again only while no executable file is kept.
-  - Why: Selenium 4.7.2's `SeleniumManager.getBinary` publishes the binary it unpacks before the
-    file is written and executable, so parallel first starts ran it half-written ("Text file
-    busy", "Permission denied").
-  - Selenium Manager then answers an empty path.
-  - On the default driver service that empty path fails the start with an `IllegalStateException`
-    at `Require.java:314`.
+  - Why: the default driver service runs Selenium Manager on every start.
   - Only an executable file is kept.
   - A look-up that failed or answered no executable file is tried again on the next start.
   - A kept driver that is no longer an executable file is looked up again.
+  - Their driver service writes the output of geckodriver and Firefox to the error stream of the test JVM.
+    - Why: Selenium discards it by default, and a failed browser start would leave only its exception.
 - **A grid start takes no geckodriver.**
 - **`AcceptanceBrowserStartTest` keeps the acceptance code off the default driver service**, in
   three ArchUnit rules:
@@ -630,9 +627,12 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
     `PATH`, as in the devcontainer.
   - JUnit runs the smoke classes one after another.
   - `junit-platform.properties` runs only the scenarios in parallel.
+- **Every test JVM switches off Selenium Manager's usage statistics**: `build.gradle.kts` sets the
+  system property `SE_AVOID_STATS`, which Selenium hands to Selenium Manager's environment.
 - **Two suites side by side are kept apart by the build lock of `./verify`**, not by Selenium
   Manager.
-  - Selenium Manager's cache, `~/.cache/selenium`, has no lock of its own.
+  - Selenium Manager locks the download of a driver into its cache, `~/.cache/selenium`.
+  - Selenium unpacks the manager's own binary into that cache under a lock of one JVM only.
 - **Parallel**: `junit-platform.properties` runs 4 scenarios at a time;
   `EPC_ACCEPTANCE_PARALLELISM` overrides both the parallelism and the pool's maximum (the pool
   grows to its maximum while a worker blocks, so the parallelism alone does not bound it).
