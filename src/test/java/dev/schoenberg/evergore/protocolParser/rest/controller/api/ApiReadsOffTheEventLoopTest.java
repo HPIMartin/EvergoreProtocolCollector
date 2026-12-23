@@ -54,6 +54,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.Fake
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationRepository;
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationSnapshot;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockCourse;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockCourseReading;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockItem;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockReading;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageEntry;
@@ -114,7 +115,7 @@ class ApiReadsOffTheEventLoopTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {AvatarSummariesController.PATH, BANK_ROUTE, "/api/v1/avatars/" + AVATAR + "/storage", AdminStatusController.PATH, AccountsController.PATH,
-			AdminUsageController.PATH, StockController.PATH, StockController.PATH + "/moments"})
+			AdminUsageController.PATH, StockController.PATH, StockController.PATH + "/moments", StockCourseController.PATH + "?item=Zwirn"})
 	void readsTheDatabaseOnAPlatformThreadThatIsNoEventLoop(String route) {
 		int status = statusWithALogin(route);
 
@@ -414,7 +415,8 @@ class ApiReadsOffTheEventLoopTest {
 
 			@Override
 			public Optional<StockCourse> courseOf(StockItem item) {
-				return Optional.empty();
+				witnessRead();
+				return Optional.of(new StockCourse(List.of(new StockCourseReading(reading.readAt(), 1, 0))));
 			}
 		};
 	}

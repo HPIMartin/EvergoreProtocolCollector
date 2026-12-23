@@ -204,7 +204,6 @@ Feature: Reading the guild's stock with every collection
         | before any collection                           | no collection has ever run                   | the guild's newest stock                                             |
         | at a moment one minute after the only reading's | the daily collection ran at 02.01.2026 05:00 | the guild's stock read one minute after the start of that collection |
 
-      @wip
       Examples: an item's course ("A stock's course over time")
         So an item no reading ever held is told apart from an item the guild held once and holds no
         more, whose course counts 0.

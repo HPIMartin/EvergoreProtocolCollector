@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 
 import io.cucumber.java.en.Given;
 
@@ -54,6 +55,12 @@ public class CollectionSteps {
 	public void theDailyCollectionRanAt(LocalDateTime moment) {
 		time.setTo(moment);
 		runTheCollection();
+	}
+
+	@Given("the daily collection ran at {moment} and found {int} {string} in the Stadtlager")
+	public void theDailyCollectionRanAtAndFoundInTheStadtlager(LocalDateTime moment, int quantity, String item) {
+		stock.holds(Storage.STADTLAGER, List.of(GameStock.Row.of(item, "", "", quantity)));
+		theDailyCollectionRanAt(moment);
 	}
 
 	@Given("the daily collection ran at {moment} and could not read the guild's stock")

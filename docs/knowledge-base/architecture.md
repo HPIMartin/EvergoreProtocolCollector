@@ -443,6 +443,12 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
       threshold set or removed never reads or writes a choice;
     - it holds no authentication logic, the role check is the `AccessFilter`'s, which covers every
       path below `/api/v1/thresholds`;
+  - `StockCourseController` serves `GET /api/v1/stock/course`, behind any login:
+    - it reads the port `application/StockReadings` (`courseOf`) and holds no use case of its own;
+    - it answers the course of one item, `businessLogic/stock/StockCourse`, with `recentFrom` that
+      the course itself counts; no course is a `NoElementFound`, a bare 404, an `item` that is missing
+      or empty or a `quality` that is no whole number a bare 400;
+    - what `courseOf` reads and what it counts as no course is the adapter's, above;
   - `StockWarningsController` serves `GET /api/v1/stock/warnings`, behind any login:
     - its use case is `application/ReadRestockWarnings`, over the two ports `StockReadings` and `RestockThresholds`;
     - it answers the items of the newest reading whose quantity in both storages together lies

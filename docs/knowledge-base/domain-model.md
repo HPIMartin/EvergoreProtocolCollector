@@ -629,6 +629,16 @@ Read on 2026-12-07 through `GameCatalogScrapeCheck`, with the scraper's account 
     course, and a reading kept without categories counts like any other.
   - An item no kept reading holds has no course; an item held once and gone has one, which counts
     0 from then on.
+  - `recentFrom` is the newest reading's moment less 30 calendar days on the Berlin clock, the
+    days `ActivityLine` counts too: the wall-clock time stays, so an instant shifts by an hour across
+    a change of the clock.
+    - The two agree everywhere but in the hour the change to winter time doubles: `ActivityLine`
+      compares wall clocks and so cuts a reading of the second pass that lies before its line, where
+      the course keeps it.
+    - A wall-clock time the change to summer time skips gives the moment the clock skips (02:30 on
+      29 March 2026 gives 03:00 summer time, 01:00 UTC), so every reading from that moment on counts.
+    - A wall-clock time the change to winter time doubles gives its first pass (02:30 on 25 October
+      2026 gives 02:30 summer time, 00:30 UTC), so no reading of the doubled hour is cut.
 - **What the stock page shows** (`StockPageShowing`):
   - a holding is shown where someone chose so for its item, the item with its quality and its
     variant, whatever the storage; where nobody chose, it is shown when it holds no category (a

@@ -71,6 +71,15 @@
   - `GET /api/v1/stock/last-failure` answers the moment of the last failed reading to a member (`StockControllerLastFailureTest`:
     `null` while none failed);
   - a member's login is answered, no login is answered 401.
+- `StockCourseControllerTest` (a fake `StockReadings` that holds one course and records the items asked for):
+  - `GET /api/v1/stock/course` answers `recentFrom` and the readings newest first with both storages apart and the moment to
+    the millisecond;
+  - no course for the item asked for is a bare 404, also before any reading;
+  - a missing or empty `item` and a `quality` that is no whole number (text, a fraction, an exponent, a sign or blanks around
+    it, past the `int` range, non-ASCII digits) are a bare 400;
+  - the item reaches the port as sent (umlauts, a space, `+`, `&`, `=`, `%`, ` (Plan)`), a quality and a variant only where
+    given, a `quality` of `-1` and an empty `variant` as they are;
+  - a member's and a trader's login are answered, no login is answered 401.
 - `ThresholdsControllerTest`:
   - `GET /api/v1/thresholds` answers the items the page offers with `threshold` `null` where none is set and `shown`
     `true`, `false` or an explicit `null` for an item only a threshold holds (even where someone chose for it), to a trader
@@ -84,7 +93,7 @@
     item, quality or variant the page does not offer are a 400 with their refusal, an unreadable body a bare 400, each
     leaving the thresholds as they were.
 - `StockAnswerTest`, `StockQuestionsTest`, `StockAskerTest`: the acceptance steps' own helpers (the answer read as a
-  reading, the question's address, the login a scenario asks with).
+  reading, the question's address, the course of an item asked for with its name encoded, the login a scenario asks with).
 - `GameStockTest`:
   - an untouched `GameStock` serves empty storages and 0 Gold;
   - the rows it serves are read back by `StockPageReader` as the scenario gave them, quality and variant included, the two

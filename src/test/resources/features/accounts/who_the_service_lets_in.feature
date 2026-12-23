@@ -83,7 +83,6 @@ Feature: Who the service lets in
         | "Eisenbarren" put on the stock page | refuses | refused for lacking a login |
         | "Zwirn" taken off the stock page    | refuses | refused for lacking a login |
 
-      @wip
       Examples:
         | what                                       | answer  | result                      |
         | the course of "Zwirn" in the guild's stock | refuses | refused for lacking a login |

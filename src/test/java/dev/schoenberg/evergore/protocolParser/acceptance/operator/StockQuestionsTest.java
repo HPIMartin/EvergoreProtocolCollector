@@ -25,6 +25,24 @@ class StockQuestionsTest {
 		assertThat(asked).isEqualTo(address);
 	}
 
+	@ParameterizedTest(name = "{0} is asked at {1}")
+	@CsvSource(delimiter = '|', value = {"the course of \"Unobtainium\" in the guild's stock|/api/v1/stock/course?item=Unobtainium",
+			"the course of \"Kurzschwert (Plan)\" in the guild's stock|/api/v1/stock/course?item=Kurzschwert+%28Plan%29",
+			"the course of \"Käse\" in the guild's stock|/api/v1/stock/course?item=K%C3%A4se"})
+	void asksTheCourseOfAnItemAtItsAddressWithTheNameEncoded(String phrase, String address) {
+		String asked = StockQuestions.of(phrase, () -> START_OF_THAT_COLLECTION);
+
+		assertThat(asked).isEqualTo(address);
+	}
+
+	@ParameterizedTest(name = "the pattern of the steps matches {0}")
+	@ValueSource(strings = {"the course of \"Unobtainium\" in the guild's stock", "the course of \"Kurzschwert (Plan)\" in the guild's stock"})
+	void matchesTheQuestionForTheCourseOfAnItemInThePatternOfTheSteps(String phrase) {
+		boolean matches = Pattern.matches(StockQuestions.PHRASES, phrase);
+
+		assertThat(matches).isTrue();
+	}
+
 	@Test
 	void asksForTheStartOfNoCollectionWhereAQuestionNamesNone() {
 		String asked = StockQuestions.of("the guild's newest stock", () -> {
