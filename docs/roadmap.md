@@ -96,6 +96,8 @@ ended the wait of 14 days after the guild's move early, and the guild's stock (M
 - [x] The `withdrawl` → `withdrawal` rename runs as a migration, values preserved 1:1.
 - [x] The rename runs in the same migration as the fixed-point sums.
 - [x] Selenium is raised so that `async-http-client` no longer reaches the app's runtime.
+- [ ] Before the deploy the candidate has signed in to the real game once with the raised
+      Selenium.
 
 ## M19: What 0.5.0 left
 
