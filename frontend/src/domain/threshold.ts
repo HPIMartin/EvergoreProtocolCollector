@@ -1,3 +1,5 @@
+import type { StockItem } from './stockItem.ts'
+
 const LEAST = 1
 const MOST = 1_000_000
 const PLAIN_DIGITS = /^\d+$/
@@ -6,13 +8,7 @@ const GROUPED_DIGITS = /^[1-9]\d{0,2}(?:\.\d{3})+$/
 export const THRESHOLD_REFUSAL =
   'Eine Schwelle ist eine ganze Zahl von 1 bis 1.000.000.'
 
-export interface ThresholdItem {
-  readonly item: string
-  readonly quality: number | null
-  readonly variant: string | null
-}
-
-export interface ThresholdOffer extends ThresholdItem {
+export interface ThresholdOffer extends StockItem {
   readonly threshold: number | null
   readonly shown: boolean | null
 }

@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import type { ThresholdsApi } from '../api'
 import { Forbidden, RequestFailed, Unauthorized } from '../api'
-import type { ThresholdItem, ThresholdOffer } from '../domain'
+import type { StockItem, ThresholdOffer } from '../domain'
 import { LOAD_FAILED_MESSAGE } from '../ui'
 
 import { LoginNavigation } from './LoginRequired.tsx'
@@ -19,12 +19,12 @@ import { ThresholdsView } from './ThresholdsView.tsx'
 afterEach(cleanup)
 
 interface Setting {
-  readonly item: ThresholdItem
+  readonly item: StockItem
   readonly threshold: number | null
 }
 
 interface Choice {
-  readonly item: ThresholdItem
+  readonly item: StockItem
   readonly shown: boolean
 }
 

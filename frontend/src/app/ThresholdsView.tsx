@@ -3,7 +3,7 @@ import type { SubmitEvent } from 'react'
 
 import type { ThresholdsApi } from '../api'
 import { Unauthorized } from '../api'
-import type { ThresholdItem, ThresholdOffer } from '../domain'
+import type { StockItem, ThresholdOffer } from '../domain'
 import { THRESHOLD_REFUSAL, thresholdEntryOf } from '../domain'
 import { formatCount, StatusPanel } from '../ui'
 
@@ -212,7 +212,7 @@ function ShownTick({
   )
 }
 
-function labelOf(item: ThresholdItem): string {
+function labelOf(item: StockItem): string {
   return [item.item, item.quality, item.variant]
     .filter((part) => part !== null)
     .join(' ')

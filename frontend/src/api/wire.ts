@@ -3,6 +3,7 @@ import type {
   AdminStatus,
   AvatarSummary,
   BankEntry,
+  CourseReading,
   GuildTotals,
   Overview,
   Page,
@@ -10,6 +11,7 @@ import type {
   RestockWarning,
   RoundTripAbstention,
   Stock,
+  StockCourse,
   StockHolding,
   StorageEntry,
   Role,
@@ -140,6 +142,26 @@ export function stockFrom(body: unknown): Stock {
 
 export function restockWarningsFrom(body: unknown): RestockWarning[] {
   return arrayFrom(objectFrom(body), 'warnings', restockWarningFrom)
+}
+
+export function stockCourseFrom(body: unknown): StockCourse {
+  const envelope = objectFrom(body)
+  const readings = arrayFrom(envelope, 'readings', courseReadingFrom)
+  if (readings.length === 0) {
+    throw new MalformedResponse('The API answered a course without a reading')
+  }
+
+  return { recentFrom: instantFrom(envelope, 'recentFrom'), readings }
+}
+
+function courseReadingFrom(item: unknown): CourseReading {
+  const reading = objectFrom(item)
+
+  return {
+    readAt: instantFrom(reading, 'readAt'),
+    stadtlager: quantityFrom(reading, 'stadtlager'),
+    gildenlager: quantityFrom(reading, 'gildenlager'),
+  }
 }
 
 function restockWarningFrom(item: unknown): RestockWarning {

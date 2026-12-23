@@ -1,4 +1,4 @@
-import type { ThresholdItem } from '../domain'
+import type { StockItem } from '../domain'
 
 import { bodyOf, refuseUnlessOk } from './answers.ts'
 import type { HttpGet } from './httpProtocolApi.ts'
@@ -10,7 +10,7 @@ export type HttpPut = (url: string, body: string) => Promise<Response>
 const THRESHOLDS = '/api/v1/thresholds'
 const SHOWN = '/api/v1/thresholds/shown'
 
-function itemOf(item: ThresholdItem): Record<string, number | string> {
+function itemOf(item: StockItem): Record<string, number | string> {
   return {
     item: item.item,
     ...(item.quality === null ? {} : { quality: item.quality }),
@@ -18,11 +18,11 @@ function itemOf(item: ThresholdItem): Record<string, number | string> {
   }
 }
 
-function settingOf(item: ThresholdItem, threshold: number | null): string {
+function settingOf(item: StockItem, threshold: number | null): string {
   return JSON.stringify({ ...itemOf(item), threshold })
 }
 
-function choiceOf(item: ThresholdItem, shown: boolean): string {
+function choiceOf(item: StockItem, shown: boolean): string {
   return JSON.stringify({ ...itemOf(item), shown })
 }
 

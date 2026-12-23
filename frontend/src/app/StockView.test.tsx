@@ -23,6 +23,7 @@ function apiServing(read: () => Promise<StockPage>): ProtocolApi {
     resetPassword: unused,
     setRole: unused,
     startCollection: unused,
+    stockCourse: unused,
     report: () => undefined,
     bankEntries: unused,
     storageEntries: unused,

@@ -1,4 +1,4 @@
-import type { Ledger, Page } from '../domain'
+import type { Ledger, Page, StockItem } from '../domain'
 import { entriesOf, unknownAvatar } from '../domain'
 
 import { bodyOf, jsonOf, refuseUnlessOk } from './answers.ts'
@@ -16,6 +16,7 @@ import {
   lastStockFailureFrom,
   overviewFrom,
   restockWarningsFrom,
+  stockCourseFrom,
   stockFrom,
   storagePageFrom,
 } from './wire.ts'
@@ -28,6 +29,7 @@ const AVATARS = '/api/v1/avatars'
 const STOCK = '/api/v1/stock'
 const LAST_STOCK_FAILURE = '/api/v1/stock/last-failure'
 const STOCK_WARNINGS = '/api/v1/stock/warnings'
+const STOCK_COURSE = '/api/v1/stock/course'
 const ADMIN_STATUS = '/api/v1/admin/status'
 const ADMIN_ACCOUNTS = '/api/v1/admin/accounts'
 const ADMIN_USAGE = '/api/v1/admin/usage'
@@ -36,6 +38,18 @@ const USAGE_EVENTS = '/api/v1/usage/events'
 const BAD_REQUEST = 400
 const NOT_FOUND = 404
 const CONFLICT = 409
+
+function courseUrlOf(item: StockItem): string {
+  const parameters = [`item=${encodeURIComponent(item.item)}`]
+  if (item.quality !== null) {
+    parameters.push(`quality=${String(item.quality)}`)
+  }
+  if (item.variant !== null) {
+    parameters.push(`variant=${encodeURIComponent(item.variant)}`)
+  }
+
+  return `${STOCK_COURSE}?${parameters.join('&')}`
+}
 
 function sendWithoutWaiting(post: HttpPost, url: string, body: string): void {
   new Promise<Response>((sent) => {
@@ -96,6 +110,8 @@ export function httpProtocolApi(get: HttpGet, post: HttpPost): ProtocolApi {
 
       return { stock: stockFrom(await bodyOf(newest)), lastFailure, warnings }
     },
+    stockCourse: async (item) =>
+      stockCourseFrom(await bodyOf(await get(courseUrlOf(item)))),
     adminStatus: async () =>
       adminStatusFrom(await bodyOf(await get(ADMIN_STATUS))),
     adminAccounts: async () =>
