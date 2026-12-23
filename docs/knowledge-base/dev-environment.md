@@ -733,7 +733,8 @@ The Java version stands in places that must stay in sync:
 - **Scraping needs a browser:** `firefox-esr` from `.devcontainer/Dockerfile`, which
   `Browser.DOCKER` drives as a local headless `FirefoxDriver` (`browser=docker`), with no code
   change and no service.
-- **Selenium Manager fetches the matching geckodriver** into `~/.cache/selenium` itself.
+- **Selenium Manager fetches the matching geckodriver** into `~/.cache/selenium` itself, since no
+  geckodriver stands on the `PATH` here.
 - `DockerBrowserSmokeTest` pins the path ([testing-integration-tests.md](testing-integration-tests.md)).
 - **A remote Selenium service is to replace it** and drop `firefox-esr` from the image
   (backlog H2).
