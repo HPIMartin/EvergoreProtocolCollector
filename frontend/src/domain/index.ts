@@ -28,7 +28,12 @@ export type {
   StockPage,
 } from './stock.ts'
 export { failureToName, stockGroupsOf } from './stock.ts'
-export type { CoursePeriod, CourseReading, StockCourse } from './stockCourse.ts'
+export type {
+  CoursePeriod,
+  CourseReading,
+  CourseStorage,
+  StockCourse,
+} from './stockCourse.ts'
 export { readingsOfPeriod } from './stockCourse.ts'
 export type { StockItem } from './stockItem.ts'
 export type { ThresholdEntry, ThresholdOffer } from './threshold.ts'

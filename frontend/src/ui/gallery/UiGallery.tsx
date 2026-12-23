@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { CourseChart } from '../CourseChart.tsx'
 import { OptionSwitch } from '../OptionSwitch.tsx'
 import type { NavigationLink } from '../PageFrame.tsx'
 import { PageFrame } from '../PageFrame.tsx'
@@ -12,7 +13,15 @@ import type { Stat } from '../StatHeader.tsx'
 import { StatHeader } from '../StatHeader.tsx'
 import { StatusPanel } from '../StatusPanel.tsx'
 import type { LedgerRow, OverviewRow } from './fixtures.ts'
-import { ledgerRows, overviewRows, overviewTotal } from './fixtures.ts'
+import {
+  courseOfAMonth,
+  courseOfEveryNightOfAMonth,
+  courseOfZerosOnly,
+  courseWithAWideGap,
+  ledgerRows,
+  overviewRows,
+  overviewTotal,
+} from './fixtures.ts'
 
 const guildPosition: readonly Stat[] = [
   {
@@ -201,6 +210,17 @@ export function UiGallery() {
           rowKey={(row) => row.id}
           emptyMessage="Für diesen Avatar ist nichts verzeichnet."
         />
+      </section>
+      <section className="page-section" data-testid="gallery-course-chart">
+        <h2>Verlauf eines Bestands</h2>
+        <h3>Zwirn, ein Monat</h3>
+        <CourseChart readings={courseOfAMonth} />
+        <h3>Zwirn, mit einer langen Lücke zwischen zwei Lesungen</h3>
+        <CourseChart readings={courseWithAWideGap} />
+        <h3>Zwirn, jede Nacht eines Monats</h3>
+        <CourseChart readings={courseOfEveryNightOfAMonth} />
+        <h3>Zwirn, nur Nullen</h3>
+        <CourseChart readings={courseOfZerosOnly} />
       </section>
       <section className="page-section" data-testid="gallery-states">
         <h2>Zustände</h2>

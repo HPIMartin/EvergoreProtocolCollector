@@ -97,6 +97,7 @@ Five top-level folders under `frontend/src/`:
 | `Link` | An `<a href>` that reports a **plain** click to its `onFollow` and leaves a modified or middle click to the browser, so in-app navigation costs no reload while bookmarking and open-in-new-tab keep working. `PageFrame` and a `link` column render through it. |
 | `SortableTable<Row>` | Semantic `<table>` whose header click sorts and whose second click reverses; its columns, `deliveredOrder`, `total` and `mark` are in the bullets below. |
 | `StatusPanel` | The `loading` / `empty` / `error` states; `role="alert"` for the error, `role="status"` otherwise. |
+| `CourseChart` | One line per storage over a stock's readings, as an SVG (below); props: `readings`, at least two. |
 
 - **The account area of the page frame** (`data-testid="account-area"`):
   - it says „Angemeldet als <name>“ (`logged-in-as`);
@@ -155,6 +156,27 @@ Five top-level folders under `frontend/src/`:
   meaning, "nothing happened here": a figure the view cannot compute says so.
   - The overview's "Vor Abzügen" returns no note for a row not yet computed, or the guild row while
     one is: the row's mark already names that state (author decision 2026-10-14).
+- **`CourseChart`** draws a stock's course (`readings`, any order, at least two: fewer throws);
+  `courseChartGeometry.ts` is the pure placement.
+  - Places are percents of the drawing, unrounded: x by the reading's moment between the first and the
+    last (oldest left), y by quantity from 0 at the foot to the highest of either storage at the top,
+    one scale; all 0 lies at the foot.
+  - Nothing scales with a `viewBox`: the SVG is 100% wide and 180px high, so text (HTML labels around
+    it) and marks keep their size at phone width.
+  - Stadtlager: circle (8px, r 4) with a 1px ring of the surface colour, Gildenlager: square (6px, no
+    ring) drawn after it, so both stay visible where the lines lie on each other (the circle's rim
+    shows round the square); lines 2px, round caps.
+  - One `Mark` component draws both shapes for the points and for the legend.
+  - The sizes are fixed, chosen for about 31 nightly readings: at 390px about 9px lie between
+    two nights, and neighbours stay single marks; no resize listener.
+  - Colours are the tokens `--color-course-stadtlager` and `--color-course-gildenlager`, used only here;
+    every text is in the text tokens.
+  - Text: the legend, "0" and the highest quantity (`formatCount`; only "0" where all is 0), the first
+    and the last moment (`formatTimestamp`); no other figure, no hover text.
+  - `role="img"` with a German name, no keyboard stop; test ids `course-chart`, `course-chart-legend`,
+    `course-chart-line-<storage>`, `course-chart-point-<storage>` (its `x` and `y`),
+    `course-chart-foot`, `course-chart-scale-top`, `course-chart-scale-foot`,
+    `course-chart-moment-first`, `course-chart-moment-last`.
 - **`OptionSwitch`** is a radio `fieldset` over two or more labelled options, so switching a view's
   figure needs no library and stays keyboard-reachable and announced.
 - **`tone.ts` holds the one tone rule** both the table cells and the header figures read: zero is

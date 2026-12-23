@@ -188,4 +188,22 @@ describe('UiGallery', () => {
       'Für diesen Zeitraum sind keine Bewegungen verzeichnet.',
     )
   })
+
+  it('shows the course chart of a month, one with a wide gap in time, one of 31 nights and one of zeros only', () => {
+    render(<UiGallery />)
+
+    const scales = {
+      tops: screen
+        .queryAllByTestId('course-chart-scale-top')
+        .map((label) => label.textContent),
+      foots: screen
+        .queryAllByTestId('course-chart-scale-foot')
+        .map((label) => label.textContent),
+    }
+
+    expect(scales).toStrictEqual({
+      tops: ['4.000', '800', '1.880'],
+      foots: ['0', '0', '0', '0'],
+    })
+  })
 })

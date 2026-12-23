@@ -1,3 +1,5 @@
+import type { CourseReading } from '../../domain'
+
 export type OverviewRow = {
   readonly avatar: string
   readonly bankDeposited: number
@@ -130,4 +132,53 @@ export const ledgerRows: readonly LedgerRow[] = [
     stored: 9750,
     retrieved: null,
   },
+]
+
+const reading = (
+  readAt: string,
+  stadtlager: number,
+  gildenlager: number,
+): CourseReading => ({ readAt: new Date(readAt), stadtlager, gildenlager })
+
+export const courseOfAMonth: readonly CourseReading[] = [
+  reading('2026-01-31T04:00:00Z', 1500, 600),
+  reading('2026-01-25T04:00:00Z', 2200, 600),
+  reading('2026-01-20T04:00:00Z', 1800, 1500),
+  reading('2026-01-14T04:00:00Z', 2600, 1500),
+  reading('2026-01-10T04:00:00Z', 2500, 900),
+  reading('2026-01-07T04:00:00Z', 3900, 900),
+  reading('2026-01-03T04:00:00Z', 3600, 1200),
+  reading('2026-01-01T04:00:00Z', 4000, 1200),
+]
+
+export const courseWithAWideGap: readonly CourseReading[] = [
+  reading('2026-01-25T04:00:00Z', 100, 90),
+  reading('2026-01-24T04:00:00Z', 120, 90),
+  reading('2026-01-03T04:00:00Z', 700, 320),
+  reading('2026-01-02T04:00:00Z', 760, 300),
+  reading('2026-01-01T04:00:00Z', 800, 300),
+]
+
+const NIGHTS = 31
+const DAY_IN_MILLISECONDS = 24 * 60 * 60 * 1000
+const FIRST_NIGHT = Date.parse('2026-01-01T04:00:00Z')
+
+export const courseOfEveryNightOfAMonth: readonly CourseReading[] = Array.from(
+  { length: NIGHTS },
+  (_, night) => {
+    const stadtlager = 1800 - 40 * night + (night % 5) * 60
+    const gildenlager =
+      night % 7 === 3 ? stadtlager : 900 + ((night * 53) % 500)
+
+    return reading(
+      new Date(FIRST_NIGHT + night * DAY_IN_MILLISECONDS).toISOString(),
+      stadtlager,
+      gildenlager,
+    )
+  },
+).reverse()
+
+export const courseOfZerosOnly: readonly CourseReading[] = [
+  reading('2026-01-31T04:00:00Z', 0, 0),
+  reading('2026-01-30T04:00:00Z', 0, 0),
 ]

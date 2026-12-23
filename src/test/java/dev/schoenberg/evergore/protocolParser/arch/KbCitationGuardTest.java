@@ -34,6 +34,8 @@ class KbCitationGuardTest {
 		references.add("frontend.md: PageFrame");
 		references.add("frontend.md: SortableTable");
 		references.add("frontend.md: StatusPanel");
+		references.add("frontend.md: CourseChart");
+		references.add("frontend.md: CourseChart");
 		references.add("frontend.md: Intl");
 		references.add("frontend.md: StatHeader");
 		references.add("frontend.md: StatHeader");

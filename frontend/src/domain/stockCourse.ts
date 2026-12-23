@@ -1,3 +1,5 @@
+export type CourseStorage = 'stadtlager' | 'gildenlager'
+
 export interface CourseReading {
   readonly readAt: Date
   readonly stadtlager: number
