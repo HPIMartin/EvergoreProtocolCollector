@@ -9,7 +9,10 @@ import java.util.Map;
 import java.util.Set;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.Capabilities;
 import org.openqa.selenium.Dimension;
+import org.openqa.selenium.HasCapabilities;
+import org.openqa.selenium.ImmutableCapabilities;
 import org.openqa.selenium.NoSuchElementException;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.Point;
@@ -17,7 +20,7 @@ import org.openqa.selenium.Rectangle;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 
-final class RecordingWebDriver implements WebDriver {
+final class RecordingWebDriver implements WebDriver, HasCapabilities {
 	private final Map<By, String> clickTargets = new HashMap<>();
 	private final Map<By, List<String>> sentKeys = new HashMap<>();
 	private final List<By> clickOrder = new ArrayList<>();
@@ -26,6 +29,8 @@ final class RecordingWebDriver implements WebDriver {
 	private final Set<String> neverLoading = new HashSet<>();
 	private final Map<String, String> redirects = new HashMap<>();
 	private final List<String> navigatedUrls = new ArrayList<>();
+	private Capabilities capabilities = new ImmutableCapabilities();
+	private Runnable onQuit = () -> {};
 	private RuntimeException navigateFailure;
 	private RuntimeException quitFailure;
 	private RuntimeException currentUrlFailure;
@@ -56,6 +61,19 @@ final class RecordingWebDriver implements WebDriver {
 
 	void failOnNavigate(RuntimeException failure) {
 		navigateFailure = failure;
+	}
+
+	void runAs(ProcessHandle browser) {
+		capabilities = new ImmutableCapabilities("moz:processID", browser.pid());
+	}
+
+	void onQuit(Runnable ending) {
+		onQuit = ending;
+	}
+
+	@Override
+	public Capabilities getCapabilities() {
+		return capabilities;
 	}
 
 	void failOnQuit(RuntimeException failure) {
@@ -99,6 +117,7 @@ final class RecordingWebDriver implements WebDriver {
 	@Override
 	public void quit() {
 		quitCalled = true;
+		onQuit.run();
 		if (quitFailure != null) {
 			throw quitFailure;
 		}

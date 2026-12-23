@@ -1,9 +1,12 @@
 package dev.schoenberg.evergore.protocolParser.dataExtraction.website;
 
+import java.util.Optional;
+
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 
 import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSession;
+import dev.schoenberg.evergore.protocolParser.helper.selenium.BrowserProcess;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.SERVER;
 
@@ -41,6 +44,10 @@ public class SeleniumGameSession implements GameSession {
 
 	@Override
 	public void close() {
+		Optional<ProcessHandle> browser = BrowserProcess.of(driver);
 		driver.quit();
+		if (browser.filter(ProcessHandle::isAlive).isPresent()) {
+			throw new IllegalStateException("The browser still runs after its session was quit");
+		}
 	}
 }
