@@ -139,6 +139,89 @@ Feature: The guild's stock page
         | Handwerksmaterial | Salz             |          |          | 4     |
         | Munition - Bögen  | Mystischer Pfeil |          |          | 7     |
 
+    @wip
+    Scenario: Of the items the game counts under no category the page shows only those put on it, above the first heading
+      The game lists practice pieces before all other items and counts them under none of its
+      categories. The admin put one of the two on the page; nobody chose for the other, which is all
+      the Gildenlager holds. The Gildenlager's categories fit its rows all the same, so the page does
+      not show it as it would an item of a storage kept without categories.
+
+      Given the game's Stadtlager holds:
+        | Kategorie         | Gegenstand                 | Qualität | Variante | Menge |
+        |                   | Übungsstück-Adamantrüstung |          | +1       | 3     |
+        |                   | Übungsstück-Kupferschwert  |          |          | 1     |
+        | Schwerter         | Kurzschwert                | 100      | +1       | 2     |
+        | Handwerksmaterial | Zwirn                      |          |          | 5     |
+      And the game's Gildenlager holds:
+        | Kategorie | Gegenstand                 | Qualität | Variante | Menge |
+        |           | Übungsstück-Adamantrüstung |          | +1       | 1     |
+      And the game's Gildenkasse holds 0 Gold
+      And the daily collection ran at 02.01.2026 05:00
+      And the admin has logged in as "admin" with the admin key the service's log names
+      And the admin has chosen on the page "Schwellen" what the stock page shows:
+        | Gegenstand                | Qualität | Variante | Zeigen |
+        | Übungsstück-Kupferschwert |          |          | ja     |
+        | Kurzschwert               | 100      | +1       | ja     |
+      When the admin opens the stock page
+      Then the stock page heads the Stadtlager's items with exactly "Schwerter" and "Handwerksmaterial", in this order
+      And the stock page shows the Stadtlager holding exactly, in this order:
+        | Kategorie         | Gegenstand                | Qualität | Variante | Menge |
+        |                   | Übungsstück-Kupferschwert |          |          | 1     |
+        | Schwerter         | Kurzschwert               | 100      | +1       | 2     |
+        | Handwerksmaterial | Zwirn                     |          |          | 5     |
+      And the stock page reads "Gildenlager: alle Gegenstände ausgeblendet"
+
+    @wip
+    Scenario: A reading that lost one storage's categories lists that storage's items under no heading, the other storage's under theirs, and is no failed reading
+      The categories of the Stadtlager do not fit its rows ("Reading the guild's stock with every
+      collection"), so the page cannot tell its Handwerksmaterial and shows all of it. Both storages
+      hold "Kristall", and nobody chose for it. The reading starts at 05:02 and ends at 05:05, so a
+      failure named for it would stand above the stock.
+
+      Given the game's Stadtlager holds:
+        | Kategorie         | Gegenstand | Qualität | Variante | Menge |
+        | Handwerksmaterial | Zwirn      |          |          | 50    |
+        | Edelsteine        | Kristall   |          |          | 3     |
+      And the game's Gildenlager holds:
+        | Kategorie         | Gegenstand | Qualität | Variante | Menge |
+        | Handwerksmaterial | Salz       |          |          | 30    |
+        | Edelsteine        | Kristall   |          |          | 240   |
+      And the game's Gildenkasse holds 0 Gold
+      And the game counts more rows under the Stadtlager's categories than its pages announce
+      And the daily collection ran at 02.01.2026 05:00, its protocols and their recompute taking 2 minutes and its reading of the stock 3 minutes
+      When a member opens the stock page
+      Then the stock page shows the Stadtlager holding exactly:
+        | Kategorie | Gegenstand | Qualität | Variante | Menge |
+        |           | Zwirn      |          |          | 50    |
+        |           | Kristall   |          |          | 3     |
+      And the stock page shows the Gildenlager holding exactly:
+        | Kategorie         | Gegenstand | Qualität | Variante | Menge |
+        | Handwerksmaterial | Salz       |          |          | 30    |
+      And the stock page reads "Stand: 02.01.2026 05:02"
+      And the stock page reads no "Der Bestand konnte"
+
+    @wip
+    Scenario: The page "Schwellen" shows "Zeigen" as "ja" for an item one storage's table shows and the other's leaves out, and as "nein" for one the game counts under no category
+      The categories of the Stadtlager do not fit its rows, so the page shows its "Kristall" and not
+      the Gildenlager's. Nobody has chosen for any item.
+
+      Given the game's Stadtlager holds:
+        | Kategorie  | Gegenstand | Qualität | Variante | Menge |
+        | Edelsteine | Kristall   |          |          | 3     |
+      And the game's Gildenlager holds:
+        | Kategorie  | Gegenstand                 | Qualität | Variante | Menge |
+        |            | Übungsstück-Adamantrüstung |          | +1       | 1     |
+        | Edelsteine | Kristall                   |          |          | 240   |
+      And the game's Gildenkasse holds 0 Gold
+      And the game counts more rows under the Stadtlager's categories than its pages announce
+      And the daily collection ran at 02.01.2026 05:00
+      And the admin has logged in as "admin" with the admin key the service's log names
+      When the admin opens the page "Schwellen"
+      Then the page "Schwellen" shows for the stock page exactly:
+        | Gegenstand                 | Qualität | Variante | Zeigen |
+        | Kristall                   |          |          | ja     |
+        | Übungsstück-Adamantrüstung |          | +1       | nein   |
+
     Scenario: A stock kept without categories shows every item but those taken off the page, under no heading
       A stock kept before the service read the game's categories holds none, so the page cannot tell
       its Handwerksmaterial; it is the newest stock until the next reading succeeds.

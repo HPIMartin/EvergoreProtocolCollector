@@ -134,6 +134,26 @@ Feature: Reading the guild's stock with every collection
         | The daily collection                   | the daily collection ran at 02.01.2026 05:00                                                          | 02.01.2026 05:00 |
         | A collection started on the admin page | the admin started a collection on the admin page at 02.01.2026 13:00 and that collection has finished | 02.01.2026 13:00 |
 
+    @wip
+    Scenario: An item the game counts under no category is kept without one, and every other item keeps its own
+      The game lists practice pieces before all other items and counts them in its total, but under
+      none of its categories; their rows name neither a kind nor a quality.
+
+      Given the game's Stadtlager holds:
+        | Kategorie         | Gegenstand                 | Qualität | Variante | Menge |
+        |                   | Übungsstück-Adamantrüstung |          | +1       | 3     |
+        | Schwerter         | Kurzschwert                | 100      | +1       | 2     |
+        | Handwerksmaterial | Zwirn                      |          |          | 5     |
+      And the game's Gildenlager holds nothing
+      And the game's Gildenkasse holds 2500 Gold
+      And the daily collection ran at 02.01.2026 05:00
+      When the operator asks the service for the guild's newest stock
+      Then the operator finds the stock read at 02.01.2026 05:00 with 2500 Gold in the Gildenkasse, holding exactly:
+        | Lager      | Kategorie         | Gegenstand                 | Qualität | Variante | Menge |
+        | Stadtlager |                   | Übungsstück-Adamantrüstung |          | +1       | 3     |
+        | Stadtlager | Schwerter         | Kurzschwert                | 100      | +1       | 2     |
+        | Stadtlager | Handwerksmaterial | Zwirn                      |          |          | 5     |
+
     Scenario: A stock kept before the service read the game's categories is answered without them
       Given the service holds the stock of 02.01.2026 05:00, kept before it read the game's categories, with 2500 Gold in the Gildenkasse, holding:
         | Lager       | Gegenstand | Qualität | Variante | Menge |
@@ -144,6 +164,40 @@ Feature: Reading the guild's stock with every collection
         | Lager       | Kategorie | Gegenstand | Qualität | Variante | Menge |
         | Stadtlager  |           | Zwirn      |          |          | 50    |
         | Gildenlager |           | Kristall   |          |          | 240   |
+
+  @wip
+  Rule: Categories that do not fit a storage's rows cost that storage its categories, never its stock
+    Above a storage's rows the game counts them per category, and most rows name their item's kind
+    themselves, such as "Rohstoff" for an item under "Rohstoffe". A row left out of the categories fits
+    only where it names no kind, as a practice piece's; one item under two categories of a storage
+    does not fit either.
+
+    Scenario Outline: When <misfit>, the reading keeps the <storage>'s items without categories and the other storage's with theirs
+      Given the game's Stadtlager holds:
+        | Kategorie         | Gegenstand  | Qualität | Variante | Menge |
+        | Rohstoffe         | Eisenbarren |          |          | 12    |
+        | Handwerksmaterial | Zwirn       |          |          | 5     |
+      And the game's Gildenlager holds:
+        | Kategorie  | Gegenstand | Qualität | Variante | Menge |
+        | Edelsteine | Kristall   |          |          | 250   |
+      And the game's Gildenkasse holds 2500 Gold
+      And <misfit>
+      And the daily collection ran at 02.01.2026 05:00
+      When the operator asks the service for the guild's newest stock
+      Then the operator finds the stock read at 02.01.2026 05:00 with 2500 Gold in the Gildenkasse, holding exactly:
+        | Lager       | Kategorie     | Gegenstand  | Qualität | Variante | Menge |
+        | Stadtlager  | <Eisenbarren> | Eisenbarren |          |          | 12    |
+        | Stadtlager  | <Zwirn>       | Zwirn       |          |          | 5     |
+        | Gildenlager | <Kristall>    | Kristall    |          |          | 250   |
+      And the operator finds the <storage>, and no other storage, named in the service's log as read without its categories
+
+      Examples:
+        | misfit                                                                                                                                         | storage     | Eisenbarren | Zwirn             | Kristall   |
+        | the game counts more rows under the Stadtlager's categories than its pages announce                                                            | Stadtlager  |             |                   | Edelsteine |
+        | the game counts fewer rows under the Stadtlager's categories than its pages announce, and the row it leaves out names its kind                 | Stadtlager  |             |                   | Edelsteine |
+        | the game counts a row of the Stadtlager under another category than the kind the row names                                                     | Stadtlager  |             |                   | Edelsteine |
+        | the game splits the Stadtlager's 5 "Zwirn" into a row of 2 under "Rohstoffe" and a row of 3 under "Handwerksmaterial", neither naming its kind | Stadtlager  |             |                   | Edelsteine |
+        | the game counts fewer rows under the Gildenlager's categories than its pages announce, and the row it leaves out names its kind                | Gildenlager | Rohstoffe   | Handwerksmaterial |            |
 
   Rule: An earlier reading stays readable with its moment
 
