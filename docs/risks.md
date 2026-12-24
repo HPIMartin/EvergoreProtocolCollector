@@ -50,5 +50,5 @@
 
 | Risk | L | I | Countermeasure |
 |------|---|---|----------------|
-| Micronaut 5 jump regressions | M | M | Deferred until 1:1 is re-proven; the acceptance net gates it (backlog H9, the ops and environment milestone, roadmap M12) |
+| Micronaut 5 jump regressions | M | M | The jump is a strand of 0.7.0 that lands alone on its day, behind the acceptance net, and behind the security lens where it touches the authentication surface, and the release comparison against 0.6.0 proves the served figures 1:1 (backlog H9, roadmap M24) |
 | The pending Dependabot major, TypeScript 6 to 7, rots unmerged | M | L | Waits until typescript-eslint accepts a stable TypeScript 7 in its `typescript` peer range ([open-questions.md](open-questions.md), 2026-12-08); Oxlint is the alternative (2026-10-13) |
