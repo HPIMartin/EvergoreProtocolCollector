@@ -67,9 +67,14 @@ Each row: avatar name plus 11 value columns. Headers are merged/German; mapping 
 
 **Bottom line:** software reproduces the sheet's columns 1, 2, 4, 5 and 10/11 exactly, per avatar
 and as a guild-wide total row, and column 3 on the sheet's own rule save the divergences named
-above. Full parity = the count of hunt days (col9) and date-range queries.
+above. Full parity = the count of hunt days (col9), date-range queries and the use of each crafting
+good over time windows, which the workbook holds in a tab of its own.
 
 ## Unknowns to confirm with the author
 
-1. Are the **item gold values** in `EvergoreItem` the source of truth, or were sheet values
-   maintained separately (and possibly drifted)?
+1. Whether the sheet is a source for the recipes of `Achat-Lederbeinlinge` and
+   `Achat-Lederstulpen`: its price list names ingredients for both, and the catalog marks both
+   recipes as unknown.
+   - Every other item, market value and recipe of the sheet's price list stands in the catalog
+     (held against it on 2026-12-24), the two corrected values, the three renamed raw stones and
+     one misspelt name aside.
