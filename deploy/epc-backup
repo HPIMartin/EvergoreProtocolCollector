@@ -4,13 +4,14 @@ umask 077
 
 usage() {
 	cat >&2 <<'USAGE'
-epc-backup --database FILE --target-dir DIR [--keep N]
+epc-backup --database FILE --target-dir DIR [--keep N] [--container NAME]
 
-Copies the service's database while the service runs. Nothing machine-specific is committed; every
-value is a parameter.
+Copies the service's database while the service runs, and its log beside it. Nothing
+machine-specific is committed; every value is a parameter.
   --database    the database file
   --target-dir  the directory the copies go to, on another disk or a mounted share
   --keep        how many copies stay, default 5
+  --container   the container whose log is kept too, without the admin key it announces
 USAGE
 	exit 2
 }
@@ -19,6 +20,7 @@ fail() { printf 'epc-backup: %s\n' "$1" >&2; exit 1; }
 
 database=
 target_dir=
+container=
 keep=5
 while [ "$#" -gt 0 ]; do
 	[ "$#" -ge 2 ] || usage
@@ -26,6 +28,7 @@ while [ "$#" -gt 0 ]; do
 		--database) database=$2 ;;
 		--target-dir) target_dir=$2 ;;
 		--keep) keep=$2 ;;
+		--container) container=$2 ;;
 		*) usage ;;
 	esac
 	shift 2
@@ -72,5 +75,14 @@ copy_database() {
 	store "$work/copy" "$(basename "$database").$stamp"
 }
 
+copy_log() {
+	docker logs --timestamps "$container" > "$work/raw-log" 2>&1 || fail "docker could not read the log of $container: $(tail -n 1 "$work/raw-log")"
+	sed 's/\(Console admin key\).*/\1 left out/' "$work/raw-log" > "$work/log"
+	gzip "$work/log"
+	store "$work/log.gz" "$container.$stamp.log.gz"
+}
+
 copy_database
+[ -z "$container" ] || copy_log
 drop_older "$(basename "$database")" ""
+[ -z "$container" ] || drop_older "$container" .log.gz

@@ -825,6 +825,13 @@ deploy/epc-backup --database <database directory>/temp.sqlite --target-dir <targ
   - an older one goes only after the run has stored everything, so a failing run deletes nothing;
   - the copy just stored never goes, also beside copies a clock ahead has named;
   - a file the script did not name is left alone.
+- **`--container <name>` keeps the service's log beside each copy:**
+  - it is named `<name>.<yyyymmdd>T<hhmmss>Z.log.gz`;
+  - as many logs stay as copies;
+  - Docker drops a container's log with the container, so each deploy ends it;
+  - the log reaches back to the container's start;
+  - the admin key is left out ([http-api.md](http-api.md), "The login API");
+  - a log that cannot be read fails the run after the database was stored.
 
 ## Runtime configuration & secrets
 

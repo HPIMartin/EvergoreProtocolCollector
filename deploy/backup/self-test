@@ -215,6 +215,44 @@ for wrong in 0 05 -1 five ''; do
 	refuses "--keep '$wrong'" "--keep must be a whole number" --database "$database" --target-dir "$target_dir" --keep "$wrong"
 done
 
+printf 'epc-backup: the log of the service\n'
+cat > "$stub_bin/docker" <<'STUB'
+#!/bin/sh
+[ "$*" = "logs --timestamps epc" ] || exit 9
+[ -z "${EPC_STUB_NO_CONTAINER:-}" ] || { printf 'Error: No such container: epc\n' >&2; exit 1; }
+printf '2027-01-03T01:00:00Z \033[36m01:00:00.000\033[0m INFO - %s%s\033[0m\n' "$EPC_STUB_ANNOUNCEMENT" "$EPC_STUB_ADMIN_KEY"
+printf '2027-01-03T01:00:30Z Daily collection started.\n'
+printf '2027-01-03T01:00:31Z a line on the error stream\n' >&2
+STUB
+chmod +x "$stub_bin/docker"
+EPC_STUB_ANNOUNCEMENT=$(sed -n 's/.*ANNOUNCEMENT = "\(.*\)";.*/\1/p' "$deploy_dir/../src/main/java/dev/schoenberg/evergore/protocolParser/application/AdminKey.java")
+EPC_STUB_ADMIN_KEY=SelfTestOnly_NotAKey-0123456789abcdefghijkl
+export EPC_STUB_ANNOUNCEMENT EPC_STUB_ADMIN_KEY
+fresh_target
+EPC_STUB_NOW=20270104T030000Z
+status=0
+backup --container epc || status=$?
+log="$target_dir/epc.20270104T030000Z.log.gz"
+gzip -dc "$log" > "$work/log" 2>/dev/null || : > "$work/log"
+if [ "$status" -eq 0 ] && grep -qF 'Daily collection started.' "$work/log" && grep -qF 'a line on the error stream' "$work/log"; then r=0; else r=1; fi
+check "with --container the log is kept beside the copy, both of its streams" "$r"
+if [ "$(grep -c 'INFO' "$work/log")" -eq 1 ] && grep -q 'INFO - Console admin key left out$' "$work/log"; then r=0; else r=1; fi
+check "the admin key the service announces is left out of the kept log" "$r"
+if [ "$(stat -c %a "$log" 2>/dev/null)" = 600 ]; then r=0; else r=1; fi
+check "the kept log is readable by its owner alone" "$r"
+for day in 05 06; do
+	EPC_STUB_NOW=202701${day}T030000Z
+	backup --container epc --keep 2 || :
+done
+two_of_each=$(printf '%s\n' epc.20270105T030000Z.log.gz epc.20270106T030000Z.log.gz temp.sqlite.20270105T030000Z temp.sqlite.20270106T030000Z)
+if [ "$(ls "$target_dir")" = "$two_of_each" ]; then r=0; else r=1; fi
+check "as many logs stay as copies" "$r"
+EPC_STUB_NOW=20270107T030000Z
+status=0
+EPC_STUB_NO_CONTAINER=1 backup --container epc --keep 2 || status=$?
+if [ "$status" -eq 1 ] && [ "$(ls "$target_dir")" = "$(printf '%s\n' "$two_of_each" temp.sqlite.20270107T030000Z)" ]; then r=0; else r=1; fi
+check "a log that cannot be read fails the run after the database was copied, and drops nothing" "$r"
+
 if [ "$failures" -eq 0 ]; then
 	printf 'deploy self-test: all backup cases pass\n'
 else
