@@ -164,7 +164,6 @@ Feature: Reading the guild's stock with every collection
         | Stadtlager  |           | Zwirn      |          |          | 50    |
         | Gildenlager |           | Kristall   |          |          | 240   |
 
-  @wip
   Rule: Categories that do not fit a storage's rows cost that storage its categories, never its stock
     Above a storage's rows the game counts them per category, and most rows name their item's kind
     themselves, such as "Rohstoff" for an item under "Rohstoffe". A row left out of the categories fits

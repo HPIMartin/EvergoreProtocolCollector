@@ -3,8 +3,8 @@ package dev.schoenberg.evergore.protocolParser.application;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 import dev.schoenberg.evergore.protocolParser.LogText;
 import dev.schoenberg.evergore.protocolParser.Logger;
@@ -16,6 +16,7 @@ import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPages;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.StockReadFailure;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.GildenkassePageReader;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.StockPageReader;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.StorageStock;
 import dev.schoenberg.evergore.protocolParser.domain.CatalogLookup;
 
 public class GuildStockReading {
@@ -47,9 +48,12 @@ public class GuildStockReading {
 		Instant startedAt = clock.instant().truncatedTo(ChronoUnit.MILLIS);
 		try {
 			StockPages pages = source.load(holder.current());
-			List<StockHolding> holdings = new ArrayList<>(storageReader.read(Storage.STADTLAGER, pages.stadtlager()).holdings());
-			holdings.addAll(storageReader.read(Storage.GILDENLAGER, pages.gildenlager()).holdings());
+			StorageStock stadtlager = storageReader.read(Storage.STADTLAGER, pages.stadtlager());
+			StorageStock gildenlager = storageReader.read(Storage.GILDENLAGER, pages.gildenlager());
+			List<StockHolding> holdings = Stream.concat(stadtlager.holdings().stream(), gildenlager.holdings().stream()).toList();
 			readings.keep(new StockReading(startedAt, bankReader.read(pages.guildBank()), holdings));
+			warnWithoutCategories("Stadtlager", stadtlager);
+			warnWithoutCategories("Gildenlager", gildenlager);
 		} catch (StockReadFailure e) {
 			logger.error(failureText(e));
 			lastRunStatus.recordStockReadingFailure(clock.instant());
@@ -58,6 +62,12 @@ public class GuildStockReading {
 			lastRunStatus.recordStockReadingFailure(clock.instant());
 		}
 		nameTheUnknownItemsOfTheNewestReading();
+	}
+
+	private void warnWithoutCategories(String name, StorageStock stock) {
+		if (!stock.categoriesFit()) {
+			logger.warn("The categories of the " + name + " do not fit its rows; its stock is kept without them.");
+		}
 	}
 
 	private void nameTheUnknownItemsOfTheNewestReading() {

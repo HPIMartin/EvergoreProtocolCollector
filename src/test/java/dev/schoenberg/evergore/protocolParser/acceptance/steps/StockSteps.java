@@ -40,6 +40,7 @@ public class StockSteps {
 	private static final String CATEGORY_COLUMN = "Kategorie";
 	private static final String WHOLE_STOCK = "the stock";
 	private static final String ITEM_PREFIX = "Artikel ";
+	private static final String WITHOUT_CATEGORIES = " do not fit its rows; its stock is kept without them.";
 	private static final int NOT_FOUND = 404;
 	private static final int BAD_REQUEST = 400;
 
@@ -243,6 +244,13 @@ public class StockSteps {
 		assertThat(sinceThatCollectionStarted).as("the log since the collection of " + moment).contains(failureLine(part));
 	}
 
+	@Then("the operator finds the {stockStorage}, and no other storage, named in the service's log as read without its categories")
+	public void theOperatorFindsTheStorageNamedAsReadWithoutItsCategories(Storage storage) {
+		List<String> named = log.lines().stream().filter(line -> line.endsWith(WITHOUT_CATEGORIES)).toList();
+
+		assertThat(named).as("the log's lines of storages read without their categories").containsExactly("The categories of the " + nameOf(storage) + WITHOUT_CATEGORIES);
+	}
+
 	@Then("the operator finds the answer that the moment cannot be read")
 	public void theOperatorFindsTheAnswerThatTheMomentCannotBeRead() {
 		Answer answer = received.current();
@@ -264,6 +272,13 @@ public class StockSteps {
 
 		assertThat(answer.status()).as("the answer's status: " + answer.body()).isEqualTo(200);
 		return answer;
+	}
+
+	private static String nameOf(Storage storage) {
+		return switch (storage) {
+			case STADTLAGER -> "Stadtlager";
+			case GILDENLAGER -> "Gildenlager";
+		};
 	}
 
 	private static String failureLine(String part) {

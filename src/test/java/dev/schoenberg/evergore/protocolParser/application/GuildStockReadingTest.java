@@ -30,6 +30,7 @@ import dev.schoenberg.evergore.protocolParser.dataExtraction.StockReadFailure;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.GildenkassePageReader;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.StockPageReader;
 
+import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding.COUNTED_UNDER_NONE;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.GILDENLAGER;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.STADTLAGER;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -153,6 +154,54 @@ class GuildStockReadingTest {
 		assertThat(logger.errorMessages()).containsExactly(FAILED + " at the Gildenlager, at the row \"abc Kristall\\u000aINFO forged line\"; no reading is kept.");
 	}
 
+	@ParameterizedTest
+	@CsvSource({"STADTLAGER, Stadtlager", "GILDENLAGER, Gildenlager"})
+	void keepsTheReadingAndWarnsOfTheOneStorageWhoseCategoriesDoNotFitItsRows(Storage storage, String name) {
+		pages = new StockPages(storage == STADTLAGER ? miscounted(pages.stadtlager()) : pages.stadtlager(),
+				storage == GILDENLAGER ? miscounted(pages.gildenlager()) : pages.gildenlager(), pages.guildBank());
+
+		tested.run();
+
+		assertThat(readings.kept).hasSize(1);
+		assertThat(readings.kept.getFirst().holdings()).hasSize(3).allSatisfy(holding -> assertThat(holding.category().isEmpty()).isEqualTo(holding.storage() == storage));
+		assertThat(logger.warnMessages()).containsExactly("The categories of the " + name + " do not fit its rows; its stock is kept without them.");
+		assertThat(logger.errorMessages()).isEmpty();
+		assertThat(lastRunStatus.snapshot().lastStockReadingFailure()).isEmpty();
+	}
+
+	@Test
+	void warnsOfBothStoragesWhereTheCategoriesOfBothDoNotFit() {
+		pages = new StockPages(miscounted(pages.stadtlager()), miscounted(pages.gildenlager()), pages.guildBank());
+
+		tested.run();
+
+		assertThat(readings.kept).hasSize(1);
+		assertThat(logger.warnMessages()).hasSize(2);
+		assertThat(logger.warnMessages().getFirst()).contains("Stadtlager");
+		assertThat(logger.warnMessages().getLast()).contains("Gildenlager");
+	}
+
+	@Test
+	void warnsOfNoStorageWhereNoReadingIsKept() {
+		pages = new StockPages(miscounted(pages.stadtlager()), pages.gildenlager(), "Bankfach Gildenkasse Einstellungen\nCharakter 1098 Gold Gold");
+
+		tested.run();
+
+		assertThat(readings.kept).isEmpty();
+		assertThat(logger.warnMessages()).isEmpty();
+	}
+
+	@Test
+	void warnsOfNothingWhereAnItemIsCountedUnderNoCategory() {
+		pages = new StockPages(StockPageTexts.pages(List.of(StockPageTexts.row(STADTLAGER, "3 Übungsstück-Adamantrüstung +1", "Lagerzugriff Nilda", COUNTED_UNDER_NONE))),
+				pages.gildenlager(), pages.guildBank());
+
+		tested.run();
+
+		assertThat(readings.kept).hasSize(1);
+		assertThat(logger.warnMessages()).isEmpty();
+	}
+
 	@Test
 	void keepsNothingAndNamesTheStorageWhoseRowsDoNotAddUpToItsTotal() {
 		String fewerRows = StockPageTexts.pages(List.of(StockPageTexts.row(STADTLAGER, "1 Zwirn", "Lagerzugriff Nilda"))).getFirst().replace("(Gesamt: 1)", "(Gesamt: 2)");
@@ -261,6 +310,10 @@ class GuildStockReadingTest {
 		assertThat(thrown).isNull();
 		assertThat(logger.errorMessages()).containsExactly("Naming the unknown items of the guild's stock failed; the names stay as they were.");
 		assertThat(lastRunStatus.snapshot().allUnknownItemNames()).containsExactly("Marmorstein");
+	}
+
+	private static List<String> miscounted(List<String> served) {
+		return served.stream().map(page -> page.replace("Schwerter (0)", "Schwerter (1)")).toList();
 	}
 
 	private static List<String> storagePages(Storage storage, String... itemLines) {

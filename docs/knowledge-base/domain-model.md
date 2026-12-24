@@ -610,6 +610,7 @@ Read on 2026-12-07 through `GameCatalogScrapeCheck`, with the scraper's account 
     - Categories that do not fit a storage's rows cost that storage all its categories and never its
       stock: every item of it is kept with its category unknown.
       - The other storage keeps its own categories.
+      - The service's log names the storage in a warning.
       - No failure is dated.
     - They do not fit where:
       - the counts add up to more rows than `N`;

@@ -143,6 +143,9 @@
   - a failure at any part keeps nothing, is logged as one error line naming the part and the row quoted on one line, and is
     dated at the moment it failed; a failure no part names, or a reading the store refuses, is logged with its cause and does
     not leave the step;
+  - a storage whose categories do not fit its rows is named in one warning, both where both do not fit, with the reading kept
+    and no failure dated;
+  - an item counted under no category, and a reading that is not kept, warn of nothing;
   - after every run it names the items of the newest kept reading the catalog does not know (`CatalogLookup`, so a magic name
     and a blueprint of a known item are known and `Unobtainium (Plan)` stands as written), each once, replacing the names of
     the earlier reading, also after a failed reading and for a reading kept before the run, and a newest reading it cannot
@@ -296,6 +299,8 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
       categories than its pages announce` (`fewer` ends in `, and the row it leaves out names its kind`), `counts a row of
       the … under another category than the kind the row names`, `splits the …'s 5 "Zwirn" into a row of 2 under … and a
       row of 3 under …, neither naming its kind`.
+    - `the operator finds the Stadtlager, and no other storage, named in the service's log as read without its categories`
+      reads the service's whole log for the warning.
   - `GameProtocols`: the game's bank and storage protocol pages, newest entry first; the
     `PageSource` bean reads them in place of `SeleniumPageSource`. `the game's bank protocol
     shows:` (or `storage`) replaces that page with its text line for line, lines no entry can hold
