@@ -5,7 +5,7 @@ import unittest
 from unittest import mock
 
 from compare_sides import main
-from release_step import RELEASE_STEP
+from release_step import NO_STEP
 from sample_sides import side_of
 from temp_directories import temp_directory
 
@@ -46,35 +46,27 @@ def write_side(directory, name, side, stored_by_member, rows_of=in_thousandths):
     return wire_path, database
 
 
-def candidate_of(stored_by_member):
-    built = side_of(stored_by_member)
-    for addition in RELEASE_STEP.additions:
-        served = built["overview"]["items"] if addition.scope == "row" else [built["admin"]]
-        for fields in served:
-            fields[addition.field] = None
-    return built
-
-
 def run_compare(test, running_stored, candidate_stored, running_rows_of=in_thousandths):
     directory = temp_directory(test)
     running_wire, running_db = write_side(
         directory, "running", side_of({"Älf B": running_stored}), {"Älf B": running_stored}, running_rows_of
     )
     candidate_wire, candidate_db = write_side(
-        directory, "candidate", candidate_of({"Älf B": candidate_stored}), {"Älf B": candidate_stored}
+        directory, "candidate", side_of({"Älf B": candidate_stored}), {"Älf B": candidate_stored}
     )
     out = io.StringIO()
-    code = main(
-        [
-            "compare",
-            "--running-wire", str(running_wire),
-            "--running-db", str(running_db),
-            "--candidate-wire", str(candidate_wire),
-            "--candidate-db", str(candidate_db),
-        ],
-        {},
-        out,
-    )
+    with mock.patch("compare_sides.RELEASE_STEP", NO_STEP):
+        code = main(
+            [
+                "compare",
+                "--running-wire", str(running_wire),
+                "--running-db", str(running_db),
+                "--candidate-wire", str(candidate_wire),
+                "--candidate-db", str(candidate_db),
+            ],
+            {},
+            out,
+        )
     return code, out.getvalue()
 
 

@@ -70,11 +70,6 @@ landing.
 
 The release of 0.6.0, on the PC:
 
-- the comparison's list of expected additions, `RELEASE_STEP` in `release/release_step.py`, names
-  the step from `0.5.1` to `0.6.0`;
-  - until then every comparison of the two reports the one addition of the step before as a finding;
-  - the routes and fields new on the wire since `v0.5.1` stand in the description of pull
-    request #144, under "New on the wire since v0.5.1, by the four stock strands";
 - before the deploy the candidate signs in to the real game once, since no run with Selenium
   4.35.0 has done so yet (author answer 2a, 2026-12-23);
 - `ProductionSnapshotMigrationCheck` runs over a fresh copy of production, since the expectations

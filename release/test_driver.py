@@ -14,7 +14,7 @@ import unittest
 from pathlib import Path
 
 from process_group import is_alive, members_of, stop_group
-from release_step import Addition
+from report import NO_DEVIATION
 from temp_directories import temp_directory
 
 RELEASE_DIR = Path(__file__).resolve().parent
@@ -656,61 +656,82 @@ class ExitCode(unittest.TestCase):
         self.layout.assert_no_process_left(self)
 
 
-THE_STEPS_ADDITIONS = (Addition(scope="admin", field="lastStockReadingFailure"),)
-REPORTED_ADDITIONS = (
-    "Expected additions of the step from 0.5.0 to 0.5.1, each served by the candidate side only: "
-    "admin field lastStockReadingFailure; "
-    "every other difference between the two sides is a finding."
+A_STEP_THAT_ADDS_FIELDS = """from collections import namedtuple
+
+Addition = namedtuple("Addition", "scope field")
+ReleaseStep = namedtuple("ReleaseStep", "name additions")
+
+NO_STEP = ReleaseStep(name="", additions=())
+RELEASE_STEP = ReleaseStep(
+    name="1.0.0 to 1.1.0",
+    additions=(Addition(scope="row", field="active"), Addition(scope="admin", field="nextCollectionFrom")),
 )
+"""
+ITS_ADDITIONS = ("row: field active", "admin: field nextCollectionFrom")
 
 
-class TheStepFrom050To051(unittest.TestCase):
+class AStepThatAddsFields(unittest.TestCase):
     def setUp(self):
         self.layout = Layout(self)
+        (self.layout.root / "release" / "release_step.py").write_text(A_STEP_THAT_ADDS_FIELDS, encoding="utf-8")
 
-    def test_a_candidate_serving_the_field_0_5_1_adds_passes_and_the_report_names_it_as_expected(self):
+    def test_a_candidate_serving_the_fields_the_step_adds_passes_and_the_report_names_them_as_expected(self):
         tested = self.layout.run()
 
         self.assertEqual(0, tested.returncode, tested.stdout + tested.stderr)
-        self.assertIn(REPORTED_ADDITIONS, tested.stdout.splitlines())
+        self.assertIn(
+            "Expected additions of the step from 1.0.0 to 1.1.0, each served by the candidate side only: "
+            "row field active, admin field nextCollectionFrom; "
+            "every other difference between the two sides is a finding.",
+            tested.stdout.splitlines(),
+        )
 
-    def test_a_candidate_not_serving_the_field_0_5_1_adds_fails_with_a_finding(self):
+    def test_a_candidate_serving_none_of_the_fields_the_step_adds_fails_with_a_finding_for_each(self):
         tested = self.layout.run(STUB_ADDITIONS_SIDES="")
 
         self.assertEqual(1, tested.returncode, tested.stdout + tested.stderr)
-        for addition in THE_STEPS_ADDITIONS:
+        for addition in ITS_ADDITIONS:
             self.assertIn(
-                f"{addition.scope}: field {addition.field}, an expected addition of the step from 0.5.0 to 0.5.1, "
-                "is not served by the candidate side",
+                f"{addition}, an expected addition of the step from 1.0.0 to 1.1.0, is not served by the candidate side",
                 tested.stdout,
             )
 
-    def test_another_row_field_only_the_candidate_serves_still_ends_the_comparison(self):
+    def test_the_fields_the_step_adds_served_by_both_sides_are_a_finding_each(self):
+        tested = self.layout.run(STUB_ADDITIONS_SIDES="running,candidate")
+
+        self.assertEqual(1, tested.returncode, tested.stdout + tested.stderr)
+        for addition in ITS_ADDITIONS:
+            self.assertIn(
+                f"{addition}, an expected addition of the step from 1.0.0 to 1.1.0, is served by the running side too",
+                tested.stdout,
+            )
+
+
+class TheStepFrom051To060(unittest.TestCase):
+    def setUp(self):
+        self.layout = Layout(self)
+
+    def test_a_candidate_serving_the_fields_0_5_1_serves_passes_and_the_report_expects_no_deviation(self):
+        tested = self.layout.run()
+
+        self.assertEqual(0, tested.returncode, tested.stdout + tested.stderr)
+        self.assertIn(NO_DEVIATION, tested.stdout.splitlines())
+
+    def test_a_row_field_only_the_candidate_serves_is_no_expected_addition_and_ends_the_comparison(self):
         tested = self.layout.run(STUB_EXTRA_FIELD="row:rank", STUB_TWEAK="bankDeposited")
 
         self.assertEqual(1, tested.returncode, tested.stdout + tested.stderr)
         self.assertIn("  - row: field rank is served by the candidate side only", tested.stdout.splitlines())
-        self.assertIn(REPORTED_ADDITIONS, tested.stdout.splitlines())
+        self.assertIn(NO_DEVIATION, tested.stdout.splitlines())
         self.assertNotIn("bankDeposited differs", tested.stdout)
 
-    def test_another_admin_field_only_the_candidate_serves_is_a_finding_and_the_figures_are_still_compared(self):
+    def test_an_admin_field_only_the_candidate_serves_is_no_expected_addition_and_the_figures_are_still_compared(self):
         tested = self.layout.run(STUB_EXTRA_FIELD="admin:rank", STUB_TWEAK="bankDeposited")
 
         self.assertEqual(1, tested.returncode, tested.stdout + tested.stderr)
         self.assertIn("  - admin: field rank is served by the candidate side only", tested.stdout.splitlines())
-        self.assertIn(REPORTED_ADDITIONS, tested.stdout.splitlines())
+        self.assertIn(NO_DEVIATION, tested.stdout.splitlines())
         self.assertIn("bankDeposited differs", tested.stdout)
-
-    def test_the_field_served_by_both_sides_is_a_finding(self):
-        tested = self.layout.run(STUB_ADDITIONS_SIDES="running,candidate")
-
-        self.assertEqual(1, tested.returncode, tested.stdout + tested.stderr)
-        for addition in THE_STEPS_ADDITIONS:
-            self.assertIn(
-                f"{addition.scope}: field {addition.field}, an expected addition of the step from 0.5.0 to 0.5.1, "
-                "is served by the running side too",
-                tested.stdout,
-            )
 
 
 class Secrets(unittest.TestCase):

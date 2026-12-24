@@ -836,11 +836,12 @@ The comparison is **scripted** (decision 2026-10-10) and **value-wise, not byte-
   - the five run instants of the admin status differ by construction and are not compared (the
     report says so).
 - **Expected additions of the release step** (decision 2026-11-28):
-  - The step from `0.5.0` to `0.5.1` names one field the candidate adds: the admin field
-    `lastStockReadingFailure` (`RELEASE_STEP` in `release/release_step.py`).
-  - Each is named by its scope (row, totals, admin or ledger entry) and its field.
+  - The step from `0.5.1` to `0.6.0` names no field (`RELEASE_STEP` in `release/release_step.py`).
+    - Why: `0.6.0` adds its fields to routes the comparison does not read, and an addition named
+      outside its scopes is a finding.
+  - A step names each addition by its scope (row, totals, admin or ledger entry) and its field.
   - A name the step lists twice counts once.
-  - Such a field, served by the candidate side only, is no finding.
+  - An added field a step names, served by the candidate side only, is no finding.
   - The comparison runs on over the fields both sides serve.
   - A ledger entry is compared without the fields the step adds to entries.
   - A ledger entry field the step adds that a candidate entry leaves out is a finding.
@@ -886,6 +887,9 @@ The comparison is **scripted** (decision 2026-10-10) and **value-wise, not byte-
   - The stub's candidate side serves the fields the step adds, read from `RELEASE_STEP`.
   - Its running side serves none of them.
   - `STUB_ADDITIONS_SIDES` lists the sides that serve them instead (default `candidate`).
+  - The driver tests of a step that adds fields write a step of their own, `1.0.0 to 1.1.0`, into
+    their copy of `release/`.
+    - Why: a release step that names no field would leave those rules without a driver test.
   - `STUB_CONVERTS_SIDES` lists the sides that convert their copy to thousandths under the keys
     spelled `withdrawal`.
   - `STUB_EXTRA_FIELD` (`row:<field>` or `admin:<field>`) has the candidate side serve one more
