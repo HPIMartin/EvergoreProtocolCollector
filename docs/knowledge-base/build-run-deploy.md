@@ -832,6 +832,83 @@ deploy/epc-backup --database <database directory>/temp.sqlite --target-dir <targ
   - the log reaches back to the container's start;
   - the admin key is left out ([http-api.md](http-api.md), "The login API");
   - a log that cannot be read fails the run after the database was stored.
+- **A timer of the home server is to run it once a week, not the service** (author decision
+  2026-12-24, [open-questions.md](../open-questions.md)).
+  - It is not switched on yet (the weekly backup, backlog F33).
+  - The operator chooses the target, another disk or a network share.
+  - `/etc/systemd/system/epc-backup.service`:
+
+    ```ini
+    [Unit]
+    Description=Copy of the Evergore database
+    RequiresMountsFor=<target directory>
+    After=docker.service
+
+    [Service]
+    Type=oneshot
+    ExecStart=/usr/local/bin/epc-backup --database <database directory>/temp.sqlite --target-dir <target directory> --container epc
+    ```
+
+  - `/etc/systemd/system/epc-backup.timer`:
+
+    ```ini
+    [Unit]
+    Description=Weekly copy of the Evergore database
+
+    [Timer]
+    OnCalendar=Sun 03:00
+    Persistent=true
+
+    [Install]
+    WantedBy=timers.target
+    ```
+
+  - `Persistent=true` makes up for a run the machine slept through.
+  - Switch it on: `sudo install -m 755 epc-backup /usr/local/bin/`, then
+    `sudo systemctl daemon-reload && sudo systemctl enable --now epc-backup.timer`.
+  - Try it at once: `sudo systemctl start epc-backup.service`.
+  - A failed run shows in `systemctl status epc-backup.service` and
+    `journalctl -u epc-backup.service`, and nowhere else.
+
+**Restore** (as root, on the machine that holds the database):
+
+```sh
+sqlite3 -readonly <target directory>/<copy> 'PRAGMA integrity_check'      # ok
+docker stop epc && docker ps --filter name=epc                            # empty
+(
+  set -e
+  cd <database directory>
+  mkdir superseded-<yyyymmdd>T<hhmm>
+  for file in temp.sqlite temp.sqlite-journal; do
+    [ ! -e "$file" ] || mv "$file" superseded-<yyyymmdd>T<hhmm>/
+  done
+  cp <target directory>/<copy> temp.sqlite
+  chown 1200:<the ssh user's group> temp.sqlite
+  chmod 660 temp.sqlite
+  docker start epc
+)
+```
+
+- The block ends at its first failure, so the service then stays stopped and the old file stays
+  whole.
+- A `temp.sqlite-journal` must not stay beside the restored file.
+  - Why: SQLite would play it into that file.
+- The image must be the release that wrote the copy or a newer one, which migrates it forward.
+- The first collection runs 30 s after the start and reads the movements the game still shows, about
+  30 days.
+- What was written after the copy and no collection brings back:
+  - accounts, chosen passwords and roles;
+  - usage records;
+  - stock readings;
+  - thresholds and the choices of what the stock page shows.
+- Tried 2026-12-24 with `0.6.0` on a copy of production of 22.12.2026, without the game login:
+  - one copy was taken while the service recomputed, one at rest, each sound;
+  - the database was then overwritten with random bytes, a journal left beside it;
+  - after the restore every row and the schema equalled the database before the loss;
+  - the overview, the stock with its moments, the thresholds and the accounts were answered as
+    before it, also after the next recompute;
+  - the block above, which ends at its first failure, was tried afterwards, on a small test database
+    with `chown` and `docker` stubbed.
 
 ## Runtime configuration & secrets
 

@@ -125,8 +125,7 @@ every figure as 0.6.0 serves it.
 
 Slice: a lost database costs one week, and a collection that falls silent is noticed.
 
-- [ ] The database is copied every week without anyone's act, and a restore from a copy is tried
-      once (backlog F33).
+- [ ] The database is copied every week without anyone's act (backlog F33).
 - [ ] A failed or missed collection raises an alert (backlog F34).
 - [ ] The admin page lists the last collections and keeps them over a restart (backlog F35).
 
