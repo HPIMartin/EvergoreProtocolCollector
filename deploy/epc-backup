@@ -1,0 +1,49 @@
+#!/bin/sh
+set -eu
+umask 077
+
+usage() {
+	cat >&2 <<'USAGE'
+epc-backup --database FILE --target-dir DIR
+
+Copies the service's database while the service runs. Nothing machine-specific is committed; every
+value is a parameter.
+  --database    the database file
+  --target-dir  the directory the copies go to
+USAGE
+	exit 2
+}
+
+fail() { printf 'epc-backup: %s\n' "$1" >&2; exit 1; }
+
+database=
+target_dir=
+while [ "$#" -gt 0 ]; do
+	[ "$#" -ge 2 ] || usage
+	case $1 in
+		--database) database=$2 ;;
+		--target-dir) target_dir=$2 ;;
+		*) usage ;;
+	esac
+	shift 2
+done
+[ -n "$database" ] && [ -n "$target_dir" ] || usage
+
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+partial="$target_dir/epc-backup.$stamp.partial"
+work=$(mktemp -d)
+trap 'rm -rf "$work"; rm -f "$partial"' EXIT
+trap 'exit 1' HUP INT TERM
+
+store() {
+	cp "$1" "$partial"
+	mv "$partial" "$target_dir/$2"
+	printf 'epc-backup: stored %s, %s bytes\n' "$target_dir/$2" "$(wc -c < "$target_dir/$2")"
+}
+
+copy_database() {
+	sqlite3 -cmd '.timeout 60000' "$database" "VACUUM INTO '$work/copy'" || fail "sqlite3 could not copy $database"
+	store "$work/copy" "$(basename "$database").$stamp"
+}
+
+copy_database

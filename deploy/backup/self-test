@@ -1,0 +1,137 @@
+#!/bin/sh
+set -eu
+
+deploy_dir=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+script="$deploy_dir/epc-backup"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+trap 'exit 2' HUP INT TERM
+stub_bin="$work/bin"
+source_dir="$work/source"
+target_dir="$work/target"
+scratch_dir="$work/scratch"
+database="$source_dir/temp.sqlite"
+tools="$stub_bin:$PATH"
+mkdir -p "$stub_bin" "$source_dir" "$scratch_dir"
+failures=0
+
+check() {
+	if [ "$2" -eq 0 ]; then
+		printf '  ok   %s\n' "$1"
+	else
+		printf '  FAIL %s\n' "$1"
+		failures=$((failures + 1))
+	fi
+}
+
+real_sqlite3=$(command -v sqlite3)
+export real_sqlite3
+cat > "$stub_bin/date" <<'STUB'
+#!/bin/sh
+[ "$*" = "-u +%Y%m%dT%H%M%SZ" ] || exit 9
+printf '%s\n' "$EPC_STUB_NOW"
+STUB
+cat > "$stub_bin/sqlite3" <<'STUB'
+#!/bin/sh
+case "$*" in
+	*"VACUUM INTO"*)
+		[ -z "${EPC_STUB_INTERRUPTED:-}" ] || { kill -TERM "$PPID"; exit 1; }
+		if [ -n "${EPC_STUB_MEETING:-}" ]; then
+			"$real_sqlite3" "$1" "$2" "$3" 'PRAGMA busy_timeout' > "$EPC_STUB_MEETING"
+			"$real_sqlite3" "$3" 'SELECT count(*) FROM given' >> "$EPC_STUB_MEETING" 2>&1
+			printf 'met\n' >&4
+		fi
+		;;
+esac
+exec "$real_sqlite3" "$@"
+STUB
+chmod +x "$stub_bin"/*
+
+backup() {
+	PATH=$tools TMPDIR=$scratch_dir "$script" --database "$database" --target-dir "$target_dir" "$@" > "$work/output" 2>&1
+}
+
+fresh_target() {
+	rm -rf "$target_dir"
+	mkdir "$target_dir"
+}
+
+refuses() {
+	refused_check=$1
+	refused_reason=$2
+	shift 2
+	fresh_target
+	status=0
+	PATH=$tools TMPDIR=$scratch_dir "$script" "$@" > "$work/output" 2>&1 || status=$?
+	if [ "$status" -ne 0 ] && grep -qF -- "$refused_reason" "$work/output" && [ -z "$(ls -A "$target_dir")" ]; then r=0; else r=1; fi
+	check "$refused_check" "$r"
+}
+
+given_in() { sqlite3 "$1" 'SELECT sum(amount) FROM given'; }
+taken_in() { sqlite3 "$1" 'SELECT sum(amount) FROM taken'; }
+is_sound() { [ "$(sqlite3 "$1" 'PRAGMA integrity_check' 2>&1)" = ok ] && [ "$(given_in "$1")" = "$(taken_in "$1")" ]; }
+
+printf 'epc-backup: the copy\n'
+sqlite3 "$database" "
+	CREATE TABLE given (id INTEGER PRIMARY KEY, amount INTEGER NOT NULL, padding TEXT NOT NULL);
+	CREATE TABLE taken (id INTEGER PRIMARY KEY, amount INTEGER NOT NULL, padding TEXT NOT NULL);
+	WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 5000)
+		INSERT INTO given SELECT i, 0, hex(zeroblob(200)) FROM n;
+	INSERT INTO taken SELECT * FROM given;"
+fresh_target
+: > "$target_dir/epc-backup.20270103T025959Z.partial"
+EPC_STUB_NOW=20270103T030000Z
+export EPC_STUB_NOW
+status=0
+backup || status=$?
+copy="$target_dir/temp.sqlite.20270103T030000Z"
+if [ "$status" -eq 0 ] && [ -f "$copy" ] && [ "$(sqlite3 "$copy" .dump)" = "$(sqlite3 "$database" .dump)" ]; then r=0; else r=1; fi
+check "a backup holds every row and the schema of the database, named after its instant" "$r"
+if [ "$(ls -A "$target_dir" | tr '\n' ' ')" = "epc-backup.20270103T025959Z.partial temp.sqlite.20270103T030000Z " ]; then r=0; else r=1; fi
+check "it leaves the finished copy alone in the target, and another run's unfinished one untouched" "$r"
+if [ "$(stat -c %a "$copy" 2>/dev/null)" = 600 ]; then r=0; else r=1; fi
+check "the copy is readable by its owner alone" "$r"
+if [ "$status" -eq 0 ] && [ -z "$(ls -A "$scratch_dir")" ]; then r=0; else r=1; fi
+check "no second copy stays in the temporary directory" "$r"
+fresh_target
+status=0
+EPC_STUB_INTERRUPTED=1 backup || status=$?
+if [ "$status" -eq 1 ] && [ -z "$(ls -A "$target_dir")" ] && [ -z "$(ls -A "$scratch_dir")" ]; then r=0; else r=1; fi
+check "a run that is stopped leaves nothing in either directory" "$r"
+head -c 20000 /dev/zero | tr '\0' 'x' > "$source_dir/garbage.sqlite"
+refuses "a file that is no database" "could not copy" \
+	--database "$source_dir/garbage.sqlite" --target-dir "$target_dir"
+refuses "no target at all" "epc-backup --database FILE" --database "$database"
+
+printf 'epc-backup: a collection that writes during the copy\n'
+fresh_target
+mkfifo "$work/statements" "$work/signals"
+exec 4<> "$work/signals"
+{ sqlite3 "$database" < "$work/statements" > /dev/null || printf 'the writer failed\n' >&4; } &
+writer=$!
+exec 3> "$work/statements"
+printf '%s\n' 'PRAGMA synchronous = OFF;' 'PRAGMA cache_size = 1;' 'BEGIN IMMEDIATE;' 'UPDATE given SET amount = amount + 1;' '.system echo half-written >&4' >&3
+read -r signal <&4
+cp "$database" "$work/plain-copy"
+if [ "$signal" != half-written ] || is_sound "$work/plain-copy"; then
+	printf 'deploy self-test: a plain cp is whole at this moment, so the backup cases could not tell a torn copy\n' >&2
+	exit 2
+fi
+: > "$work/meeting"
+{ if EPC_STUB_MEETING="$work/meeting" backup; then printf 'stored\n' >&4; else printf 'failed\n' >&4; fi; } &
+read -r signal <&4
+printf '%s\n' 'UPDATE taken SET amount = amount + 1;' 'COMMIT;' >&3
+exec 3>&-
+[ "$signal" != met ] || read -r signal <&4
+wait "$writer" || :
+if [ "$(sed -n 1p "$work/meeting")" = 60000 ] && sed -n 2p "$work/meeting" | grep -q locked; then r=0; else r=1; fi
+check "the backup meets the write in progress and gives it a minute to end" "$r"
+if [ "$signal" = stored ] && [ "$(given_in "$copy")" = 5000 ] && is_sound "$copy"; then r=0; else r=1; fi
+check "the copy holds that write whole" "$r"
+
+if [ "$failures" -eq 0 ]; then
+	printf 'deploy self-test: all backup cases pass\n'
+else
+	printf 'deploy self-test: %s backup case(s) FAILED\n' "$failures" >&2
+	exit 1
+fi

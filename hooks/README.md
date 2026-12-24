@@ -480,6 +480,8 @@ git config core.hooksPath hooks
         `deploy self-test: <n> case(s) FAILED`.
         - So exactly two failures read as `cannot run here` to its leg until the script is
           corrected (the deploy self-test's exit, F30).
+        - Without `sqlite3` it exits 2 before its first case, with
+          `deploy self-test: the backup cases need sqlite3`.
       - The leg then refuses with `<folder>/self-test cannot run here:` and that line.
       - Why: a shell's own exit 2 (an unset variable under `set -u`, a redirection that fails)
         prints the script's path first, so a broken suite reads as a failure.

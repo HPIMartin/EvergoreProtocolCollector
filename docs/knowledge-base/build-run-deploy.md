@@ -271,6 +271,7 @@ This project's configuration and legs on top of the shipped suite:
 - **The deploy leg:** whenever a commit touches `deploy/`, `sh deploy/self-test` must exist and
   pass, the same shape as the `hooks/` and `stacks/` legs, so neither a weakened deploy check nor
   its deletion can land; `hooks/self-test` holds the leg's cases.
+  - It needs `sqlite3`, so a host without it commits such a change in the container.
 - **The gate leg:** whenever a commit touches `gate/`, `sh gate/self-test` must exist and pass, the
   same shape, so neither a weakened gate dossier check nor its deletion can land
   ([multi-agent-playbook.md](multi-agent-playbook.md), "The gate dossier"); `hooks/self-test`
@@ -781,6 +782,36 @@ What this means for a deploy:
   `SELECT * FROM bankEntries WHERE id IS NULL OR timeStamp IS NULL OR avatar IS NULL OR amount IS
   NULL OR type IS NULL;` (the same shape for the other two tables), decide per row whether it is
   repairable or junk, fix it in the live file and start again.
+
+## Backup of the running service
+
+```sh
+deploy/epc-backup --database <database directory>/temp.sqlite --target-dir <target directory>
+```
+
+- **`deploy/epc-backup` copies the database while the service runs.**
+  - It runs on the machine that holds the database.
+  - It needs `sqlite3` 3.27 or newer there.
+- **SQLite takes the copy itself, with `VACUUM INTO`:**
+  - the copy holds one committed state, also while a collection writes;
+    - Why: a plain `cp` beside a write is torn.
+  - it names no table, so a migration needs no change here;
+  - it leaves the free pages out: 105.0 MB became 43.7 MB at `V16` (2026-12-24).
+- **A commit of the service waits while the copy reads** ([architecture.md](architecture.md), "Lock
+  waits"), 0.15 s on that file.
+  - So the copy goes to the temporary directory (`TMPDIR`, else `/tmp`) first and to the target
+    after the lock is gone.
+    - Why: a slow share would hold the lock past the service's bound of 10 s.
+- It waits up to 60 s for a write in progress and then fails.
+- **A run killed outright or cut by a power loss leaves `epc-backup.<instant>.partial` in the
+  target:**
+  - no later run removes it, so the operator does;
+  - it can hold a whole copy, password hashes included.
+- The copy is named `<database>.<yyyymmdd>T<hhmmss>Z`, in UTC.
+- **It is readable by its owner alone.**
+  - Why: it holds the accounts' password hashes.
+  - On a share whose mount options set the modes, such as CIFS, those decide instead
+    (`file_mode=0600`), and so does the share's own access.
 
 ## Runtime configuration & secrets
 

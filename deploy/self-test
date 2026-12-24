@@ -8,6 +8,10 @@ trap 'rm -rf "$work"' EXIT
 stub_bin="$work/bin"
 mkdir -p "$stub_bin"
 failures=0
+if ! command -v sqlite3 >/dev/null 2>&1; then
+	printf 'deploy self-test: the backup cases need sqlite3\n' >&2
+	exit 2
+fi
 
 check() {
 	if [ "$2" -eq 0 ]; then
@@ -1317,6 +1321,8 @@ status=$?
 set -e
 if [ "$status" -ne 0 ]; then r=0; else r=1; fi
 check "an unset password stops the transport instead of signing in with nothing" "$r"
+
+sh "$deploy_dir/backup/self-test" || failures=$((failures + 1))
 
 if [ "$failures" -eq 0 ]; then
 	printf 'deploy self-test: all cases pass\n'
