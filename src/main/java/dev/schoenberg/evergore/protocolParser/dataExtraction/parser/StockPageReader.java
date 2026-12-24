@@ -23,7 +23,7 @@ public class StockPageReader {
 	private static final List<String> ACCESS_LINE_STARTS = List.of("Lagerzugriff ", "Kein Lagerzugriff ");
 	private static final Pattern GUILD_TAG = Pattern.compile("^\\[.*\\]$");
 
-	public List<StockHolding> read(Storage storage, List<String> pages) {
+	public StorageStock read(Storage storage, List<String> pages) {
 		StockPart part = StockPart.of(storage);
 		if (pages.isEmpty()) {
 			throw new StockReadFailure(part, Optional.empty());
@@ -50,7 +50,7 @@ public class StockPageReader {
 			add(storage, rows.get(position), categories.get(position), sums);
 		}
 		refuseOneItemUnderTwoCategories(storage, sums.keySet());
-		return sums.entrySet().stream().map(sum -> withQuantity(sum.getKey(), sum.getValue())).toList();
+		return new StorageStock(sums.entrySet().stream().map(sum -> withQuantity(sum.getKey(), sum.getValue())).toList());
 	}
 
 	private void refuseOneItemUnderTwoCategories(Storage storage, Set<StockHolding> holdings) {

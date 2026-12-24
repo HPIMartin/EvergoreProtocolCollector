@@ -47,8 +47,8 @@ public class GuildStockReading {
 		Instant startedAt = clock.instant().truncatedTo(ChronoUnit.MILLIS);
 		try {
 			StockPages pages = source.load(holder.current());
-			List<StockHolding> holdings = new ArrayList<>(storageReader.read(Storage.STADTLAGER, pages.stadtlager()));
-			holdings.addAll(storageReader.read(Storage.GILDENLAGER, pages.gildenlager()));
+			List<StockHolding> holdings = new ArrayList<>(storageReader.read(Storage.STADTLAGER, pages.stadtlager()).holdings());
+			holdings.addAll(storageReader.read(Storage.GILDENLAGER, pages.gildenlager()).holdings());
 			readings.keep(new StockReading(startedAt, bankReader.read(pages.guildBank()), holdings));
 		} catch (StockReadFailure e) {
 			logger.error(failureText(e));

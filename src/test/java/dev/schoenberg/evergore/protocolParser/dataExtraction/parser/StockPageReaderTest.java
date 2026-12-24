@@ -31,7 +31,7 @@ class StockPageReaderTest {
 	void readsAGoodWithNeitherQualityNorVariant() {
 		List<String> pages = List.of(page(1, townRow("1084 Zwirn")));
 
-		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
+		List<StockHolding> holdings = tested.read(STADTLAGER, pages).holdings();
 
 		assertThat(holdings).containsExactly(holding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 1084));
 	}
@@ -40,7 +40,7 @@ class StockPageReaderTest {
 	void readsTheQualityAndTheVariantOfAGearRow() {
 		List<String> pages = List.of(page(1, townRow("2 Kurzschwert (100) +1")));
 
-		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
+		List<StockHolding> holdings = tested.read(STADTLAGER, pages).holdings();
 
 		assertThat(holdings).containsExactly(holding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 2));
 	}
@@ -49,7 +49,7 @@ class StockPageReaderTest {
 	void readsAGearRowWithAQualityAndNoVariant() {
 		List<String> pages = List.of(page(1, townRow("1 Lilienklinge (21)")));
 
-		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
+		List<StockHolding> holdings = tested.read(STADTLAGER, pages).holdings();
 
 		assertThat(holdings).containsExactly(holding(STADTLAGER, "Lilienklinge", Optional.of(21), Optional.empty(), 1));
 	}
@@ -58,7 +58,7 @@ class StockPageReaderTest {
 	void readsAnAmmunitionRowWithAVariantAndNoQuality() {
 		List<String> pages = List.of(page(1, townRow("30 Eisenpfeil +1")));
 
-		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
+		List<StockHolding> holdings = tested.read(STADTLAGER, pages).holdings();
 
 		assertThat(holdings).containsExactly(holding(STADTLAGER, "Eisenpfeil", Optional.empty(), Optional.of("+1"), 30));
 	}
@@ -67,7 +67,7 @@ class StockPageReaderTest {
 	void keepsAnItemWithTheVariantApartFromTheSameItemWithout() {
 		List<String> pages = List.of(page(2, townRow("1 Lilienklinge (100) +1"), townRow("3 Lilienklinge (100)")));
 
-		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
+		List<StockHolding> holdings = tested.read(STADTLAGER, pages).holdings();
 
 		assertThat(holdings)
 				.containsExactlyInAnyOrder(holding(STADTLAGER, "Lilienklinge", Optional.of(100), Optional.of("+1"), 1),
@@ -78,7 +78,7 @@ class StockPageReaderTest {
 	void keepsABlueprintsMarkInItsName() {
 		List<String> pages = List.of(pageCounting("Baupläne (1)", 1, townRow("2 Kristall-Schwert (Plan)")));
 
-		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
+		List<StockHolding> holdings = tested.read(STADTLAGER, pages).holdings();
 
 		assertThat(holdings).containsExactly(new StockHolding(STADTLAGER, "Kristall-Schwert (Plan)", Optional.empty(), Optional.empty(), 2, Optional.of("Baupläne")));
 	}
@@ -87,7 +87,7 @@ class StockPageReaderTest {
 	void sumsTheRowsOfOneHoldingOverOwnersAndPages() {
 		List<String> pages = List.of(page(3, townRow("1 Lilienklinge (21)"), townRow("1 Lilienklinge (21)")), page(3, townRow("1 Lilienklinge (21)")));
 
-		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
+		List<StockHolding> holdings = tested.read(STADTLAGER, pages).holdings();
 
 		assertThat(holdings).containsExactly(holding(STADTLAGER, "Lilienklinge", Optional.of(21), Optional.empty(), 3));
 	}
@@ -96,7 +96,7 @@ class StockPageReaderTest {
 	void endsARowAtItsAccessLineWhetherOrNotTheAccessIsMissing() {
 		List<String> pages = List.of(page(2, row("1 Zwirn", "Lagerzugriff Nilda"), row("2 Eisen", "Kein Lagerzugriff Ilvar")));
 
-		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
+		List<StockHolding> holdings = tested.read(STADTLAGER, pages).holdings();
 
 		assertThat(holdings)
 				.containsExactlyInAnyOrder(holding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 1),
@@ -107,7 +107,7 @@ class StockPageReaderTest {
 	void readsAGildenlagerRowThroughItsGuildTag() {
 		List<String> pages = List.of(page(2, guildRow("250 Kristall"), guildRow("203 Achat")));
 
-		List<StockHolding> holdings = tested.read(GILDENLAGER, pages);
+		List<StockHolding> holdings = tested.read(GILDENLAGER, pages).holdings();
 
 		assertThat(holdings)
 				.containsExactlyInAnyOrder(holding(GILDENLAGER, "Kristall", Optional.empty(), Optional.empty(), 250),
@@ -120,7 +120,7 @@ class StockPageReaderTest {
 				.of(pageCounting("Schwerter (1)\nDolche (2)", 3, gearRow("1 Kurzschwert (100) +1", "Schwerter"), gearRow("1 Stoßdolch (100) +1", "Dolche"),
 						gearRow("1 Spitzdolch (100)", "Dolche")));
 
-		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
+		List<StockHolding> holdings = tested.read(STADTLAGER, pages).holdings();
 
 		assertThat(holdings)
 				.extracting(StockHolding::item, StockHolding::category)
@@ -134,7 +134,7 @@ class StockPageReaderTest {
 		String[] secondPageRows = Stream.concat(Arrays.stream(swords, 20, 22), Stream.of(gearRow("1 Stoßdolch (100)", "Dolche"))).toArray(String[]::new);
 		List<String> pages = List.of(pageCounting("Schwerter (22)\nDolche (1)", 23, firstPageSwords), pageCounting("Schwerter (22)\nDolche (1)", 23, secondPageRows));
 
-		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
+		List<StockHolding> holdings = tested.read(STADTLAGER, pages).holdings();
 
 		List<Optional<String>> expected = Stream.concat(Collections.nCopies(22, Optional.of("Schwerter")).stream(), Stream.of(Optional.of("Dolche"))).toList();
 		assertThat(holdings).extracting(StockHolding::category).containsExactlyElementsOf(expected);
@@ -146,7 +146,7 @@ class StockPageReaderTest {
 				.of(pageCounting("Munition - Bögen (1)\nLeichte Rüstung (Stoff) (1)", 2, gearRow("1 Leinen-Schuhe (100)", "Leichte Rüstungen"),
 						ammunitionRow("7 Mystischer Pfeil")));
 
-		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
+		List<StockHolding> holdings = tested.read(STADTLAGER, pages).holdings();
 
 		assertThat(holdings)
 				.extracting(StockHolding::item, StockHolding::category)
@@ -157,7 +157,7 @@ class StockPageReaderTest {
 	void readsNoRowUnderACategoryTheMenuCountsNoRowsFor() {
 		List<String> pages = List.of(pageCounting("Schwerter (0)\nDolche (1)", 1, gearRow("1 Stoßdolch (100)", "Dolche")));
 
-		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
+		List<StockHolding> holdings = tested.read(STADTLAGER, pages).holdings();
 
 		assertThat(holdings).extracting(StockHolding::category).containsExactly(Optional.of("Dolche"));
 	}
@@ -168,7 +168,7 @@ class StockPageReaderTest {
 				.of(pageCounting("Schwerter (1)\nDolche (1)", 4, practiceRow("3 Übungsstück-Adamantrüstung +1"), practiceRow("1 Festtagsbanner"),
 						gearRow("1 Kurzschwert (100)", "Schwerter"), gearRow("1 Stoßdolch (100)", "Dolche")));
 
-		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
+		List<StockHolding> holdings = tested.read(STADTLAGER, pages).holdings();
 
 		assertThat(holdings)
 				.extracting(StockHolding::item, StockHolding::category)
@@ -240,7 +240,7 @@ class StockPageReaderTest {
 	void readsNothingOfTheCharactersOwnGoldAboveTheRows() {
 		List<String> pages = List.of(page(0));
 
-		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
+		List<StockHolding> holdings = tested.read(STADTLAGER, pages).holdings();
 
 		assertThat(holdings).isEmpty();
 	}

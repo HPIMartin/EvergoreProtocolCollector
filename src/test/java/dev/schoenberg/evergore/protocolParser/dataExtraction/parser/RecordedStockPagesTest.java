@@ -43,7 +43,7 @@ class RecordedStockPagesTest {
 	void readsTheRecordedPagesOfAStorageAsTheFactsOfThatReadHoldIt(Storage storage) {
 		List<String> pages = recordedPages(storage);
 
-		List<StockHolding> holdings = tested.read(storage, pages);
+		List<StockHolding> holdings = tested.read(storage, pages).holdings();
 
 		assertThat(holdings).containsExactlyInAnyOrderElementsOf(factsOf(storage));
 	}
@@ -61,7 +61,7 @@ class RecordedStockPagesTest {
 	void readsTheCategoryOfTheRecordedPagesFromTheFirstItemToTheLastOfIt(Storage storage, String category, String first, String last) {
 		List<String> pages = recordedPages(storage);
 
-		List<StockHolding> holdings = tested.read(storage, pages);
+		List<StockHolding> holdings = tested.read(storage, pages).holdings();
 
 		List<String> items = holdings.stream().filter(holding -> holding.category().equals(Optional.of(category))).map(StockHolding::item).toList();
 		assertThat(items).isNotEmpty();

@@ -37,8 +37,8 @@ class GameStockTest {
 	void holdsNothingAndNoGoldUntilTheScenarioSaysOtherwise() {
 		StockPages pages = tested.pages();
 
-		List<StockHolding> stadtlager = storageReader.read(STADTLAGER, pages.stadtlager());
-		List<StockHolding> gildenlager = storageReader.read(GILDENLAGER, pages.gildenlager());
+		List<StockHolding> stadtlager = storageReader.read(STADTLAGER, pages.stadtlager()).holdings();
+		List<StockHolding> gildenlager = storageReader.read(GILDENLAGER, pages.gildenlager()).holdings();
 		long gildenkasse = bankReader.read(pages.guildBank());
 
 		assertThat(stadtlager).isEmpty();
@@ -51,7 +51,7 @@ class GameStockTest {
 		tested.holds(STADTLAGER, List.of(Row.of("Eisenbarren", "", "", 12), Row.of("Kurzschwert", "100", "+1", 2), Row.of("Kristall-Schwert (Plan)", "", "", 3)));
 		StockPages pages = tested.pages();
 
-		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager());
+		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager()).holdings();
 
 		assertThat(holdings)
 				.containsExactly(new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 12, Optional.of("Handwerksmaterial")),
@@ -65,7 +65,7 @@ class GameStockTest {
 		tested.holds(GILDENLAGER, List.of(Row.of("Kristall", "", "", 250)));
 		StockPages pages = tested.pages();
 
-		List<StockHolding> gildenlager = storageReader.read(GILDENLAGER, pages.gildenlager());
+		List<StockHolding> gildenlager = storageReader.read(GILDENLAGER, pages.gildenlager()).holdings();
 
 		assertThat(gildenlager).containsExactly(new StockHolding(GILDENLAGER, "Kristall", Optional.empty(), Optional.empty(), 250, Optional.of("Handwerksmaterial")));
 	}
@@ -75,7 +75,7 @@ class GameStockTest {
 		tested.holds(STADTLAGER, List.of(Row.of("Kurzschwert", "100", "+1", 2).inCategory("Schwerter"), Row.of("Mystischer Pfeil", "", "", 7).inCategory("Munition - Bögen")));
 		StockPages pages = tested.pages();
 
-		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager());
+		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager()).holdings();
 
 		assertThat(holdings).extracting(StockHolding::category).containsExactly(Optional.of("Schwerter"), Optional.of("Munition - Bögen"));
 	}
@@ -89,7 +89,7 @@ class GameStockTest {
 										Row.of("Eisenbarren", "", "", 12).inCategory("Rohstoffe"), Row.of("Kurzschwert", "100", "+1", 2).inCategory("Schwerter")));
 		StockPages pages = tested.pages();
 
-		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager());
+		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager()).holdings();
 
 		assertThat(holdings)
 				.extracting(StockHolding::item, StockHolding::category)
@@ -104,7 +104,7 @@ class GameStockTest {
 						List.of(Row.of("Kurzschwert", "100", "+1", 2).inCategory("Schwerter"), Row.of("Übungsstück-Adamantrüstung", "", "+1", 3).inCategory(COUNTED_UNDER_NONE)));
 		StockPages pages = tested.pages();
 
-		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager());
+		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager()).holdings();
 
 		assertThat(holdings)
 				.extracting(StockHolding::item, StockHolding::category)
@@ -119,7 +119,7 @@ class GameStockTest {
 		tested.holds(STADTLAGER, Stream.concat(daggers.stream(), swords.stream()).toList());
 		StockPages pages = tested.pages();
 
-		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager());
+		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager()).holdings();
 
 		List<Optional<String>> expected = Stream
 				.concat(Collections.nCopies(25, Optional.of("Schwerter")).stream(), Collections.nCopies(20, Optional.of("Dolche")).stream())
@@ -170,7 +170,7 @@ class GameStockTest {
 		tested.holds(STADTLAGER, rows);
 		StockPages pages = tested.pages();
 
-		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager());
+		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager()).holdings();
 
 		assertThat(pages.stadtlager()).hasSize(3);
 		assertThat(holdings).hasSize(45);
@@ -183,7 +183,7 @@ class GameStockTest {
 						.of(Row.of("Kurzschwert", "100", "+1", 1).ownedBy("Aurora", "Lagerzugriff"), Row.of("Kurzschwert", "100", "+1", 2).ownedBy("Boreas", "Kein Lagerzugriff")));
 		StockPages pages = tested.pages();
 
-		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager());
+		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager()).holdings();
 
 		assertThat(holdings).containsExactly(new StockHolding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 3, Optional.of("Handwerksmaterial")));
 		assertThat(String.join("\n", pages.stadtlager())).contains("Lagerzugriff Aurora", "Kein Lagerzugriff Boreas");
@@ -217,7 +217,7 @@ class GameStockTest {
 		tested.servesAnUnreadablePageOf(STADTLAGER);
 		StockPages pages = tested.pages();
 
-		List<StockHolding> gildenlager = storageReader.read(GILDENLAGER, pages.gildenlager());
+		List<StockHolding> gildenlager = storageReader.read(GILDENLAGER, pages.gildenlager()).holdings();
 
 		assertThat(gildenlager).containsExactly(new StockHolding(GILDENLAGER, "Kristall", Optional.empty(), Optional.empty(), 250, Optional.of("Handwerksmaterial")));
 	}
@@ -297,7 +297,7 @@ class GameStockTest {
 		tested.servesAgain(STADTLAGER);
 		StockPages pages = tested.pages();
 
-		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager());
+		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager()).holdings();
 
 		assertThat(holdings).containsExactly(new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 12, Optional.of("Handwerksmaterial")));
 	}
@@ -324,7 +324,7 @@ class GameStockTest {
 		tested.holds(STADTLAGER, List.of(Row.of("Eisenbarren", "", "", 5)));
 		StockPages pages = tested.pages();
 
-		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager());
+		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager()).holdings();
 
 		assertThat(holdings).containsExactly(new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 5, Optional.of("Handwerksmaterial")));
 	}

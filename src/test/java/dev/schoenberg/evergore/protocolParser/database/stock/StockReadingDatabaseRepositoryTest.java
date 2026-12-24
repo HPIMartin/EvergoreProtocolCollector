@@ -134,7 +134,7 @@ class StockReadingDatabaseRepositoryTest {
 	void keepsWhatTheReaderReadsOfOneItemAtQualityZeroAndWithNoQuality() {
 		List<String> pages = StockPageTexts
 				.pages(List.of(StockPageTexts.row(STADTLAGER, "5 Zwirn (0)", "Lagerzugriff Nilda"), StockPageTexts.row(STADTLAGER, "3 Zwirn", "Lagerzugriff Nilda")));
-		StockReading reading = new StockReading(FIRST, 1L, new StockPageReader().read(STADTLAGER, pages));
+		StockReading reading = new StockReading(FIRST, 1L, new StockPageReader().read(STADTLAGER, pages).holdings());
 		tested.keep(reading);
 
 		Optional<StockReading> newest = tested.newest();
