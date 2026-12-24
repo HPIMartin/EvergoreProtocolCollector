@@ -821,6 +821,10 @@ deploy/epc-backup --database <database directory>/temp.sqlite --target-dir <targ
     - An unmounted disk or share shows this way only where its mount point lies on that file system.
   - the copy fails SQLite's integrity check;
   - the file in the target does not read back as it was written.
+- **The newest five copies stay** (`--keep` sets another number):
+  - an older one goes only after the run has stored everything, so a failing run deletes nothing;
+  - the copy just stored never goes, also beside copies a clock ahead has named;
+  - a file the script did not name is left alone.
 
 ## Runtime configuration & secrets
 

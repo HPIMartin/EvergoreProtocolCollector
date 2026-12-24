@@ -183,6 +183,38 @@ EPC_STUB_FLUSHED="$work/flushed" backup || :
 if [ "$(cat "$work/flushed")" = epc-backup.20270103T030000Z.partial ]; then r=0; else r=1; fi
 check "a copy is flushed to its disk before it takes its name" "$r"
 
+printf 'epc-backup: how many copies stay\n'
+fresh_target
+: > "$target_dir/temp.sqlite.before-the-move"
+: > "$target_dir/other.sqlite.20260101T030000Z"
+for day in 0103 0110 0117 0124 0131 0207; do
+	EPC_STUB_NOW=2027${day}T030000Z
+	backup
+done
+newest_five=$(printf '%s\n' other.sqlite.20260101T030000Z temp.sqlite.20270110T030000Z temp.sqlite.20270117T030000Z \
+	temp.sqlite.20270124T030000Z temp.sqlite.20270131T030000Z temp.sqlite.20270207T030000Z temp.sqlite.before-the-move)
+if [ "$(ls -A "$target_dir")" = "$newest_five" ]; then r=0; else r=1; fi
+check "the sixth run drops the oldest copy and nothing else" "$r"
+EPC_STUB_NOW=20270214T030000Z
+status=0
+EPC_STUB_SHORT_COPY=1 backup --keep 2 || status=$?
+if [ "$status" -eq 1 ] && [ "$(ls -A "$target_dir")" = "$newest_five" ]; then r=0; else r=1; fi
+check "a run that fails at the target drops no older copy" "$r"
+backup --keep 2 || :
+if [ "$(ls "$target_dir" | grep '^temp.sqlite.2027' | tr '\n' ' ')" = "temp.sqlite.20270207T030000Z temp.sqlite.20270214T030000Z " ]; then r=0; else r=1; fi
+check "--keep sets another number" "$r"
+fresh_target
+for day in 01 02 03 04 05; do : > "$target_dir/temp.sqlite.202801${day}T030000Z"; done
+for day in 0103 0110; do
+	EPC_STUB_NOW=2027${day}T030000Z
+	backup
+done
+if [ "$(ls "$target_dir" | tr '\n' ' ')" = "temp.sqlite.20270110T030000Z temp.sqlite.20280102T030000Z temp.sqlite.20280103T030000Z temp.sqlite.20280104T030000Z temp.sqlite.20280105T030000Z " ]; then r=0; else r=1; fi
+check "the copy just stored stays, also beside copies a clock ahead has named" "$r"
+for wrong in 0 05 -1 five ''; do
+	refuses "--keep '$wrong'" "--keep must be a whole number" --database "$database" --target-dir "$target_dir" --keep "$wrong"
+done
+
 if [ "$failures" -eq 0 ]; then
 	printf 'deploy self-test: all backup cases pass\n'
 else

@@ -4,12 +4,13 @@ umask 077
 
 usage() {
 	cat >&2 <<'USAGE'
-epc-backup --database FILE --target-dir DIR
+epc-backup --database FILE --target-dir DIR [--keep N]
 
 Copies the service's database while the service runs. Nothing machine-specific is committed; every
 value is a parameter.
   --database    the database file
   --target-dir  the directory the copies go to, on another disk or a mounted share
+  --keep        how many copies stay, default 5
 USAGE
 	exit 2
 }
@@ -18,16 +19,21 @@ fail() { printf 'epc-backup: %s\n' "$1" >&2; exit 1; }
 
 database=
 target_dir=
+keep=5
 while [ "$#" -gt 0 ]; do
 	[ "$#" -ge 2 ] || usage
 	case $1 in
 		--database) database=$2 ;;
 		--target-dir) target_dir=$2 ;;
+		--keep) keep=$2 ;;
 		*) usage ;;
 	esac
 	shift 2
 done
 [ -n "$database" ] && [ -n "$target_dir" ] || usage
+case $keep in
+	''|0*|*[!0-9]*) fail "--keep must be a whole number from 1 on, it is '$keep'" ;;
+esac
 command -v sqlite3 >/dev/null 2>&1 || fail "sqlite3 is not installed"
 [ -f "$database" ] || fail "$database does not exist"
 [ -d "$target_dir" ] || fail "$target_dir does not exist; is its disk or share mounted?"
@@ -47,6 +53,18 @@ store() {
 	printf 'epc-backup: stored %s, %s bytes\n' "$target_dir/$2" "$(wc -c < "$target_dir/$2")"
 }
 
+drop_older() {
+	stored="$target_dir/$1.$stamp$2"
+	set -- "$target_dir/$1".[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]T[0-9][0-9][0-9][0-9][0-9][0-9]Z"$2"
+	surplus=$(($# - keep))
+	for copy in "$@"; do
+		[ "$surplus" -gt 0 ] || break
+		[ "$copy" != "$stored" ] || continue
+		rm -f "$copy"
+		surplus=$((surplus - 1))
+	done
+}
+
 copy_database() {
 	sqlite3 -cmd '.timeout 60000' "$database" "VACUUM INTO '$work/copy'" || fail "sqlite3 could not copy $database"
 	[ "$(sqlite3 "$work/copy" 'PRAGMA integrity_check')" = ok ] || fail "the copy of $database fails SQLite's integrity check, so it was dropped"
@@ -55,3 +73,4 @@ copy_database() {
 }
 
 copy_database
+drop_older "$(basename "$database")" ""
