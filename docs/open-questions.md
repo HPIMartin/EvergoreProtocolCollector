@@ -271,6 +271,7 @@ second copy.
 | 2026-12-24 | **The check of pass cases without a recorded mutation is lane B's first code strand of 0.7.0 and lands before that release's first feature gate** (author answer 5a on the plan of 2026-12-24, the recommendation) → backlog "Next, in order" and the pass cases without a recorded mutation (**G137**) | The row of 2026-12-22 left its place to the plan after 0.6.0; six feature gates raised such cases from 2026-12-11 on (process-learnings.md, 2026-12-11, 2026-12-19, 2026-12-20, 2026-12-21 and twice 2026-12-22), and four feature strands follow in 0.7.0. Alternatives offered: at the end of 0.7.0; no slot |
 | 2026-12-24 | **A harvest of the backlog's process rows follows the tag `v0.6.0` and its cut of the dated logs, as a run of `/plan-next harvest` beside the lanes; the read set's threshold stays at 300,000 bytes** (author answer 6a on the plan of 2026-12-24, the recommendation) → backlog "Next, in order" | The read set holds 438,794 bytes on 2026-12-24 and held 380,202 right after the cut at `v0.5.1`, so the cut of the logs alone does not reach the threshold; the backlog holds 152,306 bytes in 140 rows, 57 of them in the epic of the process rows. Alternatives offered: raising the threshold to 400,000 bytes; nothing until the next cut is measured |
 | 2026-12-24 | **The answers on the plan of 2026-12-24 are recorded before the tag `v0.6.0`, in a `[doc]` strand that leaves the bullets of the release of 0.6.0 as they stand** (author answer 7a, the recommendation) → backlog "Next, in order"; roadmap, M24 | Until then only the plan page and the agent seat's memory held them, and neither outlives the switch of the Claude account expected around the turn of the year. Alternative offered: after the tag, as the plan page first said |
+| 2026-12-24 | **The hunt-loot estimate probably stays a condition of 1.0, with scenarios on its formula as its acceptance in place of the struck sample of the sheet; the author expects its formula in the Google Sheet, so it is not named anew** (author answer on question 4 of the plan of 2026-12-24: "4a vermutlich", with the remark that the formula can be found by looking into the Google Sheet, the question whether the planner can work it out on its own, and the offer to copy the information in case of doubt; the author then gave the planner the sheet's link, and the planner read the formulas of its workbook the same day; what they show is with the author and is recorded once the author has given a word on it; whether the term of option a, the formula by the plan for 0.8.0, still holds was not said) → backlog, the hunt-loot estimate (**E3**); the hunt-loot estimate formula (D-4) below; roadmap, M11 | The acceptance asked for values that reproduce the sheet on a sample, and the row of 2026-10-10 struck that comparison for want of a time that both the sheet and the ledger cover; the CSV export the knowledge base was derived from shows values, not formulas, and the workbook shows both. Alternatives offered: the estimate leaves the conditions of 1.0; nothing changes |
 
 ## Detail questions (lower priority, to confirm later)
 
@@ -287,6 +288,12 @@ second copy.
 - **D-4 (Hunt-loot estimate formula):** how is the sheet's estimated hunt-deposit value (col 6)
   computed? It gates the hunt-loot estimate (E3).
   - Only the display estimate is still open.
+  - The author expects the formula in the Google Sheet itself (author answer 2026-12-24).
+    - The CSV export shows values only.
+    - The planner read the formulas of the sheet's workbook on 2026-12-24, from a link the author
+      gave.
+    - What the formulas show is with the author.
+    - The answer is recorded once the author has given a word on it.
   - The valuation half is answered: crediting a hunt-loot deposit with **zero** is the guild's
     deliberate tax, decided 2026-09-10 from the guild's own announcements.
 - **D-13 (Row identity on the wire):** an entry carries no id, so a ledger row is keyed by its

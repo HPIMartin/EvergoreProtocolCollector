@@ -214,6 +214,9 @@ its due.
 - [ ] Hunt-loot estimate (backlog E3).
   - Its valuation half is decided; only the display estimate, the hunt-loot estimate formula (D-4),
     still gates it.
+  - The author expects the formula in the Google Sheet (author answer 2026-12-24).
+  - The planner read the formulas of its workbook on 2026-12-24; what they show is with the
+    author.
 - [ ] A load failure and a dead link each show a picture of their own, the "link dead" among
       them, before 1.0 (backlog E27).
 - [ ] Names sort with one punctuation order in Java and in the SPA, or the difference is accepted
