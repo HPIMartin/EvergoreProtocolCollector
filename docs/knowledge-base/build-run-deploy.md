@@ -812,6 +812,15 @@ deploy/epc-backup --database <database directory>/temp.sqlite --target-dir <targ
   - Why: it holds the accounts' password hashes.
   - On a share whose mount options set the modes, such as CIFS, those decide instead
     (`file_mode=0600`), and so does the share's own access.
+- **It fails with an exit status other than 0 and stores nothing where:**
+  - `sqlite3` is missing;
+  - the database does not exist, is no SQLite database or holds no table;
+  - the target directory does not exist;
+  - the target lies on the file system of the database;
+    - Why: one failure would take both.
+    - An unmounted disk or share shows this way only where its mount point lies on that file system.
+  - the copy fails SQLite's integrity check;
+  - the file in the target does not read back as it was written.
 
 ## Runtime configuration & secrets
 

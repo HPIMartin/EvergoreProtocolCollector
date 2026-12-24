@@ -9,7 +9,7 @@ epc-backup --database FILE --target-dir DIR
 Copies the service's database while the service runs. Nothing machine-specific is committed; every
 value is a parameter.
   --database    the database file
-  --target-dir  the directory the copies go to
+  --target-dir  the directory the copies go to, on another disk or a mounted share
 USAGE
 	exit 2
 }
@@ -28,6 +28,10 @@ while [ "$#" -gt 0 ]; do
 	shift 2
 done
 [ -n "$database" ] && [ -n "$target_dir" ] || usage
+command -v sqlite3 >/dev/null 2>&1 || fail "sqlite3 is not installed"
+[ -f "$database" ] || fail "$database does not exist"
+[ -d "$target_dir" ] || fail "$target_dir does not exist; is its disk or share mounted?"
+[ "$(stat -L -c %d "$database")" != "$(stat -L -c %d "$target_dir")" ] || fail "$target_dir lies on the file system of the database, so one failure takes both; is its disk or share mounted?"
 
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 partial="$target_dir/epc-backup.$stamp.partial"
@@ -37,12 +41,16 @@ trap 'exit 1' HUP INT TERM
 
 store() {
 	cp "$1" "$partial"
+	sync "$partial"
+	cmp -s "$1" "$partial" || fail "the copy in $target_dir differs from what was written, so it was dropped"
 	mv "$partial" "$target_dir/$2"
 	printf 'epc-backup: stored %s, %s bytes\n' "$target_dir/$2" "$(wc -c < "$target_dir/$2")"
 }
 
 copy_database() {
 	sqlite3 -cmd '.timeout 60000' "$database" "VACUUM INTO '$work/copy'" || fail "sqlite3 could not copy $database"
+	[ "$(sqlite3 "$work/copy" 'PRAGMA integrity_check')" = ok ] || fail "the copy of $database fails SQLite's integrity check, so it was dropped"
+	[ "$(sqlite3 "$work/copy" 'SELECT count(*) FROM sqlite_master')" -gt 0 ] || fail "$database holds no table, so it is no database of the service"
 	store "$work/copy" "$(basename "$database").$stamp"
 }
 

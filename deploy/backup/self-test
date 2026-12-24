@@ -42,8 +42,30 @@ case "$*" in
 			printf 'met\n' >&4
 		fi
 		;;
+	*integrity_check*) [ -z "${EPC_STUB_UNSOUND:-}" ] || { printf 'row 3 missing from index\n'; exit 0; } ;;
 esac
 exec "$real_sqlite3" "$@"
+STUB
+real_cp=$(command -v cp)
+real_sync=$(command -v sync)
+export real_cp real_sync
+cat > "$stub_bin/cp" <<'STUB'
+#!/bin/sh
+[ -n "${EPC_STUB_SHORT_COPY:-}" ] || exec "$real_cp" "$@"
+head -c 100 "$1" > "$2"
+STUB
+cat > "$stub_bin/sync" <<'STUB'
+#!/bin/sh
+[ -z "${EPC_STUB_FLUSHED:-}" ] || ls "$(dirname "$1")" > "$EPC_STUB_FLUSHED"
+exec "$real_sync" "$@"
+STUB
+cat > "$stub_bin/stat" <<'STUB'
+#!/bin/sh
+[ "$1 $2 $3" = "-L -c %d" ] || exit 9
+case $4 in
+	*/target) printf '%s\n' "${EPC_STUB_TARGET_DEVICE:-2}" ;;
+	*) printf '1\n' ;;
+esac
 STUB
 chmod +x "$stub_bin"/*
 
@@ -128,6 +150,38 @@ if [ "$(sed -n 1p "$work/meeting")" = 60000 ] && sed -n 2p "$work/meeting" | gre
 check "the backup meets the write in progress and gives it a minute to end" "$r"
 if [ "$signal" = stored ] && [ "$(given_in "$copy")" = 5000 ] && is_sound "$copy"; then r=0; else r=1; fi
 check "the copy holds that write whole" "$r"
+
+printf 'epc-backup: what it refuses\n'
+tools=$work/no-tools
+refuses "a machine without sqlite3" "sqlite3 is not installed" --database "$database" --target-dir "$target_dir"
+tools="$stub_bin:$PATH"
+refuses "a database that does not exist" "$source_dir/typo.sqlite does not exist" \
+	--database "$source_dir/typo.sqlite" --target-dir "$target_dir"
+if [ ! -e "$source_dir/typo.sqlite" ]; then r=0; else r=1; fi
+check "the missing database is not made anew, empty" "$r"
+: > "$source_dir/empty.sqlite"
+refuses "a database without a table" "holds no table" \
+	--database "$source_dir/empty.sqlite" --target-dir "$target_dir"
+refuses "a target directory that does not exist" "$work/unmounted does not exist" \
+	--database "$database" --target-dir "$work/unmounted"
+EPC_STUB_TARGET_DEVICE=1
+export EPC_STUB_TARGET_DEVICE
+refuses "a target on the database's own file system" "is its disk or share mounted" \
+	--database "$database" --target-dir "$target_dir"
+unset EPC_STUB_TARGET_DEVICE
+EPC_STUB_SHORT_COPY=1
+export EPC_STUB_SHORT_COPY
+refuses "a copy that arrives incomplete" "differs from what was written" --database "$database" --target-dir "$target_dir"
+unset EPC_STUB_SHORT_COPY
+EPC_STUB_UNSOUND=1
+export EPC_STUB_UNSOUND
+refuses "a copy that fails the integrity check" "fails SQLite's integrity check" --database "$database" --target-dir "$target_dir"
+unset EPC_STUB_UNSOUND
+fresh_target
+: > "$work/flushed"
+EPC_STUB_FLUSHED="$work/flushed" backup || :
+if [ "$(cat "$work/flushed")" = epc-backup.20270103T030000Z.partial ]; then r=0; else r=1; fi
+check "a copy is flushed to its disk before it takes its name" "$r"
 
 if [ "$failures" -eq 0 ]; then
 	printf 'deploy self-test: all backup cases pass\n'
