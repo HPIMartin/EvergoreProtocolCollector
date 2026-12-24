@@ -112,7 +112,7 @@ public class StockSteps {
 		stock.countsMoreRowsUnderItsCategoriesThanItAnnounces(storage);
 	}
 
-	@Given("the game counts fewer rows under the {stockStorage}'s categories than its pages announce")
+	@Given("the game counts fewer rows under the {stockStorage}'s categories than its pages announce, and the row it leaves out names its kind")
 	public void theGameCountsFewerRowsUnderTheCategories(Storage storage) {
 		stock.countsFewerRowsUnderItsCategoriesThanItAnnounces(storage);
 	}
@@ -120,6 +120,14 @@ public class StockSteps {
 	@Given("the game counts a row of the {stockStorage} under another category than the kind the row names")
 	public void theGameCountsARowUnderAnotherCategory(Storage storage) {
 		stock.countsARowUnderAnotherCategoryThanItsKind(storage);
+	}
+
+	@Given("the game splits the {stockStorage}'s {int} {string} into a row of {int} under {string} and a row of {int} under {string}, neither naming its kind")
+	public void theGameSplitsAnItemUnderTwoCategories(Storage storage, int quantity, String item, int first, String firstCategory, int second, String secondCategory) {
+		Row held = stock.rowsHeldIn(storage).stream().filter(row -> row.item().equals(item)).findFirst().orElseThrow();
+
+		assertThat(held.quantity()).as("how many the storage holds").isEqualTo(quantity).isEqualTo(first + second);
+		stock.splits(storage, item, List.of(Row.of(item, ABSENT, ABSENT, first).inCategory(firstCategory), Row.of(item, ABSENT, ABSENT, second).inCategory(secondCategory)));
 	}
 
 	@Given("the game's {stockStorage} serves the row {string}, whose quantity is no number")

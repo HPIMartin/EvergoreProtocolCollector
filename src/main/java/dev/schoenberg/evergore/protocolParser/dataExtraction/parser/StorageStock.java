@@ -4,4 +4,4 @@ import java.util.List;
 
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding;
 
-public record StorageStock(List<StockHolding> holdings) {}
+public record StorageStock(List<StockHolding> holdings, boolean categoriesFit) {}

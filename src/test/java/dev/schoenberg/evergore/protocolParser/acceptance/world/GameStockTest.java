@@ -19,12 +19,12 @@ import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPart;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.StockReadFailure;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.GildenkassePageReader;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.StockPageReader;
+import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.StorageStock;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding.COUNTED_UNDER_NONE;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.GILDENLAGER;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.STADTLAGER;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.assertj.core.api.Assertions.tuple;
 
@@ -135,9 +135,10 @@ class GameStockTest {
 		tested.countsMoreRowsUnderItsCategoriesThanItAnnounces(storage);
 		List<String> served = pagesOf(tested.pages(), storage);
 
-		Throwable thrown = catchThrowable(() -> storageReader.read(storage, served));
+		StorageStock read = storageReader.read(storage, served);
 
-		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.of(storage)).hasFieldOrPropertyWithValue("row", Optional.empty());
+		assertThat(read.categoriesFit()).isFalse();
+		assertThat(read.holdings()).containsExactly(uncategorised(storage, "Eisenbarren", 12));
 	}
 
 	@ParameterizedTest
@@ -147,9 +148,10 @@ class GameStockTest {
 		tested.countsFewerRowsUnderItsCategoriesThanItAnnounces(storage);
 		List<String> served = pagesOf(tested.pages(), storage);
 
-		Throwable thrown = catchThrowable(() -> storageReader.read(storage, served));
+		StorageStock read = storageReader.read(storage, served);
 
-		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.of(storage)).hasFieldOrPropertyWithValue("row", Optional.empty());
+		assertThat(read.categoriesFit()).isFalse();
+		assertThat(read.holdings()).containsExactly(uncategorised(storage, "Eisenbarren", 12));
 	}
 
 	@ParameterizedTest
@@ -159,9 +161,26 @@ class GameStockTest {
 		tested.countsARowUnderAnotherCategoryThanItsKind(storage);
 		List<String> served = pagesOf(tested.pages(), storage);
 
-		Throwable thrown = catchThrowable(() -> storageReader.read(storage, served));
+		StorageStock read = storageReader.read(storage, served);
 
-		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.of(storage)).hasFieldOrPropertyWithValue("row", Optional.empty());
+		assertThat(read.categoriesFit()).isFalse();
+		assertThat(read.holdings()).containsExactly(uncategorised(storage, "Eisenbarren", 12));
+	}
+
+	@ParameterizedTest
+	@EnumSource(Storage.class)
+	void splitsAnItemIntoARowUnderEachOfTwoCategoriesNeitherNamingItsKind(Storage storage) {
+		tested.holds(storage, List.of(Row.of("Eisenbarren", "", "", 12).inCategory("Rohstoffe"), Row.of("Zwirn", "", "", 5)));
+		tested.splits(storage, "Zwirn", List.of(Row.of("Zwirn", "", "", 2).inCategory("Rohstoffe"), Row.of("Zwirn", "", "", 3).inCategory("Handwerksmaterial")));
+		List<String> served = pagesOf(tested.pages(), storage);
+
+		StorageStock read = storageReader.read(storage, served);
+
+		assertThat(served.getFirst().lines())
+				.contains("Rohstoffe (2)", "Handwerksmaterial (1)", "2 Zwirn", "3 Zwirn")
+				.doesNotContain("Handwerksmaterial (Verarbeitung ab Stufe 0)");
+		assertThat(read.categoriesFit()).isFalse();
+		assertThat(read.holdings()).containsExactly(uncategorised(storage, "Eisenbarren", 12), uncategorised(storage, "Zwirn", 5));
 	}
 
 	@Test
@@ -331,5 +350,9 @@ class GameStockTest {
 
 	private static List<String> pagesOf(StockPages pages, Storage storage) {
 		return storage == STADTLAGER ? pages.stadtlager() : pages.gildenlager();
+	}
+
+	private static StockHolding uncategorised(Storage storage, String item, int quantity) {
+		return new StockHolding(storage, item, Optional.empty(), Optional.empty(), quantity, Optional.empty());
 	}
 }

@@ -171,7 +171,6 @@ Feature: The guild's stock page
         | Handwerksmaterial | Zwirn                     |          |          | 5     |
       And the stock page reads "Gildenlager: alle Gegenstände ausgeblendet"
 
-    @wip
     Scenario: A reading that lost one storage's categories lists that storage's items under no heading, the other storage's under theirs, and is no failed reading
       The categories of the Stadtlager do not fit its rows ("Reading the guild's stock with every
       collection"), so the page cannot tell its Handwerksmaterial and shows all of it. Both storages
@@ -200,7 +199,6 @@ Feature: The guild's stock page
       And the stock page reads "Stand: 02.01.2026 05:02"
       And the stock page reads no "Der Bestand konnte"
 
-    @wip
     Scenario: The page "Schwellen" shows "Zeigen" as "ja" for an item one storage's table shows and the other's leaves out, and as "nein" for one the game counts under no category
       The categories of the Stadtlager do not fit its rows, so the page shows its "Kristall" and not
       the Gildenlager's. Nobody has chosen for any item.

@@ -5,12 +5,12 @@ Feature: What the stock page shows
   the page "Schwellen" ("Setting a restock threshold"); a login to an account is written "a
   member", whatever its role, unless it acts as the admin. A choice belongs to an item with its
   quality and its variant, as a threshold does, and holds for both storages and for every member's
-  page loaded after it was made. Of a stock kept with its categories, an item nobody has chosen
-  for, one a later reading finds first included, is shown only when the game lists it under
-  Handwerksmaterial. A choice stays when its item leaves the stock, and holds when the item comes
+  page loaded after it was made. Of a storage kept with its categories, an item nobody has
+  chosen for, one a later reading finds first or one the game counts under no category included, is
+  shown only when the game lists it under Handwerksmaterial. A choice stays when its item leaves the stock, and holds when the item comes
   back. Only another choice changes it: a threshold set or removed neither makes a choice nor
-  changes one. In the tables "Zeigen" is "ja" where the stock page shows the item and "nein" where
-  it does not. It is empty for an item no storage holds: the page "Schwellen" offers such an item
+  changes one. In the tables "Zeigen" is "ja" where the stock page shows the item, in one storage's
+  table at least, and "nein" where it does not. It is empty for an item no storage holds: the page "Schwellen" offers such an item
   for its threshold only, and offers no choice for it, even where someone chose for it before.
   "Kategorie" is the heading the game lists an item under and the stock page shows it under. A
   storage whose items are all left out reads "alle Gegenstände ausgeblendet", so it never reads as
@@ -24,8 +24,8 @@ Feature: What the stock page shows
   these and no others, in any order. That only a trader and the admin may choose, and that the
   service refuses a member even past the page, is in "Setting a restock threshold". Out of scope
   here: choosing a whole category at once; how many items the page leaves out; which of two choices
-  for one item made at the same moment wins; and what the page shows of a stock kept without
-  categories, which is in "The guild's stock page".
+  for one item made at the same moment wins; and what the page shows of a stock or a storage kept
+  without categories, which is in "The guild's stock page".
 
   Background:
     Given the guild bank ledger holds:
@@ -49,7 +49,7 @@ Feature: What the stock page shows
     And Aurora has chosen the password "Sommer-2026!"
     And Boreas has chosen the password "Winter-2026!"
 
-  Rule: Of a stock kept with its categories, an item nobody has chosen for is shown when the game lists it under Handwerksmaterial, and only then
+  Rule: Of a storage kept with its categories, an item nobody has chosen for is shown when the game lists it under Handwerksmaterial, and only then
 
     Scenario: Before any choice the stock page shows only the Handwerksmaterial
       When a member opens the stock page

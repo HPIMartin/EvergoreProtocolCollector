@@ -102,8 +102,8 @@
     an item ending in ` (Plan)`; the rows stand in the game's order of categories, ammunition last, also where a category
     runs over a page boundary;
   - a row of the empty category is served before the others and counted nowhere in the menu;
-  - a storage whose menu counts one row more or fewer than its pages announce, or counts its rows under another category
-    than the kind they name, serves pages the reader refuses, naming that storage;
+  - a storage whose menu counts one row more or fewer than its pages announce, counts its rows under another category than
+    the kind they name, or splits one item under two categories, serves pages the reader reads without categories;
   - it serves the balance `GildenkassePageReader` reads and the last state a scenario set;
   - a storage whose page the scenario spoiled serves a page the reader refuses, naming that storage, and the other storage
     stays readable;
@@ -282,9 +282,7 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
     `the game's Stadtlager holds:` (or `Gildenlager`, `holds nothing`, `the game's Gildenkasse holds 2500 Gold`) sets it,
     also as `after that collection …`; `the game's protocols cannot be read` cuts the protocols off and leaves the stock;
     `the game serves a stock page of the Stadtlager that cannot be read` spoils one storage's page, and the
-    other failure Givens (`does not serve`, `serves fewer rows … than its pages announce`, `counts more` or `fewer rows
-    under the … categories than its pages announce`, `counts a row of the … under another category than the kind the row
-    names`, `serves the row "abc Kristall", whose quantity is no number`, the Gildenkasse's two, `serves the Stadtlager's stock again`) do the rest; `the game
+    other failure Givens (`does not serve`, `serves fewer rows … than its pages announce`, `serves the row "abc Kristall", whose quantity is no number`, the Gildenkasse's two, `serves the Stadtlager's stock again`) do the rest; `the game
     cannot be reached` cuts the stock off with the protocols, and its source then fails for the whole stock, as the real one
     does (`the game's protocols cannot be read` leaves it). `the operator finds the failed
     reading of … named in the service's log` reads the log from the start of the collection it names.
@@ -294,6 +292,10 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
     counts under none, and as the answer's expectation it holds each holding's category too, an empty cell being a holding with
     none; a table without the column claims nothing about the categories. `the service holds the stock of …, kept before it
     read the game's categories, … holding:` stores a reading with no category through the service's `StockReadings`.
+    - The Givens that cost a storage its categories and keep the reading: `counts more` or `fewer rows under the …
+      categories than its pages announce` (`fewer` ends in `, and the row it leaves out names its kind`), `counts a row of
+      the … under another category than the kind the row names`, `splits the …'s 5 "Zwirn" into a row of 2 under … and a
+      row of 3 under …, neither naming its kind`.
   - `GameProtocols`: the game's bank and storage protocol pages, newest entry first; the
     `PageSource` bean reads them in place of `SeleniumPageSource`. `the game's bank protocol
     shows:` (or `storage`) replaces that page with its text line for line, lines no entry can hold

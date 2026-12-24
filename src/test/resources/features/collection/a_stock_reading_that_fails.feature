@@ -3,8 +3,8 @@ Feature: A stock reading that fails
   complete inventory. When the game cannot be reached, does not serve a storage's stock or the
   Gildenkasse, serves fewer rows of a storage's stock than its pages announce, or serves a page or a
   row that cannot be read, the service keeps no reading of that collection and names the failure in
-  its log, a row that cannot be read with its text. A reading whose categories do not fit its rows is
-  dropped too. The protocols and their recompute come before the stock, and a failed reading leaves them as they would be without it: the service stays up ("The
+  its log, a row that cannot be read with its text. Categories that do not fit a
+  storage's rows fail no reading ("Reading the guild's stock with every collection"). The protocols and their recompute come before the stock, and a failed reading leaves them as they would be without it: the service stays up ("The
   service's health check: its verdict"), and the movements the collection collected stay in the
   ledgers ("Collecting the guild protocols from the game"). The scrape the admin page dates ("Letzter
   Scrape") is the read of the game's protocols and the storing of their new movements. The admin page and the health report date a failed
@@ -48,16 +48,6 @@ Feature: A stock reading that fails
         | the game's Stadtlager serves the row "abc Eisenbarren", whose quantity is no number | the Stadtlager with the row "abc Eisenbarren" |
         | the game does not serve the Gildenkasse                                             | the Gildenkasse                               |
         | the Gildenkasse's balance cannot be read                                            | the Gildenkasse                               |
-
-      Examples: the game's categories do not fit the storage's rows ("Reading the guild's stock with every collection")
-        Above a storage's rows the game counts them per category, and most rows name their item's
-        kind themselves, such as "Edelstein" for an item under "Edelsteine".
-
-        | failure                                                                                    | part            |
-        | the game counts more rows under the Stadtlager's categories than its pages announce        | the Stadtlager  |
-        | the game counts fewer rows under the Stadtlager's categories than its pages announce       | the Stadtlager  |
-        | the game counts a row of the Stadtlager under another category than the kind the row names | the Stadtlager  |
-        | the game counts fewer rows under the Gildenlager's categories than its pages announce      | the Gildenlager |
 
   Rule: The admin page and the health report date a failed reading as a failure of its own
 

@@ -349,7 +349,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
       - a holding with no quality is stored with quality `-1`, and quality `0` is a quality of its own;
       - one with no variant is stored with the variant `''`;
       - one whose category is unknown is stored with the category `NULL`, as one kept before the
-        readings held categories;
+        readings held categories or one of a storage whose categories did not fit its rows;
       - one the game counts under no category is stored with the category `''`;
       - an unknown category and none are read back apart;
       - one reading holds an item of a storage at a quality and variant once;

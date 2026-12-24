@@ -1,13 +1,12 @@
 package dev.schoenberg.evergore.protocolParser.dataExtraction.parser;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
-import java.util.Set;
+import java.util.function.IntFunction;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
@@ -39,27 +38,33 @@ public class StockPageReader {
 		if (rows.size() != total) {
 			throw new StockReadFailure(part, Optional.empty());
 		}
-		List<String> categories = StockCategories.perRow(pages.getFirst(), total).orElseThrow(() -> new StockReadFailure(part, Optional.empty()));
-		for (String page : pages.subList(1, pages.size())) {
-			if (!Optional.of(categories).equals(StockCategories.perRow(page, total))) {
-				throw new StockReadFailure(part, Optional.empty());
-			}
-		}
-		Map<StockHolding, Integer> sums = new LinkedHashMap<>();
-		for (int position = 0; position < rows.size(); position++) {
-			add(storage, rows.get(position), categories.get(position), sums);
-		}
-		refuseOneItemUnderTwoCategories(storage, sums.keySet());
-		return new StorageStock(sums.entrySet().stream().map(sum -> withQuantity(sum.getKey(), sum.getValue())).toList());
+		return categoriesOf(pages, rows)
+				.map(categories -> holdingsOf(storage, rows, position -> Optional.of(categories.get(position))))
+				.filter(StockPageReader::holdsEachItemOnce)
+				.map(holdings -> new StorageStock(holdings, true))
+				.orElseGet(() -> new StorageStock(holdingsOf(storage, rows, position -> Optional.empty()), false));
 	}
 
-	private void refuseOneItemUnderTwoCategories(Storage storage, Set<StockHolding> holdings) {
-		Set<StockHolding> items = new HashSet<>();
-		for (StockHolding holding : holdings) {
-			if (!items.add(new StockHolding(holding.storage(), holding.item(), holding.quality(), holding.variant(), 0, Optional.empty()))) {
-				throw new StockReadFailure(StockPart.of(storage), Optional.empty());
-			}
+	private static Optional<List<String>> categoriesOf(List<String> pages, List<Row> rows) {
+		Optional<List<String>> categories = StockCategories.perRow(pages.getFirst(), rows.size());
+		boolean everyPageCountsAlike = pages.stream().allMatch(page -> categories.equals(StockCategories.perRow(page, rows.size())));
+		return categories.filter(perRow -> everyPageCountsAlike && fitEveryRow(perRow, rows));
+	}
+
+	private static boolean fitEveryRow(List<String> categories, List<Row> rows) {
+		return IntStream.range(0, rows.size()).allMatch(position -> StockCategories.fit(categories.get(position), rows.get(position).lines()));
+	}
+
+	private List<StockHolding> holdingsOf(Storage storage, List<Row> rows, IntFunction<Optional<String>> categoryAt) {
+		Map<StockHolding, Integer> sums = new LinkedHashMap<>();
+		for (int position = 0; position < rows.size(); position++) {
+			add(storage, rows.get(position), categoryAt.apply(position), sums);
 		}
+		return sums.entrySet().stream().map(sum -> withQuantity(sum.getKey(), sum.getValue())).toList();
+	}
+
+	private static boolean holdsEachItemOnce(List<StockHolding> holdings) {
+		return holdings.stream().map(StockHolding::stockItem).distinct().count() == holdings.size();
 	}
 
 	private List<Row> rowsOf(Storage storage, String page) {
@@ -110,12 +115,9 @@ public class StockPageReader {
 		}
 	}
 
-	private void add(Storage storage, Row row, String category, Map<StockHolding, Integer> sums) {
-		if (!StockCategories.fit(category, row.lines())) {
-			throw new StockReadFailure(StockPart.of(storage), Optional.empty());
-		}
+	private void add(Storage storage, Row row, Optional<String> category, Map<StockHolding, Integer> sums) {
 		try {
-			sums.merge(new StockHolding(storage, row.line().name(), row.quality(), row.line().variant(), 0, Optional.of(category)), row.quantity(), Math::addExact);
+			sums.merge(new StockHolding(storage, row.line().name(), row.quality(), row.line().variant(), 0, category), row.quantity(), Math::addExact);
 		} catch (ArithmeticException e) {
 			throw unreadable(storage, row.lines().getFirst());
 		}

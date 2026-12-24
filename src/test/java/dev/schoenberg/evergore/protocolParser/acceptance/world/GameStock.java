@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
 
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPageTexts;
@@ -68,6 +69,11 @@ public class GameStock {
 		faults.put(storage, Fault.ANOTHER_CATEGORY);
 	}
 
+	public void splits(Storage storage, String item, List<Row> parts) {
+		List<Row> others = storages.get(storage).stream().filter(row -> !row.item().equals(item)).toList();
+		holds(storage, Stream.concat(others.stream(), parts.stream().map(Row::namingNoKind)).toList());
+	}
+
 	public void servesTheRowWithNoNumber(Storage storage, String row) {
 		unreadableRows.put(storage, row);
 	}
@@ -118,7 +124,7 @@ public class GameStock {
 		}
 		List<StockPageTexts.Entry> rows = new ArrayList<>();
 		for (Row row : storages.get(storage)) {
-			rows.add(StockPageTexts.row(storage, row.itemLine(), row.accessLine(), row.listedCategory()));
+			rows.add(row.asServedBy(storage));
 		}
 		Optional.ofNullable(unreadableRows.get(storage)).ifPresent(text -> rows.add(StockPageTexts.row(storage, text, DEFAULT_ACCESS + " " + DEFAULT_OWNER)));
 		return StockPageTexts.pages(rows, fault == Fault.FEWER_ROWS ? rows.size() + 1 : rows.size(), countedUnder(fault, rows));
@@ -156,17 +162,27 @@ public class GameStock {
 		UNREADABLE_PAGE
 	}
 
-	public record Row(String item, String quality, String variant, int quantity, Optional<String> owner, Optional<String> access, Optional<String> category) {
+	public record Row(String item, String quality, String variant, int quantity, Optional<String> owner, Optional<String> access, Optional<String> category, boolean namesItsKind) {
 		public static Row of(String item, String quality, String variant, int quantity) {
-			return new Row(item, quality, variant, quantity, Optional.empty(), Optional.empty(), Optional.empty());
+			return new Row(item, quality, variant, quantity, Optional.empty(), Optional.empty(), Optional.empty(), true);
 		}
 
 		public Row ownedBy(String newOwner, String newAccess) {
-			return new Row(item, quality, variant, quantity, Optional.of(newOwner), Optional.of(newAccess), category);
+			return new Row(item, quality, variant, quantity, Optional.of(newOwner), Optional.of(newAccess), category, namesItsKind);
 		}
 
 		public Row inCategory(String newCategory) {
-			return new Row(item, quality, variant, quantity, owner, access, Optional.of(newCategory));
+			return new Row(item, quality, variant, quantity, owner, access, Optional.of(newCategory), namesItsKind);
+		}
+
+		Row namingNoKind() {
+			return new Row(item, quality, variant, quantity, owner, access, category, false);
+		}
+
+		StockPageTexts.Entry asServedBy(Storage storage) {
+			return namesItsKind
+					? StockPageTexts.row(storage, itemLine(), accessLine(), listedCategory())
+					: StockPageTexts.rowNamingNoKind(storage, itemLine(), accessLine(), listedCategory());
 		}
 
 		String listedCategory() {

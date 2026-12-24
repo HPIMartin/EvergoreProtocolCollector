@@ -5,7 +5,6 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.IntStream;
 
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
@@ -24,6 +23,7 @@ public final class StockPageTexts {
 					"Erdstäbe", "Luftstäbe", "Munition - Bögen", "Munition - Armbrüste", "Munition - Magiestäbe", "Leichte Rüstung (Stoff)", "Leichte Rüstung (Leder)",
 					"Schwere Rüstung (Metall)", "Leichte Schilde", "Schwere Schilde", "Rohstoffe", HANDWERKSMATERIAL, "Bauteile", "Edelsteine", BLUEPRINTS, "Sprengstoffe",
 					"Dietriche", "Bandagen");
+	private static final String WEIGHT_AND_PRICE = "25.000 kg 500 Gold / Stk.";
 	private static final Map<String, String> KIND_LINES = kindLines();
 
 	private StockPageTexts() {}
@@ -39,7 +39,15 @@ public final class StockPageTexts {
 	}
 
 	public static Entry row(Storage storage, String itemLine, String accessLine, String category) {
-		String row = itemLine + "\n" + Optional.ofNullable(KIND_LINES.get(category)).orElse("25.000 kg 500 Gold / Stk.") + "\n" + accessLine;
+		return row(storage, itemLine, KIND_LINES.getOrDefault(category, WEIGHT_AND_PRICE), accessLine, category);
+	}
+
+	public static Entry rowNamingNoKind(Storage storage, String itemLine, String accessLine, String category) {
+		return row(storage, itemLine, WEIGHT_AND_PRICE, accessLine, category);
+	}
+
+	private static Entry row(Storage storage, String itemLine, String valueLines, String accessLine, String category) {
+		String row = itemLine + "\n" + valueLines + "\n" + accessLine;
 		return new Entry(category, storage == Storage.GILDENLAGER ? row + "\n[Boten]" : row);
 	}
 
@@ -100,7 +108,7 @@ public final class StockPageTexts {
 		gear.forEach((category, kind) -> lines.put(category, "4.000 kg, " + kind + ", Stufe 1 1200 Gold"));
 		Map
 				.of("Rohstoffe", "Rohstoff", HANDWERKSMATERIAL, "Handwerksmaterial", "Bauteile", "Bauteil", "Edelsteine", "Edelstein")
-				.forEach((category, kind) -> lines.put(category, kind + " (Verarbeitung ab Stufe 0)\n25.000 kg 500 Gold / Stk."));
+				.forEach((category, kind) -> lines.put(category, kind + " (Verarbeitung ab Stufe 0)\n" + WEIGHT_AND_PRICE));
 		return lines;
 	}
 }

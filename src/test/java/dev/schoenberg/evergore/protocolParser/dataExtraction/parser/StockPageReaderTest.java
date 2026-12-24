@@ -177,63 +177,108 @@ class StockPageReaderTest {
 	}
 
 	@Test
-	void failsNamingTheStorageWhenTheMenuCountsMoreRowsThanThePageTotal() {
+	void keepsTheStockWithoutCategoriesWhenTheMenuCountsMoreRowsThanThePageTotal() {
 		List<String> pages = List.of(pageCounting("Schwerter (2)", 1, gearRow("1 Kurzschwert (100)", "Schwerter")));
 
-		Throwable thrown = catchThrowable(() -> tested.read(STADTLAGER, pages));
+		StorageStock stock = tested.read(STADTLAGER, pages);
 
-		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.STADTLAGER).hasFieldOrPropertyWithValue("row", Optional.empty());
+		assertThat(stock.categoriesFit()).isFalse();
+		assertThat(stock.holdings()).containsExactly(uncategorised("Kurzschwert", Optional.of(100), 1));
 	}
 
 	@Test
-	void failsNamingTheStorageWhenTheMenuCountsFewerRowsThanThePageTotal() {
+	void keepsTheStockWithoutCategoriesWhenTheMenuCountsFewerRowsAndTheFirstRowNamesItsKind() {
 		List<String> pages = List.of(pageCounting("Schwerter (1)", 2, gearRow("1 Kurzschwert (100)", "Schwerter"), gearRow("1 Langschwert (100)", "Schwerter")));
 
-		Throwable thrown = catchThrowable(() -> tested.read(STADTLAGER, pages));
+		StorageStock stock = tested.read(STADTLAGER, pages);
 
-		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.STADTLAGER).hasFieldOrPropertyWithValue("row", Optional.empty());
+		assertThat(stock.categoriesFit()).isFalse();
+		assertThat(stock.holdings()).containsExactly(uncategorised("Kurzschwert", Optional.of(100), 1), uncategorised("Langschwert", Optional.of(100), 1));
 	}
 
 	@Test
-	void failsNamingTheStorageWhenAPageHasNoMenuAndRows() {
-		List<String> pages = List.of("Kyllburg\n\n<< 1 bis 20 >>   (Gesamt: 1)\n" + townRow("1 Zwirn") + "\n\nHilfe & Informationen\nImpressum");
+	void keepsTheStockWithoutCategoriesWhenAPageHasNoMenuAndRows() {
+		List<String> pages = List.of("Kyllburg\n\n<< 1 bis 20 >>   (Gesamt: 1)\n" + practiceRow("1 Festtagsbanner") + "\n\nHilfe & Informationen\nImpressum");
 
-		Throwable thrown = catchThrowable(() -> tested.read(STADTLAGER, pages));
+		StorageStock stock = tested.read(STADTLAGER, pages);
 
-		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.STADTLAGER).hasFieldOrPropertyWithValue("row", Optional.empty());
+		assertThat(stock.categoriesFit()).isFalse();
+		assertThat(stock.holdings()).containsExactly(uncategorised("Festtagsbanner", Optional.empty(), 1));
 	}
 
 	@ParameterizedTest(name = "the row \"{1}\" counted under \"{0}\"")
 	@CsvSource(delimiter = '|', value = {"Dolche|1 Kurzschwert (100) +1|4.000 kg, Schwerter, Stufe 1 1200 Gold", "Rohstoffe|1 Kristall|Edelstein (Verarbeitung ab Stufe 0)",
 			"Edelsteine|1 Kristall-Schwert (Plan)|25.000 kg 500 Gold / Stk."})
-	void failsNamingTheStorageWhenARowIsCountedUnderAnotherCategoryThanTheKindItNames(String category, String itemLine, String kindLine) {
+	void keepsTheStockWithoutCategoriesWhenARowIsCountedUnderAnotherCategoryThanTheKindItNames(String category, String itemLine, String kindLine) {
 		List<String> pages = List.of(pageCounting(category + " (1)", 1, itemLine + "\n" + kindLine + "\nLagerzugriff Nilda"));
 
-		Throwable thrown = catchThrowable(() -> tested.read(STADTLAGER, pages));
+		StorageStock stock = tested.read(STADTLAGER, pages);
 
-		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.STADTLAGER).hasFieldOrPropertyWithValue("row", Optional.empty());
+		assertThat(stock.categoriesFit()).isFalse();
+		assertThat(stock.holdings()).hasSize(1).extracting(StockHolding::category).containsOnly(Optional.empty());
 	}
 
 	@Test
-	void failsNamingTheStorageWhenALaterPagesMenuCountsOtherwiseThanTheFirst() {
+	void keepsTheStockWithoutCategoriesWhenALaterPagesMenuCountsOtherwiseThanTheFirst() {
 		String[] cloth = IntStream.rangeClosed(1, 20).mapToObj(number -> gearRow("1 Stoff " + number + " (100)", "Leichte Rüstungen")).toArray(String[]::new);
 		List<String> pages = List
 				.of(pageCounting("Leichte Rüstung (Stoff) (21)\nLeichte Rüstung (Leder) (1)", 22, cloth), pageCounting("Leichte Rüstung (Stoff) (20)\nLeichte Rüstung (Leder) (2)",
 						22, gearRow("1 Leder 1 (100)", "Leichte Rüstungen"), gearRow("1 Leder 2 (100)", "Leichte Rüstungen")));
 
-		Throwable thrown = catchThrowable(() -> tested.read(STADTLAGER, pages));
+		StorageStock stock = tested.read(STADTLAGER, pages);
 
-		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.STADTLAGER).hasFieldOrPropertyWithValue("row", Optional.empty());
+		assertThat(stock.categoriesFit()).isFalse();
+		assertThat(stock.holdings()).hasSize(22).extracting(StockHolding::category).containsOnly(Optional.empty());
 	}
 
 	@Test
-	void failsNamingTheStorageWhenOneItemStandsUnderTwoCategories() {
+	void keepsTheStockWithoutCategoriesAndSumsTheItemWhenItStandsUnderTwoCategories() {
 		String row = gearRow("1 Haube (100)", "Leichte Rüstungen");
 		List<String> pages = List.of(pageCounting("Leichte Rüstung (Stoff) (1)\nLeichte Rüstung (Leder) (1)", 2, row, row));
 
-		Throwable thrown = catchThrowable(() -> tested.read(STADTLAGER, pages));
+		StorageStock stock = tested.read(STADTLAGER, pages);
 
-		assertThat(thrown).isInstanceOf(StockReadFailure.class).hasFieldOrPropertyWithValue("part", StockPart.STADTLAGER).hasFieldOrPropertyWithValue("row", Optional.empty());
+		assertThat(stock.categoriesFit()).isFalse();
+		assertThat(stock.holdings()).containsExactly(uncategorised("Haube", Optional.of(100), 2));
+	}
+
+	@Test
+	void keepsTheStockWithoutCategoriesWhenABlueprintIsCountedUnderNone() {
+		List<String> pages = List.of(pageCounting("Schwerter (0)", 1, practiceRow("1 Kristall-Schwert (Plan)")));
+
+		StorageStock stock = tested.read(STADTLAGER, pages);
+
+		assertThat(stock.categoriesFit()).isFalse();
+		assertThat(stock.holdings()).containsExactly(uncategorised("Kristall-Schwert (Plan)", Optional.empty(), 1));
+	}
+
+	@Test
+	void keepsTheStockWithoutCategoriesWhenOneItemStandsUnderACategoryAndUnderNone() {
+		List<String> pages = List.of(pageCounting("Sprengstoffe (1)", 2, practiceRow("1 Festtagsbanner"), practiceRow("4 Festtagsbanner")));
+
+		StorageStock stock = tested.read(STADTLAGER, pages);
+
+		assertThat(stock.categoriesFit()).isFalse();
+		assertThat(stock.holdings()).containsExactly(uncategorised("Festtagsbanner", Optional.empty(), 5));
+	}
+
+	@Test
+	void keepsAPracticePieceWithoutACategoryLikeTheRestWhereTheCategoriesDoNotFit() {
+		List<String> pages = List.of(pageCounting("Dolche (1)", 2, practiceRow("3 Übungsstück-Adamantrüstung"), gearRow("1 Kurzschwert (100)", "Schwerter")));
+
+		StorageStock stock = tested.read(STADTLAGER, pages);
+
+		assertThat(stock.categoriesFit()).isFalse();
+		assertThat(stock.holdings()).containsExactly(uncategorised("Übungsstück-Adamantrüstung", Optional.empty(), 3), uncategorised("Kurzschwert", Optional.of(100), 1));
+	}
+
+	@Test
+	void saysThatTheCategoriesFitWhereOnlyARowThatNamesNoKindIsCountedUnderNone() {
+		List<String> pages = List.of(pageCounting("Schwerter (1)", 2, practiceRow("3 Übungsstück-Adamantrüstung"), gearRow("1 Kurzschwert (100)", "Schwerter")));
+
+		StorageStock stock = tested.read(STADTLAGER, pages);
+
+		assertThat(stock.categoriesFit()).isTrue();
 	}
 
 	@Test
@@ -358,6 +403,10 @@ class StockPageReaderTest {
 
 	private static StockHolding holding(Storage storage, String item, Optional<Integer> quality, Optional<String> variant, int quantity) {
 		return new StockHolding(storage, item, quality, variant, quantity, Optional.of("Edelsteine"));
+	}
+
+	private static StockHolding uncategorised(String item, Optional<Integer> quality, int quantity) {
+		return new StockHolding(STADTLAGER, item, quality, Optional.empty(), quantity, Optional.empty());
 	}
 
 	private static String page(int total, String... rows) {

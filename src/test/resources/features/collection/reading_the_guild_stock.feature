@@ -92,7 +92,7 @@ Feature: Reading the guild's stock with every collection
     The category is the game's own heading in its storage list, not the kind the price list gives an
     item: "Eisenbarren" stands under "Rohstoffe", ammunition for bows under "Munition - Bögen", and a
     blueprint under "Baupläne", whatever it makes. An empty "Kategorie" is an item the game
-    counts under no category, or an item of a stock kept without categories.
+    counts under no category, or an item of a stock or a storage kept without categories.
 
     Scenario Outline: <which> keeps every item of both storages under the game's name and category, and the Gildenkasse's balance
       Given the game's Stadtlager holds:
