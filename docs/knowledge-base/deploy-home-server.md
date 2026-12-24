@@ -313,9 +313,9 @@ CLI targets that same daemon; on the agent seat against its own daemon (above). 
    ```
 
    - The service reads **no token**: a member logs in with the avatar's name and a
-     password of their own ([build-run-deploy.md](build-run-deploy.md), "The login API"), and a
+     password of their own ([http-api.md](http-api.md), "The login API"), and a
      variable `EVERGORE_SECURITY_API_TOKEN` left over from an older stand is ignored, the service starts without it.
-   - The **Evergore login is mandatory too**, and for the same reason: either variable unset or
+   - The **Evergore login is mandatory**: either variable unset or
      blank and the app refuses to boot (`CredentialsStartupValidator`), instead of starting healthy
      and scraping logged-out 30 seconds later. An unset variable binds as an empty `Optional` and
      so reaches the validator, which names the variable. Neither value has a default; both must be
@@ -388,7 +388,7 @@ CLI targets that same daemon; on the agent seat against its own daemon (above). 
      earlier success); with an admin login the recompute's timestamp sits at
      **`details.lastRun.details.lastSuccessfulRecompute`**, next to
      `unknownItemCount` and `unknownItemNames`. Neither is an error: they are the catalog gap
-     (testing.md). **Every count of names is the number of distinct names in the list beside it**,
+     ([testing-production-parity.md](testing-production-parity.md), "Recompute delta on real data"). **Every count of names is the number of distinct names in the list beside it**,
      and every name list is in German alphabetical order (`GermanOrder`). `zeroValuedItemCount` and
      `zeroValuedItemNames` sit beside them and carry what the catalog knows and deliberately values
      at nothing, so a catalog

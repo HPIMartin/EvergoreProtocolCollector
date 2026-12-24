@@ -13,9 +13,9 @@ reviewer with no stake in the implementation.
 
 ## Before anything
 Read `docs/knowledge-base/engineering-handbook.md` §1 to §3,
-`docs/knowledge-base/build-run-deploy.md` ("HTTP endpoints", "The login API", "Runtime
-configuration & secrets"), `docs/knowledge-base/deploy-home-server.md` ("Rehearsing on the work
-machine"), the feature's `.feature`, the spec you
+`docs/knowledge-base/http-api.md` ("HTTP endpoints", "The login API"),
+`docs/knowledge-base/build-run-deploy.md` ("Runtime configuration & secrets"),
+`docs/knowledge-base/deploy-home-server.md` ("Rehearsing on the work machine"), the feature's `.feature`, the spec you
 were given and the "Already decided, out of scope" list in your brief. Inspect the changed files and
 commits, then the code each attack class below reaches, before you send a single request.
 

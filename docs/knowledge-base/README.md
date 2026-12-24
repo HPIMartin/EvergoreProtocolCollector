@@ -34,7 +34,7 @@ contribution metrics, automating a hand-maintained Google Sheet.
 | 02 | [google-sheet.md](google-sheet.md) | The Google Sheet being replaced: columns, formulas, the sheet↔software gap |
 | 03 | [domain-model.md](domain-model.md) | Domain concepts: Avatar, Entry, Item, EvergoreItem catalog, TransferType, Bank vs Storage, the value math |
 | 04 | [architecture.md](architecture.md) | Layers, data-flow pipeline, ports & adapters, hexagonal gap analysis |
-| 05 | [build-run-deploy.md](build-run-deploy.md) | Docker build, config, secrets, endpoints, the scheduled job |
+| 05 | [build-run-deploy.md](build-run-deploy.md) | Docker build, config, secrets, the scheduled job |
 | 06 | [testing.md](testing.md) | Test inventory, coverage map, biggest gaps |
 | 07 | [git-state.md](git-state.md) | Git conventions; **git is the source of truth for history** (docs don't duplicate it); what GitHub enforces and whom it binds |
 | 08 | [glossary.md](glossary.md) | German ↔ English domain glossary (the domain is German) |
@@ -48,6 +48,8 @@ contribution metrics, automating a hand-maintained Google Sheet.
 | 16 | [deploy-home-server.md](deploy-home-server.md) | The deploy to the home server: `deploy/epc-deploy`, its rehearsal on the work machine, its steps and the rollback |
 | 17 | [testing-unit-tests.md](testing-unit-tests.md) | The test inventory's unit tests, one row per test class |
 | 18 | [testing-integration-tests.md](testing-integration-tests.md) | The test inventory's integration, adapter, architecture-guard and on-demand tests |
+| 19 | [http-api.md](http-api.md) | The HTTP endpoints, who may call them and what they answer, and the login API |
+| 20 | [testing-production-parity.md](testing-production-parity.md) | The release comparison against the production instance and the measurements on real data |
 
 ## Living documents (outside this folder)
 

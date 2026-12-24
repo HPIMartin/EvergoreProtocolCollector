@@ -325,7 +325,7 @@ Five top-level folders under `frontend/src/`:
   - Its `calculationTexts` writes each calculation line in German, rounding a result that is no
     whole gold as the overview does, beside its exact value.
   - `ExplanationExamplesTest` recomputes the same file through the backend's valuation, so the page
-    and the overview cannot drift apart unnoticed (testing.md).
+    and the overview cannot drift apart unnoticed ([testing-unit-tests.md](testing-unit-tests.md)).
   - `ExplanationView.test.tsx` renders the page and compares its whole visible text with
     `app/explanation/explanation.approved.txt`, the text the author approved; a changed word fails
     until that file changes in the same commit (decision 2026-10-15).
@@ -473,7 +473,7 @@ Five top-level folders under `frontend/src/`:
   - The footer holds the row „Gilde“ and below it the row „admin“ of the admin key.
   - The switch „Zeitraum“ (`switch-usage-window`) starts on „Letzte 30 Tage“; „Alles“ shows the
     other window of the same answer, so switching asks nothing.
-  - The window „Letzte 30 Tage“ covers: build-run-deploy.md, "HTTP endpoints".
+  - The window „Letzte 30 Tage“ covers: http-api.md, "HTTP endpoints".
   - Above the switch stands „Aufgezeichnet seit <Tag>“ or „Noch keine Aufzeichnung.“
     (`usage-recorded-since`).
   - Between that line and the switch stands „Seit dem Start verloren: n“ (`usage-lost`), only
@@ -712,7 +712,7 @@ Five top-level folders under `frontend/src/`:
 - `LoginPage` is headed „Anmeldung“.
 - It asks for the name and the password.
 - It posts both through `httpLoginApi` (`api`, the `HttpPost` seam the tests fake) to
-  `/api/v1/login` ([build-run-deploy.md](build-run-deploy.md), "The login API").
+  `/api/v1/login` ([http-api.md](http-api.md), "The login API").
 - The button „Anmelden“ is disabled while the request is on its way and a second submit posts
   nothing, so a double click spends one of the address's requests, not two.
 - The service's answer becomes a `LoginAnswer` (`domain`):
@@ -750,7 +750,7 @@ Five top-level folders under `frontend/src/`:
   `ui`, the text of the dashboard's failed load) in both steps and stays (decision 2026-10-25).
 - **The return target is the service's rule**, not the page's: the page sends the `next` query
   parameter of its own address with both steps and navigates to the `next` the service answers
-  ([build-run-deploy.md](build-run-deploy.md), "The login API"), so the rule exists once.
+  ([http-api.md](http-api.md), "The login API"), so the rule exists once.
 
 ## The page to change the password
 
@@ -764,7 +764,7 @@ Five top-level folders under `frontend/src/`:
   password as the one to differ from) and posts nothing for two different entries, a broken rule or
   the current password again; the texts are shared (`PASSWORD_REFUSAL_TEXTS`, `ui`).
 - It posts `/api/v1/password` through `httpSessionApi`
-  ([build-run-deploy.md](build-run-deploy.md), "The login API"):
+  ([http-api.md](http-api.md), "The login API"):
   - a change leads to the overview; the service's new cookie keeps this browser logged in;
   - a 401 (the login ended) sends the browser to `/login?next=%2Fpassword` like any other page;
   - a 403 `no-account` (the console admin key's login) leads to the overview with no failure text,
@@ -791,19 +791,19 @@ service's only read surface.
 | `GET /api/v1/avatars` | Overview: one `AvatarSummary` (`avatar`, the four ledger sums `bankWithdrawn`, `bankDeposited`, `storageWithdrawn`, `storageDeposited`, the derived `net`, the two flows `donation` and `craftSubsidy`, `balance` (the figure before the guild's share), plus `lastBankActivity`, `lastStorageActivity`, `staleSumsFrom` and the boolean `active`) per avatar **known to either ledger** (`KnownAvatars`, so a member who only ever moved items is listed too, with zero gold), sorted by **German collation** (`Ärger` before `Zorn`, the order the SPA's own text sorting uses); `totalCount` counts that union. |
 | `GET /api/v1/avatars/{avatar}/bank` | That avatar's bank entries, newest first unless `sort` names another order. |
 | `GET /api/v1/avatars/{avatar}/storage` | That avatar's storage entries, newest first unless `sort` names another order. |
-| `GET /api/v1/me` | Behind a login: `name`, the boolean `canChangePassword`, the boolean `notice`, whether the notice about the usage records still stands for the account, and `role`, `"member"`, `"trader"` or `"admin"` (shape: build-run-deploy.md, "The login API"). `httpSessionApi` reads all four into `Me` and refuses an answer where one is missing or of another type, `role` that is no text included, as a malformed answer; a role name the SPA does not know is read as `unknown`, that is as not admin, with the name, the flags, the account area and the notice kept. |
-| `POST /api/v1/usage/notice` | The member's answer to the notice, without a body, behind a login: **204** once kept (shape: build-run-deploy.md, "HTTP endpoints"). `httpSessionApi.understandNotice` posts it and rejects with the ended-login error on a 401 and with the failed-request error on any other failure; the page ignores both. |
-| `POST /api/v1/usage/events` | One report of a view or an option, one JSON object, behind a login (shapes: build-run-deploy.md, "HTTP endpoints"). The API's `report` takes a `UsageReport` of `domain/usageReport.ts`, posts it as it is and returns at once, waiting for no answer: a status the service answers, a failure of the network and a throw of the sending itself change nothing on the page and are told to nobody. |
-| `GET /api/v1/admin/accounts` | Behind the admin role like the status; its shape is in build-run-deploy.md, "HTTP endpoints" (`accountsFrom` reads it; the page is under the views above). |
-| `GET /api/v1/thresholds` | Behind a login with the trader role or the admin role (a member's login is answered 403): `{"items": [{item, quality, variant, threshold, shown}]}`, the items the page "Schwellen" offers, `threshold` `null` where none is set, `shown` `true`, `false` or `null` where no storage of the newest stock holds the item; `httpThresholdsApi` reads it, a missing or non-boolean `shown` is a malformed answer (shape: build-run-deploy.md, "HTTP endpoints"). |
-| `PUT /api/v1/thresholds/shown` | Behind the same roles: `{item, quality, variant, shown}`, `shown` a boolean; **204**, or a **400** with `{"refusal": "item-not-in-stock"}`, a bare **400** for an unreadable body, a **415** for a body not sent as JSON; `httpThresholdsApi.setShown` is its client, sending the quality and the variant only where the item has them (shape: build-run-deploy.md, "HTTP endpoints"). |
-| `PUT /api/v1/thresholds` | Behind the same roles: `{item, quality, variant, threshold}`, `threshold` a whole number from 1 to 1,000,000 or `null` to remove; **204**, or a **400** with `{"refusal": "not-a-threshold"}` or `{"refusal": "item-not-offered"}` (shape: build-run-deploy.md, "HTTP endpoints"). |
-| `GET /api/v1/stock` | Behind any login: `{readAt, gildenkasse, holdings}`, `holdings` `[{storage, item, quality, variant, category, quantity, shown}]`; `category` is the heading the game lists the item under, left out for a holding the game counts under none or whose category is unknown (build-run-deploy.md, "HTTP endpoints"), `shown` whether the stock page shows the holding, always `true` or `false` and for a reading asked for by `at` too; `holdingFrom` in `api/wire.ts` reads both, a missing or non-boolean `shown` or a `category` that is no text is a malformed answer (shape: build-run-deploy.md, "HTTP endpoints"). |
-| `GET /api/v1/stock/warnings` | Behind any login: `{"warnings": [{item, quality, variant, quantity, threshold}]}`, the items of the newest stock under their restock threshold, `quantity` over both storages (shape: build-run-deploy.md, "HTTP endpoints"). |
-| `GET /api/v1/stock/course?item=&quality=&variant=` | Behind any login: `{"recentFrom": <instant>, "readings": [{readAt, stadtlager, gildenlager}]}`, every kept reading of one item newest first, `quality` and `variant` sent only for an item that has them and the name encoded as a query value (an umlaut, a space, `+1` as `%2B1`), `recentFrom` the instant from which a reading counts as recent; a bare 404 where no kept reading holds the item and a bare 400 for an `item` that is missing or empty or a `quality` that is no whole number (shape: build-run-deploy.md, "HTTP endpoints"). `httpProtocolApi.stockCourse` reads it for the item a stock page row holds; a missing or unreadable instant, a quantity that is no whole number of at least 0 and an empty `readings` are a malformed answer, a 401 is the ended login, a 404 and every other failure the failed request; `domain/stockCourse.ts`'s `readingsOfPeriod` gives the readings of the recent period (a reading exactly at `recentFrom` included) or of all, in the served order. |
-| `GET /api/v1/admin/usage` | Behind the admin role like the status; its shape is in build-run-deploy.md, "HTTP endpoints". The API's `adminUsage` asks for it and `usageFrom` in `api/usageWire.ts` reads it into `Usage`. |
-| `POST /api/v1/admin/collection` | Starts a collection by hand, behind the admin role (`startCollection`): 202 accepted; 409 with `{"refusal": "running"}` or `{"refusal": "too-early"}` is thrown as the collection-refused error with that reason (a 409 naming another reason or no JSON is a malformed answer); 401 and 403 as everywhere. Shape in build-run-deploy.md, "HTTP endpoints". |
-| `GET /api/v1/admin/status` | Behind a login with the admin role (a member's login is answered 403, which the admin page shows as „Diese Seite ist dem Admin vorbehalten.“): `lastUpdated`, `lastSuccessfulScrape`, `lastScrapeFailure`, `lastSuccessfulRecompute`, `lastRecomputeFailure`, `lastStockReadingFailure`, `unknownItemNames`, `failedAvatarNames`, `roundTrips`, `roundTripAbstentions`, `collectionRunningSince`, `nextCollectionFrom` (the last two are described in [build-run-deploy.md](build-run-deploy.md), "HTTP endpoints"), every key always rendered (the two round-trip arrays as `[]` rather than `null` when empty). The operator-facing facts; see below. |
+| `GET /api/v1/me` | Behind a login: `name`, the boolean `canChangePassword`, the boolean `notice`, whether the notice about the usage records still stands for the account, and `role`, `"member"`, `"trader"` or `"admin"` (shape: http-api.md, "The login API"). `httpSessionApi` reads all four into `Me` and refuses an answer where one is missing or of another type, `role` that is no text included, as a malformed answer; a role name the SPA does not know is read as `unknown`, that is as not admin, with the name, the flags, the account area and the notice kept. |
+| `POST /api/v1/usage/notice` | The member's answer to the notice, without a body, behind a login: **204** once kept (shape: http-api.md, "HTTP endpoints"). `httpSessionApi.understandNotice` posts it and rejects with the ended-login error on a 401 and with the failed-request error on any other failure; the page ignores both. |
+| `POST /api/v1/usage/events` | One report of a view or an option, one JSON object, behind a login (shapes: http-api.md, "HTTP endpoints"). The API's `report` takes a `UsageReport` of `domain/usageReport.ts`, posts it as it is and returns at once, waiting for no answer: a status the service answers, a failure of the network and a throw of the sending itself change nothing on the page and are told to nobody. |
+| `GET /api/v1/admin/accounts` | Behind the admin role like the status; its shape is in http-api.md, "HTTP endpoints" (`accountsFrom` reads it; the page is under the views above). |
+| `GET /api/v1/thresholds` | Behind a login with the trader role or the admin role (a member's login is answered 403): `{"items": [{item, quality, variant, threshold, shown}]}`, the items the page "Schwellen" offers, `threshold` `null` where none is set, `shown` `true`, `false` or `null` where no storage of the newest stock holds the item; `httpThresholdsApi` reads it, a missing or non-boolean `shown` is a malformed answer (shape: http-api.md, "HTTP endpoints"). |
+| `PUT /api/v1/thresholds/shown` | Behind the same roles: `{item, quality, variant, shown}`, `shown` a boolean; **204**, or a **400** with `{"refusal": "item-not-in-stock"}`, a bare **400** for an unreadable body, a **415** for a body not sent as JSON; `httpThresholdsApi.setShown` is its client, sending the quality and the variant only where the item has them (shape: http-api.md, "HTTP endpoints"). |
+| `PUT /api/v1/thresholds` | Behind the same roles: `{item, quality, variant, threshold}`, `threshold` a whole number from 1 to 1,000,000 or `null` to remove; **204**, or a **400** with `{"refusal": "not-a-threshold"}` or `{"refusal": "item-not-offered"}` (shape: http-api.md, "HTTP endpoints"). |
+| `GET /api/v1/stock` | Behind any login: `{readAt, gildenkasse, holdings}`, `holdings` `[{storage, item, quality, variant, category, quantity, shown}]`; `category` is the heading the game lists the item under, left out for a holding the game counts under none or whose category is unknown (http-api.md, "HTTP endpoints"), `shown` whether the stock page shows the holding, always `true` or `false` and for a reading asked for by `at` too; `holdingFrom` in `api/wire.ts` reads both, a missing or non-boolean `shown` or a `category` that is no text is a malformed answer (shape: http-api.md, "HTTP endpoints"). |
+| `GET /api/v1/stock/warnings` | Behind any login: `{"warnings": [{item, quality, variant, quantity, threshold}]}`, the items of the newest stock under their restock threshold, `quantity` over both storages (shape: http-api.md, "HTTP endpoints"). |
+| `GET /api/v1/stock/course?item=&quality=&variant=` | Behind any login: `{"recentFrom": <instant>, "readings": [{readAt, stadtlager, gildenlager}]}`, every kept reading of one item newest first, `quality` and `variant` sent only for an item that has them and the name encoded as a query value (an umlaut, a space, `+1` as `%2B1`), `recentFrom` the instant from which a reading counts as recent; a bare 404 where no kept reading holds the item and a bare 400 for an `item` that is missing or empty or a `quality` that is no whole number (shape: http-api.md, "HTTP endpoints"). `httpProtocolApi.stockCourse` reads it for the item a stock page row holds; a missing or unreadable instant, a quantity that is no whole number of at least 0 and an empty `readings` are a malformed answer, a 401 is the ended login, a 404 and every other failure the failed request; `domain/stockCourse.ts`'s `readingsOfPeriod` gives the readings of the recent period (a reading exactly at `recentFrom` included) or of all, in the served order. |
+| `GET /api/v1/admin/usage` | Behind the admin role like the status; its shape is in http-api.md, "HTTP endpoints". The API's `adminUsage` asks for it and `usageFrom` in `api/usageWire.ts` reads it into `Usage`. |
+| `POST /api/v1/admin/collection` | Starts a collection by hand, behind the admin role (`startCollection`): 202 accepted; 409 with `{"refusal": "running"}` or `{"refusal": "too-early"}` is thrown as the collection-refused error with that reason (a 409 naming another reason or no JSON is a malformed answer); 401 and 403 as everywhere. Shape in http-api.md, "HTTP endpoints". |
+| `GET /api/v1/admin/status` | Behind a login with the admin role (a member's login is answered 403, which the admin page shows as „Diese Seite ist dem Admin vorbehalten.“): `lastUpdated`, `lastSuccessfulScrape`, `lastScrapeFailure`, `lastSuccessfulRecompute`, `lastRecomputeFailure`, `lastStockReadingFailure`, `unknownItemNames`, `failedAvatarNames`, `roundTrips`, `roundTripAbstentions`, `collectionRunningSince`, `nextCollectionFrom` (the last two are described in [http-api.md](http-api.md), "HTTP endpoints"), every key always rendered (the two round-trip arrays as `[]` rather than `null` when empty). The operator-facing facts; see below. |
 
 - **One envelope for every collection**: `page`, `size`, `totalCount`, `items`. `/api/v1/avatars`
   adds `totals`.
@@ -906,7 +906,7 @@ service's only read surface.
   binding never landed in Java SE), so the Jackson annotation is deliberate and confined to the
   `wire` package.
 - **A deep link opened without a login is redirected to the login page.** What the service answers:
-  [build-run-deploy.md](build-run-deploy.md), "HTTP endpoints".
+  [http-api.md](http-api.md), "HTTP endpoints".
 - **404 vs. empty page** (author decision 2026-08-05): a **404 means the avatar is unknown**, i.e. has
   no row in either ledger. A known avatar whose bank or storage ledger happens to be empty answers 200
   with `totalCount: 0` and `items: []`, like the overview does, so the SPA can tell "no storage

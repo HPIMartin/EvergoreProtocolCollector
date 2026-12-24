@@ -71,11 +71,11 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
                         ▶ PasswordCheck (the current password) ▶ PasswordRule ▶ the new hash, state
                         CHOSEN, through AccountRepository inside LoginGenerations.bumpWhileAt, which
                         ends the account's other logins ▶ SignedLogins issues a fresh login for this browser with the
-                        expiry of the one it replaces; one of four write paths to the account table
-                        (with CreateAccounts, LoginStart and ChooseNewPassword)
+                        expiry of the one it replaces; one of the write paths to the account table
+                        (with CreateAccounts, LoginStart, ChooseNewPassword, ChangeRole and ResetPassword)
 ```
 
-- Each endpoint's verdict and fields: [build-run-deploy.md](build-run-deploy.md), "HTTP endpoints".
+- Each endpoint's verdict and fields: [http-api.md](http-api.md), "HTTP endpoints".
 
 ## Layers & responsibilities (condensed)
 
@@ -182,7 +182,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
       - why: a deferred transaction that reads before it writes, such as the recompute's batch,
         fails at once there (SQLite answers `SQLITE_BUSY` without waiting);
     - only writes open a transaction;
-    - the scheduled job and the login are the two writers in-process:
+    - every writer in-process takes this one lock, the scheduled job and the login among them:
       - the login writes the last login (none when a reset or a change overtook its check), and
         after a reset or a change the new password's hash, each in one short transaction of its
         own, every hash and check done before it begins;
@@ -399,7 +399,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   (what a signed login says: the account name, role, generation, its `account/LoginSource`, id and
   its two instants) · `account/LoginName` (a typed name
   matches an avatar's regardless of capitals, folded with `Locale.ROOT`, so the JVM's default locale
-  never changes the key; the matching rule: [build-run-deploy.md](build-run-deploy.md), "The login
+  never changes the key; the matching rule: [http-api.md](http-api.md), "The login
   API") · `Constants`.
 - **Last activity comes from the ledgers, not from the meta store** (decision 2026-09-02):
   - both ledger ports answer `latestTimestampPerAvatar()` with **one grouped query** per ledger
@@ -423,7 +423,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   - the meta store keeps the moment of the last run as an instant;
   - the game's own times are read in `Constants.APP_ZONE`.
 - **Domain (framework-free):** `Entry`, `Item`, `EvergoreItem` (catalog + value math).
-- **REST** (what each endpoint answers: [build-run-deploy.md](build-run-deploy.md), "HTTP
+- **REST** (what each endpoint answers: [http-api.md](http-api.md), "HTTP
   endpoints"; the JSON contract: [frontend.md](frontend.md)):
   - `rest/controller/api/*` is the JSON API under `/api/v1`: `AvatarSummariesController`,
     `AvatarEntriesController`, `AdminStatusController`, `AdminUsageController`, `LoginController`,
@@ -481,14 +481,14 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     (`/api/v1/thresholds`) to a login with the trader role or the admin role only;
   - the filter `LoginBodyLimitFilter` answers 413 to a body the paths of the login, of the
     password change and of the usage reports do not take (what it refuses:
-    [build-run-deploy.md](build-run-deploy.md), "The login API");
+    [http-api.md](http-api.md), "The login API");
   - the filter `PageLoadRecordingFilter`, the innermost, records a page load from the answer
     (below, "Recording the usage");
   - `ApplicationExceptionHandler` dispatches via the `TransferType`/exception visitors, no
     `instanceof`;
   - `BareErrorResponseProcessor` replaces Micronaut's `ErrorResponseProcessor`, so no error
     answer carries a body, whichever exception or framework check raised it (the answers:
-    [build-run-deploy.md](build-run-deploy.md), "The login API"); a 5xx logs its cause at error
+    [http-api.md](http-api.md), "The login API"); a 5xx logs its cause at error
     on the server, a 400 logs a warning, and `UndecodableBodyHandler` answers a body its declared
     encoding does not decode with a quiet 400;
   - its mapped status picks the log severity, so an expected client error is one `info` line and
@@ -534,7 +534,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
 - **`LoginPots` owns the maps of IPs and accounts to their pot;** a `LoginPot` never leaves that
   class. `AnonymousBuckets` owns the per-IP map of `AnonymousBucket`s the same way.
   - How it bounds the map and why its decision cannot evict a client mid-block:
-    [build-run-deploy.md](build-run-deploy.md), "HTTP endpoints".
+    [http-api.md](http-api.md), "HTTP endpoints".
 - **A request's client address and scheme believe a forwarded header only from the named reverse
   proxy** (author decision 2026-12-05, [open-questions.md](../open-questions.md)):
   - `ConnectionAddress` answers the address the connection comes from;
@@ -563,13 +563,13 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   - The proxy check above compares whole addresses, not /64 networks, so a machine in the proxy's
     own IPv6 network is not believed (author decision 2026-12-11,
     [open-questions.md](../open-questions.md)).
-  - The login cookie's `Secure` follows `ClientScheme` ([build-run-deploy.md](build-run-deploy.md),
+  - The login cookie's `Secure` follows `ClientScheme` ([http-api.md](http-api.md),
     "The login API").
   - The setting, what the proxy sends and the limit of this trust:
     [build-run-deploy.md](build-run-deploy.md), "Runtime configuration & secrets".
 - **Monitoring:** `monitoring/LastRunHealthIndicator` (adapter implementing `HealthIndicator`,
   exposed at `GET /health` via `micronaut-management`), fed by `application/LastRunStatus` (above);
-  its verdict and details: [build-run-deploy.md](build-run-deploy.md), "HTTP endpoints".
+  its verdict and details: [http-api.md](http-api.md), "HTTP endpoints".
 - **Password hashing:** the port `application/PasswordHasher` (`hash`, `verify`) with the adapter
   `helper/security/Argon2idPasswordHasher` (Bouncy Castle):
   - a random 16-byte salt per hash from `SecureRandom`, a 32-byte hash;
@@ -619,7 +619,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     `NullPointerException`.
 - **Logging in:** `application/LogIn` checks a name and a password, `application/ChooseNewPassword`
   takes the new password after a reset (what the endpoints answer and the order of their checks:
-  [build-run-deploy.md](build-run-deploy.md), "The login API"):
+  [http-api.md](http-api.md), "The login API"):
   - both check the password through `application/PasswordCheck`, which looks the account up by the
     folded name key (`LoginName`) and runs exactly one Argon2id check;
   - an unknown name is checked against a hash of no password, drawn once at the start, so it costs
@@ -657,7 +657,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     - `ChooseNewPassword` finds no account under that name and refuses.
 - **Changing the password:** `application/ChangePassword` takes the login the request carries
   (what the endpoint answers and the order of its checks:
-  [build-run-deploy.md](build-run-deploy.md), "The login API"):
+  [http-api.md](http-api.md), "The login API"):
   - the current password is checked through `PasswordCheck`;
   - the new one is hashed before the transactions;
   - `LoginGenerations.bumpWhileAt` replaces the hash and raises the account's generation as one
@@ -686,16 +686,16 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   - `AccountRepository.replaceRole` stores the role of an account and reports whether it changed
     anything;
     - it writes only where the stored role differs (`WHERE`).
-  - what the endpoint answers: [build-run-deploy.md](build-run-deploy.md), "HTTP endpoints".
+  - what the endpoint answers: [http-api.md](http-api.md), "HTTP endpoints".
 - **Logging out:** `application/LogOut` keeps the `jti` of every login that logged out in memory
   until that login's own expiry and prunes the expired ones at each logout:
   - `application/ValidLogins` treats such a login as no login, so only that login ends: another
     login of the same account, on another browser, stays;
-  - what `/api/v1/me` and `/api/v1/logout` answer: [build-run-deploy.md](build-run-deploy.md),
+  - what `/api/v1/me` and `/api/v1/logout` answer: [http-api.md](http-api.md),
     "The login API".
 - **The admin key:** `application/AdminKey` is drawn by `ApplicationFactory` from `SecureRandom`:
   - `helper/security/AdminKeyAnnouncement` writes it on the `StartupEvent` through `Logger`;
-  - its format, the log line and its lifetime: [build-run-deploy.md](build-run-deploy.md), "The
+  - its format, the log line and its lifetime: [http-api.md](http-api.md), "The
     console admin key".
 - **Writing the usage records:** `application/UsageRecordQueue` takes each record into a queue and
   returns, and a thread of its own, from the `ThreadFactory` it is started with, writes what waits
@@ -736,7 +736,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   - `application/LogOut` records a logout under the folded name of the login's account, once per
     login;
   - `application/UsageReports` takes what the page reports (`POST /api/v1/usage/events`, the
-    shapes: build-run-deploy.md, "HTTP endpoints") and records it under the folded name of the
+    shapes: http-api.md, "HTTP endpoints") and records it under the folded name of the
     login's account:
     - the moment of the record is the service's clock;
     - `businessLogic/usage/ReportedUse` reads the fields as a view or an option;
@@ -769,7 +769,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
 - **The usage figures:** `application/UsageFigures` reads the port `UsageRecordReader`:
   - it lists every account (`AccountRepository`) in German order (`GermanOrder.NAMES`) with its
     `UsageCounts`, for the last 30 days and for all the time (`UsageReport`, `UsageWindow`; the
-    windows and what each count holds: build-run-deploy.md, "HTTP endpoints",
+    windows and what each count holds: http-api.md, "HTTP endpoints",
     `GET /api/v1/admin/usage`);
   - each `UsageCounts` also holds the `UsageViews` of its account, counted from
     `UsageRecordReader.detailedCountsSince` (records per account, kind and detail):

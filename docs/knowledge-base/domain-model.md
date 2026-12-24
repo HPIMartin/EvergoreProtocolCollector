@@ -284,7 +284,7 @@ avatar, so an avatar the recompute has never reached carries neither, and the gu
 summed over the avatars that do carry them. That state is reachable and its window is named under
 the deploy in [build-run-deploy.md](build-run-deploy.md); the header says it cannot answer, and the
 table's total row says the same, so the two never disagree. The measured figures have one home,
-the guild position in [testing.md](testing.md).
+the guild position in [testing-production-parity.md](testing-production-parity.md), "The guild position on real data".
 
 > **Why the split loses nothing:** `credited + donation - craftSubsidy` equals the deposit's goods
 > value to the thousandth, because every value is counted in whole thousandths of a gold
@@ -459,7 +459,7 @@ independent readings by design, and no figure is derived from both.
   to 1. The price: a shown figure can differ from the sum of
   the shown figures beside or above it, a row's net from its columns by up to one gold, the guild
   row from the sum of the shown rows by up to half a gold per row and half a gold more. The measured
-  figures: the guild position in [testing.md](testing.md).
+  figures: the guild position in [testing-production-parity.md](testing-production-parity.md), "The guild position on real data".
 - `AvatarContribution` names the avatar behind one such record; `Contribution.sumOf` adds a
   collection of contributions into the guild's own, which `GuildContributions.total()` answers for
   the overview's total row.
