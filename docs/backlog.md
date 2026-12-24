@@ -109,7 +109,8 @@ knowledge-base docs and the acceptance steps that do not wait: the planner's pro
 - with the release: the sheet's doc retired (**G147**);
 - TypeScript 7 (**H28**) once `typescript-eslint` accepts a stable TypeScript 7.
 
-After 0.7.0, in this order:
+After 0.7.0, in this order, 1.0 being cut as a small release once the opening balance and the
+failure pages with a picture have landed (author answer 2026-12-24):
 
 - the opening balance (**E18**), which follows the stock reading and starts with where each
   member's opening figure comes from;

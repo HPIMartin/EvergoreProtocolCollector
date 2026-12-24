@@ -53,6 +53,9 @@ features replaced with 0.7.0 (author word 2026-12-24):
 - the failure pictures (E27) come before it, as their row says;
 - the guild's skills (M14) follow it.
 
+1.0 follows 0.7.0 as a small release of its own, which carries the opening balance and the failure
+pictures (author answer 2026-12-24).
+
 ## M17: 0.5.0, members log in
 
 Slice: every guild member logs in with an own account, the admin manages the accounts on the admin

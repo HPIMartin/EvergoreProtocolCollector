@@ -78,3 +78,5 @@ good over time windows, which the workbook holds in a tab of its own.
    - Every other item, market value and recipe of the sheet's price list stands in the catalog
      (held against it on 2026-12-24), the two corrected values, the three renamed raw stones and
      one misspelt name aside.
+   - Both recipes left the catalog on 2026-09-12 by the author's decision, each making its item
+     worth less than its ingredients ([open-questions-archive.md](../open-questions-archive.md)).
