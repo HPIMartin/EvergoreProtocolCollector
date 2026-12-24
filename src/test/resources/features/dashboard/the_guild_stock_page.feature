@@ -65,7 +65,8 @@ Feature: The guild's stock page
     "What the stock page shows"; the admin chooses here, so that items other than Handwerksmaterial
     are shown. A heading stands once above the items of its category; the tables name it at each of
     its items, as "Kategorie". The categories stand in the order in which the game lists them,
-    ammunition last, and a category of which the page shows no item has no heading.
+    ammunition last, and a category of which the page shows no item has no heading. An empty
+    "Kategorie" is an item that stands under no heading.
 
     Scenario: The page shows its items under their categories, with the stock's moment and the Gildenkasse, each name as the game writes it
       "Streitaxt des Wegelagerers" carries a magic affix, "Kristall-Schwert (Plan)" is a blueprint and
@@ -139,7 +140,6 @@ Feature: The guild's stock page
         | Handwerksmaterial | Salz             |          |          | 4     |
         | Munition - Bögen  | Mystischer Pfeil |          |          | 7     |
 
-    @wip
     Scenario: Of the items the game counts under no category the page shows only those put on it, above the first heading
       The game lists practice pieces before all other items and counts them under none of its
       categories. The admin put one of the two on the page; nobody chose for the other, which is all

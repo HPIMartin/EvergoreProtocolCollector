@@ -36,7 +36,7 @@ class StockPageShowingTest {
 	}
 
 	@ParameterizedTest(name = "a holding of the category {0}")
-	@ValueSource(strings = {"Rohstoffe", "Schwerter [2H]", "Edelsteine", "Munition - Bögen", "handwerksmaterial", "Handwerksmaterial "})
+	@ValueSource(strings = {"", "Rohstoffe", "Schwerter [2H]", "Edelsteine", "Munition - Bögen", "handwerksmaterial", "Handwerksmaterial "})
 	void hidesAHoldingOfAnyOtherCategoryWhereNobodyChose(String category) {
 		StockPageShowing tested = StockPageShowing.of(List.of());
 

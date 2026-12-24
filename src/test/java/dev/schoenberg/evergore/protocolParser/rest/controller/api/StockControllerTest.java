@@ -39,6 +39,7 @@ import dev.schoenberg.evergore.protocolParser.dataExtraction.PostCollectionHook;
 import dev.schoenberg.evergore.protocolParser.database.PreDatabaseConnectionHook;
 import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
 
+import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding.COUNTED_UNDER_NONE;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.GILDENLAGER;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.STADTLAGER;
 import static dev.schoenberg.evergore.protocolParser.helper.exceptionWrapper.ExceptionWrapper.silentThrow;
@@ -121,6 +122,18 @@ class StockControllerTest {
 		assertThat(response.getStatus()).isEqualTo(200);
 		JSONObject holding = new JSONObject(response.getBody()).getJSONArray("holdings").getJSONObject(0);
 		assertThat(holding.getString("category")).isEqualTo("Rohstoffe");
+	}
+
+	@Test
+	void leavesOutTheCategoryOfAHoldingTheGameCountsUnderNoneAndDoesNotShowIt() {
+		kept().kept.add(reading(FIRST, 0, new StockHolding(STADTLAGER, "Übungsstück", Optional.empty(), Optional.empty(), 3, Optional.of(COUNTED_UNDER_NONE))));
+
+		HttpResponse<String> response = Unirest.get(NEWEST).header("Cookie", LoginCookie.headerFor(server)).asString();
+
+		assertThat(response.getStatus()).isEqualTo(200);
+		JSONObject holding = new JSONObject(response.getBody()).getJSONArray("holdings").getJSONObject(0);
+		assertThat(holding.keySet()).containsExactlyInAnyOrder("storage", "item", "quantity", "shown");
+		assertThat(holding.getBoolean("shown")).isFalse();
 	}
 
 	@Test

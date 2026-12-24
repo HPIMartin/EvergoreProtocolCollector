@@ -14,6 +14,6 @@ public record StockHoldingWire(@JsonProperty("storage") String storage, @JsonPro
 
 	public static StockHoldingWire of(StockHolding holding, StockPageShowing showing) {
 		return new StockHoldingWire(holding.storage().name().toLowerCase(Locale.ROOT), holding.item(), holding.quality().orElse(null), holding.variant().orElse(null),
-				holding.category().orElse(null), holding.quantity(), showing.shows(holding));
+				holding.heading().orElse(null), holding.quantity(), showing.shows(holding));
 	}
 }

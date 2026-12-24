@@ -265,7 +265,7 @@ public class StockSteps {
 
 	private static Row rowOf(Map<String, String> cells) {
 		Row item = Row.of(cell(cells, "Gegenstand"), cell(cells, "Qualität"), cell(cells, "Variante"), Integer.parseInt(cell(cells, "Menge")));
-		Row row = Optional.of(cell(cells, CATEGORY_COLUMN)).filter(name -> !name.isBlank()).map(item::inCategory).orElse(item);
+		Row row = cells.containsKey(CATEGORY_COLUMN) ? item.inCategory(cell(cells, CATEGORY_COLUMN)) : item;
 		Optional<String> owner = Optional.of(cell(cells, "Besitzer")).filter(name -> !name.isBlank());
 		Optional<String> access = Optional.of(cell(cells, "Zugriff")).filter(mark -> !mark.isBlank());
 		return owner.isPresent() && access.isPresent() ? row.ownedBy(owner.get(), access.get()) : row;

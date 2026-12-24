@@ -5,7 +5,7 @@ Feature: Reading the guild's stock with every collection
   and keeps each reading with its moment, so a stock is read and never computed from the protocols. A
   reading names, per storage, each item under the name the game writes, a blueprint with its "
   (Plan)", with its quality and its variant ("+1") where the game gives them, with the category the
-  game lists it under, and the quantity summed over the game's rows; a row's owner and its access mark are not kept. Unlike the protocols, where
+  game lists it under where the game counts it under one, and the quantity summed over the game's rows; a row's owner and its access mark are not kept. Unlike the protocols, where
   "+1" counts as the same item without the mark ("Reading the entries of the game's protocols"), the
   stock keeps an item with "+1" apart from the same item without it. Gear has a quality, a good has
   none. Its moment is the moment the reading starts; in these scenarios the protocols and their
@@ -91,8 +91,8 @@ Feature: Reading the guild's stock with every collection
   Rule: A reading keeps the category the game lists each item under
     The category is the game's own heading in its storage list, not the kind the price list gives an
     item: "Eisenbarren" stands under "Rohstoffe", ammunition for bows under "Munition - Bögen", and a
-    blueprint under "Baupläne", whatever it makes. An empty "Kategorie" is an item of a stock kept
-    without categories.
+    blueprint under "Baupläne", whatever it makes. An empty "Kategorie" is an item the game
+    counts under no category, or an item of a stock kept without categories.
 
     Scenario Outline: <which> keeps every item of both storages under the game's name and category, and the Gildenkasse's balance
       Given the game's Stadtlager holds:
@@ -134,7 +134,6 @@ Feature: Reading the guild's stock with every collection
         | The daily collection                   | the daily collection ran at 02.01.2026 05:00                                                          | 02.01.2026 05:00 |
         | A collection started on the admin page | the admin started a collection on the admin page at 02.01.2026 13:00 and that collection has finished | 02.01.2026 13:00 |
 
-    @wip
     Scenario: An item the game counts under no category is kept without one, and every other item keeps its own
       The game lists practice pieces before all other items and counts them in its total, but under
       none of its categories; their rows name neither a kind nor a quality.

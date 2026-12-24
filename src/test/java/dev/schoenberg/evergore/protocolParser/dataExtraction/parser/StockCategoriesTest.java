@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding.COUNTED_UNDER_NONE;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class StockCategoriesTest {
@@ -74,12 +75,21 @@ class StockCategoriesTest {
 	}
 
 	@Test
-	void givesNoCategoryWhenTheMenuCountsFewerRowsThanThePageHolds() {
-		String page = page("Schwerter (1)");
+	void countsTheFirstRowsUnderNoneWhenTheMenuCountsFewerRowsThanThePageHolds() {
+		String page = page("Munition - Bögen (1)", "Schwerter (1)");
 
-		Optional<List<String>> categories = StockCategories.perRow(page, 2);
+		Optional<List<String>> categories = StockCategories.perRow(page, 4);
 
-		assertThat(categories).isEmpty();
+		assertThat(categories).contains(List.of(COUNTED_UNDER_NONE, COUNTED_UNDER_NONE, "Schwerter", "Munition - Bögen"));
+	}
+
+	@Test
+	void countsEveryRowUnderNoneWhenTheMenuCountsNoRowAtAll() {
+		String page = page("Schwerter (0)", "Dolche (0)");
+
+		Optional<List<String>> categories = StockCategories.perRow(page, 1);
+
+		assertThat(categories).contains(List.of(COUNTED_UNDER_NONE));
 	}
 
 	@Test
@@ -101,8 +111,9 @@ class StockCategoriesTest {
 	}
 
 	@ParameterizedTest(name = "a row of the kind \"{1}\" fits \"{0}\": {2}")
-	@CsvSource(delimiter = '|', value = {"Schwerter|4.000 kg, Schwerter, Stufe 1 1200 Gold|true", "Schwerter [2H]|4.000 kg, Schwerter, Stufe 1 1200 Gold|true",
-			"Dolche|4.000 kg, Schwerter, Stufe 1 1200 Gold|false", "Äxte [2H]|4.000 kg, Äxte, Stufe 1 1200 Gold|true", "Keulen|4.000 kg, Äxte, Stufe 1 1200 Gold|false",
+	@CsvSource(delimiter = '|', value = {"Schwerter|4.000 kg, Schwerter, Stufe 1 1200 Gold|true", "''|4.000 kg, Schwerter, Stufe 1 1200 Gold|false",
+			"''|3.000 kg 100 Gold / Stk.|true", "Schwerter [2H]|4.000 kg, Schwerter, Stufe 1 1200 Gold|true", "Dolche|4.000 kg, Schwerter, Stufe 1 1200 Gold|false",
+			"Äxte [2H]|4.000 kg, Äxte, Stufe 1 1200 Gold|true", "Keulen|4.000 kg, Äxte, Stufe 1 1200 Gold|false",
 			"Stangenwaffen [2H]|4.000 kg, Stangenwaffen, Stufe 1 1200 Gold|true", "Feuerstäbe|4.000 kg, Feuermagie, Stufe 1 1200 Gold|true",
 			"Wasserstäbe|4.000 kg, Feuermagie, Stufe 1 1200 Gold|false", "Leichte Schilde|2.700 kg, Leichte Rüstungen, Stufe 1 1000 Gold|true",
 			"Leichte Rüstung (Leder)|2.700 kg, Leichte Rüstungen, Stufe 1 1000 Gold|true", "Schwere Schilde|2.700 kg, Schwere Rüstungen, Stufe 1 1000 Gold|true",
@@ -138,7 +149,7 @@ class StockCategoriesTest {
 	}
 
 	@ParameterizedTest(name = "a blueprint fits \"{0}\": {1}")
-	@CsvSource(delimiter = '|', value = {"Baupläne|true", "Edelsteine|false", "Schwerter|false", "Handwerksmaterial|false"})
+	@CsvSource(delimiter = '|', value = {"Baupläne|true", "''|false", "Edelsteine|false", "Schwerter|false", "Handwerksmaterial|false"})
 	void fitsABlueprintToItsCategoryOnly(String category, boolean expected) {
 		List<String> rowLines = List.of("2 Smaragd-Prunkaxt (Plan)", "25.000 kg 500 Gold / Stk.", "Kein Lagerzugriff Ilvar", "[Boten]");
 

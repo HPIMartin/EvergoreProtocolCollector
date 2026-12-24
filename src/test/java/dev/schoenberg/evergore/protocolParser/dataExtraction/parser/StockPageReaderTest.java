@@ -17,6 +17,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPart;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.StockReadFailure;
 
+import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding.COUNTED_UNDER_NONE;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.GILDENLAGER;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.STADTLAGER;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -159,6 +160,20 @@ class StockPageReaderTest {
 		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
 
 		assertThat(holdings).extracting(StockHolding::category).containsExactly(Optional.of("Dolche"));
+	}
+
+	@Test
+	void keepsTheFirstRowsTheMenuCountsUnderNoCategoryAsSuchAndEveryOtherRowUnderItsOwn() {
+		List<String> pages = List
+				.of(pageCounting("Schwerter (1)\nDolche (1)", 4, practiceRow("3 Übungsstück-Adamantrüstung +1"), practiceRow("1 Festtagsbanner"),
+						gearRow("1 Kurzschwert (100)", "Schwerter"), gearRow("1 Stoßdolch (100)", "Dolche")));
+
+		List<StockHolding> holdings = tested.read(STADTLAGER, pages);
+
+		assertThat(holdings)
+				.extracting(StockHolding::item, StockHolding::category)
+				.containsExactly(tuple("Übungsstück-Adamantrüstung", Optional.of(COUNTED_UNDER_NONE)), tuple("Festtagsbanner", Optional.of(COUNTED_UNDER_NONE)),
+						tuple("Kurzschwert", Optional.of("Schwerter")), tuple("Stoßdolch", Optional.of("Dolche")));
 	}
 
 	@Test
@@ -357,6 +372,10 @@ class StockPageReaderTest {
 
 	private static String gearRow(String itemLine, String kind) {
 		return itemLine + "\n9-13 Schaden, schnell\n4.000 kg, " + kind + ", Stufe 1 1200 Gold\nLagerzugriff Nilda";
+	}
+
+	private static String practiceRow(String itemLine) {
+		return itemLine + "\n\n3.000 kg 100 Gold / Stk.\nLagerzugriff Nilda";
 	}
 
 	private static String ammunitionRow(String itemLine) {

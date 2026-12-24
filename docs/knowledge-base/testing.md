@@ -59,7 +59,7 @@
   - the bound never decides a verdict.
 - `StockControllerTest`:
   - `GET /api/v1/stock` answers the newest reading by its moment with the moment, the gold and every holding, a quality and
-    a variant only where a holding has them, its category where one is kept, `shown` for each, and the moment to the
+    a variant only where a holding has them, its category where a heading is kept, `shown` for each, and the moment to the
     millisecond;
   - no holding is left out, and `shown` follows the choice for the item (its quality and variant, both storages) or else the
     rule, also for a reading asked for by `?at=`;
@@ -101,6 +101,7 @@
   - a row is read back in the category the scenario named for it, `Handwerksmaterial` where it names none and `Baupläne` for
     an item ending in ` (Plan)`; the rows stand in the game's order of categories, ammunition last, also where a category
     runs over a page boundary;
+  - a row of the empty category is served before the others and counted nowhere in the menu;
   - a storage whose menu counts one row more or fewer than its pages announce, or counts its rows under another category
     than the kind they name, serves pages the reader refuses, naming that storage;
   - it serves the balance `GildenkassePageReader` reads and the last state a scenario set;
@@ -277,7 +278,7 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
     until a scenario says otherwise; the `StockPageSource` bean serves it as the page texts of the game, 20 rows a page with
     `(Gesamt: N)`, the owner and access mark of a row included, and the category menu of the game's 30 categories above the
     rows, with the kind each category names on its rows (`StockPageTexts`), so the real readers read it (`GameStockTest`).
-    A row of a table with no category is `Handwerksmaterial`, or `Baupläne` where its item ends in ` (Plan)`.
+    A row of a table without a "Kategorie" column is `Handwerksmaterial`, or `Baupläne` where its item ends in ` (Plan)`.
     `the game's Stadtlager holds:` (or `Gildenlager`, `holds nothing`, `the game's Gildenkasse holds 2500 Gold`) sets it,
     also as `after that collection …`; `the game's protocols cannot be read` cuts the protocols off and leaves the stock;
     `the game serves a stock page of the Stadtlager that cannot be read` spoils one storage's page, and the
@@ -289,8 +290,8 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
     reading of … named in the service's log` reads the log from the start of the collection it names.
     The operator asks the service for the stock with the admin key (`StockRequests`), a client with its own login, and the
     answer is read by `StockAnswer`: the moment in UTC as the service writes it, the gold, the holdings as rows.
-    A table with a "Kategorie" column names the category of each row the game holds, an empty cell leaves it to the
-    default above, and as the answer's expectation it holds each holding's category too, an empty cell being a holding with
+    A table with a "Kategorie" column names the category of each row the game holds, an empty cell being a row the game
+    counts under none, and as the answer's expectation it holds each holding's category too, an empty cell being a holding with
     none; a table without the column claims nothing about the categories. `the service holds the stock of …, kept before it
     read the game's categories, … holding:` stores a reading with no category through the service's `StockReadings`.
   - `GameProtocols`: the game's bank and storage protocol pages, newest entry first; the

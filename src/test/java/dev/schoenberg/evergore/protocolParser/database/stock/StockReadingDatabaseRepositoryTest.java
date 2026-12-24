@@ -24,6 +24,7 @@ import dev.schoenberg.evergore.protocolParser.database.SqliteDatabase;
 import dev.schoenberg.evergore.protocolParser.database.SqliteFile;
 import dev.schoenberg.evergore.protocolParser.helper.config.Configuration;
 
+import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding.COUNTED_UNDER_NONE;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.GILDENLAGER;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.STADTLAGER;
 import static dev.schoenberg.evergore.protocolParser.helper.exceptionWrapper.ExceptionWrapper.silentThrow;
@@ -142,8 +143,9 @@ class StockReadingDatabaseRepositoryTest {
 	}
 
 	@Test
-	void keepsTheCategoryOfAHoldingAndGivesBackAHoldingKeptWithNoneWithoutOne() {
+	void keepsApartAHoldingOfACategoryOneTheGameCountsUnderNoneAndOneKeptWithoutCategories() {
 		StockReading reading = readingOf(FIRST, 1L, new StockHolding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 12, Optional.of("Rohstoffe")),
+				new StockHolding(STADTLAGER, "Übungsstück-Adamantrüstung", Optional.empty(), Optional.of("+1"), 3, Optional.of(COUNTED_UNDER_NONE)),
 				holding(STADTLAGER, "Zwirn", Optional.empty(), Optional.empty(), 1));
 		tested.keep(reading);
 

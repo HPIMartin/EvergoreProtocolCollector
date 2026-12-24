@@ -10,6 +10,8 @@ import java.util.stream.IntStream;
 
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
 
+import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding.COUNTED_UNDER_NONE;
+
 public final class StockPageTexts {
 	public static final String HANDWERKSMATERIAL = "Handwerksmaterial";
 	public static final String BLUEPRINTS = "Baupläne";
@@ -60,7 +62,7 @@ public final class StockPageTexts {
 	public static Map<String, Integer> countsOf(List<Entry> rows) {
 		Map<String, Integer> counts = new LinkedHashMap<>();
 		MENU.forEach(category -> counts.put(category, 0));
-		rows.forEach(entry -> counts.merge(entry.category(), 1, Integer::sum));
+		rows.stream().filter(entry -> !COUNTED_UNDER_NONE.equals(entry.category())).forEach(entry -> counts.merge(entry.category(), 1, Integer::sum));
 		return counts;
 	}
 

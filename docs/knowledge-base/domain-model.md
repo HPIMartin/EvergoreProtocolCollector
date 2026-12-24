@@ -560,7 +560,12 @@ Read on 2026-12-07 through `GameCatalogScrapeCheck`, with the scraper's account 
       `Schwere Rüstung (Metall)`, `Leichte Schilde`, `Schwere Schilde`, `Rohstoffe`,
       `Handwerksmaterial`, `Bauteile`, `Edelsteine`, `Baupläne`, `Sprengstoffe`, `Dietriche`,
       `Bandagen`; a name may hold parentheses.
-    - The counts add up to the paging line's `N`: 460 and 114 on the recorded pages.
+    - The counts add up to the paging line's `N`, 460 and 114 on the recorded pages, except for an
+      item the game counts under no category.
+    - The game lists such an item before all others.
+    - It counts such an item in `N` alone: on 2026-12-24 the Stadtlager held 447 rows and 446
+      counted ones, the row over being a practice piece, `Übungsstück-Adamantrüstung +1`.
+    - The row of the practice piece names no kind and shows no quality.
     - The rows of `selection=0` stand in the menu's order, except that the three categories whose
       name starts with `Munition` come last, although the menu names them after `Luftstäbe`.
     - No row names its category; its position over all pages of the storage, against the counts
@@ -598,14 +603,18 @@ Read on 2026-12-07 through `GameCatalogScrapeCheck`, with the scraper's account 
   - The holding keeps the game's category of its rows (`StockHolding.category`, `StockCategories`),
     read from the menu of the storage's pages as above: `Eisenbarren` stands under `Rohstoffe`,
     ammunition under `Munition - Bögen`, a blueprint under `Baupläne`, whatever it makes.
-    - The same item (name, quality and variant) under two categories of one storage fails the
-      reading the same way, since `stock_holding` keeps one row per storage, item, quality and
-      variant; an item in both storages stands under its category in each, two holdings.
-    - Counts that add up to more or fewer rows than `N`, a page without a menu over rows, or a
-      later page whose menu counts otherwise than the first page's, fail the reading as an
-      unreadable storage, naming the storage and no row.
-    - Most rows name their kind, and where one does it must fit its category, else the reading
-      fails the same way:
+    - An item in both storages stands under its category in each, two holdings.
+    - Where the menu counts fewer rows than `N`, the first rows are the ones it leaves out, and
+      their items are kept as counted under none (`StockHolding.COUNTED_UNDER_NONE`), apart from an
+      item whose category is unknown.
+    - The same item (name, quality and variant) under two categories of one storage, or under one
+      and under none, fails the reading the same way, since `stock_holding` keeps one row per
+      storage, item, quality and variant.
+    - Counts that add up to more rows than `N`, a page without a menu over rows, or a later page
+      whose menu counts otherwise than the first page's, fail the reading as an unreadable storage,
+      naming the storage and no row.
+    - Most rows name their kind, and where one does it must fit its category, which under none it
+      never does, else the reading fails the same way:
       - gear, on the line `<weight> kg, <kind>, Stufe …`: `Schwerter` fits `Schwerter` and
         `Schwerter [2H]`, `Dolche` `Dolche`, `Äxte` and `Keulen` their two, `Stangenwaffen`
         `Stangenwaffen [2H]`, `Bögen`, `Armbrüste`, `Feuermagie` `Feuerstäbe`, `Wassermagie`
@@ -641,8 +650,11 @@ Read on 2026-12-07 through `GameCatalogScrapeCheck`, with the scraper's account 
       2026 gives 02:30 summer time, 00:30 UTC), so no reading of the doubled hour is cut.
 - **What the stock page shows** (`StockPageShowing`):
   - a holding is shown where someone chose so for its item, the item with its quality and its
-    variant, whatever the storage; where nobody chose, it is shown when it holds no category (a
-    stock kept before the readings held categories) or its category is exactly `Handwerksmaterial`;
+    variant, whatever the storage;
+  - where nobody chose, it is shown when its category is exactly `Handwerksmaterial` or unknown, as
+    in a stock kept before the readings held categories;
+  - where nobody chose, an item the game counts under none is left out;
+  - where someone chose to show such an item, it stands under no heading;
   - a choice (`StockPageChoice`: item, shown) is kept by the port `StockPageChoices`, one per item,
     and stays when the item leaves the stock;
   - the rule judges a holding, so an item whose storages list it under two categories can be shown

@@ -5,7 +5,7 @@ Feature: Setting a restock threshold
   login to an account is written "a member", whatever its role, unless it acts as the admin. The
   page "Schwellen" offers every item of the newest stock reading the stock page shows, so after a
   failed reading those of the older stock, the Stadtlager's and the Gildenlager's together and of
-  any category in the game, and every item that holds a threshold, each once, with its threshold;
+  any category in the game or of none, and every item that holds a threshold, each once, with its threshold;
   an empty "Schwelle" is an item without a threshold. Beside each item a storage holds, "Zeigen"
   tells whether the stock page shows it and changes that by itself ("What the stock page shows").
   An item of an older reading that holds no

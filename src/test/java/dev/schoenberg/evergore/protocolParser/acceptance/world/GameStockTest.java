@@ -20,6 +20,7 @@ import dev.schoenberg.evergore.protocolParser.dataExtraction.StockReadFailure;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.GildenkassePageReader;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.StockPageReader;
 
+import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding.COUNTED_UNDER_NONE;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.GILDENLAGER;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.STADTLAGER;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -94,6 +95,21 @@ class GameStockTest {
 				.extracting(StockHolding::item, StockHolding::category)
 				.containsExactly(tuple("Kurzschwert", Optional.of("Schwerter")), tuple("Eisenbarren", Optional.of("Rohstoffe")), tuple("Kristall", Optional.of("Edelsteine")),
 						tuple("Mystischer Pfeil", Optional.of("Munition - Bögen")));
+	}
+
+	@Test
+	void servesTheRowsOfNoCategoryBeforeTheOthersAndCountsThemUnderNone() {
+		tested
+				.holds(STADTLAGER,
+						List.of(Row.of("Kurzschwert", "100", "+1", 2).inCategory("Schwerter"), Row.of("Übungsstück-Adamantrüstung", "", "+1", 3).inCategory(COUNTED_UNDER_NONE)));
+		StockPages pages = tested.pages();
+
+		List<StockHolding> holdings = storageReader.read(STADTLAGER, pages.stadtlager());
+
+		assertThat(holdings)
+				.extracting(StockHolding::item, StockHolding::category)
+				.containsExactly(tuple("Übungsstück-Adamantrüstung", Optional.of(COUNTED_UNDER_NONE)), tuple("Kurzschwert", Optional.of("Schwerter")));
+		assertThat(pages.stadtlager().getFirst().lines()).contains("Schwerter (1)").doesNotContain(" (1)");
 	}
 
 	@Test

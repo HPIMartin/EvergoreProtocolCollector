@@ -346,10 +346,13 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
       `gildenkasse_gold`, not below 0;
     - `stock_holding`: `id`, `reading_id`, `storage` (`STADTLAGER` or `GILDENLAGER`), `item`, `quality`,
       `variant`, `quantity`, above 0, and `category`, the game's heading the item stands under;
-      a holding with no quality is stored with quality `-1`, quality `0` is a quality of its own,
-      one with no variant is stored with the variant `''` and one kept before the readings held
-      categories has none, stored as `NULL` and read back as none;
-      one reading holds an item of a storage at a quality and variant once;
+      - a holding with no quality is stored with quality `-1`, and quality `0` is a quality of its own;
+      - one with no variant is stored with the variant `''`;
+      - one whose category is unknown is stored with the category `NULL`, as one kept before the
+        readings held categories;
+      - one the game counts under no category is stored with the category `''`;
+      - an unknown category and none are read back apart;
+      - one reading holds an item of a storage at a quality and variant once;
     - `reading_id` names the `id` of the holding's reading and carries no foreign key, which SQLite
       does not enforce while foreign keys are off: `keep` alone keeps a holding with its reading;
     - every column but `id` and `category` is `NOT NULL`.

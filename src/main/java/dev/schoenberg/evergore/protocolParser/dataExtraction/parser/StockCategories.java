@@ -14,6 +14,8 @@ import java.util.stream.Stream;
 
 import dev.schoenberg.evergore.protocolParser.domain.BlueprintMark;
 
+import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding.COUNTED_UNDER_NONE;
+
 final class StockCategories {
 	private static final String MENU_START = "Auswahl der Kategorie";
 	private static final String AMMUNITION = "Munition";
@@ -33,14 +35,19 @@ final class StockCategories {
 	private StockCategories() {}
 
 	static Optional<List<String>> perRow(String page, int rows) {
-		List<String> categories = new ArrayList<>();
-		for (MenuEntry entry : inTheOrderOfTheRows(menuOf(page))) {
-			if (entry.rows() > rows - categories.size()) {
+		List<MenuEntry> menu = menuOf(page);
+		if (menu.isEmpty() && rows > 0) {
+			return Optional.empty();
+		}
+		List<String> counted = new ArrayList<>();
+		for (MenuEntry entry : inTheOrderOfTheRows(menu)) {
+			if (entry.rows() > rows - counted.size()) {
 				return Optional.empty();
 			}
-			categories.addAll(Collections.nCopies(entry.rows(), entry.category()));
+			counted.addAll(Collections.nCopies(entry.rows(), entry.category()));
 		}
-		return categories.size() == rows ? Optional.of(categories) : Optional.empty();
+		List<String> countedUnderNone = Collections.nCopies(rows - counted.size(), COUNTED_UNDER_NONE);
+		return Optional.of(Stream.concat(countedUnderNone.stream(), counted.stream()).toList());
 	}
 
 	static boolean fit(String category, List<String> rowLines) {
