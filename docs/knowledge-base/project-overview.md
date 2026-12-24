@@ -25,8 +25,7 @@
   3. Values item movements via a built-in item catalog (`EvergoreItem`) with gold values +
      crafting recipes.
   4. Aggregates per Avatar: total paid into the bank, taken out, value deposited to storage,
-     value withdrawn, and from those the member's **erzeugter Gildenmehrwert** ("generated guild
-     value").
+     value withdrawn, and from those the member's net, the sheet's **Summe**.
   5. Persists results to SQLite; exposes a small login-protected JSON API that a React SPA reads.
 
 ## Who it's for

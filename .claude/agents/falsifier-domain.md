@@ -25,7 +25,7 @@ Inspect the changed files and commits.
 ## Attack checklist (domain lens)
 - **Value math:** recompute at least one concrete example by hand against `domain-model.md`
   (`getStorageValue = marketValue·placementPercent() %`, `getWithdrawalValue = marketValue·60 %`) and the verified
-  Gildenmehrwert formula in `google-sheet.md`.
+  net of the four sums in `google-sheet.md` (the sheet's "Summe").
 - **Quality scaling:** `value·quantity·quality/100` at quality 0, 100 and with the +1 modifier;
   rounding behavior.
 - **Transfer semantics:** the EINLAGERUNG vs ENTNAHME branch; unknown item names (→ UNDEFINED);

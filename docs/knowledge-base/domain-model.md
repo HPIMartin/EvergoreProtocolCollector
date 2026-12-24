@@ -261,8 +261,8 @@ A second example, derived here rather than announced, pins the same rule one pro
 5 · 72 = 360, a gain of **120**, larger only because that recipe's margin is larger.
 
 > **Note on hunt loot (`JAGDBEUTEN`):** its deposit credit of 0 is the guild's deliberate tax, not a
-> gap. The Google Sheet's "geschätzte Jagdeinlagerungen" column *estimates* what was deposited in
-> hunt loot for display; that estimate's formula is still open ([open-questions.md](../open-questions.md), D-4).
+> gap. The planned hunt-loot estimate counts an avatar's hunt days and values no loot (decision
+> 2026-12-24, [open-questions.md](../open-questions.md)).
 
 **What the guild's position is made of.** The four figures the overview states, and the identity that
 makes them checkable against the table's own total row:
@@ -431,7 +431,7 @@ did and did not refresh is answered per avatar by the recompute instants, and by
 operator in `/health`'s `failedAvatarNames`, never by the timestamp.
 
 This maps directly to the Google Sheet's columns 1–4 (see [google-sheet.md](google-sheet.md)).
-Column 5, the net **erzeugter Gildenmehrwert**, is **derived on the read side and never stored**
+Column 5, the net (the sheet's **Summe**), is **derived on the read side and never stored**
 (decision 2026-09-02): a fifth meta key would persist what its four summands already say and drift
 from them on any partial recompute.
 

@@ -40,9 +40,10 @@
 | Entnahme | Withdrawal, **both from storage and from the bank** (`TransferType.ENTNAHME`) |
 | Einzahlung | Deposit **into the bank** (gold) |
 | Auszahlung | Not protocol text: the Google Sheet's column label for a bank withdrawal (the protocol itself words this **Entnahme**) |
-| erzeugter Gildenmehrwert | "Generated guild added value": a member's net contribution (deposits − withdrawals) |
+| Summe | The Google Sheet's label for a member's net of the four sums (deposits − withdrawals), the software's `net` |
+| erzeugter Gildenmehrwert | "Generated guild added value": the Google Sheet's value added of a member's storage deposits; no figure of the software |
 | letzte Lager-/Bankaktivität | Last storage / bank activity timestamp |
-| geschätzte Jagdeinlagerungen | "Estimated hunt deposits": estimated value of hunt-loot deposited |
+| geschätzte Jagdeinlagerungen | "Estimated hunt deposits": the count of an avatar's hunt days, the days on which it placed hunt loot or gems in the storage |
 
 ## Item catalog (`EvergoreItem.Category`)
 
