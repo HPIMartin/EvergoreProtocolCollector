@@ -579,11 +579,12 @@ docker inspect --type container -f '{{index .Config.Labels "org.opencontainers.i
 docker images evergore-protocol-collector    # which tags are available to roll back to
 ```
 
-- **The home server runs `0.5.1`** since 2026-12-11, its deploy finished at 20:10 UTC (image
-  revision `9f2690c`).
-  - `pre-0.5.1`, the `0.5.0` image, is the rollback target.
+- **The home server runs `0.6.0`** since 2026-12-24, its deploy finished at 18:52 UTC (image
+  revision `9e1f318a`).
+  - `pre-0.6.0`, the `0.5.1` image, is the rollback target, together with the copy of the database
+    that deploy took.
   - The guild reaches it through the reverse proxy over HTTPS since its move on 2026-12-11 in the
-    evening, right after that deploy, before the night run; the container's port binding is
+    evening, right after the deploy of `0.5.1`, before the night run; the container's port binding is
     `127.0.0.1:8080:8080` since then.
 - The container runs under the fixed name **`epc`** on the home server (see the deploy steps in [deploy-home-server.md](deploy-home-server.md)), so
   every command here and in the rollback needs no container id. The image keeps the long name; only
@@ -695,7 +696,11 @@ What this means for a deploy:
 - **`V13` copies both ledgers once more:**
   - on a compact synthetic file (3,000 bank and 40,000 storage rows, 2026-12-22) it took 0.1 s;
   - that file grew from 10.1 MB to 15.3 MB;
-  - its time and its growth on a copy of production are not measured yet.
+  - on a copy of production of 22.12.2026 (8,390 bank and 270,064 storage rows, 2026-12-24):
+    - in the devcontainer's own file system it took 1.5 s of the 1.7 s `V9` to `V16` took together;
+    - on the bind mount of the rehearsal it took 2 min 8 s;
+    - the file grew from 78.5 MB to 105.0 MB over `V9` to `V16`;
+  - on the home server `V12` and `V13` together took under 2 s (2026-12-24).
 - **`V13` fills each ledger row's missing instant from its text before it drops the text:**
   - the text is read as UTC, the form a release before `V4` writes in the container's zone;
   - the six-digit fraction counts as milliseconds (`.000123` is 123 ms);
@@ -761,6 +766,10 @@ What this means for a deploy:
     - `0.5.1` over the result failed as above;
     - over the restored copy `0.5.1` started and recomputed;
     - `0.6.0` over that file applied `V9` to `V13` again and kept every ledger row.
+  - Proven again 2026-12-24 by the scripted rollback on a copy of production of 22.12.2026, after
+    `0.6.0` had applied `V9` to `V16` and collected once from the game:
+    - `0.5.1` was `UP` after 100 s over the restored copy, with its ledger rows and stock readings;
+    - the file set aside kept the rows `0.6.0` had added.
 - **The way back to a release before `0.5.0` is closed:**
   - `0.4.0` starts on a database at `V13` and fails to recompute every member, with
     `no such column: 'timeStamp'` (same day, same copies);

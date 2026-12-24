@@ -1007,6 +1007,16 @@ tip `9f2690c0`'s. **No finding.**
 - Expected on the candidate side only: the admin status's `lastStockReadingFailure`.
 - Not compared: the admin status's five run instants, which differ by construction.
 
+**Scripted, the `0.6.0` release against `0.5.1` (2026-12-24).** Both sides on copies of the
+22.12.2026 snapshot, which `0.5.1` wrote (`V8` in `flyway_schema_history`); running = `v0.5.1`,
+candidate = a build of the release strand whose `src/`, `frontend/` and `build.gradle.kts` are the
+released tip `9e1f318a`'s. **No finding.**
+
+- Compared: 8,390 bank and 270,064 storage entries, every row and guild figure.
+- Expected on the candidate side only: nothing.
+- Not compared: the stock and the thresholds, whose routes the comparison does not read, and the
+  admin status's five run instants, which differ by construction.
+
 **Rounding alone, the 03.09.2026 snapshot (2026-10-10).** Running = `v0.2.0`, candidate = `main`
 as it stood on 2026-09-30, which rounds every figure once and predates the full ammunition credit.
 **No finding.**

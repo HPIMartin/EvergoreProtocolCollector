@@ -182,6 +182,9 @@ touched):
   so `/health` turns `UP`. The `0.1.0` image does **not** recompute after a failed scrape and stays
   `UNKNOWN`, so a rollback rehearsal onto it times out at the health poll with a serving container;
   judge that stand by its API answers instead.
+- Outside a VS Code terminal the devcontainer's credential helper fails (exit 255), and the build and
+  `./verify vuln` stop at their first pull.
+  - `DOCKER_CONFIG=<an empty directory>` for those commands pulls the public images without a login.
 - Image tag `evergore-protocol-collector:<version>-<short sha>`; the bare release tag stays reserved
   for the tagged commit.
 - **On the agent seat** the agent container's own daemon stands in for the host

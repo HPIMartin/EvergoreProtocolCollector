@@ -13,7 +13,7 @@
 >
 > - the next release and the work it carries go first;
 > - then what the author placed right after it;
-> - then the guild's stock and safe operation (author answers 2026-12-04);
+> - then safe operation (author answers 2026-12-04);
 > - then what changes what the numbers are;
 > - then the bottlenecks;
 > - then product build-out and operations;
@@ -28,11 +28,8 @@
 | # | Milestone | Items | Why this position |
 |---|-----------|-------|-------------------|
 | M17 | 0.5.0: members log in | the login, the admin page's user management, member links and manual scrape trigger, the usage records and the release tooling are on `main`; the typed password is kept out of the log; then the release; beside it, and no condition of it, the hand-over of what lives only in the Claude account (H29); their order: backlog "Next, in order" | **After 0.4.0** (author decisions 2026-10-14 and 2026-10-15): auth is the feature 0.5.0 carries. The release waits for these conditions and for no other row (author answer 1a, 2026-11-27), and it keeps the way back to 0.4.0 open (author answer 1a, 2026-10-25) |
-| M20 | 0.5.1: the login is safe on the wire | the service runs behind a reverse proxy with the `Secure` login cookie and the 403 on a request with an `Origin` header named; then its release and deploy, right after which the guild moved to the HTTPS address, on 2026-12-11 (build-run-deploy.md, "Which stand is running?"); after the release 0.5.1 counting IPv6 clients by their /64, then the forged log lines and the NUL character in a name | **Ahead of 0.6.0** (author answer 2026-12-04): HTTPS brings no migration, so it does not wait for a stable 0.5.0, and the author expects no member on the site before the proxy stands |
-| M18 | 0.6.0, once 0.5.0 is stable | the guild's stock (M21) ships in this release | The guild's stock ships with the migrations, and the gate guards go ahead of the migrations' gates (author answers 2026-12-18); the patch level goes ahead of them too, the scan of 2026-12-18 having reported 88 findings in the Java graph (author answer 1a of that day). The three migrations close the way back to 0.4.0, so they wait for the tag (author answer 1a, 2026-10-25); 0.5.0 counts as stable once 14 days have passed without a rollback since the guild moved to the HTTPS address (author answers 2026-12-04), a move made on 2026-12-11 (build-run-deploy.md, "Which stand is running?"); the author ended that wait early, on 2026-12-22, no rollback having been needed (author answer 2026-12-22). Apart from those three, the migration of the trader role (`V9`) ships in this release; `V13`, which dropped the old timestamp columns, closes the way back to 0.5.x for every database the release ran on, and `V16` turned the storage sums into thousandths of a gold |
 | M19 | What 0.5.0 left | TypeScript 7 (H28); the reader's place (E37), the `useLoad` guard (B48), recurring round trips flagged (E30), the unreadable meta value (B36), the collection that runs at the close (F38), the SPA's lint inputs (H19), the browser grid on the agent seat (H14), the comparison's report (B43), the deploy self-test's gaps (F28, F29, F30), the usage records' small gaps (B51); their order: backlog "Next, in order" | **After the 0.5.0 tag** (author answers 1a, 3a, 4a and 5a, 2026-11-27): none of them is a condition of the release, and a landing with code costs every strand in its gate a walk; TypeScript 7 waits for `typescript-eslint`, and the other rows fill gaps |
 | M24 | 0.7.0: safe operation and fresh dependencies | safe operation (M22) ships in this release; of the figures within reach (M23), the guild's latest movements and search and filter in a ledger; the hunt-loot estimate as a count of hunt days (E3); of ops, security and environment (M12), the dependency refresh, what it clears of the scan and Micronaut 5; the pass cases without a recorded mutation (G137); the dependency bot's updates opened since 2026-12-08 (H31); the acceptance steps that wait (B55, G135, G138); the two knowledge-base docs over their size threshold (G146); of what the bottlenecks release (M10), the aggregation in SQL; of product build-out (M11), the time filter; the use of each crafting good over time windows (E55); the retirement of the sheet's doc (G147); their order: backlog "Next, in order" | **After the 0.6.0 tag** (author answers 2026-12-24 on its features, its libraries and Micronaut 5; the two knowledge-base docs and the acceptance steps that wait are the planner's proposal): the release changes no figure 0.6.0 serves, so the release comparison proves the refreshed libraries and the jump 1:1; Micronaut 5 comes here, since the scan reaches zero on no Micronaut 4; a goal of the release is the feature replacement of the Google Sheet (author word 2026-12-24) |
-| M21 | The guild's stock | the trader role, the stock page, the restock warnings, the choice of what the stock page shows and a stock's course over time have landed | **First feature block after 0.5.1** (author answer 2026-12-04): a night that was not read cannot be read later; it ships with 0.6.0 (author answer 2026-12-18) |
 | M22 | Safe operation | the nightly backup (F33); the alert on a silent collection (F34); the collection history on the admin page (F35) | **The backup and the alert are conditions of 1.0** (author answer 2026-12-04): the database is the only history and the game serves about 30 days; the collection history is no condition |
 | M8 | The numbers hold up | the opening balance (E18); the consent text in the ledger (F8) | The header named the figures, which is what makes what they omit a defect; the opening balance updates the explanation page in the same commit as its rule; it asks for a counted stock, so it follows the stock reading (order of 2026-12-04) |
 | M9 | Clear the last bottleneck | the slow-read warning (F19) | The bound of 1 s on the home server rests on an estimate, so a ledger page that crosses it should show in the log |
@@ -69,40 +66,6 @@ page, and the author sees who uses the app and how.
       converts stored values.
 - [x] 0.5.0 is deployed and tagged.
 - [ ] The hand-over of what lives only in the Claude account is done (backlog H29).
-
-## M20: 0.5.1, the login is safe on the wire
-
-Slice: the service runs behind a reverse proxy that terminates TLS, and the guild reaches it only
-over HTTPS.
-
-- [x] Behind the proxy the service counts and logs each member's network address, and believes a
-      forwarded address only from the configured proxy.
-- [x] A login over HTTPS gets a session cookie with `Secure`.
-- [x] What answers 403 to a request with an `Origin` header is named and pinned by a test.
-- [x] 0.5.1 is deployed and tagged.
-- [x] After the author's move of the guild on 2026-12-11, the app answers only over HTTPS and the
-      risks.md row on clear text is closed.
-- [x] Behind the proxy an IPv6 client counts by its /64.
-- [x] No name forges a line of the service's log.
-- [x] A name with a NUL character answers no 500.
-
-## M18: 0.6.0, once 0.5.0 is stable
-
-Slice: the migrations that close the way back to 0.4.0 run, from 2026-12-22 on, the day the author
-ended the wait of 14 days after the guild's move early, and the guild's stock (M21) ships with them.
-
-- [x] The four gate guards have landed before the first gate of a migration.
-- [x] Micronaut's patch level is raised, the scan's remaining findings are filed by severity and
-      the SPA's scan reads the devDependencies.
-- [ ] `ProductionSnapshotMigrationCheck` passes on the PC at the tip of each migration's pull
-      request, and again at the release over a fresh copy of production.
-- [x] The old timestamp columns are gone.
-- [x] The value sums are exact fixed-point gold, converted by one migration.
-- [x] The `withdrawl` → `withdrawal` rename runs as a migration, values preserved 1:1.
-- [x] The rename runs in the same migration as the fixed-point sums.
-- [x] Selenium is raised so that `async-http-client` no longer reaches the app's runtime.
-- [ ] Before the deploy the candidate has signed in to the real game once with the raised
-      Selenium.
 
 ## M19: What 0.5.0 left
 
@@ -157,23 +120,6 @@ every figure as 0.6.0 serves it.
 - [ ] No knowledge-base doc stands over its size threshold (backlog G146).
 - [ ] The release comparison against 0.6.0 names no difference beyond the expected additions.
 - [ ] 0.7.0 is deployed and tagged.
-
-## M21: The guild's stock
-
-Slice: the service reads every night what the guild holds, and every member sees it with what needs
-restocking and how a stock ran.
-
-- [x] What the game's storage and bank pages show is read once and written down, before the reading
-      is built on it.
-- [x] Every nightly collection keeps a reading of the storage's stock and the bank's balance with
-      its instant.
-- [x] Every member sees the newest stock from the frame, and a page without a reading or behind a
-      failed one says so.
-- [x] Every member sees a warning on each item under its threshold.
-- [x] An account holds the trader role, which the admin gives and takes on the admin page.
-- [x] A trader sets the restock thresholds, and so does the admin.
-- [x] A trader chooses what the stock page shows, and so does the admin.
-- [x] Every member sees how an item's stock ran across the kept readings.
 
 ## M22: Safe operation
 
