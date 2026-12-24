@@ -443,6 +443,8 @@ Wrong doc text a strand could not clear, one bullet per file, filed and cleared 
     (DOC-1).
   - The rows of 2026-08-04 and 2026-09-02 point at the milestones M2 and M4, which neither the
     roadmap nor the backlog holds any more (DOC-8).
+  - Rows of 2026-10-15 to 2026-12-23 point at the milestones M18, M20 and M21, which the
+    roadmap no longer holds (DOC-8).
 - `docs/knowledge-base/build-run-deploy.md`
   - The bullet on `GET /api/v1/me` in "The login API" holds four facts: the name, whether a
     password can change, whether the notice stands, and the login's role (DOC-1).
