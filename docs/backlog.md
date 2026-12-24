@@ -439,6 +439,9 @@ Wrong doc text a strand could not clear, one bullet per file, filed and cleared 
     roadmap nor the backlog holds any more (DOC-8).
   - Rows of 2026-10-15 to 2026-12-23 point at the milestones M18, M20 and M21, which the
     roadmap no longer holds (DOC-8).
+- `.claude/agents/implementer.md`
+  - "`hooks/content-gate` refuses a diff that adds one, with no opt-out" leaves out the tooling
+    directories the comment scan exempts (engineering-handbook.md §3) (DOC-6).
 - `docs/knowledge-base/http-api.md`
   - The bullet on `GET /api/v1/me` in "The login API" holds four facts: the name, whether a
     password can change, whether the notice stands, and the login's role (DOC-1).
