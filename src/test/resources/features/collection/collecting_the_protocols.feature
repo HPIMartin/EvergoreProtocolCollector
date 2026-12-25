@@ -62,6 +62,11 @@ Feature: Collecting the guild protocols from the game
       | trouble                                                            |
       | the game serves a stock page of the Stadtlager that cannot be read |
 
+    @wip
+    Examples: a collection the service cannot keep in its list ("The admin page: the last collections")
+      | trouble                                                  |
+      | the service cannot save its list of the last collections |
+
   Rule: A run stores the new movements of both guild ledgers or of neither
     A run whose bank or storage ledger cannot be saved adds nothing to either ledger; both stay as
     they were before the run, so the figures recomputed after it never count the new movements of one

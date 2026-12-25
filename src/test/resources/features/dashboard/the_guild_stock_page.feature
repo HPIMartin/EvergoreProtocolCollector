@@ -325,6 +325,14 @@ Feature: The guild's stock page
         | Gegenstand | Qualität | Variante | Menge |
         | Salz       |          |          | 250   |
 
+    @wip
+    Scenario: After a restart of the service the page names the failed reading above the older stock
+      Given the daily collection ran at 02.01.2026 05:00
+      And the daily collection ran at 03.01.2026 05:00 and could not read the guild's stock
+      And the service has been restarted since
+      When a member opens the stock page
+      Then the stock page reads "Der Bestand konnte am 03.01.2026 05:00 nicht gelesen werden." above "Stand: 02.01.2026 05:00"
+
     Scenario: A reading that succeeds after a failed one shows its moment without naming the failed reading
       Given the game's Stadtlager holds nothing
       And the game's Gildenlager holds nothing

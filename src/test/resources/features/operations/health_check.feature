@@ -30,11 +30,34 @@ Feature: The service's health check: its verdict
         | with the admin key | a recompute failed at 02.01.2026 05:00       | the operator asks the service for its health with the admin key | DOWN    |
         | without a login    | a recompute failed at 02.01.2026 05:00       | the operator asks the service for its health without a login    | DOWN    |
 
-    Scenario: After a restart the health is unknown until the next recompute, even with figures stored
-      Given the daily collection ran at 02.01.2026 05:00
+    Scenario Outline: After a restart the health is unknown until the next recompute, even after a recompute that <outcome>
+      Given <state>
       And the service has been restarted since
       When the operator asks the service for its health
       Then the service reports its health as "UNKNOWN"
+
+      Examples:
+        | outcome   | state                                        |
+        | succeeded | the daily collection ran at 02.01.2026 05:00 |
+
+      @wip
+      Examples: a recompute that failed before the restart
+        | outcome | state                                  |
+        | failed  | a recompute failed at 02.01.2026 05:00 |
+
+    @wip
+    Scenario Outline: The first recompute after a restart gives the verdict, here one that <outcome>
+      Given <before>
+      And the service has been restarted since
+      And <since>
+      And the daily collection ran at 03.01.2026 05:00
+      When the operator asks the service for its health
+      Then the service reports its health as "<verdict>"
+
+      Examples:
+        | outcome   | before                                       | since                                  | verdict |
+        | succeeded | a recompute failed at 02.01.2026 05:00       | the guild's figures can be saved again | UP      |
+        | failed    | the daily collection ran at 02.01.2026 05:00 | the guild's figures cannot be saved    | DOWN    |
 
     Scenario Outline: A collection that <trouble> leaves the service up
       Given the daily collection ran at 02.01.2026 05:00
