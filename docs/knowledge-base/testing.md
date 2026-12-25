@@ -514,6 +514,9 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
     - Why: the notice renders in the same commit as the account area, from the answer of
       `GET /api/v1/me`.
     - A notice judged absent before that answer is shown proves nothing.
+  - `the member has opened {bookmark}` (`BookmarkSteps`) waits the same way before it ends.
+    - Why: a restart of the service right behind it can cut off the answer of `GET /api/v1/me`, and
+      the page then never shows the account.
   - `read-frame.js` returns the account area of the page's frame (`Frame`): who is logged in and its
     buttons.
     - The read first waits for the account area or the login page, as the notice's does.

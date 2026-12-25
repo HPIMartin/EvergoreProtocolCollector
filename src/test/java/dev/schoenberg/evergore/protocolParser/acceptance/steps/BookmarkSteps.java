@@ -114,6 +114,7 @@ public class BookmarkSteps {
 	@Given("the member has opened {bookmark}")
 	public void theMemberHasOpened(String path) {
 		browser.opening().open(path);
+		browser.awaitTheAccountShown();
 	}
 
 	@Given("the member has followed the name of {string} in the overview to the login page")
