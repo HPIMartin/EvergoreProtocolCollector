@@ -419,6 +419,104 @@ class DatabaseMigrationTest {
 	}
 
 	@Test
+	void createsTheCollectionTableWithItsColumns() {
+		migrate();
+
+		List<String> columns = dump("SELECT name, type FROM pragma_table_info('collection') ORDER BY cid", 2);
+
+		assertThat(columns)
+				.containsExactly("id|INTEGER|", "started_at_epoch_millis|INTEGER|", "kind|VARCHAR|", "protocols|VARCHAR|", "protocols_at_epoch_millis|INTEGER|",
+						"bank_added|INTEGER|", "storage_added|INTEGER|", "recompute|VARCHAR|", "recompute_at_epoch_millis|INTEGER|", "stock|VARCHAR|",
+						"stock_at_epoch_millis|INTEGER|", "ended_at_epoch_millis|INTEGER|");
+	}
+
+	@Test
+	void anEmptyDatabaseRefusesACollectionWithoutItsStartOrItsKind() {
+		migrate();
+
+		assertRejectsNullInEveryColumn("collection", "started_at_epoch_millis, kind", List.of("1", "'DAILY'"));
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', quoteCharacter = '"', value = {"started_at_epoch_millis, kind|1, 'WEEKLY'",
+			"started_at_epoch_millis, kind, protocols, protocols_at_epoch_millis|1, 'DAILY', 'LOST', 2",
+			"started_at_epoch_millis, kind, recompute, recompute_at_epoch_millis|1, 'DAILY', 'MAYBE', 2",
+			"started_at_epoch_millis, kind, stock, stock_at_epoch_millis|1, 'DAILY', 'PARTLY', 2",
+			"started_at_epoch_millis, kind, protocols, protocols_at_epoch_millis, bank_added, storage_added|1, 'DAILY', 'STORED', 2, -1, 0",
+			"started_at_epoch_millis, kind, protocols, protocols_at_epoch_millis, bank_added, storage_added|1, 'DAILY', 'STORED', 2, 0, -1",
+			"started_at_epoch_millis, kind, protocols|1, 'DAILY', 'NOT_READ'", "started_at_epoch_millis, kind, protocols_at_epoch_millis|1, 'DAILY', 2",
+			"started_at_epoch_millis, kind, recompute|1, 'DAILY', 'SUCCEEDED'", "started_at_epoch_millis, kind, recompute_at_epoch_millis|1, 'DAILY', 2",
+			"started_at_epoch_millis, kind, stock|1, 'DAILY', 'READ'", "started_at_epoch_millis, kind, stock_at_epoch_millis|1, 'DAILY', 2",
+			"started_at_epoch_millis, kind, protocols, protocols_at_epoch_millis|1, 'DAILY', 'STORED', 2",
+			"started_at_epoch_millis, kind, protocols, protocols_at_epoch_millis, bank_added|1, 'DAILY', 'STORED', 2, 1",
+			"started_at_epoch_millis, kind, protocols, protocols_at_epoch_millis, bank_added, storage_added|1, 'DAILY', 'NOT_READ', 2, 0, 0",
+			"started_at_epoch_millis, kind, protocols, protocols_at_epoch_millis, bank_added, storage_added|1, 'DAILY', 'NOT_STORED', 2, 1, 0",
+			"started_at_epoch_millis, kind, bank_added, storage_added|1, 'DAILY', 0, 0"})
+	void anEmptyDatabaseRefusesACollectionThatBreaksOneOfItsChecks(String columns, String values) {
+		migrate();
+		String insert = "INSERT INTO collection (" + columns + ") VALUES (" + values + ")";
+
+		Throwable thrown = catchThrowable(() -> execute(insert));
+
+		assertThat(thrown).hasMessageContaining("CHECK constraint failed");
+	}
+
+	@Test
+	void anEmptyDatabaseTakesACollectionOfEachKindOneThatJustStartedAndOneOfEveryOutcome() {
+		migrate();
+		String columns = "started_at_epoch_millis, kind, protocols, protocols_at_epoch_millis, bank_added, storage_added, recompute, recompute_at_epoch_millis, stock, stock_at_epoch_millis, ended_at_epoch_millis";
+
+		List<String> count = new ArrayList<>();
+		Throwable taking = catchThrowable(() -> {
+			execute("INSERT INTO collection (started_at_epoch_millis, kind) VALUES (1, 'DAILY')");
+			execute("INSERT INTO collection (started_at_epoch_millis, kind) VALUES (2, 'BY_HAND')");
+			execute("INSERT INTO collection (" + columns + ") VALUES (3, 'DAILY', 'STORED', 4, 0, 0, 'SUCCEEDED', 4, 'READ', 5, 5)");
+			execute("INSERT INTO collection (" + columns + ") VALUES (6, 'DAILY', 'NOT_READ', 7, NULL, NULL, 'FAILED', 7, 'NOT_READ', 8, 8)");
+			execute("INSERT INTO collection (" + columns + ") VALUES (9, 'BY_HAND', 'NOT_STORED', 10, NULL, NULL, 'SUCCEEDED', 10, 'READ', 11, NULL)");
+			count.addAll(dump("SELECT COUNT(*) FROM collection", 1));
+		});
+
+		assertThat(taking).isNull();
+		assertThat(count).containsExactly("5|");
+	}
+
+	@Test
+	void anEmptyDatabaseRefusesASecondCollectionOfOneStart() {
+		migrate();
+		execute("INSERT INTO collection (started_at_epoch_millis, kind) VALUES (1, 'DAILY')");
+
+		Throwable thrown = catchThrowable(() -> execute("INSERT INTO collection (started_at_epoch_millis, kind) VALUES (1, 'BY_HAND')"));
+
+		assertThat(thrown).hasMessageContaining("UNIQUE constraint failed");
+	}
+
+	@Test
+	void anExistingDatabaseKeepsEveryTableIndexAndRowAsItWasAndGetsOnlyTheCollectionTableThroughTheMigration() {
+		migrateTo("16");
+		execute("INSERT INTO bankEntries (id, timeStampEpochMillis, avatar, amount, type) VALUES ('a', 1792888200000, 'Aurora', 1000, 'Einlagerung')");
+		execute("INSERT INTO storageEntries (id, timeStampEpochMillis, avatar, quantity, name, quality, type) VALUES ('s', 1792888200000, 'Boreas', 3, 'Federn', 100, 'Entnahme')");
+		store("bank_placement_Aurora", "1000");
+		execute("INSERT INTO account (id, avatar, name_key, password_hash, password_state, role, last_login_epoch_millis) VALUES ('id-1', 'Aurora', 'aurora', 'hash-1', 'CHOSEN', 'ADMIN', 1700000000000)");
+		execute("INSERT INTO usage_record (id, account_key, at_epoch_millis, what, detail) VALUES (7, 'aurora', 1700000000000, 'VIEW_BANK', 'Aurora')");
+		execute(stockReadingAt("1"));
+		execute("INSERT INTO stock_holding (reading_id, storage, item, quality, variant, quantity, category) VALUES (1, 'STADTLAGER', 'Zwirn', -1, '', 50, 'Handwerksmaterial')");
+		execute("INSERT INTO restock_threshold (item, quality, variant, threshold) VALUES ('Zwirn', -1, '', 100)");
+		execute("INSERT INTO stock_page_choice (item, quality, variant, shown) VALUES ('Zwirn', -1, '', 1)");
+		execute(shownBlueprintMovementOfType("Entnahme"));
+		List<String> before = everyTableAsItStands();
+
+		migrate();
+
+		List<String> after = everyTableAsItStands();
+		List<String> tables = tableNames();
+		List<String> collected = dump("SELECT COUNT(*) FROM collection", 1);
+		assertThat(after).containsExactlyElementsOf(before);
+		assertThat(before).hasSizeGreaterThan(20);
+		assertThat(tables).contains("collection");
+		assertThat(collected).containsExactly("0|");
+	}
+
+	@Test
 	void anEmptyDatabaseRefusesANullInEveryLedgerColumn() {
 		migrate();
 
@@ -965,8 +1063,8 @@ class DatabaseMigrationTest {
 		});
 
 		assertThat(tableNames())
-				.containsExactlyInAnyOrder("account", "bankEntries", "flyway_schema_history", "metaInformation", "restock_threshold", "shown_blueprint_movement", "stock_holding",
-						"stock_page_choice", "stock_reading", "storageEntries", "usage_record");
+				.containsExactlyInAnyOrder("account", "bankEntries", "collection", "flyway_schema_history", "metaInformation", "restock_threshold", "shown_blueprint_movement",
+						"stock_holding", "stock_page_choice", "stock_reading", "storageEntries", "usage_record");
 		assertRejectsNullInEveryColumn("metaInformation", "key, value", List.of("'k'", "'v'"));
 	}
 
@@ -1080,6 +1178,34 @@ class DatabaseMigrationTest {
 			try (Connection c = connection(); Statement s = c.createStatement(); ResultSet r = s.executeQuery(query)) {
 				while (r.next()) {
 					StringBuilder row = new StringBuilder();
+					for (int column = 1; column <= columns; column++) {
+						row.append(r.getString(column)).append("|");
+					}
+					rows.add(row.toString());
+				}
+			}
+			return rows;
+		});
+	}
+
+	private static List<String> everyTableAsItStands() {
+		List<String> everything = new ArrayList<>(
+				dump("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE tbl_name NOT IN ('collection', 'flyway_schema_history') ORDER BY name", 4));
+		for (String table : tableNames()) {
+			if (!table.equals("collection") && !table.equals("flyway_schema_history")) {
+				everything.addAll(everyRowOf(table));
+			}
+		}
+		return everything;
+	}
+
+	private static List<String> everyRowOf(String table) {
+		return silentThrow(() -> {
+			List<String> rows = new ArrayList<>();
+			try (Connection c = connection(); Statement s = c.createStatement(); ResultSet r = s.executeQuery("SELECT * FROM `" + table + "` ORDER BY rowid")) {
+				int columns = r.getMetaData().getColumnCount();
+				while (r.next()) {
+					StringBuilder row = new StringBuilder(table).append(":");
 					for (int column = 1; column <= columns; column++) {
 						row.append(r.getString(column)).append("|");
 					}

@@ -627,8 +627,8 @@ excepted, and the `bank_placement_<avatar>` meta keys are stable, and the `timeS
 (`V4`), the `last_updated_at` key, the `account` table (`V5`), the `usage_record` table (`V6`), the
 `shown_blueprint_movement` table (`V7`) and the `stock_reading` and `stock_holding` tables (`V8`) are
 additive, as are the `restock_threshold` table (`V11`), the nullable `category` column of
-`stock_holding` (`V14`), which no row of an earlier reading holds, and the `stock_page_choice` table
-(`V15`); `V9` rebuilds `account` with the wider
+`stock_holding` (`V14`), which no row of an earlier reading holds, the `stock_page_choice` table
+(`V15`) and the `collection` table (`V17`); `V9` rebuilds `account` with the wider
 `role` check, every column kept, and `V10` and `V12` rebuild `usage_record` with the wider `what`
 check, every row and the index kept; `V13` rebuilds both ledgers without their `timeStamp` text, every
 row kept, and deletes the `last_updated` key; `V16` turns the four storage sums per avatar from gold
@@ -670,7 +670,9 @@ variant someone chose for, `shown` `1` or `0`, the quality `-1` where an item ha
 `''` or `+1`; it shares no row with a threshold) and touches no other table;
 `V16` rewrites the six sums per avatar in `metaInformation`: the four storage sums as whole
 thousandths of a gold, the two withdrawals under a key spelled `withdrawal`, and touches no other key
-and no other table.
+and no other table; `V17` creates the empty `collection` table (the start of a
+collection, unique, its kind, and for each of the three steps an outcome with the moment it ended,
+`NULL` until then, the movements the protocols added where they were stored, and the end) and touches no other table, no index, no trigger and no row.
 What this means for a deploy:
 
 - **Take the backup first** (step 1 of the deploy in [deploy-home-server.md](deploy-home-server.md) already does), because `V2` rewrites all three
@@ -781,6 +783,10 @@ What this means for a deploy:
     `0.6.0` had applied `V9` to `V16` and collected once from the game:
     - `0.5.1` was `UP` after 100 s over the restored copy, with its ledger rows and stock readings;
     - the file set aside kept the rows `0.6.0` had added.
+- **The way back to `0.6.0` stays open over a database at `V17`:**
+  - Why: `V17` only creates a table; `0.6.0` ignores it as a newer migration and reads no
+    `collection` table, as `0.5.0` did with `V7` and `V8`.
+  - Derived from the run of `0.5.0` over `V8` above; `0.6.0` was not run on a file at `V17`.
 - **The way back to a release before `0.5.0` is closed:**
   - `0.4.0` starts on a database at `V13` and fails to recompute every member, with
     `no such column: 'timeStamp'` (same day, same copies);

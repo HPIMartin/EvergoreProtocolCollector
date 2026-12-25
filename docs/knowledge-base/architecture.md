@@ -386,6 +386,22 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
       `all` answers every choice in the order it was first made in;
     - the table shares no row and no statement with `restock_threshold`: a threshold set or
       removed leaves the choice, and a choice leaves the threshold.
+  - `database/collection/CollectionHistoryDatabaseRepository` implements the port
+    `application/CollectionHistory` (`keep`, `withdraw`, `newest`) over the table `collection`
+    (migration `V17`):
+    - the row is the record `businessLogic/collection/KeptCollection`
+      ([domain-model.md](domain-model.md), "Core concepts"): the start, the kind, and for
+      each of the three steps (the protocols, the recompute, the stock reading) an outcome with the
+      moment the step ended, the movements the protocols added to each ledger where they were stored,
+      and the end;
+    - the outcome and the moment of a step are `NULL` together until the step ended;
+    - the counts are present exactly where the protocols were stored;
+    - both are held by `CHECK`s;
+    - the start is `UNIQUE`, in epoch milliseconds;
+    - `keep` writes the whole record, inserting its row or replacing the row of the same start, in
+      one `SqliteDatabase` transaction, so a write that failed is healed by the next one;
+    - `withdraw` deletes the row of a start, and nothing else is ever deleted;
+    - `newest` answers the collections newest start first, at most as many as asked for.
 - **Business logic (framework-free):** ports `BankRepository` and `StorageRepository` (each the
   generic `base/LedgerRepository` over its entry record, declaring nothing of its own),
   `MetaInformationRepository` · records `BankEntry`, `StorageEntry`, `MetaInformation` ·

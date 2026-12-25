@@ -16,6 +16,7 @@ All domain types live framework-free under `…/domain` and `…/businessLogic`.
 | **EvergoreItem** | enum `domain/EvergoreItem` | The **item catalog** (see below). The heart of the value logic. |
 | **ExactGold** | record `domain/ExactGold(long thousandths)` | An amount of gold counted in whole thousandths. Its arithmetic is exact and refuses an overflow and a percentage that ends between two thousandths with an `ArithmeticException`; `inWholeGold()` rounds a half away from zero. |
 | **MetaInformation / MetaInformationKey** | `businessLogic/metaInformation/*` | Typed key/value store for computed results & the collection timestamp (`last_updated_at`). |
+| **KeptCollection** | record `businessLogic/collection/KeptCollection(startedAt, kind, protocols, recompute, stock, endedAt)` | One collection of the service, daily or started by hand (`CollectionKind`). Each of the three steps holds an outcome and the moment it ended once it ended: the protocols `STORED`, `NOT_READ` or `NOT_STORED`, with the movements added to each ledger (`MovementsAdded`) where stored; the recompute `SUCCEEDED` or `FAILED`; the stock `READ` or `NOT_READ`. An end exists only where all three steps have an outcome. `succeeded()`: protocols stored, recompute succeeded and ended, whatever the stock reading did; a collection the service's stop cut off never succeeded. |
 
 ## Parser characterization pins (author-confirmed)
 

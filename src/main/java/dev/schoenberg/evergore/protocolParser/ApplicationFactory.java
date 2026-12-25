@@ -75,6 +75,7 @@ import dev.schoenberg.evergore.protocolParser.database.SqliteAtomicWrite;
 import dev.schoenberg.evergore.protocolParser.database.SqliteDatabase;
 import dev.schoenberg.evergore.protocolParser.database.account.AccountDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.bank.BankDatabaseRepository;
+import dev.schoenberg.evergore.protocolParser.database.collection.CollectionHistoryDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.metaInformation.MetaInformationDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.stock.RestockThresholdDatabaseRepository;
 import dev.schoenberg.evergore.protocolParser.database.stock.StockPageChoiceDatabaseRepository;
@@ -203,6 +204,11 @@ public class ApplicationFactory {
 	@Singleton
 	public StockPageChoiceDatabaseRepository stockPageChoiceDatabaseRepository(SqliteDatabase database) {
 		return new StockPageChoiceDatabaseRepository(database);
+	}
+
+	@Singleton
+	public CollectionHistoryDatabaseRepository collectionHistoryDatabaseRepository(SqliteDatabase database) {
+		return new CollectionHistoryDatabaseRepository(database);
 	}
 
 	@Singleton
