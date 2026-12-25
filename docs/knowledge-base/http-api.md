@@ -241,7 +241,7 @@ answered (measured on Micronaut 4.10.9).
 - **`/api/v1/admin/status`** answers `{lastUpdated, lastSuccessfulScrape, lastScrapeFailure,
   lastSuccessfulRecompute, lastRecomputeFailure, lastStockReadingFailure, unknownItemNames,
   failedAvatarNames, roundTrips, roundTripAbstentions, collectionRunningSince,
-  nextCollectionFrom}`:
+  nextCollectionFrom, collections}`:
   - `lastStockReadingFailure` is the instant the last failed reading of the guild's stock failed,
     `null` before one did, and the admin page shows it as „Letzter Fehler beim Lagerbestand“;
   - `collectionRunningSince` is the start of the collection that runs now, daily or by hand, else
@@ -250,6 +250,24 @@ answered (measured on Micronaut 4.10.9).
     after the last start has not passed and no collection runs, else `null`;
   - both keys come from one reading, so an answer carries at most one of them;
   - both are in-memory like the outcomes and `null` again after a restart;
+  - `collections` is the newest 14 collections the service kept, newest first (`[]` before the first), each
+    `{startedAt, kind, endedAt, outcome, failedSteps, bankAdded, storageAdded}`:
+    - `kind` is `DAILY` or `BY_HAND`;
+    - `outcome` is `SUCCEEDED`, `FAILED`, `RUNNING` or `CUT_OFF`;
+    - `failedSteps` names, in the order the steps run, `PROTOCOLS_NOT_READ`, `MOVEMENTS_NOT_STORED`,
+      `FIGURES_NOT_RECOMPUTED` and `STOCK_NOT_READ` of a collection that ended;
+    - `failedSteps` is empty for a collection that runs or was cut off;
+    - a `SUCCEEDED` collection may name `STOCK_NOT_READ`;
+    - `endedAt` is the end kept, or, where none was kept and every step has an outcome, the moment of the
+      stock step;
+    - `endedAt` is `null` while the collection runs and for a cut-off one;
+    - `bankAdded` and `storageAdded` are the movements the collection added to each ledger;
+    - they are `0` and `0` for an ended collection whose protocols were not read or not stored;
+    - they are `null` while it runs, and for a cut-off one unless it had stored its movements;
+    - the row whose start is `collectionRunningSince` of the same answer is `RUNNING`, whatever it holds;
+    - a row without an end is `RUNNING` also where its start is the running collection's, read again after
+      the list, else `CUT_OFF`;
+    - it is persisted, so it outlasts a restart;
   - `lastUpdated` is persisted: the meta store's last-completed-evaluation stamp, shown on `/admin`,
     not on the members' overview;
   - the four outcome instants, the two name lists and the two round-trip arrays are in-memory, the

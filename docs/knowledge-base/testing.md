@@ -60,6 +60,8 @@
 - `AdminStatusControllerTest`, the collection fields (its other cases stand in its row):
   - `collectionRunningSince` and `nextCollectionFrom` are read from a stubbed `Collections`, each `null` while the other is set.
   - the two collection fields come from one `Collections.state()` reading, not from two.
+  - `collections` carries the listed collections with their codes and `null` for what is absent;
+  - the collections are listed against the running start the status answers.
 - `GameProtocolsTest`:
   - a read waits until the release, asked from a second thread;
   - the test waits for that thread to ask before it reads its answer;
@@ -163,6 +165,18 @@
   - a history that fails is logged and goes no further;
   - a history that fails at the write of the end alone leaves a collection that reads as ended at the moment of its stock step
     and as succeeded.
+- `LastCollectionsTest`:
+  - it asks the history for the newest 14 and lists them in the order answered;
+  - an ended collection is succeeded or failed, names every failed step in the order the steps run and what it added;
+  - an ended collection whose protocols were not read or not stored adds 0 and 0;
+  - a cut-off collection adds counts only where it stored its movements, and a running one none;
+  - a collection with an outcome for every step and no kept end is ended at the moment of its stock step, also where only the
+    write of its end failed, and succeeded where it did;
+  - the row whose start is the running start the status answers is running, whatever it holds;
+  - a collection without an end is running also where its start is the running one read after the history, else cut off, and
+    names no failed step;
+  - a collection that ended is not made running by that later reading;
+  - the running start the status answers and the one read after the history make one test per direction.
 - `GuildStockReadingTest`:
   - it answers `READ` or `NOT_READ` with the moment the reading ended, the moment a failure is dated with too;
   - one reading keeps the holdings of the Stadtlager, then of the Gildenlager, and the Gildenkasse's gold, at the moment the

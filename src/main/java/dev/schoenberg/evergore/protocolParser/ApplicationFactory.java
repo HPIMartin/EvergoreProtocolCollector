@@ -27,6 +27,7 @@ import dev.schoenberg.evergore.protocolParser.application.EvergoreDataExtractor;
 import dev.schoenberg.evergore.protocolParser.application.GameSessionHolder;
 import dev.schoenberg.evergore.protocolParser.application.GuildCollection;
 import dev.schoenberg.evergore.protocolParser.application.GuildStockReading;
+import dev.schoenberg.evergore.protocolParser.application.LastCollections;
 import dev.schoenberg.evergore.protocolParser.application.LastRunStatus;
 import dev.schoenberg.evergore.protocolParser.application.ListAccounts;
 import dev.schoenberg.evergore.protocolParser.application.LogIn;
@@ -159,6 +160,11 @@ public class ApplicationFactory {
 	@Bean(preDestroy = "shutdown")
 	public ExecutorService collectionExecutor() {
 		return Executors.newSingleThreadExecutor(new CollectionThreads());
+	}
+
+	@Singleton
+	public LastCollections lastCollections(CollectionHistory history, Collections collections) {
+		return new LastCollections(history, collections);
 	}
 
 	@Singleton

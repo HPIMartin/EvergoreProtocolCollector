@@ -78,7 +78,11 @@ Monitoring read path:   GET /health  (open without a login; the details for the 
 Admin read path:        GET /api/v1/admin/status  (behind a login) ▶ AdminStatusController
                         ▶ lastUpdated read from AvatarContributions/MetaInformationRepository
                         (persisted) + the last run's facts read from LastRunStatus (in-memory, the
-                        source /health reads); it serves the facts, /health keeps the verdict
+                        source /health reads); it serves the facts, /health keeps the verdict;
+                        the newest 14 collections come from the use case LastCollections over the
+                        CollectionHistory port (persisted), the row whose start is the running start the
+                        answer carries is "running", and so is a row without an end whose start
+                        Collections.runningSince() names when it is read again after the history
 
 Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordController ▶ ChangePassword
                         ▶ PasswordCheck (the current password) ▶ PasswordRule ▶ the new hash, state
@@ -102,6 +106,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   - It keeps each collection it starts in `CollectionHistory` through a `CollectionRecorder` of its own:
     - the daily collection is kept after `beginDaily`;
     - a start by hand is kept before the hand-over to the background executor;
+    - a read right after the answer to a start by hand already lists it;
     - the write happens outside the `synchronized` methods;
     - a skipped daily collection and a refused start write nothing;
     - a start by hand is freed by `abandonStart` where an `Error` stops its first write, or a
@@ -109,6 +114,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     - the failure is the error thrown, or that of the withdrawal where it fails with an `Error`;
     - a `RuntimeException` at its first write is logged, and the collection goes on;
     - one stopped at its log line or at its hand-over is withdrawn from the history before its start is freed;
+      - Why: a row whose start runs no longer and that has no end reads as cut off;
     - a withdrawal that fails frees the start all the same and leaves the row.
   - A start by hand runs on a background executor of its own (`ApplicationFactory`: one daemon thread
     named `collection`, `CollectionThreads`, shut down when the service stops).
@@ -434,6 +440,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
         where it did;
       - not healed: where the write of the stock step and the write of the end both fail, the row
         lacks its stock step and has no end though the collection ran to its end;
+      - such a row reads as cut off;
       - the alert on a silent collection (**F34**) shares that limit;
     - `withdraw` deletes the row of a start, and nothing else is ever deleted;
     - `newest` answers the collections newest start first, at most as many as asked for.

@@ -49,7 +49,7 @@ class AdminStatusEmptyStateEndpointTest {
 		assertThat(body)
 				.isEqualTo("{\"lastUpdated\":null,\"lastSuccessfulScrape\":null,\"lastScrapeFailure\":null,"
 						+ "\"lastSuccessfulRecompute\":null,\"lastRecomputeFailure\":null,\"lastStockReadingFailure\":null,\"unknownItemNames\":[],\"failedAvatarNames\":[],"
-						+ "\"roundTrips\":[],\"roundTripAbstentions\":[],\"collectionRunningSince\":null,\"nextCollectionFrom\":null}");
+						+ "\"roundTrips\":[],\"roundTripAbstentions\":[],\"collectionRunningSince\":null,\"nextCollectionFrom\":null,\"collections\":[]}");
 	}
 
 	@MockBean(Configuration.class)

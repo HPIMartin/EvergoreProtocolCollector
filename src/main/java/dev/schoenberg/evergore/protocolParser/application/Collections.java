@@ -10,7 +10,7 @@ import java.util.concurrent.Executor;
 import dev.schoenberg.evergore.protocolParser.Logger;
 import dev.schoenberg.evergore.protocolParser.businessLogic.collection.CollectionKind;
 
-public class Collections {
+public class Collections implements RunningCollection {
 	private static final Duration HOUR_BETWEEN_STARTS_BY_HAND = Duration.ofHours(1);
 
 	private final GuildCollection collection;
@@ -74,6 +74,7 @@ public class Collections {
 		return new CollectionState(runningSince(), nextStartByHandFrom());
 	}
 
+	@Override
 	public synchronized Optional<Instant> runningSince() {
 		return Optional.ofNullable(runningSince);
 	}

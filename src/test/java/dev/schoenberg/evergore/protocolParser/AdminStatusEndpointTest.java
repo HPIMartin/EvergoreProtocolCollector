@@ -151,6 +151,17 @@ class AdminStatusEndpointTest {
 				.containsOnly(entry("avatar", "Zwerg"), entry("item", "Kristallat"));
 	}
 
+	@Test
+	void listsTheCollectionThatJustRanAsAFinishedDailyOneWithWhatItAdded() {
+		JSONObject body = adminStatus();
+
+		JSONObject collection = body.getJSONArray("collections").getJSONObject(0);
+		assertThat(Map
+				.of("kind", collection.getString("kind"), "outcome", collection.getString("outcome"), "ended", !collection.isNull("endedAt"), "bankAdded",
+						collection.getInt("bankAdded"), "storageAdded", collection.getInt("storageAdded")))
+				.containsOnly(entry("kind", "DAILY"), entry("outcome", "SUCCEEDED"), entry("ended", true), entry("bankAdded", 0), entry("storageAdded", 0));
+	}
+
 	private JSONObject adminStatus() {
 		return new JSONObject(Unirest.get("/api/v1/admin/status").header("Cookie", LoginCookie.headerFor(server)).asString().getBody());
 	}
