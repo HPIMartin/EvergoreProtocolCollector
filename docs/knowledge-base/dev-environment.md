@@ -303,6 +303,9 @@ home.
   2026-10-15, [open-questions.md](../open-questions.md)):
   - work that must run on the PC: a deploy, the home server, a browser login such as the game's;
   - the machines' current load never decides where a session runs.
+  - the one exception: the small strands the backlog's "Next, in order" places on the author's
+    laptop (author decision 2026-12-25, [open-questions.md](../open-questions.md)).
+- **A strand on the author's laptop stays a local branch**, which the author lands after its review.
 - **An agent on the PC holds the author's rights in practice**, through the credential and the
   Docker socket in the table:
   - this is accepted on purpose;

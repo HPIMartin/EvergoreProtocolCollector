@@ -81,10 +81,20 @@ acceptance steps that do not wait: the planner's proposal of that day):
   - the refresh of the build and test tools, then of the remaining runtime libraries (**H11**),
     each measuring the scan again (**C8**);
 - on the PC, beside both lanes: the weekly backup's first run on its own looked at (**F33**);
-- beside the lanes, without a build: a harvest of the backlog's process rows
-  (`/plan-next harvest`);
 - with the release: the sheet's doc retired (**G147**);
 - TypeScript 7 (**H28**) once `typescript-eslint` accepts a stable TypeScript 7.
+
+On the author's laptop, beside both lanes and no condition of 0.7.0 (author go of 2026-12-25 on the
+planner's proposal):
+
+- in the evenings, one after the other:
+  - the harvest of the backlog's process rows (`/plan-next harvest`), without a build;
+  - the comparison's report (**B43**);
+  - the gaps of the deploy and of the backup (**F28**, **F29**, **F30**, **F40**) in one strand;
+  - the reader's place (**E37**) with the `useLoad` guard (**B48**), landed before the time filter
+    starts, else after 0.7.0;
+- overnight, once the acceptance steps wait: a shell loop without an agent session, which repeats
+  `./verify all` on `main` and keeps each red run's reports.
 
 After 0.7.0, in this order, 1.0 being cut as a small release once the opening balance and the
 failure pages with a picture have landed (author answer 2026-12-24):
@@ -97,12 +107,10 @@ failure pages with a picture have landed (author answer 2026-12-24):
 
 A gap takes, in this order:
 
-- the reader's place (**E37**) with the `useLoad` guard (**B48**);
 - recurring round trips flagged (**E30**);
 - the unreadable meta value (**B36**) and the collection that runs at the close (**F38**);
 - the small tooling rows: the SPA's lint inputs (**H19**), the browser grid on the agent
-  seat (**H14**), the comparison's report (**B43**), the deploy self-test's gaps (**F28**,
-  **F29**, **F30**) and the usage records' small gaps (**B51**);
+  seat (**H14**) and the usage records' small gaps (**B51**);
 - the role's type in the contract (**C21**) and the body limit filter's name (**C23**);
 - once the gate mechanics landed, CI with a named required check (**A4**).
 

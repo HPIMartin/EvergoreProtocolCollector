@@ -1522,6 +1522,8 @@ command) inside guardrails. Two files:
   - The agent seat is the default.
   - A plan names the PC only for work the seat cannot do (a deploy to the home server, a browser
     login such as the game account), and says why.
+  - The one exception, small strands on the author's laptop:
+    [dev-environment.md](dev-environment.md), "Where agents run".
   - The seat's capacity is the author's scheduling, stated once as a constraint, never a reason
     for a placement.
 - **The agent seat starts no release:** a release (version, comparison, tag, deploy) is the
