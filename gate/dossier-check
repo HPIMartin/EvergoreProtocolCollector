@@ -1228,33 +1228,109 @@ declared_vitest() {
 	' "$1"
 }
 
+# The cases of a self-test: each literal check "<name>" line, and each line that calls a helper whose
+# own body hands one of its arguments to check, or to another such helper, the name read from that
+# argument. A helper is known from its definition on, its arguments counted past its shifts and
+# through the variables it copies them to; \001<n>\002 stands for its argument n.
 declared_sh() {
 	awk '
-		function word_end(s, from,    at, c, q) {
-			q = ""
+		# The index of the quote that closes the double-quoted text whose first character is at
+		# from, a substitution inside it read to its own end, or past the end of the line.
+		function text_end(s, from,    at, c) {
 			for (at = from; at <= length(s); at++) {
 				c = substr(s, at, 1)
-				if (q == "\"") { if (c == "\\") at++; else if (c == "\"") q = ""; continue }
-				if (q == "\047") { if (c == "\047") q = ""; continue }
+				if (c == "\\") at++
+				else if (c == "$" && substr(s, at + 1, 1) == "(") at = substitution_end(s, at + 2)
+				else if (c == "\"") return at
+			}
+			return length(s) + 1
+		}
+		function substitution_end(s, from,    at, c, depth, closes) {
+			depth = 1
+			for (at = from; at <= length(s); at++) {
+				c = substr(s, at, 1)
+				if (c == "\\") at++
+				else if (c == "\"") at = text_end(s, at + 1)
+				else if (c == "\047") {
+					closes = index(substr(s, at + 1), "\047")
+					if (!closes) return length(s) + 1
+					at += closes
+				}
+				else if (c == "(") depth++
+				else if (c == ")" && --depth == 0) return at
+			}
+			return length(s) + 1
+		}
+		function word_end(s, from,    at, c, closes) {
+			for (at = from; at <= length(s); at++) {
+				c = substr(s, at, 1)
 				if (c == "\\") { at++; continue }
-				if (c == "\"" || c == "\047") { q = c; continue }
+				if (c == "\"") {
+					at = text_end(s, at + 1)
+					if (at > length(s)) { pending_quote = c; return at }
+					continue
+				}
+				if (c == "\047") {
+					closes = index(substr(s, at + 1), c)
+					if (!closes) { pending_quote = c; return length(s) + 1 }
+					at += closes
+					continue
+				}
 				if (c ~ /[ \t;&|()<>]/) break
 			}
-			if (q != "") pending_quote = q
 			return at
 		}
-		function quoted_word(s,    q, at, c, out) {
-			q = substr(s, 1, 1)
-			if (q != "\"" && q != "\047") return ""
-			out = ""
-			for (at = 2; at <= length(s); at++) {
-				c = substr(s, at, 1)
-				if (q == "\"" && c == "\\") { at++; out = out substr(s, at, 1); continue }
-				if (c == q) return out
+		function copied(name) { return (caller != "" && (name in held)) ? held[name] : "" }
+		# A word without its quotes, each argument of the helper being read by its marker.
+		function unquoted(word,    at, c, q, out, rest, name) {
+			q = ""; out = ""
+			for (at = 1; at <= length(word); at++) {
+				c = substr(word, at, 1)
+				if (q == "\047") { if (c == q) q = ""; else out = out c; continue }
+				if (c == "\\") { at++; out = out substr(word, at, 1); continue }
+				if (c == q) { q = ""; continue }
+				if (q == "" && (c == "\"" || c == "\047")) { q = c; continue }
+				rest = substr(word, at)
+				if (caller != "" && match(rest, /^\$([0-9]|\{[0-9]+\})/)) {
+					name = substr(rest, 1, RLENGTH); gsub(/[${}]/, "", name)
+					out = out "\001" (name + shifted) "\002"; at += RLENGTH - 1
+					continue
+				}
+				if (match(rest, /^\$([A-Za-z_][A-Za-z0-9_]*|\{[A-Za-z_][A-Za-z0-9_]*\})/)) {
+					name = substr(rest, 1, RLENGTH); gsub(/[${}]/, "", name)
+					if (copied(name) != "") { out = out copied(name); at += RLENGTH - 1; continue }
+				}
 				out = out c
 			}
-			return ""
+			return out
 		}
+		function named(name) {
+			if (name == "") return
+			if (caller != "" && index(name, "\001")) titles[caller, ++titled[caller]] = name
+			else print (name ~ /^\$([A-Za-z_][A-Za-z0-9_]*|[{][^}]*[}])$/ ? "?untitled" : name) "\t"
+		}
+		function filled(title,    at, ends, out) {
+			out = ""
+			while ((at = index(title, "\001")) > 0) {
+				ends = index(title, "\002")
+				out = out substr(title, 1, at - 1) unquoted(word[substr(title, at + 1, ends - at - 1) + 0])
+				title = substr(title, ends + 1)
+			}
+			return out title
+		}
+		function finish(    program, k, n) {
+			if (words < 0) return
+			program = word[0]
+			if (program == "check") { if (word[1] ~ /^["\047]/) named(unquoted(word[1])) }
+			else if (program == "shift") shifted += (word[1] ~ /^[0-9]+$/) ? word[1] : 1
+			else if (program in titled) {
+				n = titled[program]
+				for (k = 1; k <= n; k++) named(filled(titles[program, k]))
+			}
+			for (k = 0; k <= words; k++) delete word[k]
+			words = -1
+		}
+		BEGIN { words = -1 }
 		{
 			line = $0
 			if (heredoc != "") {
@@ -1265,15 +1341,20 @@ declared_sh() {
 			}
 			at = 1
 			if (quote != "") {
-				for (; at <= length(line); at++) {
-					c = substr(line, at, 1)
-					if (quote == "\"" && c == "\\") { at++; continue }
-					if (c == quote) { quote = ""; at++; break }
-				}
-				if (quote != "") next
+				if (quote == "\"") at = text_end(line, 1)
+				else { at = index(line, quote); if (!at) at = length(line) + 1 }
+				if (at > length(line)) { if (words >= 0) word[words] = word[words] "\n" line; next }
+				quote = ""
+				pending_quote = ""
+				stop = word_end(line, at + 1)
+				if (words >= 0) word[words] = word[words] "\n" substr(line, 1, stop - 1)
+				if (pending_quote != "") { quote = pending_quote; next }
+				at = stop
+				resumed = 1
 				command = 0
 			}
-			if (!continued) command = 1
+			if (!continued && !resumed) { finish(); command = 1 }
+			resumed = 0
 			continued = 0
 			next_heredoc = ""
 			while (at <= length(line)) {
@@ -1281,34 +1362,55 @@ declared_sh() {
 				if (c == " " || c == "\t") { at++; continue }
 				if (c == "\\" && at == length(line)) { continued = 1; break }
 				if (c == "#") break
-				if (c == ";" || c == "&" || c == "|" || c == "(" || c == ")" || c == "{" || c == "}") { command = 1; at++; continue }
+				if (c == ";" || c == "&" || c == "|" || c == "(" || c == ")" || c == "{" || c == "}") {
+					finish()
+					if (c == "{" && command) {
+						depth++
+						if (defined != "") { caller = defined; caller_depth = depth; shifted = 0; titled[caller] = 0; split("", held) }
+					}
+					if (c == "}" && command && depth > 0) {
+						if (caller != "" && depth == caller_depth) { if (!titled[caller]) delete titled[caller]; caller = "" }
+						depth--
+					}
+					if (c != "(" && c != ")") defined = ""
+					command = 1; at++; continue
+				}
 				if (substr(line, at, 2) == "<<") {
 					at += 2; tabs = 0
 					if (substr(line, at, 1) == "-") { tabs = 1; at++ }
 					while (substr(line, at, 1) ~ /[ \t]/) at++
 					stop = word_end(line, at)
-					word = substr(line, at, stop - at); gsub(/["\047\\]/, "", word)
-					if (word != "" && next_heredoc == "") { next_heredoc = word; next_tabs = tabs }
+					text = substr(line, at, stop - at); gsub(/["\047\\]/, "", text)
+					if (text != "" && next_heredoc == "") { next_heredoc = text; next_tabs = tabs }
 					at = stop; continue
 				}
-				if (c == "<" || c == ">") { at++; continue }
-				if (c == "$" && substr(line, at + 1, 1) == "(") { command = 1; at += 2; continue }
+				if (c == "<" || c == ">") { at++; redirected = 1; continue }
+				if (c == "$" && substr(line, at + 1, 1) == "(") { finish(); command = 1; at += 2; continue }
 				pending_quote = ""
 				stop = word_end(line, at)
-				word = substr(line, at, stop - at)
-				if (pending_quote != "") { quote = pending_quote; break }
-				if (command && word ~ /^(then|do|else|elif|if|while|until|!)$/) { at = stop; continue }
-				if (command && word ~ /^[A-Za-z_][A-Za-z0-9_]*=/) { at = stop; continue }
-				if (command && word == "check") {
-					rest = substr(line, stop); sub(/^[ \t]+/, "", rest)
-					name = quoted_word(rest)
-					if (name != "") print name "\t"
+				text = substr(line, at, stop - at)
+				if (pending_quote == "" && !redirected) {
+					if (command && text ~ /^(then|do|else|elif|if|while|until|!)$/) { at = stop; continue }
+					if (command && text ~ /^[A-Za-z_][A-Za-z0-9_]*=/) {
+						if (caller != "") {
+							name = text; sub(/=.*/, "", name)
+							sub(/^[^=]*=/, "", text); text = unquoted(text)
+							if (index(text, "\001")) held[name] = text; else delete held[name]
+						}
+						at = stop; continue
+					}
+					if (command && substr(line, stop, 2) == "()") { defined = text; at = stop + 2; continue }
 				}
+				if (redirected) redirected = 0
+				else if (command) { finish(); words = 0; word[0] = text }
+				else if (words >= 0) word[++words] = text
 				command = 0
+				if (pending_quote != "") { quote = pending_quote; break }
 				at = stop
 			}
 			if (next_heredoc != "") { heredoc = next_heredoc; strip_tabs = next_tabs }
 		}
+		END { finish() }
 	' "$1"
 }
 

@@ -752,6 +752,15 @@ authentication surface ("Cadence").
       annotations on that line (`@Tag("fast") @Test`).
     - A self-test's failing line is `FAIL <name>`, and it may end in one bracket that names the
       case (`[<label>]`, `[case <name>]`).
+    - A self-test's case is a `check "<name>"` line, or a line that calls a helper whose body hands
+      one of its arguments to `check`, or to another such helper.
+      - The name is read from that argument, past a `shift` and through a variable the helper
+        copies it to.
+      - A helper no line calls adds no case.
+      - A name that is a variable alone is refused as `new-test`, since any `FAIL` line would show
+        it.
+      - So is a name one helper leaves in a variable for a `check` line outside it: hand the name to
+        the helper that calls `check`.
   - A test file whose reader is off adds no new test.
   - A failing line counts only where its failure is no error of the call (author answer 4a,
     2026-12-04).
@@ -771,8 +780,10 @@ authentication surface ("Cadence").
     - That judgement stays the reviewer's (handbook §4).
   - A named limit: a test a reader does not see adds no new test either, so no red run is asked of
     it.
-    - The `sh` reader sees only literal `check "<name>"` lines, not a case declared through a
-      helper, and reads the `<<` of `$((1 << 2))` as a here-document, skipping the lines after it.
+    - The `sh` reader knows a helper from its definition in the same file on.
+    - It reads the `<<` of `$((1 << 2))` as a here-document, skipping the lines after it.
+    - It reads a case a loop names (`"a $kind input is refused"`) as one case, which one of the
+      loop's `FAIL` lines shows red.
     - The unittest and pytest readers see a class only where its own header names `TestCase`.
     - The new-test leg reads JUnit tests in `*.java` and vitest's bare `it` and `test`; a Kotlin
       test or a fixture test made by `test.extend` is not read, so its red record is the

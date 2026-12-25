@@ -3717,6 +3717,64 @@ sh_no_case multi_line "a check inside a quoted fixture over several lines is no 
 sh_no_case escaped_quote "a check inside a double-quoted string with an escaped quote is no self-test case" \
 	"printf \"%s\\n\" \"a \\\" ; check 'a quoted case' ; \\\"\""
 sh_no_case quote_start "a word that opens with a quote ends the command position" '"$runner" check "a passed name" "$r"'
+# A case named through a helper: the helper's own check line takes the name from one of its
+# arguments, so the case stands on the line that calls the helper. Each pair shows the case refused
+# without its FAIL line and passing with it.
+sh_helper() {
+	label=$1
+	name=$2
+	printed_name=$3
+	shift 3
+	if new_strand "h_helper_$label"; then
+		sh_case '  FAIL another case is refused' "$@"
+		if refuses_for new-test && printed "the new test '$printed_name' of tools/self-test is never seen red"; then r=0; else r=1; fi
+		check "$name, never seen red is refused" "$r"
+	fi
+	if new_strand "h_helper_${label}_seen"; then
+		sh_case "  FAIL $printed_name" "$@"
+		seen_red "$name, seen red under its printed name passes"
+	fi
+}
+sh_helper argument "a case named by a helper's argument" 'a broken input is refused' \
+	'expect() {' '	run "$1"' '	check "$2" "$r"' '}' "expect refused 'a broken input is refused'"
+sh_helper chain "a case named through two helpers" 'a broken input is refused' \
+	'expect() {' '	check "$2" "$r"' '}' 'refused() {' '	expect refused "$1"' '}' "refused 'a broken input is refused'"
+sh_helper shifted "a case named by a helper's argument behind a shift" 'a broken input is refused' \
+	'expect() {' '	kind=$1' '	shift 2' '	check "$1" "$kind"' '}' "expect refused text 'a broken input is refused'"
+sh_helper variable "a case named by a helper's argument through a variable" 'a broken input is refused' \
+	'expect() {' '	title=$2' '	shift 2' '	run "$@"' '	check "$title" "$r"' '}' "expect refused 'a broken input is refused' text"
+sh_helper wording "a case whose name a helper completes" 'the guard refuses a broken input, by name' \
+	'expect() {' '	check "the guard refuses $1, by name" "$r"' '}' "expect 'a broken input'"
+sh_helper one_line "a case of a helper written on one line" 'a broken input is refused' \
+	'expect() { run "$1"; check "$2" "$r"; }' "expect refused 'a broken input is refused'"
+sh_helper continued "a case whose helper call goes over two lines" 'a broken input is refused' \
+	'expect() {' '	check "$2" "$r"' '}' 'expect refused \' "	'a broken input is refused'"
+sh_helper lines "a case named behind an argument over two lines" 'a broken input is refused' \
+	'expect() {' '	check "$2" "$r"' '}' "expect 'one line" "another line' 'a broken input is refused'"
+sh_helper substitution "a case named behind a substitution that holds blanks" 'a broken input is refused' \
+	'expect() {' '	check "$2" "$r"' '}' "expect \"\$(printf \"%s %s\" 'a b' \"c d\")\" 'a broken input is refused'"
+if new_strand h_helper_loop; then
+	sh_case '  FAIL a typed input is refused' 'expect() {' '	check "$1" "$r"' '}' 'for kind in typed blank; do' \
+		'	expect "a $kind input is refused"' 'done' "expect 'an open input is refused'"
+	if refuses_for new-test && printed "the new test 'an open input is refused' of" && ! printed 'kind input'; then r=0; else r=1; fi
+	check "a case a loop names through a helper is seen red with the variable filled" "$r"
+fi
+if new_strand h_helper_two; then
+	sh_case '  FAIL a broken input' 'expect() {' '	check "$1" "$r"' '	check "$1, again" "$r"' '}' "expect 'a broken input'"
+	if refuses_for new-test && printed "the new test 'a broken input, again' of" && ! printed "the new test 'a broken input' of"; then r=0; else r=1; fi
+	check "the second case of a helper that names two, never seen red is refused, and the first passes" "$r"
+fi
+if new_strand h_helper_uncalled; then
+	sh_case 'exempt: a helper no case calls yet' 'expect() {' '	check "$1" "$r"' '}'
+	seen_red "a helper no line calls adds no self-test case"
+fi
+for form in 'check "$title" "$r"' 'check "${title}" "$r"' 'expect "$title"'; do
+	if new_strand "h_untitled_${#form}"; then
+		sh_case '  FAIL a broken input is refused' 'expect() {' '	check "$1" "$r"' '}' "$form"
+		if refuses_for new-test && printed 'tools/self-test holds a test whose title is no string literal'; then r=0; else r=1; fi
+		check "a self-test case named by a variable alone, which any FAIL line would show red, is refused: $form" "$r"
+	fi
+done
 for form in subshell group substitution assignment elif case_arm continuation ampersand pipe do else bang word_hash; do
 	case "$form" in
 		subshell) line='(check "a nested case" "$r")' ;;
