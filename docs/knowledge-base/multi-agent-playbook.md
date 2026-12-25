@@ -721,6 +721,20 @@ authentication surface ("Cadence").
     commit adds or changes, written before the run, then the failing run;
   - the `tree:` line names its tree by a full hex id alone, as a walk log's does, in a `mutation/`
     record too;
+  - **the run names the tree it read**, in a `mutation/` record too: `./verify focus <path>` prints
+    `[verify] tree: <sha>` before it runs, and the record keeps that line above the run's output
+    (author answer 1a, 2026-12-24);
+    - a record without such a line is refused, and so is one with a line that names another tree than
+      its `tree:` line (`provenance`);
+      - Why: a fold put final test files into the trees of older red runs, and the tree held every
+        blob though no run had read it (2026-12-23).
+    - a failing line above the first such line shows no test red;
+    - `focus` on a `self-test` path runs that suite, so its record carries the line too;
+    - an empty `run_tree_line` of the block switches the leg off, and the PASS line names it;
+    - a named limit: the record is text the gated agent writes, so a line or an output changed by
+      hand is not seen;
+    - a named limit: the line names the tree as the run begins, so an edit during the run is not
+      seen;
   - each blob is a test file's, the one the tree holds at that path and the commit holds;
   - a line opening with `blob: ` holds the sha, one blank and the path, and any other is refused:
     an empty one, or a path with a tab or with a blank at either end;

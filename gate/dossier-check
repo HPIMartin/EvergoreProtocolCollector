@@ -21,13 +21,16 @@ set -eu
 # > `features_dir`, the walk and docs guard values, `bdd_leg` and `backlog_row` from here through
 # > `--value`, and judge a walk log through `--walk-green`. `call_error_re` names the errors that
 # > show a failure is an error of the call rather than a failed assertion (a missing method, an
-# > unexpected argument); an empty value switches that reading off.
+# > unexpected argument); an empty value switches that reading off. `run_tree_line` is the start of
+# > the line the focused run prints before it runs, the sha of the tree it reads behind it: a red or
+# > mutation record carries the line of its own run; an empty value switches that leg off.
 base_ref='refs/remotes/origin/main'
 features_dir='src/test/resources/features'
 test_readers='junit vitest sh unittest cucumber'
 test_path_re='(^|/)src/test/|(^|/)tests?/|\.(test|spec)\.[cm]?[jt]sx?$|(^|/)self-test$|^release/test_[^/]*\.py$'
 failure_marker='FAILED|FAIL |×|✗|AssertionError|AssertionFailedError|^(FAIL|ERROR): [^ (]+ \([^ ().]+(\.[^ ().]+)+\)'
 call_error_re='TypeError|ReferenceError|SyntaxError|NameError|AttributeError|ImportError|ModuleNotFoundError|NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError|ClassNotFoundException|AbstractMethodError|IllegalAccessError|UndefinedStepException|PendingException'
+run_tree_line='[verify] tree: '
 frontend_root='frontend'
 needs_domain='^src/'
 needs_frontend='^frontend/'
@@ -66,6 +69,7 @@ done
 # so the check reads bytes in the C locale whatever locale its caller set.
 LC_ALL=C
 export LC_ALL
+export run_tree_line
 
 python_readers=0
 for reader in $test_readers; do
@@ -331,6 +335,7 @@ leg_off() { legs_off="${legs_off:+$legs_off; }$1"; }
 [ -n "$docs_guard_test" ] || leg_off 'docs guard (no docs_guard_test)'
 [ "$bdd_leg" = on ] || leg_off 'bdd (bdd_leg off)'
 [ -n "$call_error_re" ] || leg_off 'call errors (no call_error_re)'
+[ -n "$run_tree_line" ] || leg_off 'run tree (no run_tree_line)'
 
 refuse() {
 	printf 'refused [%s]: %s\n' "$1" "$2"
@@ -987,6 +992,21 @@ provenance_of() {
 	done <<BLOBS
 $blobs
 BLOBS
+	# The run names the tree it read in a line it prints itself, so an older run kept under a tree
+	# put together after it shows as the run of another tree.
+	if [ -n "$run_tree_line" ]; then
+		named_tree=$(in_worktree rev-parse --verify --quiet "$tree_line^{tree}")
+		tr -d '\r' < "$1" | awk 'index($0, ENVIRON["run_tree_line"]) == 1 { print substr($0, length(ENVIRON["run_tree_line"]) + 1) }' > "$scratch/run.trees"
+		[ -s "$scratch/run.trees" ] || {
+			printf "no '%s<sha>' line of its run, which the focused run prints" "$run_tree_line"
+			return 0
+		}
+		other_tree=$(grep -vxF -- "$named_tree" "$scratch/run.trees" | head -n 1)
+		[ -z "$other_tree" ] || {
+			printf "a run that read the tree %s, not the %s its 'tree:' line names" "$other_tree" "$tree_line"
+			return 0
+		}
+	fi
 	[ "${3:-}" = commit ] || return 0
 	in_worktree diff-tree --no-commit-id --name-only -r -z --diff-filter=d "$2" > "$scratch/tested.z" || {
 		printf "'blob:' lines the check cannot hold against %s, whose test files git could not list" "$2"
@@ -1891,6 +1911,7 @@ fi
 # A failing line whose failure is an error of the call shows no assertion that can fail, so it goes
 # to a list of its own, each line the path, the error and the failing line: its failure is the text
 # after ' - ' on the line, or a line below it, that call_error_re matches.
+# A line above the first tree line of the record's runs belongs to no run and shows nothing.
 # The scenarios and examples of a feature file its blob lines name go to a list of their own, by
 # their steps at the revision the run read, since a later row renumbers an example.
 : > "$scratch/failing"
@@ -1910,7 +1931,10 @@ while IFS="$tab" read -r claims held record; do
 		continue
 	}
 	sed -n 's/^blob: [^ ]* //p' "$record" | tr -d '\r' > "$scratch/named"
-	tr -d '\r' < "$record" | grep -v '^commit: ' | marker="$failure_marker" call="$call_error_re" \
+	tr -d '\r' < "$record" | awk '
+		ENVIRON["run_tree_line"] == "" || index($0, ENVIRON["run_tree_line"]) == 1 { run = 1 }
+		run
+	' | grep -v '^commit: ' | marker="$failure_marker" call="$call_error_re" \
 		awk -v tab="$tab" -v lines="$scratch/lines" -v calls="$scratch/calls" '
 		# The error of the call a text opens with, behind blanks and a package, followed by a colon or
 		# by " at ", or "": an empty call_error_re names none, its match being empty.

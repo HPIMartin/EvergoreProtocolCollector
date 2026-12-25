@@ -60,6 +60,7 @@ features_dir='src/test/resources/features'
 test_readers='junit vitest sh unittest'
 test_path_re='(^|/)src/test/|(^|/)tests?/|\.(test|spec)\.[cm]?[jt]sx?$|(^|/)self-test$'
 failure_marker='FAILED|FAIL |×|✗|AssertionError|AssertionFailedError|^(FAIL|ERROR): [^ (]+ \([^ ().]+(\.[^ ().]+)+\)'
+run_tree_line='[verify] tree: '
 frontend_root='frontend'
 needs_domain='^src/'
 needs_frontend='^frontend/'
@@ -178,7 +179,7 @@ seed_strand() {
 }
 
 # A red record of a commit by its subject, its tree and the blob of each test file in the list,
-# taken at that commit.
+# taken at that commit, then its run below the tree line the focused run prints.
 red_record() {
 	record=$1
 	subject=$2
@@ -191,8 +192,9 @@ red_record() {
 		blob_lines="${blob_lines}blob: $(git rev-parse "$recorded:$test_file" 2> /dev/null) $test_file
 "
 	done
-	write_file "gate.local.d/red/$record.txt" "commit: $subject" "tree: $(git rev-parse "$recorded^{tree}")" \
-		"${blob_lines%?}" "$@"
+	recorded_tree=$(git rev-parse "$recorded^{tree}")
+	write_file "gate.local.d/red/$record.txt" "commit: $subject" "tree: $recorded_tree" "${blob_lines%?}" \
+		"[verify] tree: $recorded_tree" "$@"
 }
 
 # The seed's red record names 'Add the feature', so a strand without that commit keeps none.
@@ -3146,7 +3148,8 @@ fi
 
 mutation_record() {
 	write_file gate.local.d/mutation/edge.txt "tree: $(git rev-parse 'HEAD^{tree}')" \
-		"blob: $(git rev-parse HEAD:src/test/FeatureTest.java) src/test/FeatureTest.java" "$@"
+		"blob: $(git rev-parse HEAD:src/test/FeatureTest.java) src/test/FeatureTest.java" \
+		"[verify] tree: $(git rev-parse 'HEAD^{tree}')" "$@"
 }
 
 # A mutation of a file at the tip, the worktree left alone: its tree goes to mutant_tree, its diff to
@@ -3165,7 +3168,7 @@ mutant_record() {
 	recorded_file=$2
 	shift 2
 	write_file "gate.local.d/mutation/$recorded_name.txt" "tree: $mutant_tree" \
-		"blob: $(git rev-parse "HEAD:$recorded_file") $recorded_file" "$(cat "$work/mutant.diff")" "$@"
+		"blob: $(git rev-parse "HEAD:$recorded_file") $recorded_file" "$(cat "$work/mutant.diff")" "[verify] tree: $mutant_tree" "$@"
 }
 
 if new_strand d_mutation_no_diff; then
@@ -3283,6 +3286,56 @@ if new_strand mu_commit; then
 	printf '%s\n' 'commit: Fix the feature' >> gate.local.d/mutation/edge.txt
 	if refuses_for mutation && printed "mutation/edge.txt names 'commit: Fix the feature', which is no commit of"; then r=0; else r=1; fi
 	check "a recorded mutation that names a commit a fold took out of the range is refused" "$r"
+fi
+
+if new_strand rt_none; then
+	step edit_file '/^\[verify\] tree: /d' gate.local.d/red/feature.txt
+	if refuses_for provenance && printed "red/feature.txt has no '\[verify\] tree: <sha>' line of its run"; then r=0; else r=1; fi
+	check "a red record whose run does not say which tree it read is refused" "$r"
+fi
+
+if new_strand rt_other; then
+	other_tree=$(git rev-parse 'main^{tree}')
+	step edit_file "s/^\[verify\] tree: .*/[verify] tree: $other_tree/" gate.local.d/red/feature.txt
+	if refuses_for provenance && printed "red/feature.txt has a run that read the tree $other_tree, not the $(git rev-parse 'HEAD^{tree}') its 'tree:' line names"; then r=0; else r=1; fi
+	check "a red record whose tree line was changed under an older run is refused" "$r"
+fi
+
+if new_strand rt_second; then
+	other_tree=$(git rev-parse 'main^{tree}')
+	printf '%s\n' "[verify] tree: $other_tree" 'FeatureTest > featureWorks() FAILED' >> gate.local.d/red/feature.txt
+	if refuses_for provenance && printed "a run that read the tree $other_tree"; then r=0; else r=1; fi
+	check "a red record with a second run on another tree is refused" "$r"
+fi
+
+if new_strand rt_mutation; then
+	mutate src/main/Feature.java 's/^class Feature/class Broken/'
+	mutant_record edge src/test/FeatureTest.java 'FeatureTest > featureWorks() FAILED'
+	step edit_file "s/^\[verify\] tree: .*/[verify] tree: $(git rev-parse 'HEAD^{tree}')/" gate.local.d/mutation/edge.txt
+	if refuses_for provenance && printed 'mutation/edge.txt has a run that read the tree'; then r=0; else r=1; fi
+	check "a mutation record whose run read the unmutated tree is refused" "$r"
+fi
+
+if new_strand rt_above; then
+	complete_dossier
+	step edit_file '/FAILED$/d' gate.local.d/red/feature.txt
+	step edit_file 's/^\(\[verify\] tree: .*\)/FeatureTest > featureWorks() FAILED\
+\1/' gate.local.d/red/feature.txt
+	if refuses_for new-test && printed "the new test 'featureWorks'"; then r=0; else r=1; fi
+	check "a failing line above the tree line of the run shows no test red" "$r"
+fi
+
+if new_strand rt_commit; then
+	step edit_file "s/^tree: .*/tree: $(tip)/" gate.local.d/red/feature.txt
+	if accepts; then r=0; else r=1; fi
+	check "a record that names its tree by the commit's full id is held to that commit's tree" "$r"
+fi
+
+if new_strand rt_off; then
+	configured rt_off "run_tree_line=''"
+	step edit_file '/^\[verify\] tree: /d' gate.local.d/red/feature.txt
+	if accepts && printed 'run tree (no run_tree_line)'; then r=0; else r=1; fi
+	check "a block without a run_tree_line asks no run for its tree and names the leg off" "$r"
 fi
 
 if new_strand p_empty_tree; then
@@ -4221,7 +4274,8 @@ if new_strand d_unchanged_commit; then
 	commit_all 'Fold the feature fix'
 	complete_dossier
 	write_file gate.local.d/red/fix.txt 'commit: Fold the feature fix' "tree: $(git rev-parse 'HEAD^{tree}')" \
-		"blob: $(git rev-parse HEAD:src/test/EdgeTest.java) src/test/EdgeTest.java" 'EdgeTest > edgeHolds() FAILED'
+		"blob: $(git rev-parse HEAD:src/test/EdgeTest.java) src/test/EdgeTest.java" \
+		"[verify] tree: $(git rev-parse 'HEAD^{tree}')" 'EdgeTest > edgeHolds() FAILED'
 	never_red "a failing line in the red record of a commit that changes no test shows no new test red"
 fi
 
@@ -8295,6 +8349,13 @@ else
 		if [ "$focus_status" -eq 0 ] && [ "$(sed -n 1p "$work/out")" = "[verify] tree: $(tree_now)" ] \
 			&& sed -n 2p "$work/out" | grep -q '^gradlew test .*NewTest'; then r=0; else r=1; fi
 		check "a focused run prints the tree it reads, an edit and a new file included, before it runs" "$r"
+	fi
+
+	if new_focused_strand verify_live_line; then
+		live_line=$(sed -n "s/^run_tree_line='\(.*\)'\$/\1/p" "$live_check")
+		focused src/test/FeatureTest.java
+		if [ -n "$live_line" ] && [ "$(sed -n 1p "$work/out")" = "$live_line$(tree_now)" ]; then r=0; else r=1; fi
+		check "the live block names the tree line the focused run prints" "$r"
 	fi
 
 	if new_focused_strand verify_hidden_edit; then

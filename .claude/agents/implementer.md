@@ -157,7 +157,8 @@ multi-agent-playbook.md, "The gate dossier", says:
   subject>`:
   - then a `tree: <full sha>` line naming the tree the run read and a `blob: <sha> <path>` line per
     test file the commit adds or changes, written before the run and before the production edit;
-  - then the failing run;
+  - then the failing run, uncut, with the line `[verify] tree: <sha>` that `./verify focus` prints
+    before it, which names the tree of the `tree:` line; `focus` runs a `self-test` by its path too;
   - or an `exempt: <reason>` line in place of the tree, blob and run lines, for a test refactoring, whose failing
     lines count for no test;
   - a changed existing test needs a failing line since its change; a change that leaves what the
@@ -170,7 +171,7 @@ multi-agent-playbook.md, "The gate dossier", says:
     leaves it alone, and a test tidy-up is a commit of its own with an `exempt:` record;
 - each recorded mutation is a `mutation/` record: the mutation's diff with its file header and
   context lines, its `tree:` and `blob:` lines (the test file at the tip, held by that tree), the
-  failing run and the revert;
+  failing run with its `[verify] tree: <sha>` line and the revert;
   - one record holds one mutation, over the tree its run read;
   - a fold that changes the mutated lines runs the mutation again;
   - a new test over behavior older than the strand adds an `older: <reason>` line;
