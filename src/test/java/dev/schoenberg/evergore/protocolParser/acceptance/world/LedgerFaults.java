@@ -18,6 +18,7 @@ public class LedgerFaults {
 	private volatile boolean figuresWithheld;
 	private volatile boolean figuresRefused;
 	private volatile boolean coursesWithheld;
+	private volatile boolean collectionListRefused;
 
 	public void makeUnreadable(String member) {
 		unreadableMembers.add(member);
@@ -33,6 +34,14 @@ public class LedgerFaults {
 
 	public boolean refusesToSaveALedger() {
 		return !unsavableLedgers.isEmpty();
+	}
+
+	public void refuseToSaveTheCollectionList() {
+		collectionListRefused = true;
+	}
+
+	public <T> T guardCollectionHistory(Class<T> port, T history) {
+		return guard(port, history, (method, arguments) -> collectionListRefused && (method.getName().equals("keep") || method.getName().equals("withdraw")));
 	}
 
 	public void withholdFigures() {

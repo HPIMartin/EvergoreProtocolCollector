@@ -89,6 +89,17 @@ public class CollectionSteps {
 		theDailyCollectionRanAt(moment);
 	}
 
+	@Given("the service cannot save its list of the last collections")
+	public void theServiceCannotSaveItsListOfTheLastCollections() {
+		faults.refuseToSaveTheCollectionList();
+	}
+
+	@Given("the service cannot save its list of the last collections and the daily collection ran at {moment}")
+	public void theServiceCannotSaveItsListOfTheLastCollectionsAndTheDailyCollectionRanAt(LocalDateTime moment) {
+		faults.refuseToSaveTheCollectionList();
+		theDailyCollectionRanAt(moment);
+	}
+
 	@Given("a recompute failed at {moment}")
 	public void aRecomputeFailedAt(LocalDateTime moment) {
 		faults.refuseToSaveFigures();

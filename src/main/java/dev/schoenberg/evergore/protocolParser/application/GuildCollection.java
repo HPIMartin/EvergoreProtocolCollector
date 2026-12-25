@@ -1,8 +1,15 @@
 package dev.schoenberg.evergore.protocolParser.application;
 
 import java.time.Clock;
+import java.time.Instant;
+import java.util.Optional;
 
 import dev.schoenberg.evergore.protocolParser.Logger;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.MovementsAdded;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.ProtocolsOutcome;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.ProtocolsStep;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.RecomputeOutcome;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.Step;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PostCollectionHook;
 
 public class GuildCollection {
@@ -31,15 +38,15 @@ public class GuildCollection {
 		this.logger = logger;
 	}
 
-	public void run() {
+	public void run(CollectionRecorder recorder) {
 		session.open();
 		try {
-			scrape();
+			scrape(recorder);
 			try {
-				recompute();
+				recompute(recorder);
 				createAccounts();
 			} finally {
-				stockReading.run();
+				readTheStock(recorder);
 			}
 		} finally {
 			session.close();
@@ -47,31 +54,46 @@ public class GuildCollection {
 		hook.run();
 	}
 
-	private void scrape() {
+	private void scrape(CollectionRecorder recorder) {
 		logger.info("Extraction started...");
-		try {
-			dataExtractor.loadData();
-			lastRunStatus.recordSuccessfulScrape(clock.instant());
+		ProtocolsRead read = readAndStoreTheProtocols();
+		Instant endedAt = clock.instant();
+		if (read.outcome() == ProtocolsOutcome.STORED) {
+			lastRunStatus.recordSuccessfulScrape(endedAt);
 			logger.info("Extraction finished!");
+		} else {
+			lastRunStatus.recordScrapeFailure(endedAt);
+		}
+		recorder.protocols(new ProtocolsStep(read.outcome(), endedAt, read.added()));
+	}
+
+	private ProtocolsRead readAndStoreTheProtocols() {
+		try {
+			return new ProtocolsRead(ProtocolsOutcome.STORED, Optional.of(dataExtractor.loadData()));
 		} catch (ProtocolsNotStored e) {
 			logger.error(SCRAPE_FAILED, e.getCause());
-			lastRunStatus.recordScrapeFailure(clock.instant());
+			return new ProtocolsRead(ProtocolsOutcome.NOT_STORED, Optional.empty());
 		} catch (RuntimeException e) {
 			logger.error(SCRAPE_FAILED, e);
-			lastRunStatus.recordScrapeFailure(clock.instant());
+			return new ProtocolsRead(ProtocolsOutcome.NOT_READ, Optional.empty());
 		}
 	}
 
-	private void recompute() {
+	private void recompute(CollectionRecorder recorder) {
 		logger.info("Evaluate Data...");
+		EvaluationResult result;
 		try {
-			EvaluationResult result = evaluation.evaluateData();
-			lastRunStatus.recordSuccessfulRecompute(clock.instant(), result);
-			logger.info("Data evaluation done!");
+			result = evaluation.evaluateData();
 		} catch (RuntimeException e) {
-			lastRunStatus.recordRecomputeFailure(clock.instant());
+			Instant failedAt = clock.instant();
+			lastRunStatus.recordRecomputeFailure(failedAt);
+			recorder.recompute(new Step<>(RecomputeOutcome.FAILED, failedAt));
 			throw e;
 		}
+		Instant succeededAt = clock.instant();
+		lastRunStatus.recordSuccessfulRecompute(succeededAt, result);
+		logger.info("Data evaluation done!");
+		recorder.recompute(new Step<>(RecomputeOutcome.SUCCEEDED, succeededAt));
 	}
 
 	private void createAccounts() {
@@ -81,4 +103,11 @@ public class GuildCollection {
 			logger.error("Creating the accounts failed; the recompute stands.", e);
 		}
 	}
+
+	private void readTheStock(CollectionRecorder recorder) {
+		recorder.stock(stockReading.run());
+		recorder.end(clock.instant());
+	}
+
+	private record ProtocolsRead(ProtocolsOutcome outcome, Optional<MovementsAdded> added) {}
 }

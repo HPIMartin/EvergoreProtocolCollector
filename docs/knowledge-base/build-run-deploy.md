@@ -670,9 +670,10 @@ variant someone chose for, `shown` `1` or `0`, the quality `-1` where an item ha
 `''` or `+1`; it shares no row with a threshold) and touches no other table;
 `V16` rewrites the six sums per avatar in `metaInformation`: the four storage sums as whole
 thousandths of a gold, the two withdrawals under a key spelled `withdrawal`, and touches no other key
-and no other table; `V17` creates the empty `collection` table (the start of a
-collection, unique, its kind, and for each of the three steps an outcome with the moment it ended,
-`NULL` until then, the movements the protocols added where they were stored, and the end) and touches no other table, no index, no trigger and no row.
+and no other table; `V17` creates the empty `collection` table (one row per collection
+of the service, daily or started by hand: its start, unique, its kind, and for each of the three
+steps an outcome with the moment it ended, `NULL` until then, the movements the protocols added where
+they were stored, and the end) and touches no other table, no index, no trigger and no row.
 What this means for a deploy:
 
 - **Take the backup first** (step 1 of the deploy in [deploy-home-server.md](deploy-home-server.md) already does), because `V2` rewrites all three

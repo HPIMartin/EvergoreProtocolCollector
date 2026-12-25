@@ -6,7 +6,7 @@ import java.util.Optional;
 public record KeptCollection(Instant startedAt, CollectionKind kind, Optional<ProtocolsStep> protocols, Optional<Step<RecomputeOutcome>> recompute,
 		Optional<Step<StockOutcome>> stock, Optional<Instant> endedAt) {
 	public KeptCollection {
-		if (endedAt.isPresent() && (protocols.isEmpty() || recompute.isEmpty() || stock.isEmpty())) {
+		if (endedAt.isPresent() && !everyStepHasAnOutcome(protocols, recompute, stock)) {
 			throw new IllegalStateException("A collection ends only where all three of its steps have an outcome");
 		}
 	}
@@ -31,9 +31,24 @@ public record KeptCollection(Instant startedAt, CollectionKind kind, Optional<Pr
 		return new KeptCollection(startedAt, kind, protocols, recompute, stock, Optional.of(end));
 	}
 
+	public Optional<Instant> end() {
+		if (endedAt.isPresent()) {
+			return endedAt;
+		}
+		return everyStepHasAnOutcome() ? stock.map(Step::at) : Optional.empty();
+	}
+
+	public boolean everyStepHasAnOutcome() {
+		return everyStepHasAnOutcome(protocols, recompute, stock);
+	}
+
 	public boolean succeeded() {
 		boolean protocolsStored = protocols.filter(step -> step.outcome() == ProtocolsOutcome.STORED).isPresent();
 		boolean recomputeSucceeded = recompute.filter(step -> step.outcome() == RecomputeOutcome.SUCCEEDED).isPresent();
-		return endedAt.isPresent() && protocolsStored && recomputeSucceeded;
+		return end().isPresent() && protocolsStored && recomputeSucceeded;
+	}
+
+	private static boolean everyStepHasAnOutcome(Optional<ProtocolsStep> protocols, Optional<Step<RecomputeOutcome>> recompute, Optional<Step<StockOutcome>> stock) {
+		return protocols.isPresent() && recompute.isPresent() && stock.isPresent();
 	}
 }

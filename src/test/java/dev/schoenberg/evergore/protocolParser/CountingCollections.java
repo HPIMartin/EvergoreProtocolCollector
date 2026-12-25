@@ -19,7 +19,7 @@ public class CountingCollections extends Collections {
 	private final AtomicInteger dailyRuns = new AtomicInteger();
 
 	public CountingCollections() {
-		super(null, Runnable::run, Clock.systemUTC(), new LoggerSpy());
+		super(null, Runnable::run, Clock.systemUTC(), null, new LoggerSpy());
 	}
 
 	@Override

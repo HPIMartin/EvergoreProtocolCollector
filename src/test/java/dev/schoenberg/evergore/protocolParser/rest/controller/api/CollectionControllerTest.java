@@ -112,7 +112,7 @@ class CollectionControllerTest {
 		int starts;
 
 		public StubbedCollections() {
-			super(null, null, null, null);
+			super(null, null, null, null, null);
 		}
 
 		@Override

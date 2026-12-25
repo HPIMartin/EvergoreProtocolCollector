@@ -119,7 +119,7 @@ class AdminStatusControllerTest {
 		private final CollectionState state;
 
 		SnapshotOnlyCollections(CollectionState state) {
-			super(null, null, null, null);
+			super(null, null, null, null, null);
 			this.state = state;
 		}
 
@@ -144,7 +144,7 @@ class AdminStatusControllerTest {
 		Optional<Instant> nextStartFrom = Optional.empty();
 
 		StubbedCollections() {
-			super(null, null, null, null);
+			super(null, null, null, null, null);
 		}
 
 		@Override

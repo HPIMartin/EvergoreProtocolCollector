@@ -62,7 +62,6 @@ Feature: Collecting the guild protocols from the game
       | trouble                                                            |
       | the game serves a stock page of the Stadtlager that cannot be read |
 
-    @wip
     Examples: a collection the service cannot keep in its list ("The admin page: the last collections")
       | trouble                                                  |
       | the service cannot save its list of the last collections |

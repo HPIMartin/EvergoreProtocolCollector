@@ -13,6 +13,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 class LedgerFaultsTest {
 	private final LedgerFaults tested = new LedgerFaults();
 	private final StoredRows stored = new StoredRows();
+	private final KeptList keptList = new KeptList();
 
 	@Test
 	void refusesTheWriteOfALedgerThatCannotBeSavedWhileCollecting() {
@@ -67,6 +68,66 @@ class LedgerFaultsTest {
 		List<String> read = tested.duringCollection(ledger::all);
 
 		assertThat(read).containsExactly("row");
+	}
+
+	@Test
+	void refusesTheWritesOfTheListOfTheLastCollectionsWhereItCannotBeSaved() {
+		tested.refuseToSaveTheCollectionList();
+		History history = tested.guardCollectionHistory(History.class, keptList);
+
+		Throwable keeping = catchThrowable(() -> history.keep("collection"));
+		Throwable withdrawing = catchThrowable(() -> history.withdraw("collection"));
+
+		assertThat(keeping).isInstanceOf(IllegalStateException.class).hasMessage("The acceptance scenario made this call fail: keep");
+		assertThat(withdrawing).isInstanceOf(IllegalStateException.class).hasMessage("The acceptance scenario made this call fail: withdraw");
+		assertThat(keptList.kept).isEmpty();
+	}
+
+	@Test
+	void letsTheReadsOfTheListThroughWhereItCannotBeSaved() {
+		keptList.kept.add("collection");
+		tested.refuseToSaveTheCollectionList();
+		History history = tested.guardCollectionHistory(History.class, keptList);
+
+		List<String> read = history.newest();
+
+		assertThat(read).containsExactly("collection");
+	}
+
+	@Test
+	void letsTheWritesOfTheListThroughWhereItCanBeSaved() {
+		History history = tested.guardCollectionHistory(History.class, keptList);
+
+		history.keep("collection");
+
+		assertThat(keptList.kept).containsExactly("collection");
+	}
+
+	private interface History {
+		void keep(String collection);
+
+		void withdraw(String collection);
+
+		List<String> newest();
+	}
+
+	private static class KeptList implements History {
+		private final List<String> kept = new ArrayList<>();
+
+		@Override
+		public void keep(String collection) {
+			kept.add(collection);
+		}
+
+		@Override
+		public void withdraw(String collection) {
+			kept.remove(collection);
+		}
+
+		@Override
+		public List<String> newest() {
+			return kept;
+		}
 	}
 
 	private interface Ledger {

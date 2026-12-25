@@ -24,7 +24,19 @@
   - a start by hand is accepted 60 and refused 59 minutes after the start of the last collection, daily or by hand,
     and `TooEarly` names the moment from which it is accepted;
   - a collection that failed still counts for the hour, a refused start by hand and a skipped daily collection count as no start;
-  - `nextStartByHandFrom()` names that moment only while the hour since the last start has not passed and no collection runs.
+  - `nextStartByHandFrom()` names that moment only while the hour since the last start has not passed and no collection runs;
+  - the start is cut to milliseconds, in the running state and in the history;
+  - the daily collection is kept at its start before it runs;
+  - a collection started by hand is kept at its start before the hand-over to the background executor;
+  - each of the two writes happens outside the monitor of the `Collections`;
+  - a skipped daily collection and a refused start by hand keep nothing more;
+  - a start the executor refuses is withdrawn from the history and the refusal is the error thrown, also where the history
+    cannot withdraw it;
+  - the start stays the running one until that row is withdrawn;
+  - an `Error` at the first write, at the log line or at the withdrawal of a start by hand frees the start and is the
+    error thrown;
+  - each run is handed the recorder of its own collection;
+  - a history that fails on every call lets the daily collection and one started by hand finish, each trouble logged.
   - a start by hand that comes between the check and the mark of the daily collection is refused;
   - a daily collection that comes between the check and the mark of a start by hand is skipped;
   - the second thread starts from the clock's reading inside the owner's lock;
@@ -136,8 +148,23 @@
   - one game session is opened before the scrape, held by both reads and closed once, after the stock reading and before the
     hook, also when the recompute fails;
   - where no session could be opened neither read is handed one, the run goes on, and a session that cannot be closed is
-    logged and lets the hook run.
+    logged and lets the hook run;
+  - the collection is kept after the protocols, the recompute and the stock reading;
+  - its end is kept right after the stock reading, before the session closes and the hook runs;
+  - it holds the outcome and the moment of every step, the movements the protocols added and the failures of each step;
+  - no end is kept where an `Error` flies through the recompute;
+  - one clock reading dates a step in the collection and in `LastRunStatus`, a success as well as a failure;
+  - a history that fails on every call leaves the dates of the successes, no failure and the hook, and each trouble is logged;
+  - a history that fails only at its first call leaves the full collection at the end.
+- `CollectionRecorderTest`:
+  - the collection is kept at its start and after each step and its end;
+  - an end is kept only once every step has an outcome;
+  - the start is withdrawn;
+  - a history that fails is logged and goes no further;
+  - a history that fails at the write of the end alone leaves a collection that reads as ended at the moment of its stock step
+    and as succeeded.
 - `GuildStockReadingTest`:
+  - it answers `READ` or `NOT_READ` with the moment the reading ended, the moment a failure is dated with too;
   - one reading keeps the holdings of the Stadtlager, then of the Gildenlager, and the Gildenkasse's gold, at the moment the
     reading started, cut to milliseconds, not at the moment it ended, also where it runs past midnight;
   - the session the holder holds is handed to the page source, none where it holds none;
@@ -336,6 +363,9 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
     A course that cannot be loaded (`the course of an item cannot be loaded`) fails every `courseOf` call on
     the `StockReadings` port, inside a collection or not, so the service cannot answer the course
     (`UnloadableStockCourse` installs it).
+    A list of the last collections that cannot be saved (`the service cannot save its list of the last collections`) fails every
+    `keep` and `withdraw` call on the `CollectionHistory` port, inside a collection or not, and lets its reads through
+    (`UnsavableCollectionList` installs it).
   - The steps of a stock's course (`StockCourseSteps`) work through the stock page:
     - `CourseOpening` opens the stock page only where the browser is not on it yet, so an open course
       stays open;

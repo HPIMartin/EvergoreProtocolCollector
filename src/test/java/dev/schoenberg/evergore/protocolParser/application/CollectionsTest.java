@@ -8,19 +8,26 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import dev.schoenberg.evergore.protocolParser.LoggerSpy;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.CollectionKind;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.KeptCollection;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.ProtocolsStep;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -32,6 +39,7 @@ class CollectionsTest {
 	private StubbedCollection collection;
 	private HeldExecutor background;
 	private LoggerSpy logger;
+	private RecordingCollectionHistory history;
 	private Collections tested;
 
 	@BeforeEach
@@ -40,7 +48,8 @@ class CollectionsTest {
 		collection = new StubbedCollection();
 		background = new HeldExecutor();
 		logger = new LoggerSpy();
-		tested = new Collections(collection, background, clock, logger);
+		history = new RecordingCollectionHistory();
+		tested = new Collections(collection, background, clock, history, logger);
 	}
 
 	@Test
@@ -345,7 +354,7 @@ class CollectionsTest {
 	@Test
 	void readsTheRunningStartAndTheNextStartAsOneStateWhileAnotherThreadEndsTheCollection() {
 		Thread ending = new Thread(background::runHeldTasks);
-		Collections endedWhileRead = new Collections(collection, background, clock, logger) {
+		Collections endedWhileRead = new Collections(collection, background, clock, history, logger) {
 			@Override
 			public Optional<Instant> runningSince() {
 				Optional<Instant> read = super.runningSince();
@@ -366,7 +375,7 @@ class CollectionsTest {
 		RejectedExecutionException refused = new RejectedExecutionException("shut down");
 		Collections refusing = new Collections(collection, task -> {
 			throw refused;
-		}, clock, logger);
+		}, clock, history, logger);
 
 		Throwable thrown = catchThrowable(refusing::startByHand);
 		refusing.runDaily();
@@ -384,7 +393,7 @@ class CollectionsTest {
 				throw new RejectedExecutionException("shut down");
 			}
 			background.execute(task);
-		}, clock, logger);
+		}, clock, history, logger);
 		catchThrowable(refusingOnce::startByHand);
 
 		StartOutcome again = refusingOnce.startByHand();
@@ -396,7 +405,7 @@ class CollectionsTest {
 	void freesTheCollectionWhenItsExecutorWasShutDown() {
 		ExecutorService shutDown = Executors.newSingleThreadExecutor();
 		shutDown.shutdown();
-		Collections onShutDownExecutor = new Collections(collection, shutDown, clock, logger);
+		Collections onShutDownExecutor = new Collections(collection, shutDown, clock, history, logger);
 
 		Throwable thrown = catchThrowable(onShutDownExecutor::startByHand);
 
@@ -409,7 +418,7 @@ class CollectionsTest {
 		RejectedExecutionException refused = new RejectedExecutionException("shut down");
 		Collections refusing = new Collections(collection, task -> {
 			throw refused;
-		}, clock, logger);
+		}, clock, history, logger);
 
 		Throwable thrown = catchThrowable(refusing::startByHand);
 
@@ -427,13 +436,213 @@ class CollectionsTest {
 				throw exhausted;
 			}
 			background.execute(task);
-		}, clock, logger);
+		}, clock, history, logger);
 		Throwable thrown = catchThrowable(failingOnce::startByHand);
 
 		StartOutcome again = failingOnce.startByHand();
 
 		assertThat(thrown).isSameAs(exhausted);
 		assertThat(again).isEqualTo(new StartOutcome.Started());
+	}
+
+	@Test
+	void freesTheCollectionAndRethrowsWhenAnErrorStopsTheFirstWriteOfAStartByHand() {
+		OutOfMemoryError exhausted = new OutOfMemoryError("exhausted");
+		AtomicBoolean fail = new AtomicBoolean(true);
+		history.onCall = () -> {
+			if (fail.getAndSet(false)) {
+				throw exhausted;
+			}
+		};
+		Throwable thrown = catchThrowable(tested::startByHand);
+
+		StartOutcome again = tested.startByHand();
+
+		assertThat(thrown).isSameAs(exhausted);
+		assertThat(again).isEqualTo(new StartOutcome.Started());
+	}
+
+	@Test
+	void freesTheCollectionAndWithdrawsItsStartWhenAnErrorStopsTheLogLineOfAStartByHand() {
+		StackOverflowError broken = new StackOverflowError("the log line");
+		LoggerSpy failingAtTheLogLine = new LoggerSpy() {
+			@Override
+			public void info(String toLog) {
+				throw broken;
+			}
+		};
+		Collections failing = new Collections(collection, background, clock, history, failingAtTheLogLine);
+
+		Throwable thrown = catchThrowable(failing::startByHand);
+		Optional<Instant> running = failing.runningSince();
+
+		assertThat(thrown).isSameAs(broken);
+		assertThat(running).isEmpty();
+		assertThat(history.withdrawn).containsExactly(START);
+	}
+
+	@Test
+	void keepsTheStartOfARefusedStartByHandRunningUntilItsRowIsWithdrawn() {
+		List<Optional<Instant>> runningWhileWriting = new ArrayList<>();
+		Collections refusing = new Collections(collection, task -> {
+			throw new RejectedExecutionException("shut down");
+		}, clock, history, logger);
+		history.onCall = () -> runningWhileWriting.add(refusing.runningSince());
+
+		Throwable thrown = catchThrowable(refusing::startByHand);
+
+		assertThat(thrown).isInstanceOf(RejectedExecutionException.class);
+		assertThat(runningWhileWriting).containsExactly(Optional.of(START), Optional.of(START));
+	}
+
+	@Test
+	void freesTheCollectionWhereAnErrorStopsTheWithdrawalOfTheRefusedStart() {
+		OutOfMemoryError exhausted = new OutOfMemoryError("exhausted");
+		AtomicInteger writes = new AtomicInteger();
+		history.onCall = () -> {
+			if (writes.incrementAndGet() == 2) {
+				throw exhausted;
+			}
+		};
+		Collections refusing = new Collections(collection, task -> {
+			throw new RejectedExecutionException("shut down");
+		}, clock, history, logger);
+
+		Throwable thrown = catchThrowable(refusing::startByHand);
+		Optional<Instant> running = refusing.runningSince();
+
+		assertThat(thrown).isSameAs(exhausted);
+		assertThat(running).isEmpty();
+	}
+
+	@Test
+	void keepsTheDailyCollectionAtItsStartBeforeItRuns() {
+		AtomicReference<List<KeptCollection>> keptWhileRunning = new AtomicReference<>();
+		collection.whileRunning = () -> keptWhileRunning.set(List.copyOf(history.kept));
+
+		tested.runDaily();
+
+		assertThat(keptWhileRunning.get()).containsExactly(KeptCollection.started(START, CollectionKind.DAILY));
+	}
+
+	@Test
+	void keepsACollectionStartedByHandAtItsStartBeforeTheHandOverToTheBackground() {
+		AtomicInteger keptAtTheHandOver = new AtomicInteger(-1);
+		Collections handing = new Collections(collection, task -> keptAtTheHandOver.set(history.kept.size()), clock, history, logger);
+
+		handing.startByHand();
+
+		assertThat(keptAtTheHandOver.get()).isEqualTo(1);
+		assertThat(history.kept).containsExactly(KeptCollection.started(START, CollectionKind.BY_HAND));
+	}
+
+	@Test
+	void keepsNothingMoreForASkippedDailyCollectionAndForRefusedStartsByHand() {
+		tested.startByHand();
+		clock.passMinutes(5);
+		StartOutcome alreadyRunning = tested.startByHand();
+		tested.runDaily();
+		background.runHeldTasks();
+		clock.passMinutes(30);
+		StartOutcome tooEarly = tested.startByHand();
+
+		assertThat(alreadyRunning).isEqualTo(new StartOutcome.AlreadyRunning(START));
+		assertThat(tooEarly).isEqualTo(new StartOutcome.TooEarly(START.plusSeconds(3600)));
+		assertThat(history.kept).containsExactly(KeptCollection.started(START, CollectionKind.BY_HAND));
+	}
+
+	@Test
+	void withdrawsTheStartTheExecutorRefusedToTakeAndRethrowsTheRefusal() {
+		RejectedExecutionException refused = new RejectedExecutionException("shut down");
+		Collections refusing = new Collections(collection, task -> {
+			throw refused;
+		}, clock, history, logger);
+
+		Throwable thrown = catchThrowable(refusing::startByHand);
+
+		assertThat(thrown).isSameAs(refused);
+		assertThat(history.withdrawn).containsExactly(START);
+	}
+
+	@Test
+	void rethrowsTheRefusalOfTheExecutorAlsoWhereTheHistoryCannotWithdrawTheStart() {
+		RejectedExecutionException refused = new RejectedExecutionException("shut down");
+		history.failOnEveryCall(new IllegalStateException("the list cannot be saved"));
+		Collections refusing = new Collections(collection, task -> {
+			throw refused;
+		}, clock, history, logger);
+
+		Throwable thrown = catchThrowable(refusing::startByHand);
+		List<String> errors = logger.errorMessages();
+
+		assertThat(thrown).isSameAs(refused);
+		assertThat(errors).hasSize(3).contains("Collection started by hand failed.");
+	}
+
+	@Test
+	void truncatesTheStartToMillisecondsInTheRunningStateAndInTheHistory() {
+		Instant preciseStart = START.plusNanos(123_456_789);
+		Collections precise = new Collections(collection, background, new SettableClock(preciseStart), history, logger);
+		Instant truncatedStart = START.plusMillis(123);
+
+		precise.startByHand();
+		Optional<Instant> runningSince = precise.runningSince();
+
+		assertThat(runningSince).contains(truncatedStart);
+		assertThat(history.kept).containsExactly(KeptCollection.started(truncatedStart, CollectionKind.BY_HAND));
+	}
+
+	@Test
+	void handsTheRunTheRecorderOfTheCollectionItBelongsTo() {
+		ProtocolsStep step = ProtocolsStep.notRead(START);
+		collection.recording = recorder -> recorder.protocols(step);
+		KeptCollection started = KeptCollection.started(START, CollectionKind.DAILY);
+
+		tested.runDaily();
+
+		assertThat(history.kept).containsExactly(started, started.withProtocols(step));
+	}
+
+	@Test
+	void handsTheRunStartedByHandTheRecorderOfItsCollection() {
+		ProtocolsStep step = ProtocolsStep.notRead(START);
+		collection.recording = recorder -> recorder.protocols(step);
+		KeptCollection started = KeptCollection.started(START, CollectionKind.BY_HAND);
+
+		tested.startByHand();
+		background.runHeldTasks();
+
+		assertThat(history.kept).containsExactly(started, started.withProtocols(step));
+	}
+
+	@Test
+	void writesTheStartsOutsideTheMonitorOfTheCollections() {
+		List<Boolean> monitorHeldWhileWriting = new ArrayList<>();
+		history.onCall = () -> monitorHeldWhileWriting.add(Thread.holdsLock(tested));
+
+		tested.runDaily();
+		clock.passMinutes(60);
+		tested.startByHand();
+
+		assertThat(monitorHeldWhileWriting).containsExactly(false, false);
+	}
+
+	@Test
+	void letsTheDailyCollectionAndACollectionStartedByHandFinishWhereTheHistoryFailsOnEveryCall() {
+		history.failOnEveryCall(new IllegalStateException("the list cannot be saved"));
+
+		Throwable daily = catchThrowable(() -> tested.runDaily());
+		clock.passMinutes(60);
+		StartOutcome byHand = tested.startByHand();
+		background.runHeldTasks();
+		List<String> errors = logger.errorMessages();
+		Optional<Instant> stillRunning = tested.runningSince();
+
+		assertThat(daily).isNull();
+		assertThat(byHand).isEqualTo(new StartOutcome.Started());
+		assertThat(collection.runs).isEqualTo(2);
+		assertThat(stillRunning).isEmpty();
+		assertThat(errors).hasSize(2);
 	}
 
 	private static void startAndAwaitBlockedOnOrDone(Thread thread, Object lockOwner) {
@@ -526,14 +735,16 @@ class CollectionsTest {
 		int runs;
 		RuntimeException failure;
 		Runnable whileRunning = () -> {};
+		Consumer<CollectionRecorder> recording = recorder -> {};
 
 		StubbedCollection() {
 			super(null, null, null, () -> {}, null, null, null, null, null);
 		}
 
 		@Override
-		public void run() {
+		public void run(CollectionRecorder recorder) {
 			runs++;
+			recording.accept(recorder);
 			whileRunning.run();
 			if (failure != null) {
 				throw failure;

@@ -7,7 +7,9 @@
 ## Data-flow (the one use case that matters)
 
 ```
-@Scheduled (24h)  EvergoreDataCollectorJob  ▶  Collections.runDaily()  ▶  GuildCollection.run()   (the steps below)
+@Scheduled (24h)  EvergoreDataCollectorJob  ▶  Collections.runDaily()  ▶  GuildCollection.run(CollectionRecorder)   (the steps below)
+                                               (Collections keeps the collection at its start in CollectionHistory; each step
+                                                below records its outcome and its moment in the CollectionRecorder)
         │
         ▼
    GameSessionHolder.open()   (one signed-in browser from the GameSessions port, SeleniumGameSessions; a
@@ -35,7 +37,8 @@
         ▼
    (scrape success ▶ LastRunStatus.recordSuccessfulScrape(...); scrape failure ▶ recordScrapeFailure(...),
     logged with its cause (that of a ProtocolsNotStored, not the wrapper), not rethrown, so the
-    recompute below runs regardless)
+    recompute below runs regardless; the outcome STORED with the movements added, NOT_READ or
+    NOT_STORED goes to CollectionRecorder.protocols with the moment LastRunStatus is dated with)
         ▼
    EvergoreDataEvaluator.evaluateData()
         │  per avatar, full recompute from ALL stored entries (no cutoff): sum bank + value storage
@@ -44,6 +47,7 @@
         ▼
    LastRunStatus.recordSuccessfulRecompute(when, EvaluationResult)  (one atomic snapshot)
    (recompute failure ▶ recordRecomputeFailure(...), rethrown)   (monitoring seam)
+   (SUCCEEDED or FAILED goes to CollectionRecorder.recompute with that moment)
         ▼
    CreateAccounts.forEveryKnownAvatar()   (an account for every avatar the stored ledgers name that has
                                            none; a failure is logged and changes nothing above)
@@ -52,7 +56,12 @@
         │                     the Stadtlager, the Gildenlager and the Gildenkasse through the held session, kept as
         │                     one StockReading in StockReadings with the moment the reading started; a failure keeps
         │                     nothing, is logged with the part it failed at, is dated in LastRunStatus
-        │                     (recordStockReadingFailure) and never leaves the step)
+        │                     (recordStockReadingFailure) and never leaves the step; it answers READ or
+        │                     NOT_READ with the moment it ended, the moment of the failure's date too)
+        ▼
+   CollectionRecorder.stock(...) then .end(...)   (the end, right after the stock reading and before the session
+        │                     closes, also when the recompute failed; no end where a step has no outcome, as after
+        │                     an Error)
         ▼
    GameSessionHolder.close()   (in a finally, so also after a failed recompute)
         ▼
@@ -88,7 +97,19 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   `application` use-cases, `FileLoader`, no-op hooks) · `EvergoreDataCollectorJob` (`@Scheduled`,
   its first run held by the scheduler for the initial delay, asks `Collections`, the one owner of
   the collection that runs, to run the daily collection through `GuildCollection`).
-  - `Collections` holds, in memory only, the start of the one running collection.
+  - `Collections` holds, in memory only, the start of the one running collection, truncated to
+    milliseconds like the table holds it.
+  - It keeps each collection it starts in `CollectionHistory` through a `CollectionRecorder` of its own:
+    - the daily collection is kept after `beginDaily`;
+    - a start by hand is kept before the hand-over to the background executor;
+    - the write happens outside the `synchronized` methods;
+    - a skipped daily collection and a refused start write nothing;
+    - a start by hand is freed by `abandonStart` where an `Error` stops its first write, or a
+      `RuntimeException` or an `Error` its log line or its hand-over;
+    - the failure is the error thrown, or that of the withdrawal where it fails with an `Error`;
+    - a `RuntimeException` at its first write is logged, and the collection goes on;
+    - one stopped at its log line or at its hand-over is withdrawn from the history before its start is freed;
+    - a withdrawal that fails frees the start all the same and leaves the row.
   - A start by hand runs on a background executor of its own (`ApplicationFactory`: one daemon thread
     named `collection`, `CollectionThreads`, shut down when the service stops).
   - `Collection started by hand.` is logged before the hand-over to that executor.
@@ -113,7 +134,9 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
 - **Application use-cases (framework-free):** `application/{EvergoreDataExtractor,EvergoreDataEvaluator}`
   (collect + evaluate coordinators) · `application/GuildStockReading` (the stock reading of every
   collection, above) · `application/GameSessionHolder` (opens the one game session of a collection
-  through `dataExtraction/GameSessions`, and closes it; `EvergoreDataExtractor` and `GuildStockReading` hand its session to their page sources) · `application/LastRunStatus` (monitoring seam: what the
+  through `dataExtraction/GameSessions`, and closes it; `EvergoreDataExtractor` and `GuildStockReading` hand its session to their page sources) · `application/CollectionRecorder` (one per collection: holds its `KeptCollection`, each step end replaces it and
+  calls `CollectionHistory.keep`; every call to the history is guarded, a `RuntimeException` is logged as an error and
+  goes no further, so a list that cannot be saved fails no collection and no date in `LastRunStatus`) · `application/LastRunStatus` (monitoring seam: what the
   last run reached, see the pipeline above) · `application/CreateAccounts` (the account step of the
   pipeline) · `application/{LogIn,ChooseNewPassword,AdminKey}` (a login by name and password, its
   second step after a reset, and the console's admin key, below). Plain objects, wired in `ApplicationFactory`.
@@ -398,12 +421,20 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
       each of the three steps (the protocols, the recompute, the stock reading) an outcome with the
       moment the step ended, the movements the protocols added to each ledger where they were stored,
       and the end;
+    - it holds one row per collection the service started, daily or by hand;
     - the outcome and the moment of a step are `NULL` together until the step ended;
     - the counts are present exactly where the protocols were stored;
     - both are held by `CHECK`s;
     - the start is `UNIQUE`, in epoch milliseconds;
     - `keep` writes the whole record, inserting its row or replacing the row of the same start, in
-      one `SqliteDatabase` transaction, so a write that failed is healed by the next one;
+      one `SqliteDatabase` transaction;
+      - a write that failed is healed by the next one;
+      - the write of the end has no next one, but a row whose three steps have an outcome reads as
+        ended at the moment of its stock step (`KeptCollection.end()`), so it still reads as succeeded
+        where it did;
+      - not healed: where the write of the stock step and the write of the end both fail, the row
+        lacks its stock step and has no end though the collection ran to its end;
+      - the alert on a silent collection (**F34**) shares that limit;
     - `withdraw` deletes the row of a start, and nothing else is ever deleted;
     - `newest` answers the collections newest start first, at most as many as asked for.
 - **Business logic (framework-free):** ports `BankRepository` and `StorageRepository` (each the

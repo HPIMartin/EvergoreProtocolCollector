@@ -8,6 +8,8 @@ import java.util.stream.Stream;
 
 import dev.schoenberg.evergore.protocolParser.LogText;
 import dev.schoenberg.evergore.protocolParser.Logger;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.Step;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.StockOutcome;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockReading;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
@@ -44,8 +46,18 @@ public class GuildStockReading {
 		this.logger = logger;
 	}
 
-	public void run() {
+	public Step<StockOutcome> run() {
 		Instant startedAt = clock.instant().truncatedTo(ChronoUnit.MILLIS);
+		StockOutcome outcome = read(startedAt);
+		Instant endedAt = clock.instant();
+		if (outcome == StockOutcome.NOT_READ) {
+			lastRunStatus.recordStockReadingFailure(endedAt);
+		}
+		nameTheUnknownItemsOfTheNewestReading();
+		return new Step<>(outcome, endedAt);
+	}
+
+	private StockOutcome read(Instant startedAt) {
 		try {
 			StockPages pages = source.load(holder.current());
 			StorageStock stadtlager = storageReader.read(Storage.STADTLAGER, pages.stadtlager());
@@ -54,14 +66,14 @@ public class GuildStockReading {
 			readings.keep(new StockReading(startedAt, bankReader.read(pages.guildBank()), holdings));
 			warnWithoutCategories("Stadtlager", stadtlager);
 			warnWithoutCategories("Gildenlager", gildenlager);
+			return StockOutcome.READ;
 		} catch (StockReadFailure e) {
 			logger.error(failureText(e));
-			lastRunStatus.recordStockReadingFailure(clock.instant());
+			return StockOutcome.NOT_READ;
 		} catch (RuntimeException e) {
 			logger.error(FAILED + NOTHING_KEPT, e);
-			lastRunStatus.recordStockReadingFailure(clock.instant());
+			return StockOutcome.NOT_READ;
 		}
-		nameTheUnknownItemsOfTheNewestReading();
 	}
 
 	private void warnWithoutCategories(String name, StorageStock stock) {

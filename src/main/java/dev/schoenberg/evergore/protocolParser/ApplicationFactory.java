@@ -19,6 +19,7 @@ import dev.schoenberg.evergore.protocolParser.application.AtomicWrite;
 import dev.schoenberg.evergore.protocolParser.application.ChangePassword;
 import dev.schoenberg.evergore.protocolParser.application.ChangeRole;
 import dev.schoenberg.evergore.protocolParser.application.ChooseNewPassword;
+import dev.schoenberg.evergore.protocolParser.application.CollectionHistory;
 import dev.schoenberg.evergore.protocolParser.application.Collections;
 import dev.schoenberg.evergore.protocolParser.application.CreateAccounts;
 import dev.schoenberg.evergore.protocolParser.application.EvergoreDataEvaluator;
@@ -149,8 +150,8 @@ public class ApplicationFactory {
 	}
 
 	@Singleton
-	public Collections collections(GuildCollection collection, @Named(COLLECTION_EXECUTOR) ExecutorService executor, Clock clock, Logger logger) {
-		return new Collections(collection, executor, clock, logger);
+	public Collections collections(GuildCollection collection, @Named(COLLECTION_EXECUTOR) ExecutorService executor, Clock clock, CollectionHistory history, Logger logger) {
+		return new Collections(collection, executor, clock, history, logger);
 	}
 
 	@Singleton

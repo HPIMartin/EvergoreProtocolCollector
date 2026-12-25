@@ -15,6 +15,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import dev.schoenberg.evergore.protocolParser.LoggerSpy;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.Step;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.StockOutcome;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockCourse;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockItem;
@@ -76,6 +78,45 @@ class GuildStockReadingTest {
 				.containsExactly(new StockReading(START_IN_MILLIS, 2500, List
 						.of(holding(STADTLAGER, "Eisenbarren", Optional.empty(), Optional.empty(), 12), holding(STADTLAGER, "Kurzschwert", Optional.of(100), Optional.of("+1"), 2),
 								holding(GILDENLAGER, "Kristall", Optional.empty(), Optional.empty(), 250))));
+	}
+
+	@Test
+	void answersReadAtTheMomentTheReadingEnded() {
+		loadTakes = Duration.ofMinutes(3);
+
+		Step<StockOutcome> answered = tested.run();
+
+		assertThat(answered).isEqualTo(new Step<>(StockOutcome.READ, START.plus(loadTakes)));
+	}
+
+	@Test
+	void answersNotReadAtTheMomentTheFailureHappenedAndDatesTheFailureWithTheSameMoment() {
+		loadTakes = Duration.ofMinutes(3);
+		loadFailure = new StockReadFailure(StockPart.GILDENLAGER, Optional.empty());
+
+		Step<StockOutcome> answered = tested.run();
+		Optional<Instant> dated = lastRunStatus.snapshot().lastStockReadingFailure();
+
+		assertThat(answered).isEqualTo(new Step<>(StockOutcome.NOT_READ, START.plus(loadTakes)));
+		assertThat(dated).contains(answered.at());
+	}
+
+	@Test
+	void answersNotReadWhereAnUnexpectedFailureStopsTheReading() {
+		loadFailure = new IllegalStateException("something broke");
+
+		Step<StockOutcome> answered = tested.run();
+
+		assertThat(answered).isEqualTo(new Step<>(StockOutcome.NOT_READ, START));
+	}
+
+	@Test
+	void answersNotReadWhereTheReadingCannotBeKept() {
+		readings.refuse(new IllegalStateException("database is locked"));
+
+		Step<StockOutcome> answered = tested.run();
+
+		assertThat(answered).isEqualTo(new Step<>(StockOutcome.NOT_READ, START));
 	}
 
 	@Test

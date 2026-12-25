@@ -77,7 +77,6 @@ Feature: The admin page: how the collections are going
         | collection started on the admin page | the admin started a collection on the admin page at 02.01.2026 13:00 and that collection has finished | 02.01.2026 13:00 | the admin page    | the admin opens the admin page               |
         | collection started on the admin page | the admin started a collection on the admin page at 02.01.2026 13:00 and that collection has finished | 02.01.2026 13:00 | the health report | the operator asks the service for its health |
 
-      @wip
       Examples: a collection the service cannot keep in its list ("The admin page: the last collections")
         | which                                                   | collection                                                                                                | moment           | surface           | reading                                      |
         | daily collection the service could not save in its list | the service cannot save its list of the last collections and the daily collection ran at 02.01.2026 05:00 | 02.01.2026 05:00 | the admin page    | the admin opens the admin page               |
