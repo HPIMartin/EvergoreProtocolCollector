@@ -832,10 +832,12 @@ deploy/epc-backup --database <database directory>/temp.sqlite --target-dir <targ
   - the log reaches back to the container's start;
   - the admin key is left out ([http-api.md](http-api.md), "The login API");
   - a log that cannot be read fails the run after the database was stored.
-- **A timer of the home server is to run it once a week, not the service** (author decision
+- **A timer of the home server runs it once a week, not the service** (author decision
   2026-12-24, [open-questions.md](../open-questions.md)).
-  - It is not switched on yet (the weekly backup, backlog F33).
+  - It has been switched on since 2026-12-25; its first run without anyone's act is still to come
+    (the weekly backup, backlog F33).
   - The operator chooses the target, another disk or a network share.
+  - The home server's target is a second disk in the same machine, so no copy lies outside it.
   - `/etc/systemd/system/epc-backup.service`:
 
     ```ini
@@ -866,6 +868,8 @@ deploy/epc-backup --database <database directory>/temp.sqlite --target-dir <targ
   - `Persistent=true` makes up for a run the machine slept through.
   - Switch it on: `sudo install -m 755 epc-backup /usr/local/bin/`, then
     `sudo systemctl daemon-reload && sudo systemctl enable --now epc-backup.timer`.
+  - On a server without `/usr/local/bin` the script lies elsewhere, and the service unit names that
+    path.
   - Try it at once: `sudo systemctl start epc-backup.service`.
   - A failed run shows in `systemctl status epc-backup.service` and
     `journalctl -u epc-backup.service`, and nowhere else.
@@ -909,6 +913,12 @@ docker stop epc && docker ps --filter name=epc                            # empt
     before it, also after the next recompute;
   - the block above, which ends at its first failure, was tried afterwards, on a small test database
     with `chown` and `docker` stubbed.
+- Tried 2026-12-25 on the home server with `0.6.0`:
+  - the trial run of the timer's service passed, its copy sound and its log without the admin key;
+  - the dump of the restored copy equalled the database's;
+  - after the restore the service started without a database error in its log;
+  - the login, the overview, the stock and the accounts were looked at and in order;
+  - the service was down for a few minutes.
 
 ## Runtime configuration & secrets
 
