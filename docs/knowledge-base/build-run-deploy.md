@@ -164,7 +164,7 @@ so the script needs no second stack of its own.
 | Subcommand | Runs | Who calls it |
 |---|---|---|
 | `./verify format` | `./gradlew --quiet --console=plain spotlessCheck checkstyleMain checkstyleTest` | `hooks/format-gate`, on every commit-path hook |
-| `./verify focus <path>` | a `frontend/` path → `npm test -- <path>` (Vitest) in `frontend/`; a `src/test/resources/features/*.feature` path → the acceptance suite with `-Dcucumber.features=<path>` and every tag; a `src/main/` or `src/test/` path → `./gradlew test --no-build-cache --tests <class>`; any other path is a usage error (exit 2) | the TDD inner loop; the falsifiers' counter-tests |
+| `./verify focus <path>` | a `frontend/` path → `npm test -- --reporter=verbose <path>` (Vitest) in `frontend/`; a `src/test/resources/features/*.feature` path → the acceptance suite with `-Dcucumber.features=<path>` and every tag; a `src/main/` or `src/test/` path → `./gradlew test --no-build-cache --tests <class>`; a path that ends in `/self-test` → `sh <path>`; any other path is a usage error (exit 2) | the TDD inner loop; the falsifiers' counter-tests |
 | `./verify bdd` | the acceptance suite (`--tests '*RunAcceptanceScenariosTest'`) with `-Dcucumber.filter.tags='@wip'`; no `@wip` scenario is a clean pass | the TDD loop while the scenarios are still tagged |
 | `./verify all` | `./gradlew clean build --no-build-cache --console=plain` (Java and frontend tests, lint, format, the armed scenarios), then the count of `TEST-*.xml` under `build/test-results/` | before every gate, after every rebase |
 | `./verify outdated` | refuses, since no Gradle freshness task is installed; Dependabot's ecosystems: "CI / dev environment" below | the modernisation track, on demand |
@@ -175,11 +175,21 @@ so the script needs no second stack of its own.
   directory. `all` prints the executed test-class count, so a cached or skipped run cannot pass as a
   green one ([testing.md](testing.md), "Proving a run really executed").
   - `stop` takes no lock and works without `./gradlew`; it exits 0 where nothing runs.
+- `focus` prints `[verify] tree: <sha>` before its run, the tree git would commit the worktree as at
+  that moment.
+  - An untracked file counts, one git ignores does not.
+  - An edit behind `skip-worktree` or `assume-unchanged` counts too.
+  - The worktree's own index stays as it is.
+  - Why: a red or mutation record then names the tree its run read
+    ([multi-agent-playbook.md](multi-agent-playbook.md), "The gate dossier").
+  - Where git cannot write a tree, it says on standard error that the run names none, and runs.
+- `focus` prints the passed cases beside the failed ones (`-PshowPassedCases` for the Gradle `test`
+  task, `--reporter=verbose` for Vitest).
 - `focus`, `bdd`, `all` and `vuln` take the machine-wide lock `/tmp/epc-build.lock` (`flock`) once
   their arguments and tools have checked out, and hold it until the run ends, so only one of them
   runs on the machine at a time (a gate build beside another failed its frontend stage, decision
   2026-09-30). A later one prints `[verify] waiting for /tmp/epc-build.lock: …` and waits its turn;
-  `format`, which the commit hooks run, `stop` and `outdated` never wait.
+  `format`, which the commit hooks run, `stop`, `outdated` and `focus` on a self-test never wait.
   - A run started inside a process that already holds the lock (`flock /tmp/epc-build.lock
     ./verify …`, or one `./verify` run under another) finds the held descriptor among the ones it
     inherited (`/proc/<pid>/fdinfo` lists its lock) and goes on instead of waiting for itself.

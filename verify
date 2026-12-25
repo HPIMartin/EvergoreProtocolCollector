@@ -116,6 +116,21 @@ hold_build_lock() {
 	done
 }
 
+print_tree() {
+	tree_index=$(mktemp)
+	tree=$( (
+		GIT_INDEX_FILE=$tree_index
+		export GIT_INDEX_FILE
+		git read-tree HEAD && git add -A . && git write-tree
+	) 2>/dev/null) || tree=""
+	rm -f "$tree_index"
+	if [ -n "$tree" ]; then
+		printf '[verify] tree: %s\n' "$tree"
+	else
+		printf '[verify] this run names no tree: git cannot write one here\n' >&2
+	fi
+}
+
 every_tag='@wip or not @wip'
 acceptance_suite='*RunAcceptanceScenariosTest'
 frontend=frontend
@@ -142,20 +157,27 @@ case "$cmd" in
 			"$frontend"/*)
 				require npm
 				hold_build_lock
-				run_in "$frontend" npm test -- "${target#"$frontend"/}"
+				print_tree
+				run_in "$frontend" npm test -- --reporter=verbose "${target#"$frontend"/}"
 				;;
 			src/test/resources/features/*.feature)
 				hold_build_lock
-				run ./gradlew test --no-build-cache --console=plain --tests "$acceptance_suite" \
+				print_tree
+				run ./gradlew test --no-build-cache --console=plain -PshowPassedCases --tests "$acceptance_suite" \
 					-Dcucumber.features="$target" -Dcucumber.filter.tags="$every_tag"
 				;;
 			src/main/*|src/test/*)
 				hold_build_lock
-				run ./gradlew test --no-build-cache --console=plain \
+				print_tree
+				run ./gradlew test --no-build-cache --console=plain -PshowPassedCases \
 					--tests "$(basename "$target" .java)"
 				;;
+			*/self-test)
+				print_tree
+				run sh "$target"
+				;;
 			*)
-				printf '[verify] %s belongs to no stack; known roots: %s, src/main, src/test\n' \
+				printf '[verify] %s belongs to no stack; known roots: %s, src/main, src/test, a self-test\n' \
 					"$target" "$frontend" >&2
 				exit 2
 				;;

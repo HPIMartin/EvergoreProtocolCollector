@@ -159,6 +159,10 @@ tasks.test {
 		.withPropertyName("explanationExamples")
 		.withPathSensitivity(PathSensitivity.RELATIVE)
 
+	if (providers.gradleProperty("showPassedCases").isPresent) {
+		testLogging.events("passed", "failed")
+	}
+
 	providers.systemProperty("cucumber.filter.tags").orNull?.let {
 		systemProperty("cucumber.filter.tags", it)
 		failOnNoDiscoveredTests = false

@@ -8112,6 +8112,92 @@ if new_strand call_after_assertion; then
 	check "an error of the call below the next failing line belongs to no failing line above it" "$r"
 fi
 
+# The focused run of the project's own verify, whose tree line and passed cases the red and mutation
+# legs read: each case runs a copy with a build lock of its own, so it waits for no build of the
+# machine, against a stand-in for gradlew and npm that prints the arguments it is given.
+live_verify="$gate_dir/../verify"
+
+new_focused_strand() {
+	new_strand "$1" || return 1
+	step sed "s|^build_lock=.*|build_lock='$work/$1-build.lock'|" "$live_verify" > verify
+	write_file gradlew '#!/bin/sh' 'printf "gradlew %s\n" "$*"'
+	write_file npm-bin/npm '#!/bin/sh' 'printf "npm %s\n" "$*"'
+	step mkdir -p frontend
+	step chmod +x verify gradlew npm-bin/npm
+}
+
+focused() {
+	PATH="$repo/npm-bin:$PATH" ./verify focus "$1" > "$work/out" 2> "$work/err" && focus_status=0 || focus_status=$?
+}
+
+# The tree git would commit the worktree as now, read with an index of its own.
+tree_now() {
+	GIT_INDEX_FILE="$work/tree-now" git read-tree --empty
+	GIT_INDEX_FILE="$work/tree-now" git add -A .
+	GIT_INDEX_FILE="$work/tree-now" git write-tree
+}
+
+if [ ! -f "$live_verify" ]; then
+	printf '  skip %s\n' "the focused run's cases: no verify beside gate/"
+else
+	if new_focused_strand verify_tree; then
+		write_file src/main/Feature.java 'class Feature {' '	int edited;' '}'
+		write_file src/test/NewTest.java 'class NewTest {' '}'
+		focused src/test/NewTest.java
+		if [ "$focus_status" -eq 0 ] && [ "$(sed -n 1p "$work/out")" = "[verify] tree: $(tree_now)" ] \
+			&& sed -n 2p "$work/out" | grep -q '^gradlew test .*NewTest'; then r=0; else r=1; fi
+		check "a focused run prints the tree it reads, an edit and a new file included, before it runs" "$r"
+	fi
+
+	if new_focused_strand verify_hidden_edit; then
+		step git update-index --assume-unchanged src/main/Feature.java
+		write_file src/main/Feature.java 'class Feature {' '	int hidden;' '}'
+		focused src/test/FeatureTest.java
+		if [ "$(sed -n 1p "$work/out")" = "[verify] tree: $(tree_now)" ]; then r=0; else r=1; fi
+		check "a focused run's tree holds an edit git status does not show" "$r"
+	fi
+
+	if new_focused_strand verify_index; then
+		write_file src/main/Feature.java 'class Feature {' '	int edited;' '}'
+		focused src/test/FeatureTest.java
+		if grep -q '^\[verify\] tree: ' "$work/out" && [ -z "$(git diff --cached --name-only)" ]; then r=0; else r=1; fi
+		check "a focused run stages nothing for the tree it prints" "$r"
+	fi
+
+	if new_focused_strand verify_no_repository; then
+		step mv .git "$work/verify_no_repository-git"
+		focused src/test/FeatureTest.java
+		if [ "$focus_status" -eq 0 ] && ! printed '^\[verify\] tree: ' && grep -q 'names no tree' "$work/err" && printed '^gradlew test '; then r=0; else r=1; fi
+		check "a focused run outside a repository says it names no tree and runs" "$r"
+	fi
+
+	if new_focused_strand verify_passed_cases; then
+		r=0
+		focused src/test/FeatureTest.java
+		printed '^gradlew test .*-PshowPassedCases' || r=1
+		focused "$feature_dir/ledger.feature"
+		printed '^gradlew test .*-PshowPassedCases.*-Dcucumber.features=' || r=1
+		focused frontend/src/Page.test.tsx
+		printed '^npm test -- --reporter=verbose src/Page.test.tsx$' || r=1
+		check "a focused run asks each runner for the passed cases too" "$r"
+	fi
+
+	if new_focused_strand verify_suite; then
+		write_file tools/self-test 'printf "  FAIL a broken input is refused\n"' 'exit 1'
+		focused tools/self-test
+		if [ "$focus_status" -eq 1 ] && [ "$(sed -n 1p "$work/out")" = "[verify] tree: $(tree_now)" ] \
+			&& printed '^  FAIL a broken input is refused$'; then r=0; else r=1; fi
+		check "a focused run of a self-test prints its tree, runs the suite and fails where the suite fails" "$r"
+	fi
+
+	if new_focused_strand verify_other_path; then
+		write_file tools/other 'printf "ran\n"'
+		focused tools/other
+		if [ "$focus_status" -eq 2 ] && ! printed ran; then r=0; else r=1; fi
+		check "a focused run of a script that is no self-test is still a usage error" "$r"
+	fi
+fi
+
 if [ -n "$filters" ] && [ "$matched" -eq 0 ]; then
 	printf 'gate self-test: no case matches %s, so nothing was checked\n' "$filters"
 	exit 2
