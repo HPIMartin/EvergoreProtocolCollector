@@ -123,6 +123,7 @@
   - a successful cycle records `lastSuccessfulScrape` and `lastSuccessfulRecompute`;
   - a failed scrape still runs the recompute: `evaluateData` is called, `lastScrapeFailure` and `lastSuccessfulRecompute`
     are both recorded and `lastSuccessfulScrape` stays empty;
+  - protocols the extractor could not store (`ProtocolsNotStored`) are dated as a scrape failure too, and the log holds their cause, not the wrapper;
   - a failed recompute is rethrown and leaves `lastSuccessfulRecompute` empty beside a recorded `lastRecomputeFailure`;
   - the `PostCollectionHook` does not run when the recompute throws;
   - the hook still runs after a failed scrape as long as the recompute that follows succeeds;

@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 import dev.schoenberg.evergore.protocolParser.application.EvergoreDataExtractor;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.MovementsAdded;
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PostCollectionHook;
 import dev.schoenberg.evergore.protocolParser.database.DatabaseMigration;
@@ -252,7 +253,9 @@ class ProductionSnapshotRecomputeCheck {
 		}
 
 		@Override
-		public void loadData() {}
+		public MovementsAdded loadData() {
+			return new MovementsAdded(0, 0);
+		}
 	}
 
 	@MockBean(PreDatabaseConnectionHook.class)

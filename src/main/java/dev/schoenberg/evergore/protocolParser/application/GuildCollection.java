@@ -6,6 +6,8 @@ import dev.schoenberg.evergore.protocolParser.Logger;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PostCollectionHook;
 
 public class GuildCollection {
+	private static final String SCRAPE_FAILED = "Scrape failed; the recompute still runs on the stored rows.";
+
 	private final Logger logger;
 	private final EvergoreDataExtractor dataExtractor;
 	private final EvergoreDataEvaluator evaluation;
@@ -51,8 +53,11 @@ public class GuildCollection {
 			dataExtractor.loadData();
 			lastRunStatus.recordSuccessfulScrape(clock.instant());
 			logger.info("Extraction finished!");
+		} catch (ProtocolsNotStored e) {
+			logger.error(SCRAPE_FAILED, e.getCause());
+			lastRunStatus.recordScrapeFailure(clock.instant());
 		} catch (RuntimeException e) {
-			logger.error("Scrape failed; the recompute still runs on the stored rows.", e);
+			logger.error(SCRAPE_FAILED, e);
 			lastRunStatus.recordScrapeFailure(clock.instant());
 		}
 	}

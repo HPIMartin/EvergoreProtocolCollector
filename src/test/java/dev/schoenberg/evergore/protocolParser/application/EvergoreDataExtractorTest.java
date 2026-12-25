@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import dev.schoenberg.evergore.protocolParser.LoggerSpy;
 import dev.schoenberg.evergore.protocolParser.businessLogic.banking.BankEntry;
 import dev.schoenberg.evergore.protocolParser.businessLogic.banking.BankRepositoryStub;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.MovementsAdded;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageEntry;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageRepositoryStub;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSession;
@@ -21,6 +22,7 @@ import dev.schoenberg.evergore.protocolParser.dataExtraction.PageSource;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.RecordingGameSession;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.EntityParser;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.parser.EntryFactory;
+import dev.schoenberg.evergore.protocolParser.domain.Entry;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.APP_ZONE;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.base.TransferType.EINLAGERUNG;
@@ -309,14 +311,81 @@ class EvergoreDataExtractorTest {
 	}
 
 	@Test
-	void letsTheFailureOfTheUnitPassOutAndWritesNothingElse() {
+	void throwsTheFailureOfTheUnitAsProtocolsNotStoredWithItsCauseAndWritesNothingElse() {
 		IllegalStateException failure = new IllegalStateException("the ledgers cannot be saved");
 		atomicWrite.failure = failure;
 
 		Throwable thrown = catchThrowable(tested::loadData);
 
-		assertThat(thrown).isSameAs(failure);
+		assertThat(thrown).isInstanceOf(ProtocolsNotStored.class).hasCause(failure);
 		assertThat(events).containsExactly("bank getAllSince", "storage latestTimestampPerAvatar", "storage getAllSince", "unit opens");
+	}
+
+	@Test
+	void throwsTheFailureOfReadingTheStoredRowsAsProtocolsNotStoredWithItsCause() {
+		IllegalStateException failure = new IllegalStateException("the stored rows cannot be read");
+		bankRepo.readFailure = failure;
+
+		Throwable thrown = catchThrowable(tested::loadData);
+
+		assertThat(thrown).isInstanceOf(ProtocolsNotStored.class).hasCause(failure);
+	}
+
+	@Test
+	void leavesTheFailureOfTheGameThatCannotBeReadAsItIs() {
+		IllegalStateException failure = new IllegalStateException("the game cannot be reached");
+		tested = new EvergoreDataExtractor(handedIn -> {
+			throw failure;
+		}, bankRepo, storageRepo, shownMovements, atomicWrite, parser, sessions);
+
+		Throwable thrown = catchThrowable(tested::loadData);
+
+		assertThat(thrown).isSameAs(failure);
+	}
+
+	@Test
+	void leavesTheFailureOfTheParseAsItIs() {
+		IllegalStateException failure = new IllegalStateException("the protocols cannot be parsed");
+		EntityParser refusing = new EntityParser(new EntryFactory(new LoggerSpy())) {
+			@Override
+			public List<Entry> parse(List<String> content) {
+				throw failure;
+			}
+		};
+		tested = new EvergoreDataExtractor(new FakePageSource(), bankRepo, storageRepo, shownMovements, atomicWrite, refusing, sessions);
+
+		Throwable thrown = catchThrowable(tested::loadData);
+
+		assertThat(thrown).isSameAs(failure);
+	}
+
+	@Test
+	void countsEveryRowItAddedToTheBankLedgerAndNoneToTheStorageLedger() {
+		tested = new EvergoreDataExtractor(new DuplicateBankLinePageSource(), bankRepo, storageRepo, shownMovements, atomicWrite, parser, sessions);
+
+		MovementsAdded added = tested.loadData();
+
+		assertThat(added).isEqualTo(new MovementsAdded(2, 0));
+	}
+
+	@Test
+	void countsNoRowAlreadyStoredAndTheRowsStillToStore() {
+		BankEntry alreadyStored = new BankEntry(BOUNDARY_TIMESTAMP, "TestAvatar", 100, EINLAGERUNG);
+		bankRepo.expectedSinceArgument = BOUNDARY_TIMESTAMP;
+		bankRepo.storedSince = List.of(alreadyStored);
+
+		MovementsAdded added = tested.loadData();
+
+		assertThat(added).isEqualTo(new MovementsAdded(0, 1));
+	}
+
+	@Test
+	void countsARowOfTheStorageLedgerWhateverItsQuantity() {
+		tested = new EvergoreDataExtractor(new ManyOfOneItemPageSource(), bankRepo, storageRepo, shownMovements, atomicWrite, parser, sessions);
+
+		MovementsAdded added = tested.loadData();
+
+		assertThat(added).isEqualTo(new MovementsAdded(0, 1));
 	}
 
 	private static class RecordingAtomicWrite implements AtomicWrite {
@@ -400,6 +469,13 @@ class EvergoreDataExtractorTest {
 		}
 	}
 
+	private static class ManyOfOneItemPageSource implements PageSource {
+		@Override
+		public PageContents load(Optional<GameSession> handedIn) {
+			return new PageContents(List.of("11.12.2001 13:37 TestAvatar Einlagerung", "500 Drachenhaut"), List.of());
+		}
+	}
+
 	private static class DuplicateBankLinePageSource implements PageSource {
 		@Override
 		public PageContents load(Optional<GameSession> handedIn) {
@@ -412,6 +488,7 @@ class EvergoreDataExtractorTest {
 		final List<BankEntry> added = new ArrayList<>();
 		Instant expectedSinceArgument;
 		List<BankEntry> storedSince = List.of();
+		RuntimeException readFailure;
 		private final List<String> events;
 
 		CapturingBankRepository(List<String> events) {
@@ -429,6 +506,9 @@ class EvergoreDataExtractorTest {
 		@Override
 		public List<BankEntry> getAllSince(Instant timestampInclusive) {
 			events.add("bank getAllSince");
+			if (readFailure != null) {
+				throw readFailure;
+			}
 			return timestampInclusive.equals(expectedSinceArgument) ? storedSince : List.of();
 		}
 	}

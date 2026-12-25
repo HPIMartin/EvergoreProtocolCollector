@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import dev.schoenberg.evergore.protocolParser.application.EvaluationResultFixture;
 import dev.schoenberg.evergore.protocolParser.application.EvergoreDataExtractor;
 import dev.schoenberg.evergore.protocolParser.application.LastRunStatus;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.MovementsAdded;
 import dev.schoenberg.evergore.protocolParser.businessLogic.roundTrip.RoundTrip;
 import dev.schoenberg.evergore.protocolParser.businessLogic.roundTrip.RoundTripAbstention;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PostCollectionHook;
@@ -193,7 +194,9 @@ class AdminStatusEndpointTest {
 		}
 
 		@Override
-		public void loadData() {}
+		public MovementsAdded loadData() {
+			return new MovementsAdded(0, 0);
+		}
 	}
 
 	@MockBean(PreDatabaseConnectionHook.class)

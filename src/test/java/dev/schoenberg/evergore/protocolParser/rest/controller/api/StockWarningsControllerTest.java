@@ -26,6 +26,7 @@ import dev.schoenberg.evergore.protocolParser.application.InMemoryRestockThresho
 import dev.schoenberg.evergore.protocolParser.application.NewestStockReading;
 import dev.schoenberg.evergore.protocolParser.application.RestockThresholds;
 import dev.schoenberg.evergore.protocolParser.application.StockReadings;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.MovementsAdded;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.RestockThreshold;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHolding;
 import dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockItem;
@@ -177,7 +178,9 @@ class StockWarningsControllerTest {
 		}
 
 		@Override
-		public void loadData() {}
+		public MovementsAdded loadData() {
+			return new MovementsAdded(0, 0);
+		}
 	}
 
 	@MockBean(PreDatabaseConnectionHook.class)

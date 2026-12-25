@@ -31,6 +31,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.Constants;
 import dev.schoenberg.evergore.protocolParser.businessLogic.account.Account;
 import dev.schoenberg.evergore.protocolParser.businessLogic.account.PasswordState;
 import dev.schoenberg.evergore.protocolParser.businessLogic.account.Role;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.MovementsAdded;
 import dev.schoenberg.evergore.protocolParser.businessLogic.usage.UsageKind;
 import dev.schoenberg.evergore.protocolParser.businessLogic.usage.UsageRecord;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PostCollectionHook;
@@ -238,7 +239,9 @@ class AdminUsageControllerTest {
 		}
 
 		@Override
-		public void loadData() {}
+		public MovementsAdded loadData() {
+			return new MovementsAdded(0, 0);
+		}
 	}
 
 	@MockBean(PreDatabaseConnectionHook.class)

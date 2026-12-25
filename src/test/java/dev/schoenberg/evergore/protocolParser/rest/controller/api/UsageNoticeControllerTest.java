@@ -26,6 +26,7 @@ import dev.schoenberg.evergore.protocolParser.LoginCookie;
 import dev.schoenberg.evergore.protocolParser.application.EvergoreDataExtractor;
 import dev.schoenberg.evergore.protocolParser.application.UsageRecordReader;
 import dev.schoenberg.evergore.protocolParser.application.UsageRecordRepository;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.MovementsAdded;
 import dev.schoenberg.evergore.protocolParser.businessLogic.usage.UsageKind;
 import dev.schoenberg.evergore.protocolParser.businessLogic.usage.UsageRecord;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PostCollectionHook;
@@ -154,7 +155,9 @@ class UsageNoticeControllerTest {
 		}
 
 		@Override
-		public void loadData() {}
+		public MovementsAdded loadData() {
+			return new MovementsAdded(0, 0);
+		}
 	}
 
 	@MockBean(PreDatabaseConnectionHook.class)

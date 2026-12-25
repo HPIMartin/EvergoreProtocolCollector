@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 
 import dev.schoenberg.evergore.protocolParser.application.EvergoreDataExtractor;
 import dev.schoenberg.evergore.protocolParser.businessLogic.banking.BankEntry;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.MovementsAdded;
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformation;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageEntry;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PageSource;
@@ -198,8 +199,9 @@ class SmokeTest {
 		}
 
 		@Override
-		public void loadData() {
+		public MovementsAdded loadData() {
 			signals.recordDataLoaded();
+			return new MovementsAdded(0, 0);
 		}
 	}
 

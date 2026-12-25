@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import dev.schoenberg.evergore.protocolParser.LoggerSpy;
 import dev.schoenberg.evergore.protocolParser.businessLogic.banking.BankRepositoryStub;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.MovementsAdded;
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.FakeMetaInformationRepository;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageRepositoryStub;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSession;
@@ -235,6 +236,19 @@ class GuildCollectionTest {
 	}
 
 	@Test
+	void logsTheCauseOfProtocolsItCouldNotStoreAndDatesThemAsAScrapeFailure() {
+		IllegalStateException cause = new IllegalStateException("the ledgers cannot be saved");
+		extractor.failure = new ProtocolsNotStored(cause);
+
+		tested.run();
+		List<Throwable> logged = logger.errorThrowables();
+		Optional<Instant> scrapeFailure = lastRunStatus.snapshot().lastScrapeFailure();
+
+		assertThat(logged).containsExactly(cause);
+		assertThat(scrapeFailure).contains(FIXED_NOW);
+	}
+
+	@Test
 	void doesNotRecordWhenEvaluateDataThrows() {
 		evaluator.failOnEvaluate = true;
 
@@ -285,6 +299,7 @@ class GuildCollectionTest {
 
 	private static class FailableExtractor extends EvergoreDataExtractor {
 		boolean failOnLoad;
+		RuntimeException failure;
 		Runnable onLoad = () -> {};
 
 		FailableExtractor() {
@@ -292,11 +307,15 @@ class GuildCollectionTest {
 		}
 
 		@Override
-		public void loadData() {
+		public MovementsAdded loadData() {
 			onLoad.run();
+			if (failure != null) {
+				throw failure;
+			}
 			if (failOnLoad) {
 				throw new RuntimeException("loadData failed");
 			}
+			return new MovementsAdded(0, 0);
 		}
 	}
 

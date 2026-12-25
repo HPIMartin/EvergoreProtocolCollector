@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import dev.schoenberg.evergore.protocolParser.businessLogic.banking.BankEntry;
 import dev.schoenberg.evergore.protocolParser.businessLogic.banking.BankRepository;
 import dev.schoenberg.evergore.protocolParser.businessLogic.base.TransferType;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.MovementsAdded;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageEntry;
 import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageRepository;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PageContents;
@@ -40,10 +41,18 @@ public class EvergoreDataExtractor {
 		this.sessions = sessions;
 	}
 
-	public void loadData() {
+	public MovementsAdded loadData() {
 		PageContents load = pageSource.load(sessions.current());
 		List<BankEntry> parsedBank = parser.parse(load.bank()).stream().map(this::mapBank).flatMap(List::stream).toList();
 		List<StorageEntry> parsedStorage = parser.parse(load.storage()).stream().map(this::mapStorage).flatMap(List::stream).toList();
+		try {
+			return store(parsedBank, parsedStorage);
+		} catch (RuntimeException e) {
+			throw new ProtocolsNotStored(e);
+		}
+	}
+
+	private MovementsAdded store(List<BankEntry> parsedBank, List<StorageEntry> parsedStorage) {
 		List<BankEntry> newBank = selectEntriesToIngest(parsedBank, BankEntry::timeStamp, bankRepo::getAllSince);
 		Instant newestStored = storageRepo.latestTimestampPerAvatar().values().stream().max(Comparator.naturalOrder()).orElse(Instant.EPOCH);
 		List<StorageEntry> newStorage = selectEntriesToIngest(parsedStorage, StorageEntry::timeStamp, storageRepo::getAllSince);
@@ -54,6 +63,7 @@ public class EvergoreDataExtractor {
 			storageRepo.add(newStorage);
 			shownMovements.replaceWith(shownBlueprints);
 		});
+		return new MovementsAdded(newBank.size(), newStorage.size());
 	}
 
 	// Dedup against the whole scraped window heals a still-visible entry an earlier scrape dropped.

@@ -29,9 +29,13 @@
         │     replaced with the " (Plan)" movements this read found (all of them, stored before or not)
         │  6. a failure inside the unit stores none of it: both ledgers and the shown movements stay as
         │     the last successful run left them, and so does a read that fails before the unit
+        │  7. it returns the rows it added to each ledger (MovementsAdded: a row is a movement, whatever
+        │     its quantity); a failure after the parse, the reads of the stored rows included, is thrown
+        │     as ProtocolsNotStored with its cause, one up to and including the parse as it is
         ▼
    (scrape success ▶ LastRunStatus.recordSuccessfulScrape(...); scrape failure ▶ recordScrapeFailure(...),
-    logged, not rethrown, so the recompute below runs regardless)
+    logged with its cause (that of a ProtocolsNotStored, not the wrapper), not rethrown, so the
+    recompute below runs regardless)
         ▼
    EvergoreDataEvaluator.evaluateData()
         │  per avatar, full recompute from ALL stored entries (no cutoff): sum bank + value storage
