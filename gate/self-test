@@ -2990,7 +2990,8 @@ fi
 
 if new_strand d_exempt; then
 	tighten_test 'Inline the feature fixture'
-	write_file gate.local.d/red/inline.txt 'commit: Inline the feature fixture' 'exempt: a test refactoring, no behaviour changes'
+	write_file gate.local.d/red/inline.txt 'commit: Inline the feature fixture' 'exempt: a test refactoring, no behaviour changes' \
+		'mechanical: src/test/FeatureTest.java the fixture is inlined'
 	if accepts; then r=0; else r=1; fi
 	check "a test-changing commit claimed exempt with its reason passes" "$r"
 fi
@@ -3039,7 +3040,8 @@ for variant in assertion assertion_failed times ballot; do
 	esac
 	if new_strand "d_marker_$variant"; then
 		tighten_test
-		red_record tighten 'Tighten the feature test' src/test/FeatureTest.java "    $marker"
+		red_record tighten 'Tighten the feature test' src/test/FeatureTest.java "    $marker" \
+			'mechanical: src/test/FeatureTest.java a tightened fixture'
 		if accepts; then r=0; else r=1; fi
 		check "a red record that shows '$marker' is a failing run" "$r"
 	fi
@@ -3386,7 +3388,7 @@ if new_strand j_twins; then
 		'	@Nested' '	class Second {' '		@Test' '		void works() {' '		}' '	}' '}'
 	commit_all 'Tighten the twins'
 	complete_dossier
-	write_file gate.local.d/red/twins.txt 'commit: Tighten the twins' 'exempt: a tightened fixture'
+	write_file gate.local.d/red/twins.txt 'commit: Tighten the twins' 'exempt: a tightened fixture' 'mechanical: src/test/TwinTest.java a tightened fixture'
 	seen_red "a name a file declares twice at the base and the tip is no new test"
 fi
 
@@ -8449,6 +8451,235 @@ if new_strand gh_live; then
 	check "the live block of a project with Gradle's feature files turns the reader cucumber on" "$r"
 fi
 
+# An existing test whose own lines a commit changes: it is asked for a failing line since that
+# commit, or for the commit's claim that the change is mechanical. Each case lands a test on main,
+# changes it on the strand and gives the commit's red record.
+adapt_strand() {
+	new_strand "$1" || return 1
+	adapted_file=$2
+	shift 2
+	step git checkout -q main
+	write_file "$adapted_file" "$@"
+	commit_all 'Land the test'
+	step git checkout -q strand
+	step git rebase -q main
+	complete_dossier
+}
+
+# adapt <record line> <the file's new lines>
+adapt() {
+	adapted_record=$1
+	shift
+	write_file "$adapted_file" "$@"
+	commit_all 'Adapt the test'
+	complete_dossier
+	case "$adapted_record" in
+		exempt:*) write_file gate.local.d/red/adapted.txt 'commit: Adapt the test' "$adapted_record" ;;
+		*) red_record adapted 'Adapt the test' "$adapted_file" "$adapted_record" ;;
+	esac
+}
+
+asked_for() { phase_refuses_for adapted && printed "the test '$1' of $adapted_file is changed by 'Adapt the test'"; }
+
+two_java_tests() {
+	printf '%s\n' 'class SeedTest {' '	@Test' '	void rejectsEmpty() {' "		assertThat(read(\"$1\")).isEmpty();" '	}' '' \
+		'	@Test' '	void readsOne() {' "		assertThat(read(\"$2\")).hasSize(1);" '	}' '}'
+}
+
+if adapt_strand ad_java src/test/SeedTest.java "$(two_java_tests a b)"; then
+	adapt 'exempt: an adapted fixture' "$(two_java_tests a c)"
+	if asked_for readsOne && ! printed rejectsEmpty; then r=0; else r=1; fi
+	check "a changed test never seen red is refused, and its unchanged neighbour is not" "$r"
+	red_record adapted 'Adapt the test' "$adapted_file" 'SeedTest > readsOne() FAILED'
+	if phase_passes; then r=0; else r=1; fi
+	check "a changed test seen red in its commit's record passes" "$r"
+	red_record adapted 'Adapt the test' "$adapted_file" 'SeedTest > readsOne() FAILED' '    java.lang.NoSuchMethodError: read'
+	if asked_for readsOne; then r=0; else r=1; fi
+	check "a changed test red only through an error of the call is refused" "$r"
+fi
+
+if adapt_strand ad_mutation src/test/SeedTest.java "$(two_java_tests a b)"; then
+	adapt 'exempt: red through the recorded mutation' "$(two_java_tests a c)"
+	write_file gate.local.d/mutation/one.txt "tree: $(git rev-parse 'HEAD^{tree}')" "blob: $(git rev-parse "HEAD:$adapted_file") $adapted_file" \
+		'@@ -1 +1 @@' '-	return one;' '+	return none;' 'SeedTest > readsOne() FAILED'
+	if phase_passes; then r=0; else r=1; fi
+	check "a changed test seen red through a recorded mutation passes without a claim of older behaviour" "$r"
+fi
+
+if adapt_strand ad_layout src/test/SeedTest.java "$(two_java_tests a b)"; then
+	adapt 'exempt: layout alone' 'class SeedTest {' '	int unused;' '' '	// a note' '	@Test' '	void rejectsEmpty() {' '		// another note' \
+		'		assertThat(read("a"))' '				.isEmpty();' '	}' '' '	@Test' '	void readsOne() {' '		assertThat(read("b")).hasSize(1);' '	}' '}'
+	if phase_passes; then r=0; else r=1; fi
+	check "a test whose line breaks and comments alone change is no changed test" "$r"
+fi
+
+if adapt_strand ad_mechanical src/test/SeedTest.java "$(two_java_tests a b)"; then
+	adapt 'exempt: a rename' "$(two_java_tests a c)"
+	printf '%s\n' "mechanical: $adapted_file the reader is renamed" >> gate.local.d/red/adapted.txt
+	if accepts && printed '; mechanical changes: 1 test file'; then r=0; else r=1; fi
+	check "a changed test its commit claims as mechanical passes, and the PASS line counts the file" "$r"
+	write_file gate.local.d/red/adapted.txt 'commit: Adapt the test' 'exempt: a rename' "mechanical: $adapted_file  "
+	if asked_for readsOne; then r=0; else r=1; fi
+	check "a mechanical claim without its reason releases no changed test" "$r"
+	write_file gate.local.d/red/adapted.txt 'commit: Adapt the test' 'exempt: a rename' "mechanical: $adapted_file the reader is renamed" \
+		'mechanical: src/test/FeatureTest.java the reader is renamed'
+	if phase_refuses_for adapted && printed "red/adapted.txt claims 'mechanical: src/test/FeatureTest.java the reader is renamed'"; then r=0; else r=1; fi
+	check "a mechanical claim for a test file its commit does not change is refused" "$r"
+fi
+
+if adapt_strand ad_new src/test/SeedTest.java 'class SeedTest {' '}'; then
+	adapt 'exempt: a rename' "$(two_java_tests a c)"
+	printf '%s\n' "mechanical: $adapted_file the reader is renamed" >> gate.local.d/red/adapted.txt
+	if phase_refuses_for new-test && printed "the new test 'readsOne'"; then r=0; else r=1; fi
+	check "a mechanical claim releases no new test" "$r"
+fi
+
+if adapt_strand ad_order src/test/SeedTest.java "$(two_java_tests a b)"; then
+	adapt 'SeedTest > readsOne() FAILED' "$(two_java_tests a c)"
+	write_file "$adapted_file" "$(two_java_tests a d)"
+	commit_all 'Adapt it again'
+	write_file gate.local.d/red/again.txt 'commit: Adapt it again' 'exempt: an adapted fixture'
+	if phase_refuses_for adapted && printed "is changed by 'Adapt it again'" && ! printed "is changed by 'Adapt the test'"; then r=0; else r=1; fi
+	check "a red run before a later change of the test does not show that change red" "$r"
+	write_file gate.local.d/red/adapted.txt 'commit: Adapt the test' 'exempt: an adapted fixture'
+	red_record again 'Adapt it again' "$adapted_file" 'SeedTest > readsOne() FAILED'
+	if phase_passes; then r=0; else r=1; fi
+	check "a red run after two changes of a test shows both red" "$r"
+fi
+
+if adapt_strand ad_rows src/test/RowTest.java 'class RowTest {' '	@CsvSource({' '			"1, a",' '	})' '	@ParameterizedTest' '	void readsRow(int n, String row) {' \
+	'		check(n, row);' '	}' '}'; then
+	adapt 'exempt: another row' 'class RowTest {' '	@CsvSource({' '			"2, a",' '	})' '	@ParameterizedTest' '	void readsRow(int n, String row) {' \
+		'		check(n, row);' '	}' '}'
+	if asked_for readsRow; then r=0; else r=1; fi
+	check "a parameterized test whose rows above it change is a changed test" "$r"
+fi
+
+if adapt_strand ad_class src/test/PlainTest.java '@MicronautTest' 'class PlainTest {' '	@Test' '	void reads() {' '	}' '}'; then
+	adapt 'exempt: a class annotation' '@MicronautTest(rebuildContext = true)' 'class PlainTest {' '	@Test' '	void reads() {' '	}' '}'
+	if phase_passes; then r=0; else r=1; fi
+	check "a changed class annotation is no change of its first test" "$r"
+fi
+
+if adapt_strand ad_text src/test/TextTest.java 'class TextTest {' '	@Test' '	void reads() {' '		read("""' '	}' '	""");' '		expect(1);' '	}' '}'; then
+	adapt 'exempt: another figure' 'class TextTest {' '	@Test' '	void reads() {' '		read("""' '	}' '	""");' '		expect(2);' '	}' '}'
+	if asked_for reads; then r=0; else r=1; fi
+	check "a brace inside a text block does not end the test that holds it" "$r"
+fi
+
+if adapt_strand ad_rule src/test/RuleTest.java 'class RuleTest {' '	@ArchTest' '	static final ArchRule layers = classes()' '			.should(hold(1));' '' '	int other = 1;' '}'; then
+	adapt 'exempt: another layer' 'class RuleTest {' '	@ArchTest' '	static final ArchRule layers = classes()' '			.should(hold(2));' '' '	int other = 1;' '}'
+	if asked_for layers; then r=0; else r=1; fi
+	check "a changed ArchUnit rule is a changed test" "$r"
+fi
+
+wrapped_test() {
+	printf '%s\n' 'class WrapTest {' '	@ParameterizedTest' '	void reads(int first,' '			int second) {' "		expect($1);" '	}' '' "	int other = $2;" '}'
+}
+if adapt_strand ad_wrapped src/test/WrapTest.java "$(wrapped_test 1 1)"; then
+	adapt 'exempt: a field' "$(wrapped_test 1 2)"
+	if phase_passes; then r=0; else r=1; fi
+	check "a change below a test whose head goes over two lines is no change of that test" "$r"
+fi
+if adapt_strand ad_wrapped_changed src/test/WrapTest.java "$(wrapped_test 1 1)"; then
+	adapt 'exempt: another figure' "$(wrapped_test 2 1)"
+	if asked_for reads; then r=0; else r=1; fi
+	check "a changed test whose head goes over two lines is refused" "$r"
+fi
+
+vitest_page() {
+	printf '%s\n' "describe('the page', () => {" "  it('names itself', () => {" "    expect($1).toBe(1)" '  })' '' '  it.each([' "    ['one', $2]," \
+		"  ])('counts %s', (row, n) => {" '    expect(row).toBe(n)' '  })' '' "  it('is short', () => expect($3).toBe(1))" '})'
+}
+if adapt_strand ad_vitest frontend/src/Page.test.ts "$(vitest_page a b c)"; then
+	adapt 'exempt: one body' "$(vitest_page x b c)"
+	if asked_for 'names itself' && ! printed 'counts %s' && ! printed 'is short'; then r=0; else r=1; fi
+	check "a changed vitest test never seen red is refused, and its neighbours are not" "$r"
+fi
+if adapt_strand ad_vitest_each frontend/src/Page.test.ts "$(vitest_page a b c)"; then
+	adapt 'exempt: one row' "$(vitest_page a x c)"
+	if asked_for 'counts %s' && ! printed 'names itself' && ! printed 'is short'; then r=0; else r=1; fi
+	check "a vitest table test whose row changes is a changed test" "$r"
+	red_record adapted 'Adapt the test' "$adapted_file" ' FAIL  src/Page.test.ts > the page > counts one'
+	if phase_passes; then r=0; else r=1; fi
+	check "a changed vitest table test seen red in one row passes" "$r"
+fi
+if adapt_strand ad_vitest_short frontend/src/Page.test.ts "$(vitest_page a b c)"; then
+	adapt 'exempt: a short one' "$(vitest_page a b x)"
+	if asked_for 'is short' && ! printed 'names itself' && ! printed 'counts %s'; then r=0; else r=1; fi
+	check "a changed vitest test on one line is a changed test" "$r"
+fi
+
+python_sides() {
+	printf '%s\n' 'import unittest' '' 'class SidesTest(unittest.TestCase):' '    def test_left(self):' "        self.assertEqual(left(), $1)" '' \
+		'        self.assertTrue(done)' '' '    @unittest.skipIf(False, "never")' '    def test_right(self):' '        text = """' 'def test_quoted():' '"""' \
+		"        self.assertEqual(right(text), $2)" '' 'def helper():' "    return $3"
+}
+if adapt_strand ad_python tests/test_sides.py "$(python_sides 1 2 3)"; then
+	adapt 'exempt: one body' "$(python_sides 1 9 3)"
+	if asked_for SidesTest.test_right && ! printed test_left; then r=0; else r=1; fi
+	check "a changed unittest test never seen red is refused, and its neighbour is not" "$r"
+fi
+if adapt_strand ad_python_helper tests/test_sides.py "$(python_sides 1 2 3)"; then
+	adapt 'exempt: a helper' "$(python_sides 1 2 9)"
+	if phase_passes; then r=0; else r=1; fi
+	check "a function after the last unittest test belongs to no test" "$r"
+fi
+
+if adapt_strand ad_gone src/test/SeedTest.java "$(two_java_tests a b)"; then
+	adapt 'exempt: an adapted fixture' "$(two_java_tests a c)"
+	write_file "$adapted_file" 'class SeedTest {' '	@Test' '	void rejectsEmpty() {' '		assertThat(read("a")).isEmpty();' '	}' '}'
+	commit_all 'Drop the other test'
+	write_file gate.local.d/red/drop.txt 'commit: Drop the other test' 'exempt: a test goes'
+	if phase_passes; then r=0; else r=1; fi
+	check "a changed test the tip no longer holds is asked for nothing" "$r"
+fi
+
+if adapt_strand ad_moved src/test/SeedTest.java "$(two_java_tests a b)"; then
+	step mkdir -p src/test/moved
+	step git mv src/test/SeedTest.java src/test/moved/SeedTest.java
+	adapted_file=src/test/moved/SeedTest.java
+	adapt 'exempt: a move and a change' "$(two_java_tests a c)"
+	if asked_for readsOne && ! printed rejectsEmpty; then r=0; else r=1; fi
+	check "a test changed in the commit that moves its file is a changed test" "$r"
+	red_record adapted 'Adapt the test' "$adapted_file" 'SeedTest > readsOne() FAILED'
+	step mkdir -p src/test/again
+	step git mv "$adapted_file" src/test/again/SeedTest.java
+	commit_all 'Move it again'
+	write_file gate.local.d/red/again.txt 'commit: Move it again' 'exempt: a move'
+	if phase_passes; then r=0; else r=1; fi
+	check "a changed test seen red under its old path passes after a later move" "$r"
+fi
+
+sorted_page() {
+	printf '%s\n' 'Feature: Showing the tables' '' '  Scenario Outline: The ledger shows <what>' "    Given $1 with <what>" '    Then the page shows <what>' '' \
+		'    Examples:' '      | what |' '      | one  |'
+}
+cucumber_adapt_strand() {
+	adapt_strand "$1" "$shown_feature" "$(sorted_page 'a ledger')" || return 1
+	configured "$1" "test_readers='junit vitest sh unittest cucumber'"
+}
+if cucumber_adapt_strand ad_scenario; then
+	adapt 'exempt: another wording' "$(sorted_page 'the ledger')"
+	printf '%s\n' "mechanical: $shown_feature the step is worded anew" >> gate.local.d/red/adapted.txt
+	if phase_passes; then r=0; else r=1; fi
+	check "an armed scenario a commit words anew and claims as mechanical passes" "$r"
+	step edit_file '$a\
+      | two  |' "$shown_feature"
+	commit_all 'Show two rows'
+	write_file gate.local.d/red/two.txt 'commit: Show two rows' 'exempt: another wording' "mechanical: $shown_feature the step is worded anew"
+	if phase_refuses_for new-test && printed 'Example #1.2' && ! printed 'Example #1.1'; then r=0; else r=1; fi
+	check "a mechanical claim releases no example its commit adds" "$r"
+fi
+if cucumber_adapt_strand ad_scenario_before; then
+	adapt 'exempt: another behaviour' "$(sorted_page 'an empty ledger')"
+	write_file "$shown_feature" "$(sorted_page 'an open ledger')"
+	commit_all 'Word it anew'
+	write_file gate.local.d/red/anew.txt 'commit: Word it anew' 'exempt: another wording' "mechanical: $shown_feature the step is worded anew"
+	if phase_refuses_for new-test && printed 'Example #1.1'; then r=0; else r=1; fi
+	check "a mechanical claim does not cover a change an earlier commit left unproven" "$r"
+fi
+
 # A copy of awk on PATH that fails where its arguments hold the given text.
 awk_failing_on() {
 	shim="$work/awk-$case_name"
@@ -8476,6 +8707,199 @@ for unread in held:'could not tie the failing lines of red/rows.txt to their sce
 		check "a failed reading of the scenarios is a refusal, not an end without a verdict: ${unread#*:}" "$r"
 	fi
 done
+
+if adapt_strand ad_literal src/test/SeedTest.java "$(two_java_tests a 'b  b')"; then
+	adapt 'exempt: a literal' "$(two_java_tests a 'b b')"
+	if asked_for readsOne && ! printed rejectsEmpty; then r=0; else r=1; fi
+	check "a test whose literal alone loses a blank is a changed test" "$r"
+fi
+
+block_test() {
+	printf '%s\n' 'class BlockTest {' '	@Test' '	void reads() {' '		read("""' '			a' "$1" '			""");' '	}' '}'
+}
+if adapt_strand ad_text_indent src/test/BlockTest.java "$(block_test '				b')"; then
+	adapt 'exempt: a text block' "$(block_test '			b')"
+	if asked_for reads; then r=0; else r=1; fi
+	check "a test whose text block alone changes its indentation is a changed test" "$r"
+fi
+
+noted_test() {
+	printf '%s\n' 'class NoteTest {' '	@Test' '	void reads() {' "$@" '	}' '}'
+}
+if adapt_strand ad_note_quote src/test/NoteTest.java "$(noted_test '		foo(); // say "hi' '		read("a  b");')"; then
+	adapt 'exempt: a literal' "$(noted_test '		foo(); // say "hi' '		read("a b");')"
+	if asked_for reads; then r=0; else r=1; fi
+	check "a literal that loses a blank below a comment with a lone quote makes a changed test" "$r"
+fi
+
+if adapt_strand ad_notes src/test/NoteTest.java "$(noted_test "		foo(); // it's" "		bar(1,   2); // that's" '		baz(); /* "old */' '		read("a");')"; then
+	adapt 'exempt: layout alone' "$(noted_test "		foo(); // it isn't" "		bar(1, 2); // that's" '		baz(); /* new' "		 * it's */" '		read( "a" );')"
+	if phase_passes; then r=0; else r=1; fi
+	check "a test whose comments behind its code and blanks beside them alone change is no changed test" "$r"
+fi
+
+pattern_page() {
+	printf '%s\n' "it('reads', () => {" "  expect(name).toMatch(/[\"/]\\/\\//); expect(read(\"$1\")).toBe(half / 2)" '})'
+}
+if adapt_strand ad_vitest_pattern frontend/src/Page.test.ts "$(pattern_page 'a  b')"; then
+	adapt 'exempt: a literal' "$(pattern_page 'a b')"
+	if asked_for reads; then r=0; else r=1; fi
+	check "a literal that loses a blank behind a regular expression with a lone quote makes a changed test" "$r"
+fi
+
+noted_sides() {
+	printf '%s\n' 'import unittest' '' 'class SidesTest(unittest.TestCase):' '    def test_left(self):' '        half = 3 // 2  # a "b' \
+		"        self.assertEqual(half, \"$1\")"
+}
+if adapt_strand ad_python_note tests/test_sides.py "$(noted_sides 'a  b')"; then
+	adapt 'exempt: a literal' "$(noted_sides 'a b')"
+	if asked_for SidesTest.test_left; then r=0; else r=1; fi
+	check "a unittest literal that loses a blank below a comment with a lone quote makes a changed test" "$r"
+fi
+
+ending_test() {
+	printf '%s\n' 'class EndTest {' '	@Test // flaky;' '	void reads() {' "		read($1);" '	/*' '	}' '	*/' "		count($2);" '	}' '}'
+}
+if adapt_strand ad_note_end src/test/EndTest.java "$(ending_test 1 1)"; then
+	adapt 'exempt: a figure' "$(ending_test 2 1)"
+	if asked_for reads; then r=0; else r=1; fi
+	check "a semicolon in the comment behind an annotation does not end the test below it" "$r"
+fi
+if adapt_strand ad_note_brace src/test/EndTest.java "$(ending_test 1 1)"; then
+	adapt 'exempt: a figure' "$(ending_test 1 2)"
+	if asked_for reads; then r=0; else r=1; fi
+	check "a brace inside a block comment does not end the test that holds it" "$r"
+fi
+
+spaced_rows() {
+	printf '%s\n' 'class SpacedTest {' '	@CsvSource({' "			\"$1, a\"," '' '			"2, b",' '	})' '	// why these' '	@ParameterizedTest' \
+		'	void readsRow(int n, String row) {' '		check(n, row);' '	}' '}'
+}
+if adapt_strand ad_row_gap src/test/SpacedTest.java "$(spaced_rows 1)"; then
+	adapt 'exempt: another row' "$(spaced_rows 9)"
+	if asked_for readsRow; then r=0; else r=1; fi
+	check "rows above a blank line and a comment still belong to their parameterized test" "$r"
+fi
+
+ending_page() {
+	printf '%s\n' "it('waits', () => find(page)" "  .shows($1))" '' "it('reads', () => {" "  expect($2)" '}) // the end,' '' "it('counts', () => {" \
+		"  expect($3)" '})'
+}
+if adapt_strand ad_vitest_head frontend/src/Page.test.ts "$(ending_page 1 1 1)"; then
+	adapt 'exempt: a figure' "$(ending_page 2 1 1)"
+	if asked_for waits && ! printed "'reads'"; then r=0; else r=1; fi
+	check "a vitest test whose first line ends in a bracket of its body runs on to its last bracket" "$r"
+fi
+if adapt_strand ad_vitest_end frontend/src/Page.test.ts "$(ending_page 1 1 1)"; then
+	adapt 'exempt: a figure' "$(ending_page 1 1 2)"
+	if asked_for counts && ! printed "'reads'"; then r=0; else r=1; fi
+	check "a comment behind the closing line of a vitest test does not join it to the next" "$r"
+fi
+
+ending_sides() {
+	printf '%s\n' 'import unittest' '' 'class SidesTest(unittest.TestCase):' '    def test_left(' '        self,' '    ):' "        self.assertEqual(left(), $1)" \
+		'# an old line' "        self.assertEqual(right(), $2)"
+}
+if adapt_strand ad_python_head tests/test_sides.py "$(ending_sides 1 1)"; then
+	adapt 'exempt: a figure' "$(ending_sides 2 1)"
+	if asked_for SidesTest.test_left; then r=0; else r=1; fi
+	check "a unittest test whose head goes over lines runs on below its closing bracket" "$r"
+fi
+if adapt_strand ad_python_margin tests/test_sides.py "$(ending_sides 1 1)"; then
+	adapt 'exempt: a figure' "$(ending_sides 1 2)"
+	if asked_for SidesTest.test_left; then r=0; else r=1; fi
+	check "a comment at the margin does not end the unittest test that holds it" "$r"
+fi
+
+block_sides() {
+	printf '%s\n' 'import unittest' '' 'class SidesTest(unittest.TestCase):' '    def test_left(self):' '        with self.subTest(1):' \
+		'            left()' "$@"
+}
+if adapt_strand ad_python_block tests/test_sides.py "$(block_sides '            right()')"; then
+	adapt 'exempt: a block' "$(block_sides '        right()')"
+	if asked_for SidesTest.test_left; then r=0; else r=1; fi
+	check "a statement moved out of its block makes a changed unittest test" "$r"
+fi
+if adapt_strand ad_python_layout tests/test_sides.py "$(block_sides '            right(1, 2)')"; then
+	adapt 'exempt: layout alone' "$(block_sides '' '# a note' '            right(  # both' '                1,' '        2)')"
+	if phase_passes; then r=0; else r=1; fi
+	check "a unittest test whose comments and line breaks inside brackets alone change is no changed test" "$r"
+fi
+if adapt_strand ad_python_carried tests/test_sides.py "$(block_sides '            right(1) + \' '1' "            right('a\\" "b  c')")"; then
+	adapt 'exempt: a figure' "$(block_sides '            right(1) + \' '2' "            right('a\\" "b  c')")"
+	if asked_for SidesTest.test_left; then r=0; else r=1; fi
+	check "a line a backslash carries on at the margin does not end its unittest test" "$r"
+	write_file tests/test_sides.py "$(block_sides '            right(1) + \' '1' "            right('a\\" "b c')")"
+	step git commit -q --amend -a --no-edit
+	complete_dossier
+	write_file gate.local.d/red/adapted.txt 'commit: Adapt the test' 'exempt: a literal'
+	if asked_for SidesTest.test_left; then r=0; else r=1; fi
+	check "a unittest literal over two lines that loses a blank makes a changed test" "$r"
+fi
+
+if adapt_strand ad_signs src/test/SignTest.java 'class SignTest {' '	@Test' '	void reads() {' '		read(a++ + b);' '	}' '}'; then
+	adapt 'exempt: a sign' 'class SignTest {' '	@Test' '	void reads() {' '		read(a + ++b);' '	}' '}'
+	if asked_for reads; then r=0; else r=1; fi
+	check "a blank that moves between signs makes a changed test" "$r"
+fi
+
+operator_page() {
+	printf '%s\n' "it('reads', () => {" "  expect('a' + /\\/\\//.source).toBe($1)" '})'
+}
+if adapt_strand ad_vitest_operator frontend/src/Page.test.ts "$(operator_page 1)"; then
+	adapt 'exempt: a figure' "$(operator_page 2)"
+	if asked_for reads; then r=0; else r=1; fi
+	check "two slashes in a regular expression behind an operator open no comment" "$r"
+fi
+
+halved_page() {
+	printf '%s\n' "it('reads', () => {" "  expect(n++ / 2).toBe(1) // $1 / 2" '})'
+}
+if adapt_strand ad_vitest_step frontend/src/Page.test.ts "$(halved_page "it's")"; then
+	adapt 'exempt: a note' "$(halved_page its)"
+	if phase_passes; then r=0; else r=1; fi
+	check "a comment behind a division of a counted-up value makes no changed test" "$r"
+fi
+
+if adapt_strand ad_one_line src/test/ShortTest.java 'class ShortTest {' '	@Test void reads() { expect(1); }' '	@Test void counts() { expect(1); }' '}'; then
+	adapt 'exempt: a figure' 'class ShortTest {' '	@Test void reads() { expect(2); }' '	@Test void counts() { expect(1); }' '}'
+	if asked_for reads && ! printed counts; then r=0; else r=1; fi
+	check "a changed test written on one line is a changed test, and its neighbour is not" "$r"
+fi
+
+if adapt_strand ad_unread_paths src/test/SeedTest.java "$(two_java_tests a b)"; then
+	adapt 'exempt: an adapted fixture' "$(two_java_tests a c)"
+	git_failing_on '" diff-tree --no-commit-id -r -M "'
+	if shim_refuses_for adapted && printed "git could not list the files 'Adapt the test' changes"; then r=0; else r=1; fi
+	check "a commit whose changed files git cannot list is a refusal, not one that changes no test" "$r"
+fi
+
+if adapt_strand ad_unread_before src/test/SeedTest.java "$(two_java_tests a b)"; then
+	adapt 'exempt: an adapted fixture' "$(two_java_tests a c)"
+	git_failing_on '" show "*"^:src/test/SeedTest.java "'
+	if shim_refuses_for adapted && printed "could not read the tests of src/test/SeedTest.java that 'Adapt the test' changes"; then r=0; else r=1; fi
+	check "a test file git cannot show as it stood before a commit is a refusal" "$r"
+fi
+
+for unread in "^:that 'Adapt the test' changes" ':at the tip'; do
+	if adapt_strand "ad_unread_names_${#unread}" src/test/SeedTest.java "$(two_java_tests a b)"; then
+		adapt 'exempt: an adapted fixture' "$(two_java_tests a c)"
+		write_file docs/later.md '# Later'
+		commit_all '[doc] Move the tip on'
+		complete_dossier
+		case "$unread" in ^*) awk_failing_on "?unreadable@$(git rev-parse HEAD~1)^" ;; *) awk_failing_on "?unreadable@$(tip)" ;; esac
+		if shim_refuses_for adapted && printed "could not read the tests of src/test/SeedTest.java ${unread#*:}"; then r=0; else r=1; fi
+		check "a failed reading of the test names is a refusal, not a file without changed tests: ${unread#*:}" "$r"
+	fi
+done
+
+if cucumber_adapt_strand ad_unread_feature; then
+	adapt 'exempt: another wording' "$(sorted_page 'the ledger')"
+	printf '%s\n' "mechanical: $shown_feature the step is worded anew" >> gate.local.d/red/adapted.txt
+	git_failing_on "\" show \"*\"^:$shown_feature \""
+	if shim_refuses_for adapted && printed "could not read the scenarios of $shown_feature that a mechanical claim names"; then r=0; else r=1; fi
+	check "a feature git cannot show as it stood before a mechanical claim is a refusal" "$r"
+fi
 
 if [ -n "$filters" ] && [ "$matched" -eq 0 ]; then
 	printf 'gate self-test: no case matches %s, so nothing was checked\n' "$filters"

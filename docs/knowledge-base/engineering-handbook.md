@@ -216,6 +216,13 @@ means, the TDD cycles drive them green, step definitions included.
     - in a file that holds other uncommitted work, from a saved copy of that file, never from git;
       - Why: a revert from git also discards the other uncommitted work in that file.
   - the record (what was mutated, the failing line) goes into the step's report like red evidence.
+  <!-- MODULE gate -->
+  - With the gate module `gate/dossier-check` refuses a changed test without a failing line since
+    its change.
+    - A change that leaves what the test holds alone, a rename or a new type, is claimed in the
+      commit's `red/` record as `mechanical: <test file> <reason>`.
+    - The reviewer judges the reason as it judges an `exempt:` claim.
+  <!-- /MODULE gate -->
 - **A new test that pins behavior the code already has** cannot start red either: one a panel asks
   for, the step definitions of a catch-up (§5), a test that pins code before it changes, the pass
   case of a guard.

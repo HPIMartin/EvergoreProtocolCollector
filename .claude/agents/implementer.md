@@ -160,6 +160,8 @@ multi-agent-playbook.md, "The gate dossier", says:
   - then the failing run;
   - or an `exempt: <reason>` line in place of the tree, blob and run lines, for a test refactoring, whose failing
     lines count for no test;
+  - a changed existing test needs a failing line since its change; a change that leaves what the
+    test holds alone (a rename, a new type) adds `mechanical: <test file> <reason>` instead;
   - a new scenario or example, and one a commit arms, needs its own failing line; one that is green
     in the red run gets a `mutation/` record;
   - a record that shows a diff of its commit's own production code, or a diff hunk without its

@@ -593,8 +593,11 @@ authentication surface ("Cadence").
     for one).
     - Why: a failure a later run of the same tree passed is still a failure to trace (handbook
       §9).
-  - A line that names none of these has no such top-level report, no rejected finding and no
-    kept red run.
+  - It names the number of test files a commit claims to change mechanically, as
+    `mechanical changes: <n> test files` (`1 test file` for one), a file once per commit that
+    claims it.
+  - A line that names none of these has no such top-level report, no rejected finding, no
+    mechanical claim and no kept red run.
 - **Location:** `<strand worktree>/gate.local.d/`, ignored by git (`*.local.*`), so no build
   cleans it and the worktree's removal takes it along; a dossier elsewhere, or a symlink in its
   place, is refused, and so is a dossier git does not ignore (`ignored`).
@@ -723,6 +726,11 @@ authentication surface ("Cadence").
     an empty one, or a path with a tab or with a blank at either end;
   - or an `exempt: <reason>` line in place of all three, for a test refactoring, whose failing
     lines count for no test;
+  - a line `mechanical: <test file> <reason>`, beside the run or the `exempt:` line, claims that the
+    commit changes that file's existing tests without changing what they hold, as a rename or a new
+    type does (→ Changed tests);
+    - one that opens with no test file its commit changes is refused as `adapted`;
+    - the reviewer judges its reason as it judges an `exempt:` claim;
   - a second record of a commit is refused;
     - its subject is the key, so two commits that change tests share none (→ Base and freeze);
   - a record that shows a diff of its commit's own production code, or a diff hunk without its file
@@ -808,6 +816,36 @@ authentication surface ("Cadence").
     - The new-test leg reads JUnit tests in `*.java` and vitest's bare `it` and `test`; a Kotlin
       test or a fixture test made by `test.extend` is not read, so its red record is the
       reviewer's to check.
+- **Changed tests:** each commit that changes the lines of an existing test needs a failing line of
+  that test since that commit (`adapted`), or its claim `mechanical: <test file> <reason>` (author
+  answer 2a, 2026-12-24).
+  - The failing line stands in the `red/` record of that commit or of a later one, or in a
+    `mutation/` record, which needs no `older:` claim for it.
+  - An `exempt:` line alone releases no changed test.
+  - A test's lines run from the annotations or decorators right above it to the line that closes its
+    last bracket, a Python test's to the last line indented below its head, so its inline rows
+    (`@CsvSource`, `it.each([…])`) belong to it.
+  - Comments count for nothing, nor do line breaks, indentation and blanks outside a literal, where
+    two words or two signs stay apart.
+    - A statement of a Python test keeps its line and its indentation, which carry its meaning.
+    - A named limit: in a vitest file the text of a JSX element and a template inside a template
+      read as code, so a change of their blanks alone, or of what follows a `//` in them, asks for
+      nothing, and brackets that do not pair in them may move the end of their test.
+  - One failing line of a table test is enough for a changed row.
+  - A test the tip no longer holds is asked for nothing.
+  - A mechanical claim releases no new test.
+  - For a feature file a mechanical claim passes the proof of its armed cases on to their new
+    wording, where each of them was proven before that commit and the commit arms no more cases in
+    the file than it found.
+    - A changed scenario without that claim counts as a new case (→ New tests), so a mutation that
+      shows it red needs its `older:` line.
+  - Named limits:
+    - a changed self-test case is not seen, since the lines that set it up have no end the check
+      can tell;
+    - a change outside a test's own lines (a helper, a `@BeforeEach`, a method source) is not seen;
+    - whether a change called mechanical is one stays the reviewer's to judge;
+    - a mechanical claim for a feature file covers a commit that takes one armed case out and puts
+      another in, since the check counts the cases and cannot tell a new one from a reworded one.
 - **`walk/`:** one `./verify all` log per code tree (the commit's tree without `*.md`), at the path
   `--walk-log <worktree> <commit>` prints, opening with `tree: <sha>` of a tree that holds the
   commit's code tree, whose last line that opens with `[gate/walk] ` is exactly

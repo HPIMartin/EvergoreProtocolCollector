@@ -320,6 +320,7 @@ refusals=0
 legs_off=
 failing_reports=
 rejected_findings=0
+mechanical_files=0
 red_walks=
 red_keys=
 left_to_fold=0
@@ -357,14 +358,21 @@ verdict() {
 		exit 0
 	fi
 	# PASS says the evidence is consistent, not that every report passed: a report whose own verdict
-	# is FAIL or `robust: no`, the count of rejected findings and each code tree that turned green
-	# after red runs stand on the line for the author.
+	# is FAIL or `robust: no`, the count of rejected findings, the count of test files a commit claims
+	# to change mechanically and each code tree that turned green after red runs stand on the line
+	# for the author.
 	if [ "$refusals" -eq 0 ]; then
 		rejected_note=
 		[ "$rejected_findings" -eq 0 ] || rejected_note="; rejected findings: $rejected_findings"
-		printf 'dossier-check: PASS %s on %s %s%s%s%s%s%s\n' "$tip" "$base_ref" "$base_tip" "${stacked_base:+, stacked on $base}" \
+		mechanical_note=
+		case "$mechanical_files" in
+			0) ;;
+			1) mechanical_note='; mechanical changes: 1 test file' ;;
+			*) mechanical_note="; mechanical changes: $mechanical_files test files" ;;
+		esac
+		printf 'dossier-check: PASS %s on %s %s%s%s%s%s%s%s\n' "$tip" "$base_ref" "$base_tip" "${stacked_base:+, stacked on $base}" \
 			"${legs_off:+; legs off: $legs_off}" "${failing_reports:+; reports that do not pass: $failing_reports}" "$rejected_note" \
-			"${red_walks:+; walks: $red_walks}"
+			"$mechanical_note" "${red_walks:+; walks: $red_walks}"
 		exit 0
 	fi
 	if [ "$phase" = yes ]; then
@@ -999,8 +1007,10 @@ BLOBS
 }
 
 # The records whose run the check ties to its test files: each line the revision its blobs are held
-# against, then the record.
+# against, then the record. A mutation record without its claim of older behaviour stands in a list
+# of its own, since it shows a changed test red and no new one.
 : > "$scratch/proven"
+: > "$scratch/proven.adapted"
 while read -r commit subject; do
 	[ -n "$commit" ] || continue
 	changes_tests "$commit" || continue
@@ -1068,6 +1078,8 @@ for record in "$dossier"/mutation/*; do
 		refuse provenance "mutation/${record##*/} has $missing, written before the run (playbook, The gate dossier)"
 	elif grep -Eq '^older:[[:space:]]*[^[:space:]]' "$record"; then
 		printf '%s\t%s\n' "$tip" "$record" >> "$scratch/proven"
+	else
+		printf '%s\t%s\n' "$tip" "$record" >> "$scratch/proven.adapted"
 	fi
 done
 
@@ -1579,23 +1591,190 @@ feature_cases() {
 # it. A file whose reader test_readers leaves out declares none; a failed read is a refusal.
 declared_tests() {
 	in_worktree cat-file -e "$1:$2" 2>/dev/null || return 0
+	reader_of "$2"
+	[ -n "$reader" ] || return 0
+	in_worktree show "$1:$2" > "$scratch/blob" || return 1
+	declared_in "$1" "$scratch/blob"
+}
+
+# Sets reader to the reader of a test file, empty where test_readers leaves it out.
+reader_of() {
 	reader=
-	case "$2" in
+	case "$1" in
 		*.java) reader=junit ;;
 		*.test.ts|*.test.tsx|*.test.js|*.test.jsx|*.test.mts|*.test.cts|*.test.mjs|*.test.cjs) reader=vitest ;;
 		*.spec.ts|*.spec.tsx|*.spec.js|*.spec.jsx|*.spec.mts|*.spec.cts|*.spec.mjs|*.spec.cjs) reader=vitest ;;
 		*.py) if reader_on pytest; then reader=pytest; else reader=unittest; fi ;;
 		*self-test) reader=sh ;;
 	esac
-	[ -n "$reader" ] && reader_on "$reader" || return 0
-	in_worktree show "$1:$2" > "$scratch/blob" || return 1
+	[ -n "$reader" ] && reader_on "$reader" || reader=
+}
+
+declared_in() {
 	case "$reader" in
-		junit) declared_java "$1" "$scratch/blob" ;;
-		vitest) declared_vitest "$scratch/blob" ;;
-		sh) declared_sh "$scratch/blob" ;;
-		unittest) declared_unittest "$scratch/blob" ;;
-		pytest) declared_pytest "$scratch/blob" ;;
+		junit) declared_java "$1" "$2" ;;
+		vitest) declared_vitest "$2" ;;
+		sh) declared_sh "$2" ;;
+		unittest) declared_unittest "$2" ;;
+		pytest) declared_pytest "$2" ;;
 	esac
+}
+
+# One line per test of a file as the project's formatter lays it out: its text without comments and
+# without the blanks and line breaks outside its literals, but for one blank between two words or two
+# signs, a tab, and its text as it stands, \002 for a line break and \004 for a tab. A Python test
+# keeps the indentation of each statement. A test runs from the annotations or decorators right above
+# it to the line that closes its last bracket; a Python test runs on while the lines are indented
+# below its head, and takes the heads of its classes along.
+test_bodies() {
+	awk -v reader="$1" '
+		function indent_of(s) { match(s, /^[ \t]*/); return RLENGTH }
+		function unspaced(text) { gsub(/[ \t]+/, "", text); return text }
+		# Blanks and line breaks outside a literal stand as \005 until the whole test is read.
+		function marked(text) { gsub(/[ \t]+/, "\005", text); return text }
+		function squeezed(text,    part, count, k, out, last, next_one) {
+			count = split(text, part, /\005+/); out = part[1]
+			for (k = 2; k <= count; k++) {
+				last = substr(out, length(out)); next_one = substr(part[k], 1, 1)
+				if ((last ~ word && next_one ~ word) || (last ~ sign && next_one ~ sign)) out = out " "
+				out = out part[k]
+			}
+			return out
+		}
+		function brackets(text,    opening) { opening = gsub(/[(\[{]/, "", text); return opening - gsub(/[)\]}]/, "", text) }
+		# How long the literal is that opens the text, 0 where none ends in it. The code before it
+		# tells a regular expression of a script from a division.
+		function literal(text, before) {
+			if (long_quote(text) == "\"\"\"") return match(text, /^"""([^"\\]|\\.|""?[^"\\]|""?\\.)*"""/) ? RLENGTH : 0
+			if (long_quote(text) != "") return match(text, /^(`([^`\\]|\\.)*`|\047\047\047([^\047\\]|\\.|\047\047?[^\047\\]|\047\047?\\.)*\047\047\047)/) ? RLENGTH : 0
+			if (reader == "vitest" && before !~ /([+][+]|--)$/ && before ~ /(^|[-+*%^~(,=:\[!&|?{};>]|(^|[^A-Za-z0-9_$.])(return|typeof|case|in|of|delete|void|throw|new|else|do|instanceof|yield|await))$/ \
+				&& match(text, /^\/([^\/\\\[]|\\.|\[([^\]\\]|\\.)*\])+\//)) return RLENGTH
+			return match(text, /^("([^"\\]|\\.)*"|\047([^\047\\]|\\.)*\047)/) ? RLENGTH : 0
+		}
+		# The quote that opens a literal which may run over lines, empty where none opens the text.
+		function long_quote(text) {
+			if (reader == "vitest") return (text ~ /^`/) ? "`" : ""
+			if (text ~ /^"""/) return "\"\"\""
+			return (python && text ~ /^\047\047\047/) ? "\047\047\047" : ""
+		}
+		# The mark of a literal that opens the text and runs on into the next line, empty where none does.
+		function runs_on(text) {
+			if (long_quote(text) != "") return long_quote(text)
+			return (text ~ /^["\047].*\\$/) ? substr(text, 1, 1) : ""
+		}
+		# The code of a line, each literal cut to its quote and each comment left out. Sets kept to
+		# what the line adds to the text of its test, and open to the mark of a comment or a literal
+		# that runs on.
+		function code_of(line,    seen, held, taken, before) {
+			seen = ""; kept = ""; held = length(open); line = open line; open = ""
+			while (match(line, /["#\/\047`]/)) {
+				seen = seen substr(line, 1, RSTART - 1); kept = kept marked(substr(line, 1, RSTART - 1))
+				line = substr(line, RSTART)
+				if (line ~ (python ? "^#" : "^//")) { kept = kept "\005"; return seen }
+				if (!python && line ~ /^\/[*]/) {
+					taken = index(substr(line, 3), "*/"); kept = kept "\005"
+					if (!taken) { open = "/*"; return seen }
+					line = substr(line, taken + 4); held = 0
+					continue
+				}
+				seen = seen substr(line, 1, 1)
+				before = tail kept; sub(/\005+$/, "", before)
+				taken = literal(line, before)
+				if (!taken && runs_on(line) != "") {
+					open = runs_on(line); kept = kept substr(line, held + 1) "\002"
+					return seen
+				}
+				if (!taken) taken = 1
+				kept = kept substr(line, held + 1, taken - held); line = substr(line, taken + 1); held = 0
+			}
+			kept = kept marked(line) "\005"
+			return seen line
+		}
+		function take() {
+			if (python && !inner && !carried && !blank && nest <= 0) even = even "\003" (deep - depth) ":"
+			raw = raw line "\002"; even = even kept; nest += brackets(code)
+		}
+		function start() {
+			raw = head above; even = head_even above_even; nest = 0; depth = deep; inside = 1
+			forget(); take()
+		}
+		function forget() { above = ""; above_even = ""; above_nest = 0 }
+		function remember() { above = above line "\002"; above_even = above_even kept; above_nest += brackets(code) }
+		function put() {
+			even = squeezed(even); gsub(/\t/, "\004", even); gsub(/\t/, "\004", raw)
+			print even "\t" raw
+			inside = 0
+		}
+		# Whether the line just taken ends its test. A closing line at the indentation of a vitest test
+		# ends it too, since the text of a JSX element may hold a bracket of its own.
+		function ended() {
+			if (reader == "junit") return nest <= 0 && code ~ /[;}][ \t]*$/
+			return nest <= 0 ? code ~ /[)];?[ \t]*$/ : (deep == depth && first ~ /[})]/ && code !~ /[{(,\[][ \t]*$/)
+		}
+		BEGIN {
+			python = (reader == "unittest" || reader == "pytest")
+			word = "[A-Za-z0-9_$\200-\377]"; sign = "[-+&|<>=!*/]"
+		}
+		{
+			sub(/\r$/, ""); line = $0; inner = (open != ""); deep = inner ? 9999 : indent_of(line)
+			carried = (python && code ~ /\\$/)
+			code = code_of(line); tail = tail kept
+			if (length(tail) > 40) tail = substr(tail, length(tail) - 39)
+			blank = (code ~ /^[ \t]*$/); first = substr(unspaced(code), 1, 1)
+		}
+		inside && python {
+			if (blank || carried || nest > 0 || deep > depth) { take(); next }
+			put()
+		}
+		inside { take(); if (ended()) put(); next }
+		blank {
+			if (above != "" && (above_nest > 0 || line ~ /[^ \t]/)) remember(); else forget()
+			next
+		}
+		python {
+			while (classes > 0 && deep <= class_depth[classes]) classes--
+			if (code ~ /^[ \t]*class[ \t]/) {
+				classes++; class_depth[classes] = deep; class_line[classes] = line; class_even[classes] = kept
+				forget(); next
+			}
+			if (code ~ /^[ \t]*(async[ \t]+)?def[ \t]+test/) {
+				head = ""; head_even = ""
+				for (k = 1; k <= classes; k++) { head = head class_line[k] "\002"; head_even = head_even class_even[k] }
+				start(); next
+			}
+		}
+		reader == "junit" && code ~ /^[ \t]*@/ \
+			&& code ~ /@([A-Za-z0-9_]+\.)*(Test|ParameterizedTest|RepeatedTest|TestFactory|TestTemplate|ArchTest)([^A-Za-z0-9_]|$)/ {
+			start(); if (ended()) put(); next
+		}
+		reader == "vitest" && code ~ /^[ \t]*(it|test)(\.[a-zA-Z]+)*[ \t]*[(`]/ { start(); if (ended()) put(); next }
+		above != "" && (above_nest > 0 || deep > above_depth) { remember(); next }
+		first ~ /[@)}\]]/ { if (above == "" && first == "@") above_depth = deep; if (above != "" || first == "@") remember(); next }
+		{ forget() }
+		END { if (inside) put() }
+	' "$2"
+}
+
+# The names, as declared_tests prints them, of the tests a commit changes in a file: the ones whose
+# text the file of the commit before does not hold, though it declares a test of that name.
+changed_tests() {
+	reader_of "$3"
+	case "$reader" in ''|sh) return 0 ;; esac
+	in_worktree show "$1^:$2" > "$scratch/old" && in_worktree show "$1:$3" > "$scratch/now" || return 1
+	test_bodies "$reader" "$scratch/old" > "$scratch/old.bodies" && test_bodies "$reader" "$scratch/now" > "$scratch/now.bodies" || return 1
+	declared_in "$1^" "$scratch/old" > "$scratch/old.declared" || return 1
+	cut -f1 "$scratch/old.declared" > "$scratch/old.names"
+	awk -F "$tab" -v old="$scratch/old.bodies" '
+		BEGIN { while ((getline line < old) > 0) { sub(/\t.*/, "", line); held[line]++ } }
+		held[$1] > 0 { held[$1]--; next }
+		{ text = $2; gsub(/\002/, "\n", text); gsub(/\004/, "\t", text); print text }
+	' "$scratch/now.bodies" > "$scratch/now.changed" || return 1
+	[ -s "$scratch/now.changed" ] || return 0
+	declared_in "$1" "$scratch/now.changed" > "$scratch/now.names" || return 1
+	awk -F "$tab" -v old="$scratch/old.names" '
+		BEGIN { while ((getline line < old) > 0) held[line] = 1 }
+		$1 in held && !told[$1]++
+	' "$scratch/now.names"
 }
 
 # An extended regex matching $1 literally, with each placeholder of a display name or a vitest
@@ -1665,7 +1844,14 @@ fi
 : > "$scratch/failing"
 : > "$scratch/failing.call"
 : > "$scratch/cases.failing"
-while IFS="$tab" read -r held record; do
+# What a changed test is asked for: each failing line behind the place of its run in the range, the
+# tip's behind every commit's.
+: > "$scratch/failing.since"
+place_of() {
+	[ "$1" != "$tip" ] || { printf '%s\n' "$(($(printf '%s\n' "$commits" | wc -l) + 1))"; return 0; }
+	printf '%s\n' "$commits" | awk -v commit="$1" '$1 == commit { print NR; exit }'
+}
+while IFS="$tab" read -r claims held record; do
 	[ -n "$held" ] || continue
 	in_worktree diff -M --name-status -z "$held" "$tip" > "$scratch/moves.z" || {
 		refuse new-test "git could not list the moves of $held..$tip, so the failing lines of ${record#"$dossier"/} cannot be tied to their test files (playbook, The gate dossier)"
@@ -1703,7 +1889,10 @@ while IFS="$tab" read -r held record; do
 			while ((getline line < lines) > 0) for (path in at) print at[path] tab line
 			while ((getline line < calls) > 0) for (path in at) print at[path] tab line >> called
 		}
-	' >> "$scratch/failing" || refuse new-test "the check could not read the moves of $held..$tip, so the failing lines of ${record#"$dossier"/} cannot be tied to their test files (playbook, The gate dossier)"
+	' > "$scratch/failing.read" || refuse new-test "the check could not read the moves of $held..$tip, so the failing lines of ${record#"$dossier"/} cannot be tied to their test files (playbook, The gate dossier)"
+	awk -v place="$(place_of "$held")" -v tab="$tab" '{ print place tab $0 }' "$scratch/failing.read" >> "$scratch/failing.since"
+	[ "$claims" = new ] || continue
+	cat "$scratch/failing.read" >> "$scratch/failing"
 	reader_on cucumber || continue
 	: > "$scratch/cases.held"
 	while IFS= read -r file; do
@@ -1724,7 +1913,9 @@ while IFS="$tab" read -r held record; do
 		}
 	' "$scratch/cases.held" >> "$scratch/cases.failing" \
 		|| refuse new-test "the check could not tie the failing lines of ${record#"$dossier"/} to their scenarios (playbook, The gate dossier)"
-done < "$scratch/proven"
+done <<PROVEN
+$(sed "s/^/new$tab/" "$scratch/proven"; sed "s/^/adapted$tab/" "$scratch/proven.adapted")
+PROVEN
 
 new_tests=$(printf '%s\n' "$changed" | grep -E -- "$test_path_re" | while IFS= read -r file; do
 	before=$(printf '%s\n' "$renames" | awk -F "$tab" -v new="$file" '$1 == new { print $2; exit }')
@@ -1775,6 +1966,74 @@ done <<NEW_TESTS
 $new_tests
 NEW_TESTS
 
+# A red record may claim its commit's changes to a test file as mechanical, a rename or a type that
+# changes no behaviour: a line `mechanical: <test file> <reason>` beside the run or the exemption.
+mechanical_claims() { sed -n 's/^mechanical: *//p' "$1" | tr -d '\r'; }
+
+claimed_mechanical() {
+	mechanical_claims "$1" | file="$2" awk 'index($0, ENVIRON["file"] " ") == 1 && substr($0, length(ENVIRON["file"]) + 1) ~ /[^ \t]/ { found = 1 } END { exit !found }'
+}
+
+# Every commit that changes the lines of an existing test is asked for a failing line of that test
+# from its own run or a later one.
+: > "$scratch/mechanical"
+place=0
+while read -r commit subject; do
+	[ -n "$commit" ] || continue
+	place=$((place + 1))
+	[ -f "$scratch/touched/$commit" ] || continue
+	record=$(red_record_of "$subject") || record=
+	if [ -n "$record" ]; then
+		mechanical_claims "$record" > "$scratch/claims"
+		while IFS= read -r claim; do
+			grep -E -- "$test_path_re" "$scratch/touched/$commit" | claim="$claim" awk 'index(ENVIRON["claim"], $0 " ") == 1 { found = 1 } END { exit !found }' \
+				|| refuse adapted "red/${record##*/} claims 'mechanical: $claim', which opens with no test file '$subject' changes, followed by a reason (playbook, The gate dossier)"
+		done < "$scratch/claims"
+	fi
+	in_worktree diff-tree --no-commit-id -r -M --name-status -z "$commit" > "$scratch/paired.z" \
+		&& in_worktree diff -M --name-status -z "$commit" "$tip" > "$scratch/later.z" || {
+		refuse adapted "git could not list the files '$subject' changes, so its changed tests cannot be told (playbook, The gate dossier)"
+		continue
+	}
+	tr '\000' '\n' < "$scratch/paired.z" | awk -v tab="$tab" '
+		need == 0 { status = $0; need = (status ~ /^[RC]/) ? 2 : 1; got = 0; next }
+		{ got++; if (got == 1) first = $0; if (got == need) { if (status ~ /^[MR]/) print first tab $0; need = 0 } }
+	' > "$scratch/paired"
+	while IFS="$tab" read -r old now; do
+		printf '%s\n' "$now" | grep -Eq -- "$test_path_re" || continue
+		if [ -n "$record" ] && claimed_mechanical "$record" "$now"; then
+			mechanical_files=$((mechanical_files + 1))
+			printf '%s\t%s\t%s\n' "$commit" "$old" "$now" >> "$scratch/mechanical"
+			continue
+		fi
+		changed_tests "$commit" "$old" "$now" > "$scratch/adapted" || {
+			refuse adapted "the check could not read the tests of $now that '$subject' changes (playbook, The gate dossier)"
+			continue
+		}
+		[ -s "$scratch/adapted" ] || continue
+		at_tip=$(tr '\000' '\n' < "$scratch/later.z" | now="$now" awk '
+			need == 0 { status = $0; need = (status ~ /^[RC]/) ? 2 : 1; got = 0; next }
+			{ got++; if (got == 1) first = $0; if (got == need) { if (status ~ /^R/ && first == ENVIRON["now"]) print $0; need = 0 } }
+		')
+		at_tip=${at_tip:-$now}
+		declared_tests "$tip" "$at_tip" > "$scratch/still.declared" || {
+			refuse adapted "the check could not read the tests of $at_tip at the tip, so the ones '$subject' changes cannot be told (playbook, The gate dossier)"
+			continue
+		}
+		cut -f1 "$scratch/still.declared" > "$scratch/still"
+		awk -F "$tab" -v place="$place" -v file="$at_tip" '$1 + 0 >= place + 0 && $2 == file { print substr($0, length($1) + length($2) + 3) }' \
+			"$scratch/failing.since" > "$scratch/since"
+		while IFS="$tab" read -r name shown; do
+			case "$name" in ''|'?'*) continue ;; esac
+			grep -qxF -- "$name" "$scratch/still" || continue
+			grep -Eq -- "$(failing_line_pattern "$at_tip" "$name" "$shown")" "$scratch/since" \
+				|| refuse adapted "the test '$name' of $now is changed by '$subject' and not seen red since: no failing line shows it in the red/ record of that commit or a later one, or in a mutation/ record, and no line 'mechanical: $now <reason>' in the commit's red/ record claims that its behaviour stays (handbook §4)"
+		done < "$scratch/adapted"
+	done < "$scratch/paired"
+done <<COMMITS
+$commits
+COMMITS
+
 # A scenario or example counts as new where the strand's feature files arm more cases of its steps at
 # the tip than at the base; of two cases with the same steps, the one that keeps its chain is the
 # older one.
@@ -1796,6 +2055,28 @@ if reader_on cucumber; then
 	done <<FEATURES
 $(printf '%s\n' "$changed" | grep -E -- "$test_path_re" || true)
 FEATURES
+	# A mechanical claim passes the proof of a file's armed cases on to their new wording, where each
+	# of them was proven before and the commit arms no more cases than it found.
+	{
+		awk -F "$tab" '$1 == "armed" { print $4 }' "$scratch/cases.base"
+		awk -F "$tab" '$2 == "" { print $1 }' "$scratch/cases.failing"
+	} > "$scratch/cases.proven"
+	while IFS="$tab" read -r commit old now; do
+		case "$now" in *.feature) ;; *) continue ;; esac
+		feature_cases "$commit^" "$old" > "$scratch/cases.old" && feature_cases "$commit" "$now" > "$scratch/cases.now" || {
+			refuse adapted "the check could not read the scenarios of $now that a mechanical claim names (playbook, The gate dossier)"
+			continue
+		}
+		awk -F "$tab" -v proven="$scratch/cases.proven" -v old="$scratch/cases.old" '
+			BEGIN {
+				while ((getline line < proven) > 0) ok[line] = 1
+				while ((getline line < old) > 0) { split(line, held, FS); if (held[1] == "armed") { before++; if (!(held[4] in ok)) unproven = 1 } }
+			}
+			$1 == "armed" { now[++n] = $4 }
+			END { if (!unproven && n <= before) for (k = 1; k <= n; k++) print now[k] }
+		' "$scratch/cases.now" > "$scratch/cases.passed" && cat "$scratch/cases.passed" >> "$scratch/cases.proven"
+		awk -F "$tab" -v tab="$tab" '{ print $0 tab }' "$scratch/cases.passed" >> "$scratch/cases.failing"
+	done < "$scratch/mechanical"
 	new_cases=$(awk -F "$tab" -v base="$scratch/cases.base" -v failing="$scratch/cases.failing" '
 		BEGIN {
 			while ((getline line < base) > 0) { split(line, held, FS); if (held[1] == "armed") { armed[held[4]]++; kept[held[2], held[4]]++ } }
