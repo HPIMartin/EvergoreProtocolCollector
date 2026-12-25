@@ -131,6 +131,12 @@ print_tree() {
 	fi
 }
 
+belongs_to_no_stack() {
+	printf '[verify] %s belongs to no stack; known roots: %s, src/main, src/test, a self-test\n' \
+		"$target" "$frontend" >&2
+	exit 2
+}
+
 every_tag='@wip or not @wip'
 acceptance_suite='*RunAcceptanceScenariosTest'
 frontend=frontend
@@ -154,6 +160,9 @@ case "$cmd" in
 		;;
 	focus)
 		case "$target" in
+			/*|../*|*/../*)
+				belongs_to_no_stack
+				;;
 			"$frontend"/*)
 				require npm
 				hold_build_lock
@@ -177,9 +186,7 @@ case "$cmd" in
 				run sh "$target"
 				;;
 			*)
-				printf '[verify] %s belongs to no stack; known roots: %s, src/main, src/test, a self-test\n' \
-					"$target" "$frontend" >&2
-				exit 2
+				belongs_to_no_stack
 				;;
 		esac
 		;;

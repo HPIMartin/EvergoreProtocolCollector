@@ -8190,6 +8190,16 @@ else
 		check "a focused run of a self-test prints its tree, runs the suite and fails where the suite fails" "$r"
 	fi
 
+	if new_focused_strand verify_outside; then
+		write_file "$work/verify_outside-other/self-test" 'printf "ran\n"'
+		r=0
+		for outside in "$work/verify_outside-other/self-test" ../verify_outside-other/self-test tools/../../verify_outside-other/self-test; do
+			focused "$outside"
+			[ "$focus_status" -eq 2 ] && ! printed ran && ! printed '^\[verify\] tree: ' || r=1
+		done
+		check "a focused run of a self-test outside the worktree, whose tree it would not name, is a usage error" "$r"
+	fi
+
 	if new_focused_strand verify_other_path; then
 		write_file tools/other 'printf "ran\n"'
 		focused tools/other
