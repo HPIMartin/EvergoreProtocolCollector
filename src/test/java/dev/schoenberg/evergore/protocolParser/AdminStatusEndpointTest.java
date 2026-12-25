@@ -58,13 +58,14 @@ class AdminStatusEndpointTest {
 
 	private @Inject EmbeddedServer server;
 	private @Inject BootSignalRecorder signals;
-	private @Inject LastRunStatus lastRunStatus;
+	private LastRunStatus lastRunStatus;
 
 	@BeforeEach
 	void setup() {
 		Unirest.config().verifySsl(false);
 		Unirest.config().defaultBaseUrl("http://localhost:" + server.getPort());
 		signals.awaitCollection();
+		lastRunStatus = server.getApplicationContext().getBean(LastRunStatus.class);
 	}
 
 	@Test
