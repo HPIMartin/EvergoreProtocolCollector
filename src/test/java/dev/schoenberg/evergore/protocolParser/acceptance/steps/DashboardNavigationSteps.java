@@ -104,7 +104,6 @@ public class DashboardNavigationSteps {
 
 	@Then("the page's frame offers exactly these links, in this order:")
 	public void thePagesFrameOffersExactlyTheseLinksInThisOrder(DataTable expected) {
-		browser.awaitTheAccountShown();
 		boolean namesTheTargets = expected.row(0).contains(LEADS_TO);
 		List<List<String>> shown = navigation()
 				.frame()
@@ -148,7 +147,6 @@ public class DashboardNavigationSteps {
 
 	@Then("no link on the page leads to the admin page")
 	public void noLinkOnThePageLeadsToTheAdminPage() {
-		browser.awaitTheAccountShown();
 		Navigation navigation = navigation();
 		assertThat(navigation.allHrefs()).noneMatch(href -> pathOnly(href).equals(ADMIN_PAGE));
 	}

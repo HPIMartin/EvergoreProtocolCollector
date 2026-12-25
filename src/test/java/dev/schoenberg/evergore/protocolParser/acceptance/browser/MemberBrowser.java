@@ -279,6 +279,7 @@ public final class MemberBrowser {
 	}
 
 	public Navigation navigation() {
+		awaitTheAccountShown();
 		return read("read-navigation.js", Navigation.class);
 	}
 

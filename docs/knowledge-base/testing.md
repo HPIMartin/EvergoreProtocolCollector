@@ -474,6 +474,9 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
   text as JSON.
   - `read-navigation.js` returns the page frame's links with their `href` and current mark.
   - `read-navigation.js` also returns every `href` on the page.
+    - The read first waits for the account area or the login page, as the notice's does (below).
+    - Why: the notice's link and the frame's links „Schwellen“ and „Admin“ render only with the
+      account.
   - A note's text is read the way a reader of the `role=note` gets it (none inside `aria-hidden`).
   - A mark or a note a step names is also read the way the member sees it (`ShownNotes`,
     `find-note.js`): focused, then the text WebDriver reports as displayed, so a note the
