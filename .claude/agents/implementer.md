@@ -168,8 +168,11 @@ multi-agent-playbook.md, "The gate dossier", says:
     file header, is refused: a mutation belongs under `mutation/`;
   - the test file stays as its `blob:` line names it until the commit: the refactor of step 3
     leaves it alone, and a test tidy-up is a commit of its own with an `exempt:` record;
-- each recorded mutation is a `mutation/` record: the mutation's diff, its `tree:` and `blob:`
-  lines (the test file at the tip, held by that tree), the failing run and the revert;
+- each recorded mutation is a `mutation/` record: the mutation's diff with its file header and
+  context lines, its `tree:` and `blob:` lines (the test file at the tip, held by that tree), the
+  failing run and the revert;
+  - one record holds one mutation, over the tree its run read;
+  - a fold that changes the mutated lines runs the mutation again;
   - a new test over behavior older than the strand adds an `older: <reason>` line;
 - before you hand back a phase or a fold,
   `<abs worktree>/gate/dossier-check --phase <abs worktree>` passes, and its `PHASE PASS` line goes

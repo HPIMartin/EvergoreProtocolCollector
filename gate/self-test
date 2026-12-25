@@ -3149,15 +3149,35 @@ mutation_record() {
 		"blob: $(git rev-parse HEAD:src/test/FeatureTest.java) src/test/FeatureTest.java" "$@"
 }
 
+# A mutation of a file at the tip, the worktree left alone: its tree goes to mutant_tree, its diff to
+# a file.
+mutate() {
+	mutant_blob=$(git show "HEAD:$1" | sed "$2" | git hash-object -w --stdin)
+	GIT_INDEX_FILE="$work/mutant.index" git read-tree HEAD
+	GIT_INDEX_FILE="$work/mutant.index" git update-index --add --cacheinfo "100644,$mutant_blob,$1"
+	mutant_tree=$(GIT_INDEX_FILE="$work/mutant.index" git write-tree)
+	git diff HEAD "$mutant_tree" > "$work/mutant.diff"
+}
+
+# A mutation record of the last mutation, by the test file it runs.
+mutant_record() {
+	recorded_name=$1
+	recorded_file=$2
+	shift 2
+	write_file "gate.local.d/mutation/$recorded_name.txt" "tree: $mutant_tree" \
+		"blob: $(git rev-parse "HEAD:$recorded_file") $recorded_file" "$(cat "$work/mutant.diff")" "$@"
+}
+
 if new_strand d_mutation_no_diff; then
 	mutation_record 'FeatureTest > featureWorks() FAILED'
-	if refuses_for mutation; then r=0; else r=1; fi
+	if refuses_for mutation && printed "lacks the mutation's diff or its failing run"; then r=0; else r=1; fi
 	check "a recorded mutation without its diff is refused" "$r"
 fi
 
 if new_strand d_mutation_no_run; then
-	mutation_record '@@ -1 +1 @@' '-	return edge;' '+	return 0;' 'FeatureTest > featureWorks() PASSED'
-	if refuses_for mutation; then r=0; else r=1; fi
+	mutate src/main/Feature.java 's/^class Feature/class Broken/'
+	mutant_record edge src/test/FeatureTest.java 'FeatureTest > featureWorks() PASSED'
+	if refuses_for mutation && printed "lacks the mutation's diff or its failing run"; then r=0; else r=1; fi
 	check "a recorded mutation without its failing run is refused" "$r"
 fi
 
@@ -3191,9 +3211,78 @@ if new_strand p_mutation_blob; then
 fi
 
 if new_strand p_mutation_ok; then
-	mutation_record '@@ -1 +1 @@' '-	return edge;' '+	return 0;' 'FeatureTest > featureWorks() FAILED'
+	mutate src/main/Feature.java 's/^class Feature/class Broken/'
+	mutant_record edge src/test/FeatureTest.java 'FeatureTest > featureWorks() FAILED'
 	if accepts; then r=0; else r=1; fi
 	check "a recorded mutation naming the tree it ran on and the test file at the tip passes" "$r"
+	step crlf_file gate.local.d/mutation/edge.txt
+	if accepts; then r=0; else r=1; fi
+	check "a recorded mutation with Windows line endings is held to its tree like any other" "$r"
+fi
+
+if new_strand mu_header; then
+	mutation_record '@@ -1 +1 @@' '-	return edge;' '+	return 0;' 'FeatureTest > featureWorks() FAILED'
+	if refuses_for mutation && printed 'mutation/edge.txt shows no diff with its file header'; then r=0; else r=1; fi
+	check "a recorded mutation whose diff names no file is refused" "$r"
+fi
+
+if new_strand mu_tree; then
+	mutate src/main/Feature.java 's/^class Feature/class Broken/'
+	mutant_tree=$(git rev-parse 'HEAD^{tree}')
+	mutant_record edge src/test/FeatureTest.java 'FeatureTest > featureWorks() FAILED'
+	if refuses_for mutation && printed "mutation/edge.txt names the tree $mutant_tree, which does not hold its diff"; then r=0; else r=1; fi
+	check "a recorded mutation whose tree does not hold the mutation is refused" "$r"
+fi
+
+if new_strand mu_two; then
+	mutate src/main/Seed.java 's/^class Seed/class Broken/'
+	second_diff=$(cat "$work/mutant.diff")
+	mutate src/main/Feature.java 's/^class Feature/class Broken/'
+	mutant_record edge src/test/FeatureTest.java 'FeatureTest > featureWorks() FAILED' '' "$second_diff" 'FeatureTest > featureWorks() FAILED'
+	if refuses_for mutation && printed 'which does not hold its diff'; then r=0; else r=1; fi
+	check "a record of two mutations over one tree line, which holds the first alone, is refused" "$r"
+fi
+
+if new_strand mu_stale; then
+	mutate src/main/Feature.java 's/^class Feature/class Broken/'
+	mutant_record edge src/test/FeatureTest.java 'FeatureTest > featureWorks() FAILED'
+	write_file src/main/Feature.java 'final class Feature {' '}'
+	commit_all 'Close the feature'
+	complete_dossier
+	if refuses_for mutation && printed "mutation/edge.txt mutates lines the tip $(tip) does not hold"; then r=0; else r=1; fi
+	check "a recorded mutation of lines a later commit changed is refused" "$r"
+fi
+
+if new_strand mu_moved; then
+	mutate src/main/Feature.java 's/^class Feature/class Broken/'
+	mutant_record edge src/test/FeatureTest.java 'FeatureTest > featureWorks() FAILED'
+	write_file src/main/Feature.java 'package main;' '' 'import java.util.List;' '' 'class Feature {' '}'
+	write_file src/main/Third.java 'class Third {' '}'
+	commit_all 'Move the feature down'
+	complete_dossier
+	if accepts; then r=0; else r=1; fi
+	check "a recorded mutation passes where the lines it mutates only moved and other files changed" "$r"
+fi
+
+if new_strand mu_removed; then
+	step git rm -q --cached src/main/Seed.java
+	mutant_tree=$(git write-tree)
+	git diff HEAD "$mutant_tree" > "$work/mutant.diff"
+	step git add src/main/Seed.java
+	mutant_record edge src/test/FeatureTest.java 'FeatureTest > featureWorks() FAILED'
+	if accepts; then r=0; else r=1; fi
+	check "a recorded mutation that takes a file out passes" "$r"
+fi
+
+if new_strand mu_commit; then
+	mutate src/main/Feature.java 's/^class Feature/class Broken/'
+	mutant_record edge src/test/FeatureTest.java 'FeatureTest > featureWorks() FAILED'
+	printf '%s\n' 'commit: Add the feature' >> gate.local.d/mutation/edge.txt
+	if accepts; then r=0; else r=1; fi
+	check "a recorded mutation that names a commit of the range passes" "$r"
+	printf '%s\n' 'commit: Fix the feature' >> gate.local.d/mutation/edge.txt
+	if refuses_for mutation && printed "mutation/edge.txt names 'commit: Fix the feature', which is no commit of"; then r=0; else r=1; fi
+	check "a recorded mutation that names a commit a fold took out of the range is refused" "$r"
 fi
 
 if new_strand p_empty_tree; then
@@ -3969,9 +4058,8 @@ pt_seen in_string 'tests/test_sides.py::test_sides_match FAILED' "a def test lin
 	"$(pt_module)" 'SOURCE = """' 'def test_quoted():' '    pass' '"""'
 
 mutation_of_feature() {
-	write_file gate.local.d/mutation/edge.txt "tree: $(git rev-parse 'HEAD^{tree}')" \
-		"blob: $(git rev-parse HEAD:src/test/EdgeTest.java) src/test/EdgeTest.java" "$@" \
-		'@@ -1 +1 @@' '-	return edge;' '+	return 0;' 'EdgeTest > edgeHolds() FAILED'
+	mutate src/main/Feature.java 's/^class Feature/class Broken/'
+	mutant_record edge src/test/EdgeTest.java "$@" 'EdgeTest > edgeHolds() FAILED'
 }
 
 if new_strand o_mutation_only; then
@@ -8317,8 +8405,8 @@ if feature_strand gh_mutation; then
 	shown_rows '        | one  |' '        | two  |'
 	commit_all 'Show the rows'
 	red_record rows 'Show the rows' "$shown_feature" "$(example_red 1.1)"
-	write_file gate.local.d/mutation/two.txt "tree: $(git rev-parse 'HEAD^{tree}')" "blob: $(git rev-parse "HEAD:$shown_feature") $shown_feature" \
-		'older: the page shows two rows since before the strand' '@@ -1 +1 @@' '-	return rows;' '+	return one;' "$(example_red 1.2)"
+	mutate src/main/Feature.java 's/^class Feature/class Broken/'
+	mutant_record two "$shown_feature" 'older: the page shows two rows since before the strand' "$(example_red 1.2)"
 	if phase_passes; then r=0; else r=1; fi
 	check "a new example seen red through a recorded mutation that claims older behaviour passes" "$r"
 fi
@@ -8500,8 +8588,8 @@ fi
 
 if adapt_strand ad_mutation src/test/SeedTest.java "$(two_java_tests a b)"; then
 	adapt 'exempt: red through the recorded mutation' "$(two_java_tests a c)"
-	write_file gate.local.d/mutation/one.txt "tree: $(git rev-parse 'HEAD^{tree}')" "blob: $(git rev-parse "HEAD:$adapted_file") $adapted_file" \
-		'@@ -1 +1 @@' '-	return one;' '+	return none;' 'SeedTest > readsOne() FAILED'
+	mutate src/main/Feature.java 's/^class Feature/class Broken/'
+	mutant_record one "$adapted_file" 'SeedTest > readsOne() FAILED'
 	if phase_passes; then r=0; else r=1; fi
 	check "a changed test seen red through a recorded mutation passes without a claim of older behaviour" "$r"
 fi
@@ -8892,6 +8980,14 @@ for unread in "^:that 'Adapt the test' changes" ':at the tip'; do
 		check "a failed reading of the test names is a refusal, not a file without changed tests: ${unread#*:}" "$r"
 	fi
 done
+
+if new_strand mu_unread; then
+	mutate src/main/Feature.java 's/^class Feature/class Broken/'
+	mutant_record edge src/test/FeatureTest.java 'FeatureTest > featureWorks() FAILED'
+	awk_failing_on headed
+	if shim_refuses_for mutation && printed 'mutation/edge.txt cannot be read'; then r=0; else r=1; fi
+	check "a failed reading of a recorded mutation is a refusal, not an end without a verdict" "$r"
+fi
 
 if cucumber_adapt_strand ad_unread_feature; then
 	adapt 'exempt: another wording' "$(sorted_page 'the ledger')"

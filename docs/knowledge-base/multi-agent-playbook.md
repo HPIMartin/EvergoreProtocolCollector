@@ -744,6 +744,18 @@ authentication surface ("Cadence").
 - **`mutation/`:** one record per test that cannot start red: the mutation's diff, its `tree:` and
   `blob:` lines (the test file at the tip, held by that tree), the failing run and the revert; a
   line `older: <reason>` claims a new test over behavior older than the strand.
+  - The check holds the diff to the run and to the tip (`mutation`):
+    - the diff carries its file header, `--- a/<file>` and `+++ b/<file>`;
+    - the tree of the `tree:` line holds the diff, so a record holds one mutation, and a second one
+      over another tree is a record of its own;
+    - the tip holds the lines the diff mutates, so a fold that changes them asks for a new run;
+      - lines that only moved pass where the diff carries context lines, as `git diff` writes it; a
+        `-U0` diff holds only at its own line numbers;
+    - each `commit:` line of the record names a commit of the range, so a fold that takes a commit
+      out re-keys the records that name it.
+  - A named limit: the check does not hold the rest of that tree to the tip, so a change elsewhere
+    in the code since the run stays unseen.
+    - Why: a rebase or a fold of another file would otherwise ask for every mutation again.
 - **New tests:** each test the strand adds (one a file declares more often at the tip than at the
   base, a renamed file read under its old path) shows on a failing line, as its runner prints it,
   in a record whose `tree:` and `blob:` lines the check has proven.

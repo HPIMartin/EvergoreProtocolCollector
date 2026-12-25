@@ -1069,6 +1069,53 @@ for record in "$dossier"/red/*; do
 	fi
 done
 
+# The diffs a mutation record shows, each from its file header on, a hunk as long as its @@ line
+# counts, so the prose and the run beside them stay out.
+mutation_diff() {
+	tr -d '\r' < "$1" | awk '
+		function span(field,    parts) { return (split(field, parts, ",") > 1) ? parts[2] + 0 : 1 }
+		before > 0 || after > 0 {
+			sign = substr($0, 1, 1)
+			if (sign == "-") before--
+			else if (sign == "+") after--
+			else if (sign != "\\") { before--; after-- }
+			print; next
+		}
+		/^--- / { old = $0; next }
+		/^[+][+][+] / && old != "" { print old; print; old = ""; headed = 1; next }
+		/^@@ -[0-9,]+ [+][0-9,]+ @@/ && headed { before = span($2); after = span($3); print; next }
+		/^\\/ && headed { print; next }
+		{ old = ""; headed = 0 }
+	'
+}
+
+# Whether the diff applies to a tree, taken back where a second argument says -R, in an index of
+# the check's own.
+diff_fits() (
+	GIT_INDEX_FILE="$scratch/mutation.index"
+	export GIT_INDEX_FILE
+	in_worktree read-tree "$1" && in_worktree apply --cached --check --unidiff-zero ${2:+"$2"} "$scratch/mutation.diff"
+) > /dev/null 2>&1
+
+# What ties a mutation record to its run and to the tip: the tree its run read holds the mutation,
+# the tip still holds the lines it mutates, and a commit it names stands in the range.
+mutation_fault() {
+	mutation_diff "$1" > "$scratch/mutation.diff" || { printf 'cannot be read'; return 0; }
+	[ -s "$scratch/mutation.diff" ] || { printf "shows no diff with its file header ('--- a/<file>', '+++ b/<file>'), so its mutation cannot be held to a tree"; return 0; }
+	read_tree=$(sed -n 's/^tree: //p' "$1" | tr -d '\r' | head -n 1)
+	diff_fits "$read_tree" -R || {
+		printf 'names the tree %s, which does not hold its diff, so its run did not read that mutation: one record holds one mutation and the tree its run read' "$read_tree"
+		return 0
+	}
+	diff_fits "$tip" || {
+		printf 'mutates lines the tip %s does not hold, so its run says nothing about the code at the tip: run the mutation again there' "$tip"
+		return 0
+	}
+	tr -d '\r' < "$1" | grep '^commit: ' > "$scratch/mutation.commits" || return 0
+	gone=$(grep -vxF -f "$scratch/subjects" "$scratch/mutation.commits" | head -n 1)
+	[ -z "$gone" ] || printf "names '%s', which is no commit of %s..%s: a fold that takes a commit out re-keys its records" "$gone" "$base" "$tip"
+}
+
 for record in "$dossier"/mutation/*; do
 	[ -f "$record" ] || continue
 	grep -Eq '^(@@ |diff )' "$record" && grep -Eq -- "$failure_marker" "$record" \
@@ -1076,6 +1123,11 @@ for record in "$dossier"/mutation/*; do
 	missing=$(provenance_of "$record" "$tip")
 	if [ -n "$missing" ]; then
 		refuse provenance "mutation/${record##*/} has $missing, written before the run (playbook, The gate dossier)"
+		continue
+	fi
+	fault=$(mutation_fault "$record")
+	if [ -n "$fault" ]; then
+		refuse mutation "mutation/${record##*/} $fault (playbook, The gate dossier)"
 	elif grep -Eq '^older:[[:space:]]*[^[:space:]]' "$record"; then
 		printf '%s\t%s\n' "$tip" "$record" >> "$scratch/proven"
 	else
