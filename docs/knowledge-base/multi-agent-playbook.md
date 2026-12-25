@@ -747,7 +747,7 @@ authentication surface ("Cadence").
   - Its failing lines count only for the test files its `blob:` lines name, each followed through a
     later move to its path at the tip.
   - The readers on are the block's `test_readers`: JUnit under Gradle, vitest, the `sh` self-tests,
-    and unittest or pytest.
+    `cucumber` for feature files run by cucumber-jvm under Gradle, and unittest or pytest.
     - The JUnit reader takes a test annotation that opens a line or stands behind other
       annotations on that line (`@Tag("fast") @Test`).
     - A self-test's failing line is `FAIL <name>`, and it may end in one bracket that names the
@@ -778,6 +778,26 @@ authentication surface ("Cadence").
   - The check proves that such a line exists and fails through no error of the call, not that the
     assertion fails for the right reason.
     - That judgement stays the reviewer's (handbook §4).
+  - **A scenario, or a row of its examples tables, is a case of its own** (reader `cucumber`), new
+    where the strand's feature files arm more cases of its steps at the tip than at the base:
+    - so arming a case by its `@wip` tag, adding a row and changing a row or a step each ask for a
+      failing line;
+    - a case tagged `@wip` at the tip asks for none;
+    - its steps stand as the row fills them, so a new title, a new description, a move to another
+      feature, a new row before it and an outline made of a scenario with the same steps leave the
+      case as it was;
+    - its failing line is the runner's `<feature> > <rule> > <scenario> > <examples> > Example
+      #<table>.<row> FAILED`, read against the feature file as the run read it;
+    - an undefined or a pending step is an error of the call, so it shows no case red;
+    - a feature the reader cannot read is refused as `new-test`.
+    - The red run of an armed case reads the feature file as the commit arms it, over the production
+      code from before the behavior.
+      - Where an earlier commit of the strand built that behavior, the case takes a `mutation/`
+        record whose `older:` line names that commit.
+    - A named limit: the runner's line names the example, not the step, so a case with two `Then`
+      steps passes on a run that shows one of them red.
+      - Each `Then` step stays the reviewer's to check (handbook §4).
+    - A named limit: a changed `Background` asks for no red run of the cases below it.
   - A named limit: a test a reader does not see adds no new test either, so no red run is asked of
     it.
     - The `sh` reader knows a helper from its definition in the same file on.

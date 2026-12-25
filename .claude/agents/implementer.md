@@ -160,6 +160,8 @@ multi-agent-playbook.md, "The gate dossier", says:
   - then the failing run;
   - or an `exempt: <reason>` line in place of the tree, blob and run lines, for a test refactoring, whose failing
     lines count for no test;
+  - a new scenario or example, and one a commit arms, needs its own failing line; one that is green
+    in the red run gets a `mutation/` record;
   - a record that shows a diff of its commit's own production code, or a diff hunk without its
     file header, is refused: a mutation belongs under `mutation/`;
   - the test file stays as its `blob:` line names it until the commit: the refactor of step 3

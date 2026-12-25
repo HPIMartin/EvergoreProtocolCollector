@@ -100,7 +100,11 @@ path outside `*.md` has changed since its tip.
   - A change that does not do what it claims is a finding of the severe class too (handbook §9).
   <!-- MODULE gate -->
   - With the gate module the red evidence is the dossier's `red/` and `mutation/` records, and
-    `gate/dossier-check` counts the new tests; you judge each `exempt:` and `older:` reason.
+    `gate/dossier-check` counts the new tests, scenarios and examples; you judge each `exempt:` and
+    `older:` reason.
+  - What it cannot see stays yours ("The gate dossier", its named limits):
+    - each `Then` step of a case;
+    - whether a test failed for the right reason.
   <!-- /MODULE gate -->
 - **Whitespace/format separate** from logic? LF endings?
 - Commit messages: single line, present-tense verb first, no body, no `Co-Authored-By`/footer?

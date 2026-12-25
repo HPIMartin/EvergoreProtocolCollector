@@ -7,8 +7,9 @@ set -eu
 # > The `needs_` and `reads_` values are the playbook's read-path table: a diff path matching
 # > `needs_<lens>` calls for that lens, and a lens report of an earlier tip stands while no path
 # > matching `reads_<lens>` changed since; an empty value calls for no lens and reads no path.
-# > `test_readers` names the readers on: `junit`, `vitest`, `sh`, and one of `unittest` and
-# > `pytest`. An empty `walk_success_re` or `docs_guard_test`, or `bdd_leg='off'`, switches that
+# > `test_readers` names the readers on: `junit`, `vitest`, `sh`, `cucumber` (feature files run by
+# > cucumber-jvm under Gradle), and one of `unittest` and `pytest`.
+# > An empty `walk_success_re` or `docs_guard_test`, or `bdd_leg='off'`, switches that
 # > leg off, and the PASS line names every leg that is off. `walk_count_re` matches from the start of
 # > a line, its first group the count. `docs_guard_ran_re` may read an UP-TO-DATE run as one only
 # > where the build declares the docs the test reads as that task's inputs. `backlog_row` is the
@@ -23,10 +24,10 @@ set -eu
 # > unexpected argument); an empty value switches that reading off.
 base_ref='refs/remotes/origin/main'
 features_dir='src/test/resources/features'
-test_readers='junit vitest sh unittest'
+test_readers='junit vitest sh unittest cucumber'
 test_path_re='(^|/)src/test/|(^|/)tests?/|\.(test|spec)\.[cm]?[jt]sx?$|(^|/)self-test$|^release/test_[^/]*\.py$'
 failure_marker='FAILED|FAIL |×|✗|AssertionError|AssertionFailedError|^(FAIL|ERROR): [^ (]+ \([^ ().]+(\.[^ ().]+)+\)'
-call_error_re='TypeError|ReferenceError|SyntaxError|NameError|AttributeError|ImportError|ModuleNotFoundError|NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError|ClassNotFoundException|AbstractMethodError|IllegalAccessError'
+call_error_re='TypeError|ReferenceError|SyntaxError|NameError|AttributeError|ImportError|ModuleNotFoundError|NoSuchMethodError|NoSuchFieldError|NoClassDefFoundError|ClassNotFoundException|AbstractMethodError|IllegalAccessError|UndefinedStepException|PendingException'
 frontend_root='frontend'
 needs_domain='^src/'
 needs_frontend='^frontend/'
@@ -69,7 +70,7 @@ export LC_ALL
 python_readers=0
 for reader in $test_readers; do
 	case "$reader" in
-		junit|vitest|sh) ;;
+		junit|vitest|sh|cucumber) ;;
 		unittest|pytest) python_readers=$((python_readers + 1)) ;;
 		*)
 			printf 'dossier-check: the ADAPT block names the test reader %s, which the check does not know\n' "$reader" >&2
@@ -91,6 +92,23 @@ code_tree_key() {
 	printf '%s\n' "$code" | git -C "$1" hash-object --stdin
 }
 
+gherkin_kinds='
+	function kind_of(line) {
+		if (language == "de") {
+			if (line ~ /^(Funktionalit\303\244t|Funktion):/) return "feature"
+			if (line ~ /^(Regel|Rule):/) return "rule"
+			if (line ~ /^(Szenario|Beispiel|Szenariogrundriss|Szenarien):/) return "scenario"
+			if (line ~ /^Beispiele:/) return "examples"
+			return ""
+		}
+		if (line ~ /^(Feature|Ability|Business Need):/) return "feature"
+		if (line ~ /^Rule:/) return "rule"
+		if (line ~ /^(Scenario|Scenario Outline|Scenario Template|Example):/) return "scenario"
+		if (line ~ /^(Examples|Scenarios):/) return "examples"
+		return ""
+	}
+'
+
 # One line per scenario tagged @wip at a commit, on itself, its feature, its rule or one of its
 # Examples: the feature's name, a tab, the scenario's name. A file git cannot show or awk cannot
 # read is named instead, as `?unread-feature@<path>`, and so is one written in a language the
@@ -110,23 +128,10 @@ wip_scenarios() {
 			printf '?unread-feature@%s\n' "$feature"
 			continue
 		}
-		printf '%s\n' "$content" | feature="$feature" awk '
+		printf '%s\n' "$content" | feature="$feature" awk "$gherkin_kinds"'
 			function flush() { if (name != "" && wip) print feature_name "\t" name; name = "" }
 			function tagged() { return tags ~ /@wip([^A-Za-z0-9_-]|$)/ }
-			function kind_of(line) {
-				if (language == "de") {
-					if (line ~ /^(Funktionalit\303\244t|Funktion):/) return "feature"
-					if (line ~ /^(Regel|Rule):/) return "rule"
-					if (line ~ /^(Szenario|Beispiel|Szenariogrundriss|Szenarien):/) return "scenario"
-					if (line ~ /^Beispiele:/) return "examples"
-					return ""
-				}
-				if (line ~ /^(Feature|Ability|Business Need):/) return "feature"
-				if (line ~ /^Rule:/) return "rule"
-				if (line ~ /^(Scenario|Scenario Outline|Scenario Template|Example):/) return "scenario"
-				if (line ~ /^(Examples|Scenarios):/) return "examples"
-				return ""
-			}
+
 			BEGIN { language = "en" }
 			NR == 1 { sub(/^\357\273\277/, "") }
 			{ sub(/^[ \t]+/, ""); sub(/\r$/, "") }
@@ -1480,6 +1485,96 @@ declared_pytest() {
 	' "$1"
 }
 
+# One line per scenario, or per row of its examples tables, of a feature file at a commit: `armed` or
+# `wip`, the chain its runner prints below the suite, that chain without the example, and its steps,
+# each parted by a tab. The steps stand as the row fills them, without their keywords and with the
+# blanks of a table evened out, so a case keeps its steps through a new title, a new description, a
+# move and a new number, and a changed row or step changes them. A background belongs to no case. A
+# file the reader cannot read is named as the @wip reader names it.
+feature_cases() {
+	in_worktree cat-file -e "$1:$2" 2>/dev/null || return 0
+	in_worktree show "$1:$2" > "$scratch/feature" || return 1
+	feature="$2" awk "$gherkin_kinds"'
+		function tagged() { return tags ~ /@wip([^A-Za-z0-9_-]|$)/ }
+		function titled(line,    keyword) {
+			keyword = line; sub(/:.*/, "", keyword); sub(/^[^:]*:[ \t]*/, "", line)
+			return line == "" ? keyword : line
+		}
+		function even(text) { gsub(/[ \t]+/, " ", text); sub(/^ /, "", text); sub(/ $/, "", text); return text }
+		function cells_of(line, cells,    n, k) {
+			gsub(/\\[|]/, "\003", line); sub(/^[|]/, "", line); sub(/[|][ \t]*$/, "", line)
+			n = split(line, cells, "|")
+			for (k = 1; k <= n; k++) { cells[k] = even(cells[k]); gsub(/\003/, "|", cells[k]) }
+			return n
+		}
+		function filled(text, name, value,    at, out) {
+			out = ""
+			while ((at = index(text, "<" name ">")) > 0) {
+				out = out substr(text, 1, at - 1) value
+				text = substr(text, at + length(name) + 2)
+			}
+			return out text
+		}
+		function told(is_wip, example, text) { print (is_wip ? "wip" : "armed") "\t" chain example "\t" chain "\t" text }
+		function flush() { if (inside && !outlined) told(wip, "", steps); inside = 0; outlined = 0; steps = "" }
+		BEGIN { language = "en" }
+		NR == 1 { sub(/^\357\273\277/, "") }
+		{ sub(/^[ \t]+/, ""); sub(/[ \t\r]+$/, "") }
+		!opened && /^#[ \t]*language[ \t]*:[ \t]*[A-Za-z_-]+$/ {
+			language = $0; sub(/^#[ \t]*language[ \t]*:[ \t]*/, "", language)
+			opened = 1
+			if (language != "en" && language != "de") { print "?unread-language@" language "@" ENVIRON["feature"]; unknown = 1; exit }
+			next
+		}
+		in_docstring {
+			if (index($0, delimiter) == 1) in_docstring = 0
+			else if (inside) steps = steps "\037" even($0)
+			next
+		}
+		/^("""|```)/ { delimiter = substr($0, 1, 3); in_docstring = 1; next }
+		/^#/ || $0 == "" { next }
+		/^@/ { tags = tags " " $0; opened = 1; next }
+		{ opened = 1; kind = kind_of($0) }
+		kind == "feature" { flush(); featured = 1; feature_name = titled($0); rule_name = ""; feature_wip = tagged(); rule_wip = 0; tags = ""; next }
+		kind == "rule" { flush(); rule_name = titled($0) " > "; rule_wip = tagged(); tags = ""; next }
+		kind == "scenario" {
+			flush(); inside = 1; tables = 0; in_examples = 0
+			chain = feature_name " > " rule_name titled($0)
+			wip = feature_wip || rule_wip || tagged(); tags = ""; next
+		}
+		kind == "examples" {
+			outlined = 1; in_examples = 1; tables++; row = -1
+			table_name = titled($0); table_wip = tagged(); tags = ""; next
+		}
+		{ tags = "" }
+		!inside { next }
+		/^[|]/ && in_examples {
+			if (++row == 0) { columns = cells_of($0, header); next }
+			cells_of($0, values); text = steps
+			for (column = 1; column <= columns; column++) text = filled(text, header[column], values[column])
+			told(wip || table_wip, " > " table_name " > Example #" tables "." row, even(text))
+			next
+		}
+		/^[|]/ {
+			steps = steps "\037"
+			columns = cells_of($0, values)
+			for (column = 1; column <= columns; column++) steps = steps "|" values[column]
+			next
+		}
+		language == "en" && /^(Given|When|Then|And|But|[*]) / || language == "de" && /^(Angenommen|Gegeben sei|Gegeben seien|Wenn|Dann|Und|Aber|[*]) / {
+			if (language == "en") sub(/^(Given|When|Then|And|But|[*]) /, "")
+			else sub(/^(Angenommen|Gegeben sei|Gegeben seien|Wenn|Dann|Und|Aber|[*]) /, "")
+			steps = steps "\037" even($0)
+		}
+		END {
+			if (unknown) exit
+			if (in_docstring) { print "?unread-docstring@" ENVIRON["feature"]; exit }
+			if (!featured) { print "?unread-nofeature@" ENVIRON["feature"]; exit }
+			flush()
+		}
+	' "$scratch/feature"
+}
+
 # One line per test a test file declares at a commit: its name, a tab, and how a failing line shows
 # it. A file whose reader test_readers leaves out declares none; a failed read is a refusal.
 declared_tests() {
@@ -1565,8 +1660,11 @@ fi
 # A failing line whose failure is an error of the call shows no assertion that can fail, so it goes
 # to a list of its own, each line the path, the error and the failing line: its failure is the text
 # after ' - ' on the line, or a line below it, that call_error_re matches.
+# The scenarios and examples of a feature file its blob lines name go to a list of their own, by
+# their steps at the revision the run read, since a later row renumbers an example.
 : > "$scratch/failing"
 : > "$scratch/failing.call"
+: > "$scratch/cases.failing"
 while IFS="$tab" read -r held record; do
 	[ -n "$held" ] || continue
 	in_worktree diff -M --name-status -z "$held" "$tip" > "$scratch/moves.z" || {
@@ -1606,6 +1704,26 @@ while IFS="$tab" read -r held record; do
 			while ((getline line < calls) > 0) for (path in at) print at[path] tab line >> called
 		}
 	' >> "$scratch/failing" || refuse new-test "the check could not read the moves of $held..$tip, so the failing lines of ${record#"$dossier"/} cannot be tied to their test files (playbook, The gate dossier)"
+	reader_on cucumber || continue
+	: > "$scratch/cases.held"
+	while IFS= read -r file; do
+		case "$file" in *.feature) ;; *) continue ;; esac
+		feature_cases "$held" "$file" >> "$scratch/cases.held" \
+			|| refuse new-test "the check could not read the scenarios of $file at $held, so the failing lines of ${record#"$dossier"/} cannot be tied to them (playbook, The gate dossier)"
+	done < "$scratch/named"
+	awk -F "$tab" -v lines="$scratch/lines" -v calls="$scratch/calls" '
+		BEGIN {
+			while ((getline line < lines) > 0) if (sub(/ FAILED$/, "", line)) failed[++n] = line
+			while ((getline line < calls) > 0) if (sub(/ FAILED$/, "", line)) { at = index(line, FS); failed[++n] = substr(line, at + 1); why[n] = substr(line, 1, at - 1) }
+		}
+		$4 != "" {
+			for (k = 1; k <= n; k++) {
+				at = length(failed[k]) - length($2)
+				if (failed[k] == $2 || (at > 2 && substr(failed[k], at + 1) == $2 && substr(failed[k], at - 2, 3) == " > ")) print $4 FS why[k]
+			}
+		}
+	' "$scratch/cases.held" >> "$scratch/cases.failing" \
+		|| refuse new-test "the check could not tie the failing lines of ${record#"$dossier"/} to their scenarios (playbook, The gate dossier)"
 done < "$scratch/proven"
 
 new_tests=$(printf '%s\n' "$changed" | grep -E -- "$test_path_re" | while IFS= read -r file; do
@@ -1656,6 +1774,54 @@ while IFS="$tab" read -r file name shown; do
 done <<NEW_TESTS
 $new_tests
 NEW_TESTS
+
+# A scenario or example counts as new where the strand's feature files arm more cases of its steps at
+# the tip than at the base; of two cases with the same steps, the one that keeps its chain is the
+# older one.
+if reader_on cucumber; then
+	: > "$scratch/cases.base"
+	: > "$scratch/cases.tip"
+	while IFS= read -r file; do
+		case "$file" in *.feature) ;; *) continue ;; esac
+		feature_cases "$base" "$file" >> "$scratch/cases.base" && feature_cases "$tip" "$file" > "$scratch/cases.read" || {
+			refuse new-test "the check could not read the scenarios of $file, so its new ones cannot be told (playbook, The gate dossier)"
+			continue
+		}
+		unread=$(wip_unread "$(grep '^?unread-' "$scratch/cases.read" || true)")
+		if [ -n "$unread" ]; then
+			refuse new-test "$unread, so its new scenarios cannot be told (playbook, The gate dossier)"
+			continue
+		fi
+		awk -v file="$file" -v tab="$tab" '{ print $0 tab file }' "$scratch/cases.read" >> "$scratch/cases.tip"
+	done <<FEATURES
+$(printf '%s\n' "$changed" | grep -E -- "$test_path_re" || true)
+FEATURES
+	new_cases=$(awk -F "$tab" -v base="$scratch/cases.base" -v failing="$scratch/cases.failing" '
+		BEGIN {
+			while ((getline line < base) > 0) { split(line, held, FS); if (held[1] == "armed") { armed[held[4]]++; kept[held[2], held[4]]++ } }
+			while ((getline line < failing) > 0) { split(line, held, FS); if (held[2] == "") red[held[1]] = 1; else called[held[1]] = held[2] }
+		}
+		$1 != "armed" { next }
+		kept[$2, $4] > 0 { kept[$2, $4]--; armed[$4]--; next }
+		{ steps[++n] = $4; shown[n] = $5 FS $2 }
+		END {
+			for (k = 1; k <= n; k++) {
+				if (armed[steps[k]] > 0) armed[steps[k]]--
+				else if (!(steps[k] in red)) print shown[k] FS called[steps[k]]
+			}
+		}
+	' "$scratch/cases.tip") || refuse new-test "the check could not tell the new scenarios of $base..$tip (playbook, The gate dossier)"
+	while IFS="$tab" read -r file chain why; do
+		[ -n "$file" ] || continue
+		if [ -n "$why" ]; then
+			refuse red "the new scenario '$chain' of $file is red only through an error of the call, $why, not a failed assertion: bind its steps over a stub, so its own Then step fails (handbook §4)"
+		else
+			refuse new-test "the new scenario '$chain' of $file is never seen red: no failing line shows it in a red/ record whose blob lines name $file, or in such a mutation/ record that claims older behaviour (handbook §4)"
+		fi
+	done <<CASES
+$new_cases
+CASES
+fi
 
 [ "$phase" = no ] || verdict
 

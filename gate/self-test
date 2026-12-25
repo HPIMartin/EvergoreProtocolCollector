@@ -8117,7 +8117,7 @@ if new_strand call_pytest; then
 fi
 
 call_errors='TypeError ReferenceError SyntaxError NameError AttributeError ImportError ModuleNotFoundError NoSuchMethodError
-NoSuchFieldError NoClassDefFoundError ClassNotFoundException AbstractMethodError IllegalAccessError'
+NoSuchFieldError NoClassDefFoundError ClassNotFoundException AbstractMethodError IllegalAccessError UndefinedStepException PendingException'
 if new_strand call_members; then
 	r=0
 	for member in $call_errors; do
@@ -8265,6 +8265,217 @@ else
 		check "a focused run of a script that is no self-test is still a usage error" "$r"
 	fi
 fi
+
+# Scenarios and their examples, read by the reader cucumber: each case arms or changes something in
+# a feature file and asks the phase check, which runs no @wip leg, for its verdict.
+shown_feature=$feature_dir/shown.feature
+shown_chain='RunAcceptanceScenariosTest > Showing the tables > The newest row stands first > The ledger shows <what>'
+
+feature_strand() {
+	new_strand "$1" || return 1
+	configured "$1" "test_readers='junit vitest sh unittest cucumber'"
+}
+
+shown_rows() {
+	write_file "$shown_feature" 'Feature: Showing the tables' '' '  Rule: The newest row stands first' '' \
+		'    Scenario Outline: The ledger shows <what>' '      Given a ledger with <what>' \
+		'      Then the page shows <what>' '' '      Examples:' '        | what |' "$@"
+}
+
+phase_passes() { "$checker" --phase "$repo" > "$work/out" 2>&1 && printed 'PHASE PASS'; }
+
+# Lands the features the strand starts from on main, and the strand's own commit after them.
+land_features() {
+	step git checkout -q main
+	commit_all 'Land the features'
+	step git checkout -q strand
+	step git rebase -q main
+	complete_dossier
+}
+
+example_red() { printf '%s > Examples > Example #%s FAILED\n    org.opentest4j.AssertionFailedError at Steps.java:4\n' "$shown_chain" "$1"; }
+
+if feature_strand gh_example; then
+	shown_rows '        | one  |' '        | two  |'
+	commit_all 'Show the rows'
+	red_record rows 'Show the rows' "$shown_feature" "$(example_red 1.1)" "$shown_chain > Examples > Example #1.2 PASSED"
+	if phase_refuses_for new-test && printed "Example #1.2' of $shown_feature is never seen red" && ! printed 'Example #1.1'; then r=0; else r=1; fi
+	check "a new example that passed in the red run of its outline is refused, and the red one is not" "$r"
+fi
+
+if feature_strand gh_examples_red; then
+	shown_rows '        | one  |' '        | two  |'
+	commit_all 'Show the rows'
+	red_record rows 'Show the rows' "$shown_feature" "$(example_red 1.1)" "$(example_red 1.2)"
+	if phase_passes; then r=0; else r=1; fi
+	check "new examples each seen red pass" "$r"
+fi
+
+if feature_strand gh_mutation; then
+	shown_rows '        | one  |' '        | two  |'
+	commit_all 'Show the rows'
+	red_record rows 'Show the rows' "$shown_feature" "$(example_red 1.1)"
+	write_file gate.local.d/mutation/two.txt "tree: $(git rev-parse 'HEAD^{tree}')" "blob: $(git rev-parse "HEAD:$shown_feature") $shown_feature" \
+		'older: the page shows two rows since before the strand' '@@ -1 +1 @@' '-	return rows;' '+	return one;' "$(example_red 1.2)"
+	if phase_passes; then r=0; else r=1; fi
+	check "a new example seen red through a recorded mutation that claims older behaviour passes" "$r"
+fi
+
+if feature_strand gh_scenario; then
+	write_file "$shown_feature" 'Feature: Showing the tables' '' '  Scenario: The page names its ledger' '    Given a ledger' '    Then the page names it'
+	commit_all 'Name the ledger'
+	red_record named 'Name the ledger' "$shown_feature" 'RunAcceptanceScenariosTest > Showing the tables > Another scenario FAILED'
+	if phase_refuses_for new-test && printed "the new scenario 'Showing the tables > The page names its ledger' of $shown_feature is never seen red"; then r=0; else r=1; fi
+	check "a new scenario never seen red is refused" "$r"
+	red_record named 'Name the ledger' "$shown_feature" 'RunAcceptanceScenariosTest > Showing the tables > The page names its ledger FAILED'
+	if phase_passes; then r=0; else r=1; fi
+	check "a new scenario seen red under its feature and name passes" "$r"
+fi
+
+if feature_strand gh_armed; then
+	step edit_file '/^  @wip$/d' "$feature_dir/ledger.feature"
+	commit_all 'Arm the sorting scenario'
+	write_file gate.local.d/red/arm.txt 'commit: Arm the sorting scenario' 'exempt: arming'
+	if phase_refuses_for new-test && printed 'Sorting a ledger orders the whole ledger' && ! printed 'A headline'; then r=0; else r=1; fi
+	check "a scenario the strand arms by its @wip tag and never saw red is refused, and one still tagged is not" "$r"
+fi
+
+if feature_strand gh_wip; then
+	shown_rows '        | one  |'
+	step edit_file 's/^    Scenario Outline/    @wip\
+    Scenario Outline/' "$shown_feature"
+	commit_all 'Specify the rows'
+	write_file gate.local.d/red/rows.txt 'commit: Specify the rows' 'exempt: committed @wip'
+	if phase_passes; then r=0; else r=1; fi
+	check "a new scenario tagged @wip is asked for no red run" "$r"
+fi
+
+if feature_strand gh_renumbered; then
+	shown_rows '        | one  |' '        | two  |'
+	commit_all 'Show the rows'
+	red_record rows 'Show the rows' "$shown_feature" "$(example_red 1.1)" "$(example_red 1.2)"
+	shown_rows '        | zero |' '        | one  |' '        | two  |'
+	commit_all 'Show no row'
+	red_record none 'Show no row' "$shown_feature" "$(example_red 1.1)"
+	if phase_passes; then r=0; else r=1; fi
+	check "an example is told by its row, so one inserted before it takes no red run from it" "$r"
+	red_record none 'Show no row' "$shown_feature" "$(example_red 1.3)"
+	if phase_refuses_for new-test && printed 'Example #1.1' && ! printed 'Example #1.3'; then r=0; else r=1; fi
+	check "the example inserted before others and never seen red is refused under its own number" "$r"
+fi
+
+if feature_strand gh_row; then
+	shown_rows '        | one  |' '        | two  |'
+	land_features
+	shown_rows '        | one  |' '        | ten  |'
+	commit_all 'Show ten rows'
+	red_record ten 'Show ten rows' "$shown_feature" "$(example_red 1.1)"
+	if phase_refuses_for new-test && printed 'Example #1.2' && ! printed 'Example #1.1'; then r=0; else r=1; fi
+	check "an armed example whose row changed and was never seen red is refused, and the unchanged one is not" "$r"
+fi
+
+if feature_strand gh_table; then
+	write_file "$shown_feature" 'Feature: Showing the tables' '' '  Scenario: The page shows its rows' '    Then the page shows:' '      | Aurora | 100 |'
+	land_features
+	step edit_file 's/100/200/' "$shown_feature"
+	commit_all 'Show the new sum'
+	write_file gate.local.d/red/sum.txt 'commit: Show the new sum' 'exempt: nothing is red'
+	if phase_refuses_for new-test && printed 'The page shows its rows'; then r=0; else r=1; fi
+	check "an armed scenario whose step table changed and was never seen red is refused" "$r"
+fi
+
+if feature_strand gh_wording; then
+	write_file "$shown_feature" 'Feature: Showing the tables' '  Of every ledger.' '' '  Scenario: The page shows its rows' '    Given a ledger' '    Given a page' \
+		'    Then the page shows:' '      | Aurora | 100 |'
+	write_file "$feature_dir/other.feature" 'Feature: Another feature' '' '  Scenario: An outline later' '    Given a ledger with one' '    Then the page shows one'
+	land_features
+	write_file "$shown_feature" 'Feature: Showing each table' '  Of every ledger, the storage included.' '' '  # a note' '  Rule: A rule of its own' '' \
+		'  Scenario: The page shows every row it has' '    Told in other words.' '    Given a ledger' '    And a page' '    Then the page shows:' '      | Aurora |  100 |'
+	write_file "$feature_dir/other.feature" 'Feature: Another feature'
+	write_file "$feature_dir/moved.feature" 'Feature: Another feature' '' '  Scenario Outline: An outline of <title>' '    Given a ledger with <what>' \
+		'    Then the page shows <what>' '' '    Examples:' '      | title | what |' '      | rows  | one  |'
+	commit_all 'Word the features anew'
+	write_file gate.local.d/red/worded.txt 'commit: Word the features anew' 'exempt: titles, descriptions and a move'
+	if phase_passes; then r=0; else r=1; fi
+	check "a scenario retitled, described anew, moved to another feature or made an outline with the same steps is no new one" "$r"
+fi
+
+if feature_strand gh_undefined; then
+	shown_rows '        | one  |'
+	commit_all 'Show the rows'
+	red_record rows 'Show the rows' "$shown_feature" "$shown_chain > Examples > Example #1.1 FAILED" \
+		'    io.cucumber.junit.platform.engine.UndefinedStepException at TestCaseResultObserver.java:69'
+	if phase_refuses_for red && printed 'Example #1.1' && printed 'an error of the call, UndefinedStepException'; then r=0; else r=1; fi
+	check "a new example red only through an undefined step is refused, naming it" "$r"
+fi
+
+if feature_strand gh_docstring; then
+	write_file "$shown_feature" 'Feature: Showing the tables' '' '  Scenario: The page quotes a feature' '    Then the page shows:' '      """' \
+		'      Scenario: A quoted one' '      Given nothing' '      """'
+	commit_all 'Quote a feature'
+	red_record quoted 'Quote a feature' "$shown_feature" 'Showing the tables > The page quotes a feature FAILED'
+	if phase_passes; then r=0; else r=1; fi
+	check "a scenario inside a doc string is none" "$r"
+fi
+
+if feature_strand gh_unread; then
+	write_file "$shown_feature" '# language: fr' 'Fonctionnalité: Les tables' '' '  Scénario: Une table' '    Soit une table'
+	commit_all 'Show the tables in French'
+	write_file gate.local.d/red/french.txt 'commit: Show the tables in French' 'exempt: nothing is red'
+	if phase_refuses_for new-test && printed "$shown_feature is written in the Gherkin language 'fr'"; then r=0; else r=1; fi
+	check "a feature the reader cannot read is refused, not read as one without scenarios" "$r"
+fi
+
+if feature_strand gh_german; then
+	write_file "$shown_feature" '# language: de' 'Funktionalität: Tabellen zeigen' '' '  Szenariogrundriss: Die Seite zeigt <was>' '    Angenommen eine Liste mit <was>' \
+		'    Dann zeigt die Seite <was>' '' '    Beispiele: Zeilen' '      | was  |' '      | eine |' '      | zwei |'
+	commit_all 'Show the tables in German'
+	red_record german 'Show the tables in German' "$shown_feature" 'Tabellen zeigen > Die Seite zeigt <was> > Zeilen > Example #1.1 FAILED'
+	if phase_refuses_for new-test && printed 'Example #1.2' && ! printed 'Example #1.1'; then r=0; else r=1; fi
+	check "the examples of a German feature are read like those of an English one" "$r"
+fi
+
+if new_strand gh_off; then
+	shown_rows '        | one  |'
+	commit_all 'Show the rows'
+	write_file gate.local.d/red/rows.txt 'commit: Show the rows' 'exempt: nothing is red'
+	if phase_passes; then r=0; else r=1; fi
+	check "a block without the reader cucumber asks no red run of a scenario" "$r"
+fi
+
+if new_strand gh_live; then
+	case " $(sed -n "s/^test_readers='\(.*\)'\$/\1/p" "$live_check") " in *' cucumber '*) reads=yes ;; *) reads=no ;; esac
+	if [ "$reads" = yes ] || [ ! -d "$gate_dir/../src/test/resources/features" ]; then r=0; else r=1; fi
+	check "the live block of a project with Gradle's feature files turns the reader cucumber on" "$r"
+fi
+
+# A copy of awk on PATH that fails where its arguments hold the given text.
+awk_failing_on() {
+	shim="$work/awk-$case_name"
+	step mkdir -p "$shim"
+	printf '#!/bin/sh\ncase "$*" in *%s*) exit 2 ;; esac\nexec "%s" "$@"\n' "$1" "$real_awk" > "$shim/awk"
+	step chmod +x "$shim/awk"
+}
+
+if feature_strand gh_unread_git; then
+	shown_rows '        | one  |'
+	commit_all 'Show the rows'
+	red_record rows 'Show the rows' "$shown_feature" "$(example_red 1.1)"
+	git_failing_on "\" show \"*\":$shown_feature \""
+	if shim_refuses_for new-test && printed "could not read the scenarios of $shown_feature at " && printed "could not read the scenarios of $shown_feature, so its new"; then r=0; else r=1; fi
+	check "a feature git cannot show is a refusal where its red run and where its new scenarios are read" "$r"
+fi
+
+for unread in held:'could not tie the failing lines of red/rows.txt to their scenarios' tip:'could not tell the new scenarios'; do
+	if feature_strand "gh_unread_${unread%%:*}"; then
+		shown_rows '        | one  |'
+		commit_all 'Show the rows'
+		red_record rows 'Show the rows' "$shown_feature" "$(example_red 1.1)"
+		awk_failing_on "/cases.${unread%%:*}"
+		if shim_refuses_for new-test && printed "${unread#*:}"; then r=0; else r=1; fi
+		check "a failed reading of the scenarios is a refusal, not an end without a verdict: ${unread#*:}" "$r"
+	fi
+done
 
 if [ -n "$filters" ] && [ "$matched" -eq 0 ]; then
 	printf 'gate self-test: no case matches %s, so nothing was checked\n' "$filters"
