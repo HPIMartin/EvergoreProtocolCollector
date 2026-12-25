@@ -336,6 +336,11 @@ public final class MemberBrowser {
 		return requestsWithoutALogin;
 	}
 
+	void clickInTheAccountArea(String buttonLabel) {
+		awaitTheAccountShown();
+		driver().findElement(By.xpath("//*[@data-testid='account-area']//button[normalize-space(.)='" + buttonLabel + "']")).click();
+	}
+
 	void fillIn(String label, String text) {
 		WebElement field = driver().findElement(By.xpath("//label[normalize-space(.)='" + label + "']/input"));
 		field.clear();

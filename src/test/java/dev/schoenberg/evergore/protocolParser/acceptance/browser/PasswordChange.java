@@ -18,7 +18,7 @@ public final class PasswordChange {
 	}
 
 	public void change(String current, String replacement, String repeated) {
-		browser.driver().findElement(By.xpath("//*[@data-testid='account-area']//button[normalize-space(.)='" + CHANGE_THE_PASSWORD + "']")).click();
+		browser.clickInTheAccountArea(CHANGE_THE_PASSWORD);
 		browser.awaitUntil("location.pathname === arguments[0]", PASSWORD_PAGE);
 		browser.fillIn(CURRENT_PASSWORD, current);
 		browser.fillIn(NEW_PASSWORD, replacement);

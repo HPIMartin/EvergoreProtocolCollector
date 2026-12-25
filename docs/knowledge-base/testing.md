@@ -589,6 +589,13 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
       included (`ScriptTimeoutException`);
     - the hang guard never decides there (handbook §6);
     - the step that judges the notice afterwards decides.
+  - `loggingOut()`: `LoggingOut`, which clicks „Abmelden“ and waits for the login page.
+  - `passwordChange()`: `PasswordChange`, which clicks „Passwort ändern“, fills in the form and
+    waits for its answer.
+  - `LoggingOut` and `PasswordChange` click their button of the account area through
+    `MemberBrowser.clickInTheAccountArea`:
+    - it waits for the account area first, then looks for the button at once;
+    - a missing button fails at once with `NoSuchElementException`.
   - `MemberBrowser` itself keeps the driver's lifecycle and the navigation.
 - **The operator reads over HTTP, not the browser** (handbook §5): `HealthReport`
   (`acceptance.world`) `GET`s `/health` on the running service's port, with the admin key's login
