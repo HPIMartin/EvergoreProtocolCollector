@@ -514,6 +514,10 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
     - Why: the notice renders in the same commit as the account area, from the answer of
       `GET /api/v1/me`.
     - A notice judged absent before that answer is shown proves nothing.
+  - `read-frame.js` returns the account area of the page's frame (`Frame`): who is logged in and its
+    buttons.
+    - The read first waits for the account area or the login page, as the notice's does.
+    - Why: a button judged absent before the account area shows proves nothing.
   - `the admin opens the admin page` reuses the login the admin holds (`AdminsBrowser`, from
     `UsageActors`: the admin key's, or an admin account's on another browser), so a usage count
     sees no extra login; without one it logs in with the admin key, and a member's login in the

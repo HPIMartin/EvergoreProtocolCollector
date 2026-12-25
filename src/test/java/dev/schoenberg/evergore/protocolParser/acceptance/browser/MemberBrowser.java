@@ -283,6 +283,7 @@ public final class MemberBrowser {
 	}
 
 	public Frame frame() {
+		awaitTheAccountShown();
 		return read("read-frame.js", Frame.class);
 	}
 
