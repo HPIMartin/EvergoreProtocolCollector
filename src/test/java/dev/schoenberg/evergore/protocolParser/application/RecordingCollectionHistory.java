@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import dev.schoenberg.evergore.protocolParser.businessLogic.collection.KeptCollection;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.RunDates;
 
 class RecordingCollectionHistory implements CollectionHistory {
 	final List<KeptCollection> kept = new ArrayList<>();
@@ -40,6 +41,11 @@ class RecordingCollectionHistory implements CollectionHistory {
 	public void withdraw(Instant start) {
 		enter();
 		withdrawn.add(start);
+	}
+
+	@Override
+	public RunDates runDates() {
+		throw new UnsupportedOperationException("The recording asks for no dates of the runs");
 	}
 
 	@Override

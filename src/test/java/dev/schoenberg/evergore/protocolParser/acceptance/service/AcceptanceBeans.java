@@ -12,13 +12,14 @@ import io.micronaut.context.annotation.Replaces;
 import io.micronaut.context.annotation.Requires;
 
 import dev.schoenberg.evergore.protocolParser.ApplicationFactory;
+import dev.schoenberg.evergore.protocolParser.acceptance.world.CollectionStall;
+import dev.schoenberg.evergore.protocolParser.acceptance.world.CollectionStall.At;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtocols;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameStock;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.LedgerFaults;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.ScenarioTime;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSession;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.GameSessions;
-import dev.schoenberg.evergore.protocolParser.dataExtraction.PageContents;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PageSource;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.StockPageSource;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.website.SeleniumGameSessions;
@@ -38,17 +39,20 @@ class AcceptanceBeans {
 	@Named("collections")
 	@Replaces(bean = ExecutorService.class, named = "collections", factory = ApplicationFactory.class)
 	@Bean(preDestroy = "shutdownNow")
-	TrackedCollections collectionExecutor(LedgerFaults faults) {
-		return new TrackedCollections(faults);
+	TrackedCollections collectionExecutor(LedgerFaults faults, CollectionStall stall) {
+		return new TrackedCollections(faults, stall);
 	}
 
 	@Singleton
 	@Replaces(SeleniumPageSource.class)
-	PageSource pageSource(GameProtocols protocols, ScenarioTime time) {
+	PageSource pageSource(GameProtocols protocols, ScenarioTime time, CollectionStall stall) {
 		return handedIn -> {
-			PageContents contents = protocols.pageContents();
-			time.passes(protocols.readingTakes());
-			return contents;
+			stall.reach(At.PROTOCOLS);
+			try {
+				return protocols.pageContents();
+			} finally {
+				time.passes(protocols.readingTakes());
+			}
 		};
 	}
 
@@ -60,8 +64,9 @@ class AcceptanceBeans {
 
 	@Singleton
 	@Replaces(SeleniumStockPageSource.class)
-	StockPageSource stockPageSource(GameStock stock, ScenarioTime time) {
+	StockPageSource stockPageSource(GameStock stock, ScenarioTime time, CollectionStall stall) {
 		return handedIn -> {
+			stall.reach(At.STOCK);
 			time.passes(stock.readingTakes());
 			return stock.pages();
 		};

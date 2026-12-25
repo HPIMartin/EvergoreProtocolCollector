@@ -22,9 +22,8 @@ Feature: A stock's course over time
   game's storages hold nothing and its Gildenkasse 0 Gold. Out of scope here: the course of the
   Gildenkasse; the course of an item without a row on the stock page, such as one that left both
   storages and has no threshold; a course of both storages added together; a trend, an average or a
-  forecast; a mark at the moments of failed readings, of which the service keeps only the last one;
-  a link that leads to a course; a count of the opened courses in the usage records; and a page per
-  item.
+  forecast; a mark at the moments of failed readings; a link that leads to a course; a count of the
+  opened courses in the usage records; and a page per item.
 
   Rule: The course shows the quantity in each storage at every kept reading, with its moment
 

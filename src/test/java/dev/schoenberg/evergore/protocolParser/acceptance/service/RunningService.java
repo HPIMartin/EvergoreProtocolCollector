@@ -2,6 +2,7 @@ package dev.schoenberg.evergore.protocolParser.acceptance.service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +16,7 @@ import io.micronaut.context.env.PropertySource;
 import io.micronaut.http.server.exceptions.ServerStartupException;
 import io.micronaut.runtime.server.EmbeddedServer;
 
+import dev.schoenberg.evergore.protocolParser.acceptance.world.CollectionStall;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtocols;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameStock;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.LedgerFaults;
@@ -54,6 +56,9 @@ public class RunningService {
 	private final ServiceLog log;
 	private final OperatorSettings settings;
 	private final ScenarioPasswords passwords;
+	private final CollectionStall stall;
+	private final List<TrackedCollections> executorsLeftBehind = new ArrayList<>();
+	private final List<Thread> dailyCollectionsLeftBehind = new ArrayList<>();
 	private ApplicationContext context;
 	private EmbeddedServer server;
 	private boolean asDeployed;
@@ -62,7 +67,7 @@ public class RunningService {
 	private AtomicReference<Throwable> dailyCollectionFailure;
 
 	public RunningService(GameProtocols protocols, GameStock stock, ScenarioTime time, LedgerFaults faults, ScenarioDatabase database, ServiceLog log, OperatorSettings settings,
-			ScenarioPasswords passwords) {
+			ScenarioPasswords passwords, CollectionStall stall) {
 		this.protocols = protocols;
 		this.stock = stock;
 		this.time = time;
@@ -71,6 +76,7 @@ public class RunningService {
 		this.log = log;
 		this.settings = settings;
 		this.passwords = passwords;
+		this.stall = stall;
 	}
 
 	public void start() {
@@ -85,6 +91,35 @@ public class RunningService {
 			startOnceThePortIsFree(() -> deployed(onTheSamePort));
 		} else {
 			startOnceThePortIsFree(() -> builder(onTheSamePort).environments(TEST_ENVIRONMENT, AcceptanceEnvironment.NAME));
+		}
+	}
+
+	public void restartLeavingTheRunningCollectionsBehind() {
+		executorsLeftBehind.add(context.getBean(TrackedCollections.class));
+		if (dailyCollection != null) {
+			dailyCollectionsLeftBehind.add(dailyCollection);
+			dailyCollection = null;
+		}
+		restart();
+	}
+
+	public void awaitTheCollectionsLeftBehind() {
+		for (Thread daily : dailyCollectionsLeftBehind) {
+			joinTheEndOf(daily);
+		}
+		for (TrackedCollections executor : executorsLeftBehind) {
+			executor.awaitEnded();
+		}
+		dailyCollectionsLeftBehind.clear();
+		executorsLeftBehind.clear();
+	}
+
+	private static void joinTheEndOf(Thread daily) {
+		try {
+			daily.join();
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException("Interrupted while a daily collection left behind ended", e);
 		}
 	}
 
@@ -144,7 +179,7 @@ public class RunningService {
 	}
 
 	private ApplicationContextBuilder builder(Map<String, Object> properties) {
-		return ApplicationContext.builder().deduceEnvironment(false).properties(properties).singletons(protocols, stock, time, faults, database, log, settings, passwords);
+		return ApplicationContext.builder().deduceEnvironment(false).properties(properties).singletons(protocols, stock, time, faults, database, log, settings, passwords, stall);
 	}
 
 	private void startHere(ApplicationContextBuilder builder) {
@@ -180,6 +215,8 @@ public class RunningService {
 				faults.duringCollection(scheduler::runRepeatingJobs);
 			} catch (RuntimeException | Error e) {
 				failure.set(e);
+			} finally {
+				stall.collectionEnded();
 			}
 		});
 	}

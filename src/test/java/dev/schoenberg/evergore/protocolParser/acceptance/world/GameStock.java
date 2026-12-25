@@ -107,6 +107,10 @@ public class GameStock {
 		reachable = false;
 	}
 
+	public void reconnect() {
+		reachable = true;
+	}
+
 	public StockPages pages() {
 		if (!reachable) {
 			throw new StockReadFailure(StockPart.STOCK, Optional.empty());

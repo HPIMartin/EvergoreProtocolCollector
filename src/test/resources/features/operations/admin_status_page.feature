@@ -7,12 +7,12 @@ Feature: The admin page: how the collections are going
   that fails"). The health report gives the operator the same dates, so the scenarios dating the
   runs speak for both. What the last
   recompute found is in "The admin page: what the last recompute found". The page states facts;
-  judging the service healthy or not is the health check's job. The run outcomes are kept only while
-  the service runs; the figures' date is stored with the figures. All times are German wall-clock
-  time, as the game shows them; the health report writes them in UTC, as "The service's health
-  check: its verdict" explains. Who may open the page is in "Accounts for the members, and the
-  admin". The operator asks for the health report with the admin key, as "The service's health
-  check: its verdict" says.
+  judging the service healthy or not is the health check's job. The dates of the runs outlast a
+  restart of the service; what the last recompute found is kept only while the service runs. All
+  times are German wall-clock time, as the game shows them; the health report writes them in UTC,
+  as "The service's health check: its verdict" explains. Who may open the page is in "Accounts for
+  the members, and the admin". The operator asks for the health report with the admin key, as "The
+  service's health check: its verdict" says.
 
   Rule: The page dates the figures on show with the last recompute that succeeded
 
@@ -44,19 +44,6 @@ Feature: The admin page: how the collections are going
       And the daily collection ran at 02.01.2026 05:00
       When the admin opens the admin page
       Then the admin page reads "Stand: noch kein Abgleich gelaufen"
-
-    Scenario: After a restart the page knows the figures' date but not yet the run outcomes
-      Given the guild storage ledger holds:
-        | Zeitpunkt        | Avatar | Menge | Gegenstand  | Qualität | Vorgang     |
-        | 01.01.2026 12:00 | Aurora | 1     | Unobtainium | 100      | Einlagerung |
-      And the daily collection ran at 02.01.2026 05:00
-      And the service has been restarted since
-      When the admin opens the admin page
-      Then the admin page reads:
-        | Stand: 02.01.2026 05:00                                 |
-        | Letzter Scrape: noch kein Scrape gelaufen               |
-        | Letzte Neuberechnung: noch keine Neuberechnung gelaufen |
-      And the admin page lists no unknown item
 
   Rule: The admin page and the health report date each step of a collection, daily or started on the admin page
     The health check's verdict on the same runs is in "The service's health check: its verdict".
@@ -151,7 +138,6 @@ Feature: The admin page: how the collections are going
         | failed reading of the guild's stock | the game serves a stock page of the Stadtlager that cannot be read | the game serves the Stadtlager's stock again | the admin page    | the admin opens the admin page               |
         | failed reading of the guild's stock | the game serves a stock page of the Stadtlager that cannot be read | the game serves the Stadtlager's stock again | the health report | the operator asks the service for its health |
 
-  @wip
   Rule: The dates of the runs outlast a restart, what the last recompute found does not
     The collections the service keeps carry these dates ("The admin page: the last collections"). A
     collection cut off because the service stopped has not succeeded as a whole; the steps it had

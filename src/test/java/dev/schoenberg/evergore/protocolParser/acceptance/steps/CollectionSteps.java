@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import io.cucumber.java.en.Given;
@@ -87,6 +88,19 @@ public class CollectionSteps {
 		protocols.takes(Duration.ofMinutes(protocolMinutes));
 		stock.takes(Duration.ofMinutes(stockMinutes));
 		theDailyCollectionRanAt(moment);
+	}
+
+	@Given("the daily collection ran at {moment}, its protocols taking {int} minutes and its reading of the stock {int} minutes")
+	public void theDailyCollectionRanAtItsProtocolsTakingMinutes(LocalDateTime moment, int protocolMinutes, int stockMinutes) {
+		theDailyCollectionRanAtTakingMinutes(moment, protocolMinutes, stockMinutes);
+	}
+
+	@Given("the daily collection ran at 05:00 on each of the {int} days from {date} to {date}")
+	public void theDailyCollectionRanOnEachOfTheDays(int days, LocalDate first, LocalDate last) {
+		assertThat(ChronoUnit.DAYS.between(first, last) + 1).as("the days from %s to %s", first, last).isEqualTo(days);
+		for (LocalDate day = first; !day.isAfter(last); day = day.plusDays(1)) {
+			theDailyCollectionRanAt(day.atTime(COLLECTION_TIME));
+		}
 	}
 
 	@Given("the service cannot save its list of the last collections")

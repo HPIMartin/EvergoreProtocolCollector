@@ -168,8 +168,8 @@ public class ApplicationFactory {
 	}
 
 	@Singleton
-	public LastRunStatus lastRunStatus() {
-		return new LastRunStatus();
+	public LastRunStatus lastRunStatus(CollectionHistory history, Logger logger) {
+		return LastRunStatus.startedFrom(history, logger);
 	}
 
 	@Singleton

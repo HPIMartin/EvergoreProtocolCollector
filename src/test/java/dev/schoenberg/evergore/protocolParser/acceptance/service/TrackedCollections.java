@@ -8,24 +8,33 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
+import dev.schoenberg.evergore.protocolParser.acceptance.world.CollectionStall;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.LedgerFaults;
 import dev.schoenberg.evergore.protocolParser.helper.concurrent.CollectionThreads;
 
 public class TrackedCollections extends ThreadPoolExecutor {
 	private final LedgerFaults faults;
+	private final CollectionStall stall;
 	private final List<FutureTask<Void>> given = new CopyOnWriteArrayList<>();
 
-	public TrackedCollections(LedgerFaults faults) {
+	public TrackedCollections(LedgerFaults faults, CollectionStall stall) {
 		super(1, 1, 0, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), new CollectionThreads());
 		this.faults = faults;
+		this.stall = stall;
 	}
 
 	@Override
 	public void execute(Runnable collection) {
-		FutureTask<Void> task = new FutureTask<>(() -> faults.duringCollection(() -> {
-			collection.run();
-			return null;
-		}));
+		FutureTask<Void> task = new FutureTask<>(() -> {
+			try {
+				return faults.duringCollection(() -> {
+					collection.run();
+					return null;
+				});
+			} finally {
+				stall.collectionEnded();
+			}
+		});
 		given.add(task);
 		super.execute(task);
 	}
@@ -35,6 +44,24 @@ public class TrackedCollections extends ThreadPoolExecutor {
 			await(task);
 		}
 		given.clear();
+	}
+
+	public void awaitEnded() {
+		for (FutureTask<Void> task : given) {
+			awaitTheEndOf(task);
+		}
+		given.clear();
+	}
+
+	private static void awaitTheEndOf(FutureTask<Void> task) {
+		try {
+			task.get();
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException("Interrupted while a collection was running", e);
+		} catch (ExecutionException failed) {
+			return;
+		}
 	}
 
 	private static void await(FutureTask<Void> task) {

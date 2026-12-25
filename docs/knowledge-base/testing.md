@@ -130,8 +130,10 @@
 - `TrackedCollectionsTest`:
   - `awaitFinished()` returns only once the collections it was given finished;
   - a second thread awaits a held collection;
-  - the test waits until that thread is parked;
-  - a collection runs inside the fault window where saving the figures can be refused.
+  - the test waits until that thread is parked, and that wait is parked with no timeout;
+  - a collection runs inside the fault window where saving the figures can be refused;
+  - `awaitEnded()` returns once the collections it was given ended, also those that failed;
+  - a collection that ends tells the `CollectionStall`, also where it failed.
 
 - `GuildCollectionTest`:
   - a successful cycle records `lastSuccessfulScrape` and `lastSuccessfulRecompute`;
@@ -202,6 +204,16 @@
   order), are replaced at each recording and kept through a recompute, a failed recompute, a failed reading and a scrape
   outcome, while `unknownItemNames()` stays the protocols' own list.
 - `LastRunHealthIndicatorTest` and `AdminStatusControllerTest` list the names of the stock with the protocols' in one list.
+- `GameStockTest`: the stock is served again once the game can be reached again.
+- `LedgerFaultsTest`: the faults know whether the thread runs within a collection.
+- `CollectionStallTest`:
+  - a collection that reaches the armed step is held until the release, parked with no timeout;
+  - it is held through an interrupt;
+  - it fails once released;
+  - only the first to reach the step is held, another step passes;
+  - the test reads the thread's state and waits until it is parked or done, with no clock;
+  - a wait for the armed step fails an assertion once a collection ended without reaching it;
+  - the release frees every hold armed so far.
 - `GameSessionsWiringTest`: a context of the deployed service resolves `GameSessions` to `SeleniumGameSessions`; every `test`
   context resolves it to `NoGameInTests`, the guard that opens no browser (see "No test reaches the game").
 
@@ -480,8 +492,27 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
   - Micronaut counts the context as running only after its startup event, so the beans made before
     a refusal are left undestroyed.
   - `the service has been restarted since` closes the context and starts a new one on the same
-    SQLite file and the same port, with the run outcomes held in memory gone: a page that is open
-    keeps asking the address it came from, and its login, signed by the old context, ends.
+    SQLite file and the same port:
+    - the findings held in memory are gone;
+    - the dates of the runs are read again from the kept collections;
+    - a page that is open keeps asking the address it came from;
+    - its login, signed by the old context, ends.
+  - `the service was restarted while <a collection> was <reading the game's protocols, recomputing the
+    guild's figures or reading the guild's stock>` starts the collection (the daily one on a thread of
+    its own, or one started on the admin page), holds it at that step through `CollectionStall`, and
+    restarts the service:
+    - `CollectionStall` holds ignoring an interrupt, since `shutdownNow` of the collections executor
+      interrupts the thread;
+    - it fails the held collection once it is released;
+    - the hold sits in the page source of the protocols, in the first `snapshot()` of the figures'
+      repository a collection thread calls (the recompute) and in the page source of the stock;
+    - a collection that ends without reaching the armed step fails the step that waits for it with an assertion;
+    - the executor of the collections and the daily thread tell `CollectionStall` that a collection ended;
+    - `RunningService` keeps the executor and the daily thread it left behind;
+    - `ServiceHooks` releases every hold after the scenario;
+    - it then waits for them with no bound, before it closes the service and deletes the database.
+  - `the game can be reached again` reconnects the protocols and the stock;
+  - a read of the protocols takes its time also where it fails.
   - The old port is bound again once the old server has let go of it, which `RunningService` waits
     for, up to 15 s.
 - **Service work runs on a thread of its own** (`OwnThread`): Micronaut forks ForkJoin tasks while

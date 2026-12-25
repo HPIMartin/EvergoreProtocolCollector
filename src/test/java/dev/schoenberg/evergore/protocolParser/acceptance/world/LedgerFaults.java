@@ -64,6 +64,10 @@ public class LedgerFaults {
 		return guard(port, readings, (method, arguments) -> coursesWithheld && method.getName().equals("courseOf"));
 	}
 
+	public boolean collecting() {
+		return collecting.get();
+	}
+
 	public <T> T duringCollection(Supplier<T> collection) {
 		collecting.set(true);
 		try {

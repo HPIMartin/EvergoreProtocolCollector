@@ -73,7 +73,8 @@ Independent read path:  HTTP ▶ filters (audit log, login reading, rate limit, 
 
 Monitoring read path:   GET /health  (open without a login; the details for the admin role) ▶ Micronaut management
                         ▶ LastRunHealthIndicator ▶ a verdict on the latest recompute + the lastRun
-                        details, both read from LastRunStatus
+                        details, both read from LastRunStatus (UNKNOWN until a recompute ran since the
+                        start, with the dates it holds from the kept collections)
 
 Admin read path:        GET /api/v1/admin/status  (behind a login) ▶ AdminStatusController
                         ▶ lastUpdated read from AvatarContributions/MetaInformationRepository
@@ -143,7 +144,9 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   through `dataExtraction/GameSessions`, and closes it; `EvergoreDataExtractor` and `GuildStockReading` hand its session to their page sources) · `application/CollectionRecorder` (one per collection: holds its `KeptCollection`, each step end replaces it and
   calls `CollectionHistory.keep`; every call to the history is guarded, a `RuntimeException` is logged as an error and
   goes no further, so a list that cannot be saved fails no collection and no date in `LastRunStatus`) · `application/LastRunStatus` (monitoring seam: what the
-  last run reached, see the pipeline above) · `application/CreateAccounts` (the account step of the
+  last run reached, see the pipeline above; it starts with the five run dates the port `CollectionHistory.runDates()` answers over all
+  kept collections, read once when the service builds the bean (`LastRunStatus.startedFrom`: a read that fails is logged and the status starts without dates), and a flag that no recompute was attempted since the start, which alone keeps
+  `/health` UNKNOWN; its findings start empty) · `application/CreateAccounts` (the account step of the
   pipeline) · `application/{LogIn,ChooseNewPassword,AdminKey}` (a login by name and password, its
   second step after a reset, and the console's admin key, below). Plain objects, wired in `ApplicationFactory`.
 - **Extraction pipeline:** `helper/selenium/{Browser,Driver,FileLoader,InstalledGeckoDriver,BrowserProcess}` ·
@@ -420,7 +423,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     - the table shares no row and no statement with `restock_threshold`: a threshold set or
       removed leaves the choice, and a choice leaves the threshold.
   - `database/collection/CollectionHistoryDatabaseRepository` implements the port
-    `application/CollectionHistory` (`keep`, `withdraw`, `newest`) over the table `collection`
+    `application/CollectionHistory` (`keep`, `withdraw`, `newest`, `runDates`) over the table `collection`
     (migration `V17`):
     - the row is the record `businessLogic/collection/KeptCollection`
       ([domain-model.md](domain-model.md), "Core concepts"): the start, the kind, and for
@@ -443,7 +446,8 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
       - such a row reads as cut off;
       - the alert on a silent collection (**F34**) shares that limit;
     - `withdraw` deletes the row of a start, and nothing else is ever deleted;
-    - `newest` answers the collections newest start first, at most as many as asked for.
+    - `newest` answers the collections newest start first, at most as many as asked for;
+    - `runDates` answers the latest moment of a step with each of the five outcomes the run dates name, over every kept collection.
 - **Business logic (framework-free):** ports `BankRepository` and `StorageRepository` (each the
   generic `base/LedgerRepository` over its entry record, declaring nothing of its own),
   `MetaInformationRepository` · records `BankEntry`, `StorageEntry`, `MetaInformation` ·
@@ -487,7 +491,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     `AvatarEntriesController`, `AdminStatusController`, `AdminUsageController`, `LoginController`,
     `StockController` (the newest stock reading, the one that started at an instant and the moments of
     the readings, from the port `application/StockReadings`, and the moment of the last failed
-    reading, `/last-failure`, from the `application/LastRunStatus` memory, behind any login; no stock
+    reading, `/last-failure`, from `application/LastRunStatus`, which starts with the kept collections' date, behind any login; no stock
     is a `NoElementFound`, a bare 404, an instant that cannot be read, or lies beyond the range of milliseconds, a bare 400;
     each holding carries `shown`, judged by `businessLogic/stock/StockPageShowing` over the choices
     of the port `application/StockPageChoices`, and none is left out);

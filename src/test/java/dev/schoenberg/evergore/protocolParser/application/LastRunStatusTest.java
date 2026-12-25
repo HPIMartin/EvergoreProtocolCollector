@@ -2,9 +2,13 @@ package dev.schoenberg.evergore.protocolParser.application;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import dev.schoenberg.evergore.protocolParser.LoggerSpy;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.RunDates;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -29,6 +33,81 @@ class LastRunStatusTest {
 		assertThat(snapshot.lastScrapeFailure()).isEmpty();
 		assertThat(snapshot.lastSuccessfulRecompute()).isEmpty();
 		assertThat(snapshot.lastRecomputeFailure()).isEmpty();
+	}
+
+	@Test
+	void startsWithTheDatesTheKeptCollectionsGive() {
+		RunDates kept = new RunDates(Optional.of(Instant.parse("2026-01-02T04:02:00Z")), Optional.of(Instant.parse("2026-01-03T04:02:00Z")),
+				Optional.of(Instant.parse("2026-01-02T04:03:00Z")), Optional.of(Instant.parse("2026-01-03T04:03:00Z")), Optional.of(Instant.parse("2026-01-03T04:05:00Z")));
+		LastRunStatus afterARestart = new LastRunStatus(kept);
+
+		LastRunStatus.Snapshot snapshot = afterARestart.snapshot();
+
+		assertThat(new RunDates(snapshot.lastSuccessfulScrape(), snapshot.lastScrapeFailure(), snapshot.lastSuccessfulRecompute(), snapshot.lastRecomputeFailure(),
+				snapshot.lastStockReadingFailure())).isEqualTo(kept);
+	}
+
+	@Test
+	void startsWithTheDatesTheHistoryAnswers() {
+		ReadableCollectionHistory history = new ReadableCollectionHistory();
+		history.dates = new RunDates(Optional.of(Instant.parse("2026-01-02T04:02:00Z")), Optional.empty(), Optional.of(Instant.parse("2026-01-02T04:03:00Z")), Optional.empty(),
+				Optional.empty());
+
+		LastRunStatus.Snapshot snapshot = LastRunStatus.startedFrom(history, new LoggerSpy()).snapshot();
+
+		assertThat(snapshot.lastSuccessfulScrape()).contains(Instant.parse("2026-01-02T04:02:00Z"));
+		assertThat(snapshot.lastSuccessfulRecompute()).contains(Instant.parse("2026-01-02T04:03:00Z"));
+	}
+
+	@Test
+	void startsWithNoDateWhereTheHistoryCannotBeRead() {
+		ReadableCollectionHistory history = new ReadableCollectionHistory();
+		history.datesFailure = new IllegalStateException("the table is locked");
+
+		LastRunStatus.Snapshot snapshot = LastRunStatus.startedFrom(history, new LoggerSpy()).snapshot();
+
+		assertThat(snapshot.lastSuccessfulScrape()).isEmpty();
+		assertThat(snapshot.lastStockReadingFailure()).isEmpty();
+	}
+
+	@Test
+	void logsAnErrorWhereTheHistoryCannotBeRead() {
+		ReadableCollectionHistory history = new ReadableCollectionHistory();
+		history.datesFailure = new IllegalStateException("the table is locked");
+		LoggerSpy logger = new LoggerSpy();
+
+		LastRunStatus.startedFrom(history, logger);
+
+		assertThat(logger.errorThrowables()).containsExactly(history.datesFailure);
+	}
+
+	@Test
+	void hasAttemptedNoRecomputeAtTheStartEvenWhereKeptCollectionsDateOne() {
+		RunDates kept = new RunDates(Optional.empty(), Optional.empty(), Optional.of(Instant.parse("2026-01-02T04:03:00Z")), Optional.of(Instant.parse("2026-01-03T04:03:00Z")),
+				Optional.empty());
+		LastRunStatus afterARestart = new LastRunStatus(kept);
+
+		boolean attempted = afterARestart.snapshot().recomputeAttempted();
+
+		assertThat(attempted).isFalse();
+	}
+
+	@Test
+	void hasAttemptedARecomputeOnceOneSucceeded() {
+		tested.recordSuccessfulRecompute(Instant.parse("2026-06-21T08:00:00Z"), new EvaluationResultFixture().build());
+
+		boolean attempted = snapshot().recomputeAttempted();
+
+		assertThat(attempted).isTrue();
+	}
+
+	@Test
+	void hasAttemptedARecomputeOnceOneFailed() {
+		tested.recordRecomputeFailure(Instant.parse("2026-06-21T08:00:00Z"));
+
+		boolean attempted = snapshot().recomputeAttempted();
+
+		assertThat(attempted).isTrue();
 	}
 
 	@Test

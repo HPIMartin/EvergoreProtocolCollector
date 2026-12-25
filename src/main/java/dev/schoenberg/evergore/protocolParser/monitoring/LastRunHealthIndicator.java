@@ -46,12 +46,19 @@ public class LastRunHealthIndicator implements HealthIndicator {
 
 	private HealthResult buildResult() {
 		LastRunStatus.Snapshot snapshot = lastRunStatus.snapshot();
-		boolean recomputeAttempted = snapshot.lastSuccessfulRecompute().isPresent() || snapshot.lastRecomputeFailure().isPresent();
-		if (!recomputeAttempted) {
-			return HealthResult.builder(NAME, HealthStatus.UNKNOWN).build();
+		if (!snapshot.recomputeAttempted()) {
+			return unknown(snapshot);
 		}
 		HealthStatus status = snapshot.recomputeHealthy() ? HealthStatus.UP : HealthStatus.DOWN;
 		return HealthResult.builder(NAME, status).details(details(snapshot)).build();
+	}
+
+	private HealthResult unknown(LastRunStatus.Snapshot snapshot) {
+		Map<String, Object> details = details(snapshot);
+		if (details.isEmpty()) {
+			return HealthResult.builder(NAME, HealthStatus.UNKNOWN).build();
+		}
+		return HealthResult.builder(NAME, HealthStatus.UNKNOWN).details(details).build();
 	}
 
 	private Map<String, Object> details(LastRunStatus.Snapshot snapshot) {

@@ -25,6 +25,7 @@ import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.StockHo
 import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.GILDENLAGER;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage.STADTLAGER;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 import static org.assertj.core.api.Assertions.tuple;
 
@@ -306,6 +307,16 @@ class GameStockTest {
 
 		assertThat(failure.part()).isEqualTo(StockPart.STOCK);
 		assertThat(failure.row()).isEmpty();
+	}
+
+	@Test
+	void servesItsPagesAgainOnceTheGameCanBeReachedAgain() {
+		tested.cutOff();
+		tested.reconnect();
+
+		Throwable failure = catchThrowable(tested::pages);
+
+		assertThat(failure).isNull();
 	}
 
 	@Test

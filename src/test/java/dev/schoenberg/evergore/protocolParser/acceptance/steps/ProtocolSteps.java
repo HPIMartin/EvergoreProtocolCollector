@@ -61,6 +61,7 @@ public class ProtocolSteps {
 	@Given("the game can be reached again")
 	public void theGameCanBeReachedAgain() {
 		protocols.reconnect();
+		stock.reconnect();
 	}
 
 	@Given("the guild {ledger} ledger cannot be saved")

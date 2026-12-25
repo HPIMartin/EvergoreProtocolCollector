@@ -27,6 +27,20 @@ class LedgerFaultsTest {
 	}
 
 	@Test
+	void knowsItIsCollectingWithinACollection() {
+		boolean collecting = tested.duringCollection(tested::collecting);
+
+		assertThat(collecting).isTrue();
+	}
+
+	@Test
+	void knowsItIsNotCollectingOutsideACollection() {
+		boolean collecting = tested.collecting();
+
+		assertThat(collecting).isFalse();
+	}
+
+	@Test
 	void letsTheWriteThroughOutsideACollection() {
 		tested.refuseToSave(BANK);
 		Ledger ledger = tested.guardLedger(BANK, Ledger.class, stored);

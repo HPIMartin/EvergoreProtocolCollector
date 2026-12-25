@@ -3,6 +3,7 @@ package dev.schoenberg.evergore.protocolParser.database.collection;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,6 +20,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.collection.Movements
 import dev.schoenberg.evergore.protocolParser.businessLogic.collection.ProtocolsOutcome;
 import dev.schoenberg.evergore.protocolParser.businessLogic.collection.ProtocolsStep;
 import dev.schoenberg.evergore.protocolParser.businessLogic.collection.RecomputeOutcome;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.RunDates;
 import dev.schoenberg.evergore.protocolParser.businessLogic.collection.Step;
 import dev.schoenberg.evergore.protocolParser.businessLogic.collection.StockOutcome;
 import dev.schoenberg.evergore.protocolParser.database.SqliteDatabase;
@@ -126,7 +128,7 @@ class CollectionHistoryDatabaseRepositoryTest {
 				.committedTexts("collection",
 						"started_at_epoch_millis || '|' || kind || '|' || protocols || '|' || protocols_at_epoch_millis || '|' || bank_added || '|' || storage_added || '|' || recompute || '|' || recompute_at_epoch_millis || '|' || stock || '|' || stock_at_epoch_millis || '|' || ended_at_epoch_millis");
 
-		assertThat(stored).containsExactly("1767330000000|BY_HAND|STORED|1767330120000|2|3|SUCCEEDED|1767330120000|READ|1767330300000|1767330300000");
+		assertThat(stored).containsExactly("1767330000000|BY_HAND|STORED|1767330120000|2|3|SUCCEEDED|1767330130000|READ|1767330300000|1767330300000");
 	}
 
 	@Test
@@ -219,11 +221,49 @@ class CollectionHistoryDatabaseRepositoryTest {
 		assertThat(held).containsExactly(whole);
 	}
 
+	@Test
+	void datesTheLatestMomentOfAStepWithEachOutcomeOverAllCollectionsAlsoOneCutOff() {
+		tested.keep(ended(FIRST_START, CollectionKind.DAILY));
+		tested
+				.keep(KeptCollection
+						.started(SECOND_START, CollectionKind.DAILY)
+						.withProtocols(ProtocolsStep.notRead(SECOND_START.plusSeconds(10)))
+						.withRecompute(new Step<>(RecomputeOutcome.FAILED, SECOND_START.plusSeconds(20)))
+						.withStock(new Step<>(StockOutcome.NOT_READ, SECOND_START.plusSeconds(30)))
+						.endedAt(SECOND_START.plusSeconds(30)));
+		tested.keep(KeptCollection.started(THIRD_START, CollectionKind.BY_HAND).withProtocols(ProtocolsStep.notStored(THIRD_START.plusSeconds(40))));
+
+		RunDates dates = tested.runDates();
+
+		assertThat(dates)
+				.isEqualTo(new RunDates(Optional.of(FIRST_START.plusSeconds(120)), Optional.of(THIRD_START.plusSeconds(40)), Optional.of(FIRST_START.plusSeconds(130)),
+						Optional.of(SECOND_START.plusSeconds(20)), Optional.of(SECOND_START.plusSeconds(30))));
+	}
+
+	@Test
+	void datesAStepOfACollectionOlderThanTheNewest14() {
+		tested.keep(ended(FIRST_START, CollectionKind.DAILY));
+		for (int day = 1; day <= 15; day++) {
+			tested.keep(KeptCollection.started(FIRST_START.plus(day, ChronoUnit.DAYS), CollectionKind.DAILY));
+		}
+
+		RunDates dates = tested.runDates();
+
+		assertThat(dates.lastSuccessfulScrape()).contains(FIRST_START.plusSeconds(120));
+	}
+
+	@Test
+	void datesNoRunWhereNoCollectionWasKept() {
+		RunDates dates = tested.runDates();
+
+		assertThat(dates).isEqualTo(RunDates.none());
+	}
+
 	private static KeptCollection ended(Instant start, CollectionKind kind) {
 		return KeptCollection
 				.started(start, kind)
 				.withProtocols(ProtocolsStep.stored(start.plusSeconds(120), new MovementsAdded(2, 3)))
-				.withRecompute(new Step<>(RecomputeOutcome.SUCCEEDED, start.plusSeconds(120)))
+				.withRecompute(new Step<>(RecomputeOutcome.SUCCEEDED, start.plusSeconds(130)))
 				.withStock(new Step<>(StockOutcome.READ, start.plusSeconds(300)))
 				.endedAt(start.plusSeconds(300));
 	}

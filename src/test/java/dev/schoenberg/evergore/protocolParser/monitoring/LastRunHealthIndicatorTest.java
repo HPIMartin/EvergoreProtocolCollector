@@ -3,6 +3,7 @@ package dev.schoenberg.evergore.protocolParser.monitoring;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import io.micronaut.health.HealthStatus;
 import io.micronaut.management.health.indicator.HealthResult;
@@ -14,6 +15,7 @@ import org.reactivestreams.Subscription;
 
 import dev.schoenberg.evergore.protocolParser.application.EvaluationResultFixture;
 import dev.schoenberg.evergore.protocolParser.application.LastRunStatus;
+import dev.schoenberg.evergore.protocolParser.businessLogic.collection.RunDates;
 import dev.schoenberg.evergore.protocolParser.businessLogic.roundTrip.RoundTrip;
 import dev.schoenberg.evergore.protocolParser.businessLogic.roundTrip.RoundTripAbstention;
 
@@ -39,6 +41,41 @@ class LastRunHealthIndicatorTest {
 
 		assertThat(result.getStatus()).isEqualTo(HealthStatus.UNKNOWN);
 		assertThat(result.getDetails()).isNull();
+	}
+
+	@Test
+	void reportsUnknownAfterARestartBeforeTheFirstRecomputeThoughKeptCollectionsDateRuns() {
+		LastRunHealthIndicator afterARestart = new LastRunHealthIndicator(new LastRunStatus(keptDates()));
+
+		HealthResult result = singleResultOf(afterARestart);
+
+		assertThat(result.getStatus()).isEqualTo(HealthStatus.UNKNOWN);
+	}
+
+	@Test
+	void givesTheKeptDatesBesideTheUnknownVerdictAfterARestart() {
+		LastRunHealthIndicator afterARestart = new LastRunHealthIndicator(new LastRunStatus(keptDates()));
+
+		HealthResult result = singleResultOf(afterARestart);
+
+		assertThat(result.getDetails())
+				.isEqualTo(Map
+						.of("lastSuccessfulScrape", "2026-01-02T04:02:00Z", "lastScrapeFailure", "2026-01-03T04:02:00Z", "lastSuccessfulRecompute", "2026-01-02T04:03:00Z",
+								"lastRecomputeFailure", "2026-01-03T04:03:00Z", "lastStockReadingFailure", "2026-01-03T04:05:00Z"));
+	}
+
+	@Test
+	void givesTheVerdictOfTheFirstRecomputeAfterARestartWithTheKeptDatesBesideIt() {
+		LastRunStatus afterARestart = new LastRunStatus(keptDates());
+		afterARestart.recordSuccessfulRecompute(Instant.parse("2026-01-04T04:03:00Z"), new EvaluationResultFixture().build());
+
+		HealthResult result = singleResultOf(new LastRunHealthIndicator(afterARestart));
+
+		assertThat(result.getStatus()).isEqualTo(HealthStatus.UP);
+		assertThat(result.getDetails())
+				.isEqualTo(Map
+						.of("lastSuccessfulScrape", "2026-01-02T04:02:00Z", "lastScrapeFailure", "2026-01-03T04:02:00Z", "lastSuccessfulRecompute", "2026-01-04T04:03:00Z",
+								"lastRecomputeFailure", "2026-01-03T04:03:00Z", "lastStockReadingFailure", "2026-01-03T04:05:00Z"));
 	}
 
 	@Test
@@ -278,13 +315,22 @@ class LastRunHealthIndicatorTest {
 		assertThat(details).doesNotContainKey("roundTripAbstentions");
 	}
 
+	private static RunDates keptDates() {
+		return new RunDates(Optional.of(Instant.parse("2026-01-02T04:02:00Z")), Optional.of(Instant.parse("2026-01-03T04:02:00Z")),
+				Optional.of(Instant.parse("2026-01-02T04:03:00Z")), Optional.of(Instant.parse("2026-01-03T04:03:00Z")), Optional.of(Instant.parse("2026-01-03T04:05:00Z")));
+	}
+
 	@SuppressWarnings("unchecked")
 	private Map<String, Object> details() {
 		return (Map<String, Object>) singleResult().getDetails();
 	}
 
 	private HealthResult singleResult() {
-		Publisher<HealthResult> publisher = tested.getResult();
+		return singleResultOf(tested);
+	}
+
+	private static HealthResult singleResultOf(LastRunHealthIndicator indicator) {
+		Publisher<HealthResult> publisher = indicator.getResult();
 		HealthResult[] holder = new HealthResult[1];
 		publisher.subscribe(new Subscriber<HealthResult>() {
 			@Override

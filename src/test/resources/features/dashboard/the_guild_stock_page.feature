@@ -18,12 +18,10 @@ Feature: The guild's stock page
   then says so above the older stock, which it still shows with that stock's own moment, so an old
   stock never reads as new; a text "above" another stands before it on the page. The page dates a
   failed reading at the moment it failed, as the admin page does. A page that cannot load the stock
-  shows the failure as the overview does ("Guild contribution overview"). The service forgets a
-  failed reading when it restarts, and the collection that follows the start reads the stock anew;
-  what the page says between the two is not pinned. The page shows no figure per member. An item
-  opens its course over time on this page ("A stock's course over time"). Out of scope here, for
-  later strands or not at all: an item's value in gold; sorting the page's tables by a column; and
-  what failed in a failed reading, which only the service's log names.
+  shows the failure as the overview does ("Guild contribution overview"). The page shows no figure
+  per member. An item opens its course over time on this page ("A stock's course over time"). Out
+  of scope here, for later strands or not at all: an item's value in gold; sorting the page's
+  tables by a column; and what failed in a failed reading, which only the service's log names.
 
   Rule: The page shows a reading with its moment, the Gildenkasse and both storages
 
@@ -325,7 +323,6 @@ Feature: The guild's stock page
         | Gegenstand | Qualität | Variante | Menge |
         | Salz       |          |          | 250   |
 
-    @wip
     Scenario: After a restart of the service the page names the failed reading above the older stock
       Given the daily collection ran at 02.01.2026 05:00
       And the daily collection ran at 03.01.2026 05:00 and could not read the guild's stock

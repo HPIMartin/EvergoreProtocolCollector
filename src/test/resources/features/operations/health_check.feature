@@ -40,12 +40,10 @@ Feature: The service's health check: its verdict
         | outcome   | state                                        |
         | succeeded | the daily collection ran at 02.01.2026 05:00 |
 
-      @wip
       Examples: a recompute that failed before the restart
         | outcome | state                                  |
         | failed  | a recompute failed at 02.01.2026 05:00 |
 
-    @wip
     Scenario Outline: The first recompute after a restart gives the verdict, here one that <outcome>
       Given <before>
       And the service has been restarted since

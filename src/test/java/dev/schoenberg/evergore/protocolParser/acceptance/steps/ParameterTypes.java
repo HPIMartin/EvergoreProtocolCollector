@@ -1,6 +1,8 @@
 package dev.schoenberg.evergore.protocolParser.acceptance.steps;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -17,10 +19,16 @@ import static dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtoc
 
 public class ParameterTypes {
 	private static final Pattern QUOTED_NAME = Pattern.compile("\"([^\"]+)\"");
+	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM.yyyy");
 
 	@ParameterType("\\d{2}\\.\\d{2}\\.\\d{4} \\d{2}:\\d{2}")
 	public LocalDateTime moment(String text) {
 		return LocalDateTime.parse(text, MINUTE);
+	}
+
+	@ParameterType("\\d{2}\\.\\d{2}\\.\\d{4}")
+	public LocalDate date(String text) {
+		return LocalDate.parse(text, DAY);
 	}
 
 	@ParameterType("active|dormant")
