@@ -100,8 +100,8 @@ path outside `*.md` has changed since its tip.
   - A change that does not do what it claims is a finding of the severe class too (handbook §9).
   <!-- MODULE gate -->
   - With the gate module the red evidence is the dossier's `red/` and `mutation/` records, and
-    `gate/dossier-check` counts the new tests, scenarios and examples and the changed tests; you
-    judge each `exempt:`, `older:` and `mechanical:` reason.
+    `gate/dossier-check` counts the new tests and their rows, the new scenarios and examples and
+    the changed tests; you judge each `exempt:`, `older:` and `mechanical:` reason.
   - What it cannot see stays yours ("The gate dossier", its named limits):
     - each `Then` step of a case;
     - a changed self-test case;

@@ -812,6 +812,17 @@ authentication surface ("Cadence").
   - The check proves that such a line exists and fails through no error of the call, not that the
     assertion fails for the right reason.
     - That judgement stays the reviewer's (handbook §4).
+  - **Each row of a new table test needs its own failing line** (author answer 3a, 2026-12-24): a
+    JUnit test whose runner prints cases below it, a vitest test whose title holds a placeholder.
+    - The focused run prints the passed cases beside the failed ones, so a row its red run left
+      green shows, and is refused as `new-test`.
+      - A row that is green by design, as the `false` rows over a stub that refuses everything,
+        takes a `mutation/` record with its `older:` claim.
+    - One record at least shows the whole run: as many cases as the run's own count
+      (`<n> tests completed, …`, `Tests  … (<n>)`) names, so the record keeps the run's output uncut.
+    - A row red only through an error of the call counts as green.
+    - Named limits: the rows of a unittest or pytest test and the turns of a self-test's loop are
+      not told apart, so one failing line shows them all.
   - **A scenario, or a row of its examples tables, is a case of its own** (reader `cucumber`), new
     where the strand's feature files arm more cases of its steps at the tip than at the base:
     - so arming a case by its `@wip` tag, adding a row and changing a row or a step each ask for a

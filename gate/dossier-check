@@ -1917,9 +1917,50 @@ fi
 : > "$scratch/failing"
 : > "$scratch/failing.call"
 : > "$scratch/cases.failing"
+# The cases a run left green or red only through an error of the call, each as its failing line would
+# read, and the test files of the records that show every case their runs count.
+: > "$scratch/unproven"
+: > "$scratch/whole"
 # What a changed test is asked for: each failing line behind the place of its run in the range, the
 # tip's behind every commit's.
 : > "$scratch/failing.since"
+unproven_cases() {
+	awk -v tab="$tab" -v calls="$2" '
+		/^> Task / { next }
+		/ (PASSED|FAILED)$/ { gradle_shown++; if (sub(/ PASSED$/, " FAILED")) print; next }
+		match($0, /^[0-9]+ tests? completed, [0-9]+ failed/) {
+			gradle_counted += $1; counted = 1
+			if (match($0, /, [0-9]+ skipped/)) gradle_counted -= substr($0, RSTART + 2, RLENGTH - 10)
+			next
+		}
+		/^[ \t]*(\342\234\223|\303\227) .* > / {
+			vitest_shown++
+			if (/^[ \t]*\342/) { sub(/^[ \t]*\342\234\223 /, " FAIL  "); sub(/ [0-9]+([.][0-9]+)?m?s$/, ""); print }
+			next
+		}
+		/^[ \t]+Tests  .*\([0-9]+\)$/ {
+			counted = 1
+			total = $0; sub(/.*\(/, "", total); vitest_counted += total + 0
+			if (match($0, /[0-9]+ skipped/)) vitest_counted -= substr($0, RSTART, RLENGTH - 8)
+			if (match($0, /[0-9]+ todo/)) vitest_counted -= substr($0, RSTART, RLENGTH - 5)
+		}
+		END {
+			if (counted && gradle_shown + 0 >= gradle_counted + 0 && vitest_shown + 0 >= vitest_counted + 0) print "?whole"
+			while ((getline line < calls) > 0) print substr(line, index(line, tab) + 1)
+		}
+	' "$1"
+}
+
+# The path at the end of the status list read from standard input that a file was moved to, or its
+# own.
+moved_to() {
+	file="$1" awk '
+		need == 0 { status = $0; need = (status ~ /^[RC]/) ? 2 : 1; got = 0; next }
+		{ got++; if (got == 1) first = $0; if (got == need) { if (status ~ /^R/ && first == ENVIRON["file"]) moved = $0; need = 0 } }
+		END { print (moved == "" ? ENVIRON["file"] : moved) }
+	'
+}
+
 place_of() {
 	[ "$1" != "$tip" ] || { printf '%s\n' "$(($(printf '%s\n' "$commits" | wc -l) + 1))"; return 0; }
 	printf '%s\n' "$commits" | awk -v commit="$1" '$1 == commit { print NR; exit }'
@@ -1932,9 +1973,11 @@ while IFS="$tab" read -r claims held record; do
 	}
 	sed -n 's/^blob: [^ ]* //p' "$record" | tr -d '\r' > "$scratch/named"
 	tr -d '\r' < "$record" | awk '
+		{ gsub(/\033\[[0-9;]*m/, "") }
 		ENVIRON["run_tree_line"] == "" || index($0, ENVIRON["run_tree_line"]) == 1 { run = 1 }
-		run
-	' | grep -v '^commit: ' | marker="$failure_marker" call="$call_error_re" \
+		run && !/^commit: /
+	' > "$scratch/run"
+	marker="$failure_marker" call="$call_error_re" \
 		awk -v tab="$tab" -v lines="$scratch/lines" -v calls="$scratch/calls" '
 		# The error of the call a text opens with, behind blanks and a package, followed by a colon or
 		# by " at ", or "": an empty call_error_re names none, its match being empty.
@@ -1955,7 +1998,7 @@ while IFS="$tab" read -r claims held record; do
 				else print why tab line[i] > calls
 			}
 		}
-	' || refuse new-test "the check could not read the failing lines of ${record#"$dossier"/} (playbook, The gate dossier)"
+	' "$scratch/run" || refuse new-test "the check could not read the failing lines of ${record#"$dossier"/} (playbook, The gate dossier)"
 	tr '\000' '\n' < "$scratch/moves.z" | awk -v tab="$tab" -v named="$scratch/named" -v lines="$scratch/lines" \
 		-v calls="$scratch/calls" -v called="$scratch/failing.call" '
 		BEGIN { while ((getline path < named) > 0) at[path] = path }
@@ -1969,6 +2012,14 @@ while IFS="$tab" read -r claims held record; do
 	awk -v place="$(place_of "$held")" -v tab="$tab" '{ print place tab $0 }' "$scratch/failing.read" >> "$scratch/failing.since"
 	[ "$claims" = new ] || continue
 	cat "$scratch/failing.read" >> "$scratch/failing"
+	unproven_cases "$scratch/run" "$scratch/calls" > "$scratch/unproven.read"
+	while IFS= read -r file; do
+		file=$(tr '\000' '\n' < "$scratch/moves.z" | moved_to "$file")
+		awk -v file="$file" -v tab="$tab" -v whole="$scratch/whole" '
+			$0 == "?whole" { print file >> whole; next }
+			{ print file tab $0 }
+		' "$scratch/unproven.read" >> "$scratch/unproven"
+	done < "$scratch/named"
 	reader_on cucumber || continue
 	: > "$scratch/cases.held"
 	while IFS= read -r file; do
@@ -1992,6 +2043,18 @@ while IFS="$tab" read -r claims held record; do
 done <<PROVEN
 $(sed "s/^/new$tab/" "$scratch/proven"; sed "s/^/adapted$tab/" "$scratch/proven.adapted")
 PROVEN
+
+lines_of() { awk -F "$tab" -v file="$1" '$1 == file { print substr($0, length($1) + 2) }' "$2"; }
+
+# Whether a test runs over rows: its runner prints a case below the method, or its title holds a
+# placeholder.
+has_rows() {
+	case "$1" in
+		*.java) grep -Eq -- "> $(escaped "$2")\\(.*\\) > ." "$scratch/shown.red" ;;
+		*.py|*self-test) return 1 ;;
+		*) case "$(literal_pattern "$3")" in *'.*'*) return 0 ;; esac; return 1 ;;
+	esac
+}
 
 new_tests=$(printf '%s\n' "$changed" | grep -E -- "$test_path_re" | while IFS= read -r file; do
 	before=$(printf '%s\n' "$renames" | awk -F "$tab" -v new="$file" '$1 == new { print $2; exit }')
@@ -2024,8 +2087,27 @@ while IFS="$tab" read -r file name shown; do
 			;;
 	esac
 	pattern=$(failing_line_pattern "$file" "$name" "$shown")
-	awk -F "$tab" -v file="$file" '$1 == file { print substr($0, length($1) + 2) }' "$scratch/failing" \
-		| grep -Eq -- "$pattern" && continue
+	if lines_of "$file" "$scratch/failing" | grep -E -- "$pattern" > "$scratch/shown.red"; then
+		has_rows "$file" "$name" "$shown" || continue
+		if ! grep -qxF -- "$file" "$scratch/whole"; then
+			refuse new-test "the new test '$name' of $file runs over rows, but no record shows its whole run, every case and their count: a row left green stays unseen, so keep the output of ./verify focus as it is (playbook, The gate dossier)"
+			continue
+		fi
+		lines_of "$file" "$scratch/unproven" | grep -E -- "$pattern" > "$scratch/shown.unproven" || continue
+		green=$(awk '
+			function case_of(line) { sub(/^[ \t]*(FAIL[ \t]+)?/, "", line); sub(/ FAILED[ \t]*$/, "", line); return line }
+			NR == FNR { red[case_of($0)] = 1; next }
+			{ one = case_of($0) }
+			!(one in red) && !told[one]++ { print one }
+		' "$scratch/shown.red" "$scratch/shown.unproven")
+		while IFS= read -r one; do
+			[ -n "$one" ] || continue
+			refuse new-test "the case '$one' of the new test '$name' of $file is never seen red: its run shows it passed or failed through an error of the call, and no failing line shows it in a red/ record or in a mutation/ record that claims older behaviour (handbook §4)"
+		done <<GREEN
+$green
+GREEN
+		continue
+	fi
 	why=$(awk -F "$tab" -v file="$file" '$1 == file { print substr($0, length($1) + 2) }' "$scratch/failing.call" \
 		| while IFS="$tab" read -r failure line; do
 			if printf '%s\n' "$line" | grep -Eq -- "$pattern"; then
@@ -2087,11 +2169,7 @@ while read -r commit subject; do
 			continue
 		}
 		[ -s "$scratch/adapted" ] || continue
-		at_tip=$(tr '\000' '\n' < "$scratch/later.z" | now="$now" awk '
-			need == 0 { status = $0; need = (status ~ /^[RC]/) ? 2 : 1; got = 0; next }
-			{ got++; if (got == 1) first = $0; if (got == need) { if (status ~ /^R/ && first == ENVIRON["now"]) print $0; need = 0 } }
-		')
-		at_tip=${at_tip:-$now}
+		at_tip=$(tr '\000' '\n' < "$scratch/later.z" | moved_to "$now")
 		declared_tests "$tip" "$at_tip" > "$scratch/still.declared" || {
 			refuse adapted "the check could not read the tests of $at_tip at the tip, so the ones '$subject' changes cannot be told (playbook, The gate dossier)"
 			continue

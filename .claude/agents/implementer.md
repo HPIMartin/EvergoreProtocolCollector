@@ -163,8 +163,8 @@ multi-agent-playbook.md, "The gate dossier", says:
     lines count for no test;
   - a changed existing test needs a failing line since its change; a change that leaves what the
     test holds alone (a rename, a new type) adds `mechanical: <test file> <reason>` instead;
-  - a new scenario or example, and one a commit arms, needs its own failing line; one that is green
-    in the red run gets a `mutation/` record;
+  - a new scenario or example, one a commit arms, and each row of a new table test needs its own
+    failing line; one that is green in the red run gets a `mutation/` record;
   - a record that shows a diff of its commit's own production code, or a diff hunk without its
     file header, is refused: a mutation belongs under `mutation/`;
   - the test file stays as its `blob:` line names it until the commit: the refactor of step 3

@@ -3425,7 +3425,13 @@ add_test() {
 	complete_dossier
 	case "$added_record" in
 		exempt:*) write_file gate.local.d/red/added.txt "commit: $added_subject" "$added_record" ;;
-		*) red_record added "$added_subject" "$added_path" "$added_record" ;;
+		*)
+			case "$added_path" in
+				*.java) red_record added "$added_subject" "$added_path" "$added_record" '1 test completed, 1 failed' ;;
+				frontend/*) red_record added "$added_subject" "$added_path" ' × src/Any.test.ts > any case 1ms' "$added_record" '      Tests  1 failed (1)' ;;
+				*) red_record added "$added_subject" "$added_path" "$added_record" ;;
+			esac
+			;;
 	esac
 }
 
@@ -8829,6 +8835,85 @@ if cucumber_adapt_strand ad_scenario_before; then
 	check "a mechanical claim does not cover a change an earlier commit left unproven" "$r"
 fi
 
+# The rows of a new table test: the focused run prints the passed cases beside the failed ones, so a
+# row its red run left green shows, and a run its record cuts short does not hide one.
+row_line() { printf 'LimitTest > refuses(String, boolean) > [%s] entry=%s, refused=%s %s\n' "$1" "$2" "$3" "$4"; }
+
+row_strand() {
+	new_strand "$1" || return 1
+	write_file src/test/LimitTest.java 'class LimitTest {' '	@ParameterizedTest' '	@CsvSource({"0, true", "5, false"})' \
+		'	void refuses(String entry, boolean refused) {' '	}' '}'
+	commit_all 'Refuse a limit'
+	complete_dossier
+}
+
+limit_red() { red_record limit 'Refuse a limit' src/test/LimitTest.java "$@"; }
+
+if row_strand tr_green; then
+	limit_red "$(row_line 1 0 true FAILED)" '    org.opentest4j.AssertionFailedError at LimitTest.java:4' '' "$(row_line 2 5 false PASSED)" '' '2 tests completed, 1 failed'
+	if phase_refuses_for new-test && printed "the case 'LimitTest > refuses(String, boolean) > \\[2\\] entry=5, refused=false' of the new test 'refuses'" \
+		&& ! printed "case .*\\[1\\]"; then r=0; else r=1; fi
+	check "a row of a new parameterized test that its red run left green is refused, and the red row is not" "$r"
+	mutate src/main/Feature.java 's/^class Feature/class Broken/'
+	mutant_record limit src/test/LimitTest.java 'older: every entry was let through before the strand' "$(row_line 2 5 false FAILED)" '1 test completed, 1 failed'
+	if phase_passes; then r=0; else r=1; fi
+	check "a row its red run left green passes once a recorded mutation that claims older behaviour shows it red" "$r"
+fi
+
+if row_strand tr_red; then
+	limit_red "$(row_line 1 0 true FAILED)" "$(row_line 2 5 false FAILED)" '' '3 tests completed, 2 failed, 1 skipped'
+	if phase_passes; then r=0; else r=1; fi
+	check "a new parameterized test whose rows are all seen red passes, a skipped test beside them" "$r"
+fi
+
+if row_strand tr_cut; then
+	limit_red "$(row_line 1 0 true FAILED)" '' '2 tests completed, 1 failed'
+	if phase_refuses_for new-test && printed "the new test 'refuses' of src/test/LimitTest.java runs over rows, but no record shows its whole run"; then r=0; else r=1; fi
+	check "a record that shows fewer cases of a table test than its run counts is refused" "$r"
+	limit_red "$(row_line 1 0 true FAILED)" "$(row_line 2 5 false FAILED)"
+	if phase_refuses_for new-test && printed 'but no record shows its whole run'; then r=0; else r=1; fi
+	check "a record of a table test without the count of its run is refused" "$r"
+fi
+
+if row_strand tr_call; then
+	limit_red "$(row_line 1 0 true FAILED)" '    org.opentest4j.AssertionFailedError at LimitTest.java:4' "$(row_line 2 5 false FAILED)" \
+		'    java.lang.NoSuchMethodError at LimitTest.java:4' '2 tests completed, 2 failed'
+	if phase_refuses_for new-test && printed "the case 'LimitTest > refuses(String, boolean) > \\[2\\]"; then r=0; else r=1; fi
+	check "a row red only through an error of the call is refused beside a row an assertion shows red" "$r"
+fi
+
+if new_strand tr_plain; then
+	complete_dossier
+	red_record feature 'Add the feature' src/test/FeatureTest.java 'FeatureTest > featureWorks() FAILED' 'FeatureTest > featureHeldBefore() PASSED' \
+		'FeatureTest > Older > featureWorks() PASSED'
+	if accepts; then r=0; else r=1; fi
+	check "a new test without rows is asked neither for its run's count nor for the cases beside it" "$r"
+fi
+
+vitest_rows() {
+	new_strand "$1" || return 1
+	write_file frontend/src/limit.test.ts "it.each(ROWS)('refuses %s', (entry) => {" '  expect(entry)' '})'
+	commit_all 'Refuse a limit on the page'
+	complete_dossier
+}
+
+page_red() { red_record limit 'Refuse a limit on the page' frontend/src/limit.test.ts "$@"; }
+
+if vitest_rows tr_vitest; then
+	page_red ' × src/limit.test.ts > the page > refuses 0 11ms' ' ✓ src/limit.test.ts > the page > refuses 5 0ms' \
+		' FAIL  src/limit.test.ts > the page > refuses 0' '      Tests  1 failed | 1 passed (2)'
+	if phase_refuses_for new-test && printed "the case 'src/limit.test.ts > the page > refuses 5' of the new test 'refuses %s'" && ! printed "case .*refuses 0'"; then r=0; else r=1; fi
+	check "a row of a new vitest table test that its red run left green is refused, and the red row is not" "$r"
+	page_red ' × src/limit.test.ts > the page > refuses 0 11ms' ' × src/limit.test.ts > the page > refuses 5 1ms' \
+		' FAIL  src/limit.test.ts > the page > refuses 0' ' FAIL  src/limit.test.ts > the page > refuses 5' \
+		'      Tests  2 failed | 1 skipped (3)'
+	if phase_passes; then r=0; else r=1; fi
+	check "a new vitest table test whose rows are all seen red passes" "$r"
+	page_red ' × src/limit.test.ts > the page > refuses 0 11ms' ' FAIL  src/limit.test.ts > the page > refuses 0' '      Tests  1 failed | 1 passed (2)'
+	if phase_refuses_for new-test && printed 'but no record shows its whole run'; then r=0; else r=1; fi
+	check "a record that shows fewer cases of a vitest table test than its run counts is refused" "$r"
+fi
+
 # A copy of awk on PATH that fails where its arguments hold the given text.
 awk_failing_on() {
 	shim="$work/awk-$case_name"
@@ -9056,6 +9141,27 @@ if cucumber_adapt_strand ad_unread_feature; then
 	git_failing_on "\" show \"*\"^:$shown_feature \""
 	if shim_refuses_for adapted && printed "could not read the scenarios of $shown_feature that a mechanical claim names"; then r=0; else r=1; fi
 	check "a feature git cannot show as it stood before a mechanical claim is a refusal" "$r"
+fi
+
+# The output of a focused vitest run as version 5.1.2 prints it, cut to three rows of one test.
+printed_page() {
+	printf '%s\n' '> frontend@0.0.0 test' '> vitest run --reporter=verbose src/limit.test.ts' '' ' RUN  v5.1.2 /work/frontend' '' \
+		' × src/limit.test.ts > the page > refuses 0 11ms' '   → expected { threshold: 1 } to strictly equal { threshold: 7 }' \
+		" ✓ src/limit.test.ts > the page > refuses 5 1.23s" "$1" '' '⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯' '' ' FAIL  src/limit.test.ts > the page > refuses 0' \
+		'AssertionError: expected { threshold: 1 } to strictly equal { threshold: 7 }' '' ' Test Files  1 failed (1)' \
+		'      Tests  1 failed | 2 passed (3)' '   Start at  01:12:31' '   Duration  891ms (environment 89%, tests 2%)'
+}
+green_rows_named() {
+	phase_refuses_for new-test && printed "the case 'src/limit.test.ts > the page > refuses 5' of the new test" \
+		&& printed "the case 'src/limit.test.ts > the page > refuses 7' of the new test" && ! printed "case .*refuses 0'"
+}
+if vitest_rows tr_vitest_print; then
+	page_red "$(printed_page ' ✓ src/limit.test.ts > the page > refuses 7 0ms')"
+	if green_rows_named; then r=0; else r=1; fi
+	check "the green rows of a run as vitest prints it are named without their time, in seconds or milliseconds" "$r"
+	page_red "$(printed_page ' ✓ src/limit.test.ts > the page > refuses 7 0ms' | sed "s/^ \([×✓]\) /$(printf ' \033[31m')\1$(printf '\033[39m') /; s/^ FAIL /$(printf '\033[41m') FAIL $(printf '\033[49m')/")"
+	if green_rows_named; then r=0; else r=1; fi
+	check "the rows of a coloured vitest run are read like those of a plain one" "$r"
 fi
 
 if [ -n "$filters" ] && [ "$matched" -eq 0 ]; then
