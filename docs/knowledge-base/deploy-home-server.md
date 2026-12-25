@@ -204,8 +204,8 @@ CLI targets that same daemon; on the agent seat against its own daemon (above). 
    entries and ingests still-visible entries missing from the database, both in place and not
    reversible: `cp database/temp.sqlite database/temp.sqlite.bak-<yyyymmdd>`.
    - Copy it with the container **stopped**, and prove the stop rather than assuming it: `docker stop`
-     must echo the name, and `docker ps --filter name=epc` must come back empty. A `No such container`
-     is easy to read past, and the copy then runs against a live database.
+     must echo the name, and `docker ps --filter 'name=^epc$'` must print the header line alone. A
+     `No such container` is easy to read past, and the copy then runs against a live database.
    - Any other look into the data reads such a copy, never the live file while the container runs
      ([architecture.md](architecture.md), "Lock waits").
    - One file is enough: the database runs in rollback-journal mode, so no `-wal`/`-shm` sidecar

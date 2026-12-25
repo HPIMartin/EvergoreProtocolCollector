@@ -878,7 +878,7 @@ deploy/epc-backup --database <database directory>/temp.sqlite --target-dir <targ
 
 ```sh
 sqlite3 -readonly <target directory>/<copy> 'PRAGMA integrity_check'      # ok
-docker stop epc && docker ps --filter name=epc                            # empty
+docker stop epc && docker ps --filter 'name=^epc$'                        # the header line alone
 (
   set -e
   cd <database directory>
@@ -895,6 +895,8 @@ docker stop epc && docker ps --filter name=epc                            # empt
 
 - The block ends at its first failure, so the service then stays stopped and the old file stays
   whole.
+- The filter holds the whole name.
+  - Why: `name=epc` also matches a container whose name only contains `epc`.
 - A `temp.sqlite-journal` must not stay beside the restored file.
   - Why: SQLite would play it into that file.
 - The image must be the release that wrote the copy or a newer one, which migrates it forward.
