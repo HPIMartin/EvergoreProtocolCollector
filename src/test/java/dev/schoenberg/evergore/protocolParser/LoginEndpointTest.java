@@ -180,6 +180,20 @@ class LoginEndpointTest {
 	}
 
 	@Test
+	void logsInWithABodyThatCarriesTextBehindItsJson() {
+		HttpResponse<String> response = post("{\"name\":\"Aurora\",\"password\":\"" + CHOSEN_PASSWORD + "\"} text");
+
+		assertThat(response.getStatus()).isEqualTo(OK.getCode());
+	}
+
+	@Test
+	void writesAnEmojiOfThePageToReturnToAsTwoEscapes() {
+		HttpResponse<String> response = logIn("Aurora", CHOSEN_PASSWORD, "/overview?a=\uD83D\uDE00");
+
+		assertThat(response.getBody()).isEqualTo("{\"step\":\"logged-in\",\"next\":\"/overview?a=\\uD83D\\uDE00\"}");
+	}
+
+	@Test
 	void refusesABodyOverFourKibibytesWith413() {
 		HttpResponse<String> response = logIn("Aurora", "x".repeat(FIVE_KIBIBYTES));
 
