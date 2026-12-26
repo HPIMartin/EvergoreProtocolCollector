@@ -1437,3 +1437,202 @@ function shownCollection(): {
     button: screen.queryByTestId('start-collection')?.textContent ?? null,
   }
 }
+
+const SCRAPED_AT_13_00 = new Date('2026-01-02T12:00:00Z')
+
+function shownScrape(): string | null {
+  return screen.queryByTestId('last-successful-scrape')?.textContent ?? null
+}
+
+describe('the status read after a start on the admin page', () => {
+  it('brings the date of the last scrape up to date after an accepted start', async () => {
+    const reread = {
+      ...RUNNING_SINCE_13_00,
+      lastSuccessfulScrape: SCRAPED_AT_13_00,
+    }
+    const starting = apiStarting([NO_FACTS, reread], () => Promise.resolve())
+    await adminViewWith(starting.api)
+
+    await clickStart()
+
+    const shown = shownScrape()
+    expect(shown).toBe('Letzter Scrape: 02.01.2026 13:00')
+  })
+
+  it('brings the date of the last scrape up to date after a start refused as running', async () => {
+    const reread = {
+      ...RUNNING_SINCE_13_00,
+      lastSuccessfulScrape: SCRAPED_AT_13_00,
+    }
+    const starting = apiStarting([NO_FACTS, reread], () =>
+      Promise.reject(new CollectionRefused('running')),
+    )
+    await adminViewWith(starting.api)
+
+    await clickStart()
+
+    const shown = shownScrape()
+    expect(shown).toBe('Letzter Scrape: 02.01.2026 13:00')
+  })
+
+  it('brings the date of the last scrape up to date after a start refused as too early', async () => {
+    const reread = {
+      ...NEXT_FROM_14_00,
+      lastSuccessfulScrape: SCRAPED_AT_13_00,
+    }
+    const starting = apiStarting([NO_FACTS, reread], () =>
+      Promise.reject(new CollectionRefused('too-early')),
+    )
+    await adminViewWith(starting.api)
+
+    await clickStart()
+
+    const shown = shownScrape()
+    expect(shown).toBe('Letzter Scrape: 02.01.2026 13:00')
+  })
+
+  it('keeps the date of the last scrape from the load when the status read after the start fails', async () => {
+    let reads = 0
+    const loaded = { ...NO_FACTS, lastSuccessfulScrape: SCRAPED_AT_13_00 }
+    const api: ProtocolApi = {
+      ...apiStarting([loaded], () => Promise.resolve()).api,
+      adminStatus: () =>
+        ++reads === 1
+          ? Promise.resolve(loaded)
+          : Promise.reject(new RequestFailed(500)),
+    }
+    await adminViewWith(api)
+
+    await clickStart()
+
+    const shown = { scrape: shownScrape(), notice: shownNotice() }
+    expect(shown).toEqual({
+      scrape: 'Letzter Scrape: 02.01.2026 13:00',
+      notice: LOAD_FAILED_MESSAGE,
+    })
+  })
+
+  it('leaves the password a reset issued beside its account when a start is answered', async () => {
+    const starting = apiStarting([NO_FACTS, RUNNING_SINCE_13_00], () =>
+      Promise.resolve(),
+    )
+    const api: ProtocolApi = {
+      ...starting.api,
+      adminAccounts: () => Promise.resolve([ALRIK]),
+      resetPassword: resettingTo(ISSUED).reset,
+    }
+    await adminViewWith(api)
+    await resetThrough('Alrik')
+
+    await clickStart()
+
+    const shown = issuedBeside('Alrik')
+    expect(shown).toBe(ISSUED.Alrik)
+  })
+
+  it('brings every other fact of the status up to date after an accepted start', async () => {
+    const at = new Date('2026-01-02T12:00:00Z')
+    const reread: AdminStatus = {
+      ...RUNNING_SINCE_13_00,
+      lastUpdated: at,
+      lastSuccessfulRecompute: at,
+      lastScrapeFailure: at,
+      lastRecomputeFailure: at,
+      lastStockReadingFailure: at,
+      unknownItemNames: ['Unobtainium'],
+      failedAvatarNames: ['Calix'],
+      roundTrips: [{ avatar: 'Ärger', item: 'Bolzen', quantity: 100 }],
+      roundTripAbstentions: [{ avatar: 'Brynja', item: 'Kristallat' }],
+    }
+    const starting = apiStarting([NO_FACTS, reread], () => Promise.resolve())
+    await adminViewWith(starting.api)
+
+    await clickStart()
+
+    const shown = [
+      'last-updated',
+      'last-successful-recompute',
+      'last-scrape-failure',
+      'last-recompute-failure',
+      'last-stock-reading-failure',
+      'unknown-item-names',
+      'failed-avatar-names',
+      'round-trips',
+      'round-trip-abstentions',
+    ].map((testId) => screen.queryByTestId(testId)?.textContent ?? null)
+    expect(shown).toEqual([
+      'Stand: 02.01.2026 13:00',
+      'Letzte Neuberechnung: 02.01.2026 13:00',
+      'Letzter Scrape-Fehler: 02.01.2026 13:00',
+      'Letzter Fehler bei der Neuberechnung: 02.01.2026 13:00',
+      'Letzter Fehler beim Lagerbestand: 02.01.2026 13:00',
+      'Unbekannte Items: Unobtainium',
+      'Nicht aktualisierte Avatare: Calix',
+      'Verdacht auf Warenkreislauf: Ärger: 100 × Bolzen',
+      'Nicht beurteilbar (Rezept ungelesen): Brynja: Kristallat',
+    ])
+  })
+
+  it('reads neither the accounts nor the usage again when a start is answered', async () => {
+    const reads = { accounts: 0, usage: 0 }
+    const starting = apiStarting([NO_FACTS, RUNNING_SINCE_13_00], () =>
+      Promise.resolve(),
+    )
+    await adminViewWith({
+      ...starting.api,
+      adminAccounts: () => {
+        reads.accounts++
+
+        return Promise.resolve([ALRIK])
+      },
+      adminUsage: () => {
+        reads.usage++
+
+        return Promise.resolve(NO_USAGE)
+      },
+    })
+
+    await clickStart()
+
+    expect(reads).toEqual({ accounts: 1, usage: 1 })
+  })
+
+  it('leaves an open reset question open when a start is answered', async () => {
+    const starting = apiStarting([NO_FACTS, RUNNING_SINCE_13_00], () =>
+      Promise.resolve(),
+    )
+    await adminViewWith({
+      ...starting.api,
+      adminAccounts: () => Promise.resolve([ALRIK]),
+    })
+    await act(async () => {
+      fireEvent.click(within(rowOf('Alrik')).getByTestId('account-reset'))
+    })
+
+    await clickStart()
+
+    const question = screen.queryByTestId('reset-question')?.textContent ?? null
+    expect(question).toBe('Passwort von Alrik wirklich zurücksetzen?')
+  })
+
+  it('leaves the role chosen for an account when a start is answered', async () => {
+    const starting = apiStarting([NO_FACTS, RUNNING_SINCE_13_00], () =>
+      Promise.resolve(),
+    )
+    await adminViewWith({
+      ...starting.api,
+      adminAccounts: () => Promise.resolve([ALRIK]),
+      setRole: () => Promise.resolve(),
+    })
+    await act(async () => {
+      fireEvent.change(within(rowOf('Alrik')).getByTestId('account-role'), {
+        target: { value: 'trader' },
+      })
+    })
+
+    await clickStart()
+
+    const shown = shownRoleOf(rowOf('Alrik'))
+    expect(shown).toBe('Händler')
+  })
+})

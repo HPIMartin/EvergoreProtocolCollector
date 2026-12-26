@@ -345,7 +345,12 @@ Five top-level folders under `frontend/src/`:
   - „Nächste Sammlung ab <moment> möglich.“ (`collection-state`) while `nextCollectionFrom` is set;
   - the button asks `startCollection` of the API port once and is disabled while it asks, so a
     second click starts nothing;
-  - then the panel reads the status again (`adminStatus`) and shows the state it finds;
+  - then the page reads the status again (`adminStatus`), accepted or refused;
+  - it shows that status on the whole page, since the page holds the status shown;
+  - so the dates, the failures, the findings and the panel's state all follow;
+  - a failed read keeps what was shown;
+  - the accounts and the usage are neither read again nor mounted anew;
+  - so a password issued beside an account, an open reset question and a changed role outlive a start;
   - a 409 `running` adds „Es läuft bereits eine Sammlung.“ (`collection-notice`);
   - the re-read drops that notice when it finds neither a running collection nor a next start;
   - a 409 `too-early` adds nothing, the re-read state says „Nächste Sammlung ab …“;

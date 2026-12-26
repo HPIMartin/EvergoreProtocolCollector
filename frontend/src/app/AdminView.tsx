@@ -32,6 +32,7 @@ export function AdminView({ api, onFollow }: AdminViewProps) {
     requestKeyOf('admin', null),
   )
   const [refusal, setRefusal] = useState<Unauthorized | Forbidden | null>(null)
+  const [reread, setReread] = useState<AdminStatus | null>(null)
   const shown: typeof load = refusal === null ? load : failureOf(refusal)
 
   async function unlessRefused<T>(call: () => Promise<T>): Promise<T> {
@@ -58,71 +59,86 @@ export function AdminView({ api, onFollow }: AdminViewProps) {
   }
 
   function readStatus(): Promise<AdminStatus> {
-    return unlessRefused(() => api.adminStatus())
+    return unlessRefused(async () => {
+      const status = await api.adminStatus()
+      setReread(status)
+
+      return status
+    })
   }
 
   return (
     <section>
       <h2 data-testid="view-title">Admin</h2>
       <LoadedView load={shown}>
-        {({ status, accounts }) => (
-          <>
-            <p data-testid="last-updated">{`Stand: ${momentOr(status.lastUpdated, 'noch kein Abgleich gelaufen')}`}</p>
-            <p data-testid="last-successful-scrape">{`Letzter Scrape: ${momentOr(status.lastSuccessfulScrape, 'noch kein Scrape gelaufen')}`}</p>
-            <p data-testid="last-successful-recompute">{`Letzte Neuberechnung: ${momentOr(status.lastSuccessfulRecompute, 'noch keine Neuberechnung gelaufen')}`}</p>
-            <Failure
-              testId="last-scrape-failure"
-              heading="Letzter Scrape-Fehler"
-              instant={status.lastScrapeFailure}
-            />
-            <Failure
-              testId="last-recompute-failure"
-              heading="Letzter Fehler bei der Neuberechnung"
-              instant={status.lastRecomputeFailure}
-            />
-            <Failure
-              testId="last-stock-reading-failure"
-              heading="Letzter Fehler beim Lagerbestand"
-              instant={status.lastStockReadingFailure}
-            />
-            <NameList
-              testId="unknown-item-names"
-              heading="Unbekannte Items"
-              names={status.unknownItemNames}
-            />
-            <FindingList
-              testId="failed-avatar-names"
-              heading="Nicht aktualisierte Avatare"
-              onFollow={onFollow}
-              findings={status.failedAvatarNames.map((member) => ({ member }))}
-            />
-            <FindingList
-              testId="round-trips"
-              heading="Verdacht auf Warenkreislauf"
-              onFollow={onFollow}
-              findings={status.roundTrips.map((roundTrip) => ({
-                member: roundTrip.avatar,
-                detail: roundTripDetail(roundTrip),
-              }))}
-            />
-            <FindingList
-              testId="round-trip-abstentions"
-              heading="Nicht beurteilbar (Rezept ungelesen)"
-              onFollow={onFollow}
-              findings={status.roundTripAbstentions.map((abstention) => ({
-                member: abstention.avatar,
-                detail: abstention.item,
-              }))}
-            />
-            <CollectionPanel
-              status={status}
-              start={startCollection}
-              readStatus={readStatus}
-            />
-            <AccountList accounts={accounts} reset={reset} setRole={setRole} />
-            <UsageSection api={api} />
-          </>
-        )}
+        {({ status: loaded, accounts }) => {
+          const status = reread ?? loaded
+
+          return (
+            <>
+              <p data-testid="last-updated">{`Stand: ${momentOr(status.lastUpdated, 'noch kein Abgleich gelaufen')}`}</p>
+              <p data-testid="last-successful-scrape">{`Letzter Scrape: ${momentOr(status.lastSuccessfulScrape, 'noch kein Scrape gelaufen')}`}</p>
+              <p data-testid="last-successful-recompute">{`Letzte Neuberechnung: ${momentOr(status.lastSuccessfulRecompute, 'noch keine Neuberechnung gelaufen')}`}</p>
+              <Failure
+                testId="last-scrape-failure"
+                heading="Letzter Scrape-Fehler"
+                instant={status.lastScrapeFailure}
+              />
+              <Failure
+                testId="last-recompute-failure"
+                heading="Letzter Fehler bei der Neuberechnung"
+                instant={status.lastRecomputeFailure}
+              />
+              <Failure
+                testId="last-stock-reading-failure"
+                heading="Letzter Fehler beim Lagerbestand"
+                instant={status.lastStockReadingFailure}
+              />
+              <NameList
+                testId="unknown-item-names"
+                heading="Unbekannte Items"
+                names={status.unknownItemNames}
+              />
+              <FindingList
+                testId="failed-avatar-names"
+                heading="Nicht aktualisierte Avatare"
+                onFollow={onFollow}
+                findings={status.failedAvatarNames.map((member) => ({
+                  member,
+                }))}
+              />
+              <FindingList
+                testId="round-trips"
+                heading="Verdacht auf Warenkreislauf"
+                onFollow={onFollow}
+                findings={status.roundTrips.map((roundTrip) => ({
+                  member: roundTrip.avatar,
+                  detail: roundTripDetail(roundTrip),
+                }))}
+              />
+              <FindingList
+                testId="round-trip-abstentions"
+                heading="Nicht beurteilbar (Rezept ungelesen)"
+                onFollow={onFollow}
+                findings={status.roundTripAbstentions.map((abstention) => ({
+                  member: abstention.avatar,
+                  detail: abstention.item,
+                }))}
+              />
+              <CollectionPanel
+                status={status}
+                start={startCollection}
+                readStatus={readStatus}
+              />
+              <AccountList
+                accounts={accounts}
+                reset={reset}
+                setRole={setRole}
+              />
+              <UsageSection api={api} />
+            </>
+          )
+        }}
       </LoadedView>
     </section>
   )

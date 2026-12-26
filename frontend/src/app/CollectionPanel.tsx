@@ -29,7 +29,7 @@ export function CollectionPanel({
   start,
   readStatus,
 }: CollectionPanelProps) {
-  const [state, setState] = useState(stateOf(status))
+  const state = stateOf(status)
   const [asking, setAsking] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -48,7 +48,6 @@ export function CollectionPanel({
         }
       }
       const reread = stateOf(await readStatus())
-      setState(reread)
       if (reread.runningSince === null && reread.nextFrom === null) {
         setNotice(null)
       }
