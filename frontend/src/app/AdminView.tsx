@@ -6,6 +6,7 @@ import type { AdminStatus, Role } from '../domain'
 import { formatTimestamp, Link, roundTripDetail } from '../ui'
 
 import { AccountList } from './AccountList.tsx'
+import { CollectionList } from './CollectionList.tsx'
 import { CollectionPanel } from './CollectionPanel.tsx'
 import { hrefOf } from './href.ts'
 import { LoadedView } from './LoadedView.tsx'
@@ -130,6 +131,7 @@ export function AdminView({ api, onFollow }: AdminViewProps) {
                 start={startCollection}
                 readStatus={readStatus}
               />
+              <CollectionList collections={status.collections} />
               <AccountList
                 accounts={accounts}
                 reset={reset}

@@ -356,7 +356,28 @@ Five top-level folders under `frontend/src/`:
   - a 409 `too-early` adds nothing, the re-read state says „Nächste Sammlung ab …“;
   - 401 and 403 replace the page as for the accounts;
   - any other failure shows `LOAD_FAILED_MESSAGE` in the notice and keeps the button;
-  - the page does not poll (decision 2026-10-31).
+  - the page does not poll (decision 2026-10-31);
+  - under the panel stands the table „Letzte Sammlungen“ (`app/CollectionList.tsx`):
+    - it lists the `collections` of the status in the order the service answers them;
+    - the page does not sort them;
+    - it looks like the accounts table;
+    - it stands between the panel and the accounts;
+    - the columns are „Beginn“ (`formatTimestamp`), „Art“ („täglich“, „von Hand“), „Dauer“, „Ausgang“,
+      „Neu in der Bank“ and „Neu im Lager“;
+    - „Dauer“ is the completed minutes between start and end;
+    - „Dauer“ is „unter 1 min“ below one minute, an end before the start included;
+    - „Dauer“ is empty without an end;
+    - „Ausgang“ is „gelungen“, „gelungen, Bestand nicht gelesen“, „gescheitert: “ and every failed step the
+      service names, joined by „, “ in the order it answers them, „läuft“ or „abgebrochen“;
+    - a count goes through `formatCount`, so 0 stands as „0“;
+    - an absent count (a collection that runs, or was cut off before it stored its movements) stands as an
+      empty cell;
+    - with no collection there is no table, only the paragraph „Letzte Sammlungen: noch keine Sammlung
+      aufgezeichnet“ (`collections-empty`);
+    - `api/wire.ts` reads kind, outcome and failed steps as the closed sets the service writes;
+    - it reads a count as a whole number from 0;
+    - so an unknown code, a missing list or a malformed count is refused as a malformed answer, like its
+      neighbours.
   It states facts only; the UP/DOWN verdict over them stays `/health`'s job. The page and the
   endpoint it reads need a login.
   - The member's name in each entry of the three member lists ("Verdacht auf Warenkreislauf",

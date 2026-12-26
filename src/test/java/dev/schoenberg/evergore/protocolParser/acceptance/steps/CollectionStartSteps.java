@@ -1,5 +1,6 @@
 package dev.schoenberg.evergore.protocolParser.acceptance.steps;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -79,9 +80,37 @@ public class CollectionStartSteps {
 
 	@Given("the admin started a collection on the admin page at {moment} and it finished {int} minutes later")
 	public void theAdminStartedACollectionAndItFinishedLater(LocalDateTime moment, int minutes) {
+		startedAndFinishedAfter(moment, Duration.ofMinutes(minutes));
+	}
+
+	@Given("the admin started a collection on the admin page at {moment} and it finished {int} seconds later")
+	public void theAdminStartedACollectionAndItFinishedSecondsLater(LocalDateTime moment, int seconds) {
+		startedAndFinishedAfter(moment, Duration.ofSeconds(seconds));
+	}
+
+	@Given("the admin started a collection on the admin page at {moment} and it finished 1 minute later")
+	public void theAdminStartedACollectionAndItFinishedAMinuteLater(LocalDateTime moment) {
+		startedAndFinishedAfter(moment, Duration.ofMinutes(1));
+	}
+
+	@Given("the admin started a collection on the admin page at {moment} and it finished 1 minute and 59 seconds later")
+	public void theAdminStartedACollectionAndItFinishedAMinuteAndFiftyNineSecondsLater(LocalDateTime moment) {
+		startedAndFinishedAfter(moment, Duration.ofSeconds(119));
+	}
+
+	@Given("the admin started a collection on the admin page at {moment}, a start by hand was refused while it was running, and it finished {int} minutes after its start")
+	public void theAdminStartedACollectionAndAStartByHandWasRefusedWhileItRan(LocalDateTime moment, int minutes) {
 		startOnTheAdminPage(browser, moment);
+		assertTheStartByHandIsRefusedAs("running");
 		time.setTo(moment.plusMinutes(minutes));
 		thatCollectionFinishes();
+	}
+
+	@Given("the daily collection ran at {moment}, and a start by hand was refused {int} minutes after it for coming within the hour")
+	public void theDailyCollectionRanAndAStartByHandWasRefusedWithinTheHour(LocalDateTime moment, int minutes) {
+		theDailyCollectionFallsDueAndFinishes(moment);
+		time.setTo(moment.plusMinutes(minutes));
+		assertTheStartByHandIsRefusedAs("too-early");
 	}
 
 	@Given("the game cannot be reached and the admin started a collection on the admin page at {moment} and it finished {int} minutes later")
@@ -169,9 +198,7 @@ public class CollectionStartSteps {
 	@Given("the daily collection was the last to start, and a start by hand was refused {int} minutes after it for coming within the hour")
 	public void theDailyCollectionWasTheLastToStartAndAStartByHandWasRefused(int minutes) {
 		time.setTo(runs.dailyStart().plusMinutes(minutes));
-		Answer answer = askForACollectionWithTheAdminKey();
-
-		assertThat(answer.status()).as("the answer to the start by hand: " + answer.body()).isEqualTo(REFUSED_AS_CONFLICTING);
+		assertTheStartByHandIsRefusedAs("too-early");
 	}
 
 	@Given("the service has been restarted {int} minutes after the start of the daily collection")
@@ -274,6 +301,19 @@ public class CollectionStartSteps {
 	@Then("the operator finds one line {string} in the service's log since the start of the collection of {moment}")
 	public void theOperatorFindsOneLineSinceTheStartOfTheCollectionOf(String line, LocalDateTime start) {
 		assertThat(linesSince(start)).filteredOn(line::equals).hasSize(1);
+	}
+
+	private void startedAndFinishedAfter(LocalDateTime moment, Duration duration) {
+		startOnTheAdminPage(browser, moment);
+		time.setTo(moment.plus(duration));
+		thatCollectionFinishes();
+	}
+
+	private void assertTheStartByHandIsRefusedAs(String reason) {
+		Answer answer = askForACollectionWithTheAdminKey();
+
+		assertThat(answer.status()).as("the answer to the start by hand: " + answer.body()).isEqualTo(REFUSED_AS_CONFLICTING);
+		assertThat(answer.body()).as("the refusal of the start by hand").contains("\"" + reason + "\"");
 	}
 
 	private void startOnTheAdminPage(MemberBrowser startingBrowser, LocalDateTime moment) {

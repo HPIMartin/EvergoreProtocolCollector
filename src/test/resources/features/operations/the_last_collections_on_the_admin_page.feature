@@ -1,4 +1,3 @@
-@wip
 Feature: The admin page: the last collections
   Under "Letzte Sammlungen" the admin page lists the last 14 collections, daily or started on the
   admin page ("Starting a collection on the admin page"), the newest first. Each row gives the

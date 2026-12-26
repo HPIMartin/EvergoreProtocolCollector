@@ -5,6 +5,7 @@ import type {
   BankEntry,
   CourseReading,
   GuildTotals,
+  ListedCollection,
   Overview,
   Page,
   RoundTrip,
@@ -18,7 +19,14 @@ import type {
   ThresholdOffer,
   TransferType,
 } from '../domain'
-import { isRole, isThreshold, isTransferType } from '../domain'
+import {
+  isCollectionKind,
+  isCollectionOutcome,
+  isFailedStep,
+  isRole,
+  isThreshold,
+  isTransferType,
+} from '../domain'
 
 import type { CollectionRefusalReason } from './apiErrors.ts'
 import { MalformedResponse } from './apiErrors.ts'
@@ -298,7 +306,56 @@ export function adminStatusFrom(body: unknown): AdminStatus {
       'collectionRunningSince',
     ),
     nextCollectionFrom: optionalInstantFrom(envelope, 'nextCollectionFrom'),
+    collections: arrayFrom(envelope, 'collections', collectionFrom),
   }
+}
+
+function collectionFrom(item: unknown): ListedCollection {
+  const collection = objectFrom(item)
+
+  return {
+    startedAt: instantFrom(collection, 'startedAt'),
+    kind: closedFrom(collection, 'kind', isCollectionKind),
+    endedAt: optionalInstantFrom(collection, 'endedAt'),
+    outcome: closedFrom(collection, 'outcome', isCollectionOutcome),
+    failedSteps: arrayFrom(collection, 'failedSteps', (step) => {
+      if (!isFailedStep(step)) {
+        throw new MalformedResponse(
+          'The API answered a failed step the contract does not name',
+        )
+      }
+
+      return step
+    }),
+    bankAdded: optionalCountFrom(collection, 'bankAdded'),
+    storageAdded: optionalCountFrom(collection, 'storageAdded'),
+  }
+}
+
+function closedFrom<V>(
+  source: WireObject,
+  field: string,
+  isMember: (value: unknown) => value is V,
+): V {
+  const value = source[field]
+  if (!isMember(value)) {
+    throw new MalformedResponse(
+      `The API answered a ${field} the contract does not name`,
+    )
+  }
+
+  return value
+}
+
+function optionalCountFrom(source: WireObject, field: string): number | null {
+  const count = optionalNumberFrom(source, field)
+  if (count !== null && (!Number.isInteger(count) || count < 0)) {
+    throw new MalformedResponse(
+      `The API answered a ${field} that is no count of movements`,
+    )
+  }
+
+  return count
 }
 
 function roundTripFrom(item: unknown): RoundTrip {

@@ -22,6 +22,11 @@ const findingListOf = (paragraph) => {
   }
 }
 const paragraphs = [...document.querySelectorAll('p[data-testid]')]
+const collectionsTable = document.querySelector('[data-testid=collections]')
+const collectionsOf = (table) => table === null ? null : {
+  columns: [...table.querySelectorAll('th')].map(textOf),
+  rows: [...table.querySelectorAll('[data-testid=collection-row]')].map((row) => [...row.querySelectorAll('td')].map(textOf)),
+}
 return JSON.stringify({
   messages: paragraphs.map(textOf),
   findings: paragraphs.map(findingListOf),
@@ -33,6 +38,7 @@ return JSON.stringify({
     lastLogin: cellOf(row, 'account-last-login'),
     issued: cellOf(row, 'account-issued'),
   })),
+  collections: collectionsOf(collectionsTable),
   question: textOf(document.querySelector('[data-testid=reset-question]')),
   startButton: textOf(document.querySelector('[data-testid=start-collection]')),
 })

@@ -264,6 +264,7 @@ answered (measured on Micronaut 4.10.9).
       `FIGURES_NOT_RECOMPUTED` and `STOCK_NOT_READ` of a collection that ended;
     - `failedSteps` is empty for a collection that runs or was cut off;
     - a `SUCCEEDED` collection may name `STOCK_NOT_READ`;
+    - the admin page words the codes of `kind`, `outcome` and `failedSteps`;
     - `endedAt` is the end kept, or, where none was kept and every step has an outcome, the moment of the
       stock step;
     - `endedAt` is `null` while the collection runs and for a cut-off one;

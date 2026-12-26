@@ -15,7 +15,14 @@ import {
   RequestFailed,
   Unauthorized,
 } from '../api'
-import type { Account, AdminStatus, Role, Usage, UsageCounts } from '../domain'
+import type {
+  Account,
+  AdminStatus,
+  ListedCollection,
+  Role,
+  Usage,
+  UsageCounts,
+} from '../domain'
 import { LOAD_FAILED_MESSAGE } from '../ui'
 
 import { AdminView } from './AdminView.tsx'
@@ -36,6 +43,7 @@ const NO_FACTS: AdminStatus = {
   roundTripAbstentions: [],
   collectionRunningSince: null,
   nextCollectionFrom: null,
+  collections: [],
 }
 
 const NOTHING_USED: UsageCounts = {
@@ -1636,3 +1644,299 @@ describe('the status read after a start on the admin page', () => {
     expect(shown).toBe('Händler')
   })
 })
+
+const STARTED_AT_05_00 = new Date('2026-01-02T04:00:00Z')
+
+function collectionStarted(
+  overrides: Partial<ListedCollection> = {},
+): ListedCollection {
+  return {
+    startedAt: STARTED_AT_05_00,
+    kind: 'DAILY',
+    endedAt: new Date(STARTED_AT_05_00.getTime() + 30_000),
+    outcome: 'SUCCEEDED',
+    failedSteps: [],
+    bankAdded: 0,
+    storageAdded: 0,
+    ...overrides,
+  }
+}
+
+function afterTheStart(seconds: number): Date {
+  return new Date(STARTED_AT_05_00.getTime() + seconds * 1000)
+}
+
+interface ShownCollections {
+  readonly heading: string | null
+  readonly columns: readonly string[]
+  readonly rows: readonly (readonly string[])[]
+  readonly empty: string | null
+}
+
+function shownCollections(): ShownCollections {
+  const table = screen.queryByTestId('collections')
+  const cellsOf = (row: HTMLElement, selector: string): string[] =>
+    [...row.querySelectorAll(selector)].map((cell) => cell.textContent ?? '')
+
+  return {
+    heading: screen.queryByTestId('collections-title')?.textContent ?? null,
+    columns:
+      table === null
+        ? []
+        : cellsOf(within(table).getAllByRole('row')[0] as HTMLElement, 'th'),
+    rows:
+      table === null
+        ? []
+        : within(table)
+            .queryAllByTestId('collection-row')
+            .map((row) => cellsOf(row, 'td')),
+    empty: screen.queryByTestId('collections-empty')?.textContent ?? null,
+  }
+}
+
+async function adminViewListing(
+  collections: readonly ListedCollection[],
+): Promise<void> {
+  await adminViewWith(apiReporting({ ...NO_FACTS, collections }))
+}
+
+describe('the table of the last collections on the admin page', () => {
+  it('is headed „Letzte Sammlungen“ and has the columns Beginn, Art, Dauer, Ausgang, Neu in der Bank and Neu im Lager', async () => {
+    await adminViewListing([collectionStarted()])
+
+    const shown = shownCollections()
+
+    expect({ heading: shown.heading, columns: shown.columns }).toEqual({
+      heading: 'Letzte Sammlungen',
+      columns: [
+        'Beginn',
+        'Art',
+        'Dauer',
+        'Ausgang',
+        'Neu in der Bank',
+        'Neu im Lager',
+      ],
+    })
+  })
+
+  it('lists the collections in the order the service answers them', async () => {
+    await adminViewListing([
+      collectionStarted({ startedAt: new Date('2026-01-01T04:00:00Z') }),
+      collectionStarted({ startedAt: new Date('2026-01-03T04:00:00Z') }),
+      collectionStarted({ startedAt: new Date('2026-01-02T04:00:00Z') }),
+    ])
+
+    const shown = shownCollections()
+
+    const starts = shown.rows.map((row) => row[0])
+    expect(starts).toEqual([
+      '01.01.2026 05:00',
+      '03.01.2026 05:00',
+      '02.01.2026 05:00',
+    ])
+  })
+
+  it('shows one collection in a row of its start, its kind, its duration, its outcome and what it added', async () => {
+    await adminViewListing([
+      collectionStarted({
+        startedAt: new Date('2026-01-02T12:00:00Z'),
+        kind: 'BY_HAND',
+        endedAt: new Date('2026-01-02T12:05:00Z'),
+        bankAdded: 3,
+        storageAdded: 1_234,
+      }),
+    ])
+
+    const shown = shownCollections()
+
+    expect(shown.rows).toEqual([
+      ['02.01.2026 13:00', 'von Hand', '5 min', 'gelungen', '3', '1.234'],
+    ])
+  })
+
+  it.each([
+    ['DAILY' as const, 'täglich'],
+    ['BY_HAND' as const, 'von Hand'],
+  ])('words the kind %s as „%s“', async (kind, word) => {
+    await adminViewListing([collectionStarted({ kind })])
+
+    const shown = shownCollections()
+
+    const kinds = shown.rows.map((row) => row[1])
+    expect(kinds).toEqual([word])
+  })
+
+  it.each([
+    ['59 seconds', 59, 'unter 1 min'],
+    ['60 seconds', 60, '1 min'],
+    ['119 seconds', 119, '1 min'],
+    ['80 minutes', 80 * 60, '80 min'],
+    ['an end before the start', -90, 'unter 1 min'],
+  ])('words a duration of %s', async (_which, seconds, word) => {
+    await adminViewListing([
+      collectionStarted({ endedAt: afterTheStart(seconds) }),
+    ])
+
+    const shown = shownCollections()
+
+    const durations = shown.rows.map((row) => row[2])
+    expect(durations).toEqual([word])
+  })
+
+  it('leaves the duration empty for a collection without an end', async () => {
+    await adminViewListing([
+      collectionStarted({ endedAt: null, outcome: 'RUNNING' }),
+    ])
+
+    const shown = shownCollections()
+
+    const durations = shown.rows.map((row) => row[2])
+    expect(durations).toEqual([''])
+  })
+
+  it.each([
+    ['succeeded', 'SUCCEEDED' as const, [], 'gelungen'],
+    [
+      'succeeded without the stock read',
+      'SUCCEEDED' as const,
+      ['STOCK_NOT_READ' as const],
+      'gelungen, Bestand nicht gelesen',
+    ],
+    [
+      'failed at the protocols',
+      'FAILED' as const,
+      ['PROTOCOLS_NOT_READ' as const],
+      'gescheitert: Protokolle nicht gelesen',
+    ],
+    [
+      'failed at the store',
+      'FAILED' as const,
+      ['MOVEMENTS_NOT_STORED' as const],
+      'gescheitert: Vorgänge nicht gespeichert',
+    ],
+    [
+      'failed at the recompute',
+      'FAILED' as const,
+      ['FIGURES_NOT_RECOMPUTED' as const],
+      'gescheitert: Zahlen nicht neu berechnet',
+    ],
+    [
+      'failed at three steps',
+      'FAILED' as const,
+      [
+        'MOVEMENTS_NOT_STORED' as const,
+        'FIGURES_NOT_RECOMPUTED' as const,
+        'STOCK_NOT_READ' as const,
+      ],
+      'gescheitert: Vorgänge nicht gespeichert, Zahlen nicht neu berechnet, Bestand nicht gelesen',
+    ],
+    [
+      'failed in an order other than the steps run',
+      'FAILED' as const,
+      ['STOCK_NOT_READ' as const, 'PROTOCOLS_NOT_READ' as const],
+      'gescheitert: Bestand nicht gelesen, Protokolle nicht gelesen',
+    ],
+    ['running', 'RUNNING' as const, [], 'läuft'],
+    ['cut off', 'CUT_OFF' as const, [], 'abgebrochen'],
+  ])(
+    'words a collection that %s',
+    async (_which, outcome, failedSteps, word) => {
+      await adminViewListing([collectionStarted({ outcome, failedSteps })])
+
+      const shown = shownCollections()
+
+      const outcomes = shown.rows.map((row) => row[3])
+      expect(outcomes).toEqual([word])
+    },
+  )
+
+  it.each([
+    ['0 and 0', 0, 0, ['0', '0']],
+    ['none and none', null, null, ['', '']],
+    ['0 and none', 0, null, ['0', '']],
+    ['none and 0', null, 0, ['', '0']],
+  ])(
+    'shows what a collection added as %s',
+    async (_which, bankAdded, storageAdded, cells) => {
+      await adminViewListing([collectionStarted({ bankAdded, storageAdded })])
+
+      const shown = shownCollections()
+
+      const added = shown.rows.map((row) => row.slice(4))
+      expect(added).toEqual([cells])
+    },
+  )
+
+  it('says that no collection has been recorded, and shows no table, while the list is empty', async () => {
+    await adminViewListing([])
+
+    const shown = shownCollections()
+
+    expect(shown).toEqual({
+      heading: null,
+      columns: [],
+      rows: [],
+      empty: 'Letzte Sammlungen: noch keine Sammlung aufgezeichnet',
+    })
+  })
+
+  it('stands between the collection panel and the accounts', async () => {
+    await adminViewWith(
+      apiListingTheCollections([ALRIK], [collectionStarted()]),
+    )
+
+    const order = [
+      'start-collection',
+      'collections-title',
+      'accounts-title',
+    ].map((testId) => screen.getByTestId(testId))
+
+    const positions = order.map((element, place) =>
+      place === 0
+        ? 0
+        : (order[place - 1]?.compareDocumentPosition(element) ?? 0),
+    )
+    expect(positions).toEqual([
+      0,
+      Node.DOCUMENT_POSITION_FOLLOWING,
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    ])
+  })
+
+  it('shows the list read after a start refused as running', async () => {
+    const reread = {
+      ...RUNNING_SINCE_13_00,
+      collections: [
+        collectionStarted({
+          startedAt: new Date('2026-01-02T12:00:00Z'),
+          kind: 'BY_HAND',
+          endedAt: null,
+          outcome: 'RUNNING',
+          bankAdded: null,
+          storageAdded: null,
+        }),
+      ],
+    }
+    const starting = apiStarting([NO_FACTS, reread], () =>
+      Promise.reject(new CollectionRefused('running')),
+    )
+    await adminViewWith(starting.api)
+
+    await clickStart()
+
+    const shown = shownCollections()
+    expect(shown.rows).toEqual([
+      ['02.01.2026 13:00', 'von Hand', '', 'läuft', '', ''],
+    ])
+  })
+})
+
+function apiListingTheCollections(
+  accounts: Account[],
+  collections: readonly ListedCollection[],
+): ProtocolApi {
+  return {
+    ...apiListing(accounts),
+    adminStatus: () => Promise.resolve({ ...NO_FACTS, collections }),
+  }
+}

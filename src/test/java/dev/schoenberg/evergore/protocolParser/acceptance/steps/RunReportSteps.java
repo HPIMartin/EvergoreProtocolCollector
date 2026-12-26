@@ -21,8 +21,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 public class RunReportSteps {
 	private static final String STATUS = "Stand: ";
-	private static final List<String> DATE_LABELS = List
-			.of(STATUS, "Letzter Scrape: ", "Letzte Neuberechnung: ", "Letzter Scrape-Fehler: ", "Letzter Fehler bei der Neuberechnung: ", "Letzter Fehler beim Lagerbestand: ");
+	private static final List<String> STATUS_LABELS = List
+			.of(STATUS, "Letzter Scrape: ", "Letzte Neuberechnung: ", "Letzter Scrape-Fehler: ", "Letzter Fehler bei der Neuberechnung: ", "Letzter Fehler beim Lagerbestand: ",
+					"Letzte Sammlungen: ");
 
 	private final AdminStatusSteps admin;
 	private final HealthReport health;
@@ -118,7 +119,7 @@ public class RunReportSteps {
 			case ADMIN_PAGE -> {
 				List<String> lines = admin.adminPage().messages();
 				assertThat(lines).as("the admin page's status").anyMatch(line -> line.startsWith(STATUS));
-				assertThat(lines).as("the admin page's labelled lines").filteredOn(line -> line.contains(": ")).allMatch(line -> DATE_LABELS.stream().anyMatch(line::startsWith));
+				assertThat(lines).as("the admin page's labelled lines").filteredOn(line -> line.contains(": ")).allMatch(line -> STATUS_LABELS.stream().anyMatch(line::startsWith));
 			}
 			case HEALTH_REPORT -> {
 				assertThat(report.lastSuccessfulRecompute()).as("a recompute that succeeded").isPresent();

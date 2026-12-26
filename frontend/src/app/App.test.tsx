@@ -434,6 +434,7 @@ const ADMIN_STATUS_BODY = JSON.stringify({
   roundTripAbstentions: [{ avatar: 'Zwerg', item: 'Erz' }],
   collectionRunningSince: null,
   nextCollectionFrom: null,
+  collections: [],
 })
 
 const FAILED_RUN_ADMIN_STATUS_BODY = JSON.stringify({
@@ -449,6 +450,7 @@ const FAILED_RUN_ADMIN_STATUS_BODY = JSON.stringify({
   roundTripAbstentions: [],
   collectionRunningSince: null,
   nextCollectionFrom: null,
+  collections: [],
 })
 
 const FAILED_STOCK_READING_ADMIN_STATUS_BODY = JSON.stringify({
@@ -464,6 +466,7 @@ const FAILED_STOCK_READING_ADMIN_STATUS_BODY = JSON.stringify({
   roundTripAbstentions: [],
   collectionRunningSince: null,
   nextCollectionFrom: null,
+  collections: [],
 })
 
 const NEVER_COLLECTED_ADMIN_STATUS_BODY = JSON.stringify({
@@ -479,6 +482,7 @@ const NEVER_COLLECTED_ADMIN_STATUS_BODY = JSON.stringify({
   roundTripAbstentions: [],
   collectionRunningSince: null,
   nextCollectionFrom: null,
+  collections: [],
 })
 
 interface Answer {

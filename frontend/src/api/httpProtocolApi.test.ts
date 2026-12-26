@@ -99,6 +99,7 @@ const ADMIN_STATUS_BODY = JSON.stringify({
   roundTripAbstentions: [],
   collectionRunningSince: null,
   nextCollectionFrom: null,
+  collections: [],
 })
 
 const ACCOUNTS_BODY = JSON.stringify([

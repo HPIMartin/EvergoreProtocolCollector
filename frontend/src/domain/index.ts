@@ -2,8 +2,17 @@ export type { Account, Role } from './account.ts'
 export { ADMIN, MEMBER, TRADER, isRole } from './account.ts'
 export type {
   AdminStatus,
+  CollectionKind,
+  CollectionOutcome,
+  FailedStep,
+  ListedCollection,
   RoundTrip,
   RoundTripAbstention,
+} from './adminStatus.ts'
+export {
+  isCollectionKind,
+  isCollectionOutcome,
+  isFailedStep,
 } from './adminStatus.ts'
 export type { AvatarSummary, GuildTotals, Overview } from './avatarSummary.ts'
 export type { BankEntry } from './bankEntry.ts'

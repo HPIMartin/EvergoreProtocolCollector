@@ -11,13 +11,14 @@ Feature: Starting a collection on the admin page
   by hand is accepted at the earliest an hour after the start of the last collection, daily or by
   hand; until then the page says "Nächste Sammlung ab <that moment> möglich." in place of the
   button, and a start asked for is refused with that sentence. The daily collection keeps its own
-  schedule and runs whenever no collection is running. After a restart the service knows no last
-  start until its next collection. The page shows all this as it stands when the admin opens it, and
-  after it answers a start the admin asked for on it; otherwise it changes only when the admin opens
-  it again. Who may start a collection is in "Accounts for the members, and the admin". In these
-  scenarios the game is slow to answer: a collection a step says ran, or says has finished, is over;
-  one a step says starts, started, falls due or fell due runs, unless the step says it was skipped,
-  until a step says it finishes or has finished.
+  schedule and runs whenever no collection is running. After a restart the hour counts from no
+  earlier start: the page offers a start until the next collection, although it still lists the
+  earlier ones ("The admin page: the last collections"). The page shows all this as it stands when
+  the admin opens it, and after it answers a start the admin asked for on it; otherwise it changes
+  only when the admin opens it again. Who may start a collection is in "Accounts for the members,
+  and the admin". In these scenarios the game is slow to answer: a collection a step says ran, or
+  says has finished, is over; one a step says starts, started, falls due or fell due runs, unless
+  the step says it was skipped, until a step says it finishes or has finished.
 
   Background:
     Given the guild storage ledger holds:

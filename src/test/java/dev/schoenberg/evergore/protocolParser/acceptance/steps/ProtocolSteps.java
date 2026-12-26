@@ -10,6 +10,7 @@ import dev.schoenberg.evergore.protocolParser.acceptance.world.CollectionRuns;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameProtocols;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.GameStock;
 import dev.schoenberg.evergore.protocolParser.acceptance.world.LedgerFaults;
+import dev.schoenberg.evergore.protocolParser.businessLogic.stock.Storage;
 
 import static dev.schoenberg.evergore.protocolParser.acceptance.browser.LedgerName.BANK;
 import static dev.schoenberg.evergore.protocolParser.acceptance.browser.LedgerName.STORAGE;
@@ -56,6 +57,19 @@ public class ProtocolSteps {
 	public void theGameCannotBeReached() {
 		protocols.cutOff();
 		stock.cutOff();
+	}
+
+	@Given("the game cannot be reached and the guild's figures cannot be saved")
+	public void theGameCannotBeReachedAndTheGuildsFiguresCannotBeSaved() {
+		theGameCannotBeReached();
+		theGuildsFiguresCannotBeSaved();
+	}
+
+	@Given("the guild bank ledger cannot be saved, the guild's figures cannot be saved and the game serves a stock page of the Stadtlager that cannot be read")
+	public void theBankLedgerAndTheFiguresCannotBeSavedAndTheStadtlagerCannotBeRead() {
+		theGuildLedgerCannotBeSaved(BANK);
+		theGuildsFiguresCannotBeSaved();
+		stock.servesAnUnreadablePageOf(Storage.STADTLAGER);
 	}
 
 	@Given("the game can be reached again")

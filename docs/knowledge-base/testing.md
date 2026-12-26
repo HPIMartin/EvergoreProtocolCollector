@@ -475,7 +475,12 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
   - waits until it asks the game, so it runs;
   - "finishes" or "has finished" releases the game and waits for it;
   - a daily collection that falls due while one runs is fired at once and skipped;
-  - the release and the wait also end each scenario (`ServiceHooks`), so no collection outlives its service.
+  - the release and the wait also end each scenario (`ServiceHooks`), so no collection outlives its service;
+  - a step that says a start by hand was refused asks for it through the admin key's login;
+  - it requires the answer 409 with its reason (`running` while it runs, `too-early` within the hour), so the
+    refusal is really asked for and answered;
+  - the daily collection that falls due while the admin opens the page "while it is reading the guild's stock"
+    is held at that step through `CollectionStall`.
   - the negative steps `the admin page offers no "X"`, `the admin page reads no "X"` and `the page opened before still offers no "X"` first check that the page is
     the loaded admin page, so a blank page fails them.
 - **The service as the operator deploys it**: the startup scenarios and the throttle restart the
@@ -574,6 +579,13 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
     password a reset issued).
   - `read-admin.js` also returns the reset question the page asks; reading waits until the usage
     section has its table or its outcome.
+  - `read-admin.js` also returns the table of the last collections (`ShownCollections`: the column
+    heads and each row's cells as the page shows them, an empty cell empty), `null` while the page
+    shows none;
+  - the step `the admin page lists exactly these collections, in this order:` (`CollectionListSteps`)
+    compares the heads and every cell of every row, so a row too many or too few fails;
+  - it first waits until the page is loaded and its start button is not disabled, so a list read after
+    an answered start is the refreshed one.
   - `read-usage.js` returns the usage table (`UsageTable`): the window chosen, the column heads, and
     each row with its kind (account, guild, admin key) and cells, the lines below the table that
     name the ledgers of others the members opened (`usage-ledgers-line`) and the names under

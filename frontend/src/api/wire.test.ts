@@ -691,6 +691,7 @@ const adminStatusBody = {
   roundTripAbstentions: [{ avatar: 'Zwerg', item: 'Erz' }],
   collectionRunningSince: null,
   nextCollectionFrom: null,
+  collections: [],
 }
 
 describe('the admin status wire shape', () => {
@@ -710,6 +711,7 @@ describe('the admin status wire shape', () => {
       roundTripAbstentions: [{ avatar: 'Zwerg', item: 'Erz' }],
       collectionRunningSince: null,
       nextCollectionFrom: null,
+      collections: [],
     })
   })
 
@@ -727,6 +729,7 @@ describe('the admin status wire shape', () => {
       roundTripAbstentions: [],
       collectionRunningSince: null,
       nextCollectionFrom: null,
+      collections: [],
     })
 
     expect(status).toStrictEqual({
@@ -742,6 +745,7 @@ describe('the admin status wire shape', () => {
       roundTripAbstentions: [],
       collectionRunningSince: null,
       nextCollectionFrom: null,
+      collections: [],
     })
   })
 
@@ -856,6 +860,99 @@ describe('the admin status wire shape', () => {
         ...adminStatusBody,
         roundTripAbstentions: [{ avatar: 'Zwerg', item: null }],
       })
+
+    expect(reading).toThrow(MalformedResponse)
+  })
+})
+
+const keptCollectionBody = {
+  startedAt: '2026-01-02T04:00:00Z',
+  kind: 'DAILY',
+  endedAt: '2026-01-02T04:05:00Z',
+  outcome: 'SUCCEEDED',
+  failedSteps: [],
+  bankAdded: 1,
+  storageAdded: 0,
+}
+
+describe('the collections of the admin status wire shape', () => {
+  it('reads the collections in the order the service answers them, a running one with no end and no count', () => {
+    const status = adminStatusFrom({
+      ...adminStatusBody,
+      collections: [
+        {
+          ...keptCollectionBody,
+          kind: 'BY_HAND',
+          endedAt: null,
+          outcome: 'RUNNING',
+          bankAdded: null,
+          storageAdded: null,
+        },
+        {
+          ...keptCollectionBody,
+          startedAt: '2026-01-01T04:00:00Z',
+          outcome: 'FAILED',
+          failedSteps: ['PROTOCOLS_NOT_READ', 'STOCK_NOT_READ'],
+          bankAdded: 0,
+        },
+      ],
+    })
+
+    expect(status.collections).toStrictEqual([
+      {
+        startedAt: new Date('2026-01-02T04:00:00Z'),
+        kind: 'BY_HAND',
+        endedAt: null,
+        outcome: 'RUNNING',
+        failedSteps: [],
+        bankAdded: null,
+        storageAdded: null,
+      },
+      {
+        startedAt: new Date('2026-01-01T04:00:00Z'),
+        kind: 'DAILY',
+        endedAt: new Date('2026-01-02T04:05:00Z'),
+        outcome: 'FAILED',
+        failedSteps: ['PROTOCOLS_NOT_READ', 'STOCK_NOT_READ'],
+        bankAdded: 0,
+        storageAdded: 0,
+      },
+    ])
+  })
+
+  it.each([
+    ['no list of collections', { collections: undefined }],
+    ['a list of collections that is no array', { collections: {} }],
+    ['a collection that is no object', { collections: [null] }],
+    ['a collection without a start', { startedAt: undefined }],
+    ['a collection whose start is no instant', { startedAt: 'gestern' }],
+    ['a collection without a kind', { kind: undefined }],
+    ['a collection of an unknown kind', { kind: 'WEEKLY' }],
+    ['a collection of a kind in small letters', { kind: 'daily' }],
+    ['a collection without an end', { endedAt: undefined }],
+    ['a collection whose end is no instant', { endedAt: 'später' }],
+    ['a collection without an outcome', { outcome: undefined }],
+    ['a collection of an unknown outcome', { outcome: 'PAUSED' }],
+    ['a collection without failed steps', { failedSteps: undefined }],
+    ['a collection whose failed steps are no array', { failedSteps: 'none' }],
+    [
+      'a collection of an unknown failed step',
+      { failedSteps: ['PROTOCOLS_NOT_READ', 'COFFEE_NOT_COOKED'] },
+    ],
+    ['a collection without a bank count', { bankAdded: undefined }],
+    ['a collection whose bank count is a text', { bankAdded: '3' }],
+    ['a collection whose bank count is a fraction', { bankAdded: 1.5 }],
+    ['a collection whose bank count is negative', { bankAdded: -1 }],
+    ['a collection without a storage count', { storageAdded: undefined }],
+    ['a collection whose storage count is a text', { storageAdded: '3' }],
+    ['a collection whose storage count is negative', { storageAdded: -1 }],
+  ])('refuses a body with %s', (_which, fault) => {
+    const collections =
+      'collections' in fault
+        ? fault.collections
+        : [{ ...keptCollectionBody, ...fault }]
+
+    const reading = () => adminStatusFrom({ ...adminStatusBody, collections })
 
     expect(reading).toThrow(MalformedResponse)
   })
