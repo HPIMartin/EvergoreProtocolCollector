@@ -130,7 +130,7 @@ class AccessScopeTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(strings = {"/api/v1/avatars", "/api/v1/admin/status", "/index.html", "/favicon.svg"})
+	@ValueSource(strings = {"/api/v1/avatars", "/api/v1/admin/status", "/index.html", "/favicon.svg", "/swagger/evergore-protocol-parser-1.0.0.yml"})
 	void opensWhatIsNotPublicForARequestWithALoginTheServiceIssued(String path) {
 		HttpResponse<String> response = Unirest.get(path).header("Cookie", loginCookie()).asString();
 
