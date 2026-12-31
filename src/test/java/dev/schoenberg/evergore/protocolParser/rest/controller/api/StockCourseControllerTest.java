@@ -14,17 +14,18 @@ import jakarta.inject.Inject;
 import io.micronaut.runtime.server.EmbeddedServer;
 import io.micronaut.test.annotation.MockBean;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
-import kong.unirest.GetRequest;
-import kong.unirest.HttpResponse;
-import kong.unirest.Unirest;
-import kong.unirest.json.JSONArray;
-import kong.unirest.json.JSONObject;
+import kong.unirest.core.GetRequest;
+import kong.unirest.core.HttpResponse;
+import kong.unirest.core.Unirest;
+import kong.unirest.core.json.JSONArray;
+import kong.unirest.core.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import dev.schoenberg.evergore.protocolParser.LoginCookie;
+import dev.schoenberg.evergore.protocolParser.TestClient;
 import dev.schoenberg.evergore.protocolParser.application.EvergoreDataExtractor;
 import dev.schoenberg.evergore.protocolParser.application.StockReadings;
 import dev.schoenberg.evergore.protocolParser.businessLogic.collection.MovementsAdded;
@@ -63,8 +64,7 @@ class StockCourseControllerTest {
 
 	@BeforeEach
 	void setup() {
-		Unirest.config().verifySsl(false);
-		Unirest.config().defaultBaseUrl("http://localhost:" + server.getPort());
+		TestClient.askFrom(server);
 		held().holdsNothing();
 	}
 

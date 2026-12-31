@@ -29,6 +29,11 @@ class KbCitationGuardTest {
 	private static List<String> disclosedFrontendTypescriptReferences() {
 		List<String> references = new ArrayList<>();
 		references.add("frontend.md: ProtocolApi");
+		references.add("frontend.md: HttpGet");
+		references.add("frontend.md: HttpPost");
+		references.add("frontend.md: HttpGet");
+		references.add("frontend.md: HttpPost");
+		references.add("frontend.md: HttpPost");
 		references.add("frontend.md: App");
 		references.add("frontend.md: PageFrame");
 		references.add("frontend.md: PageFrame");

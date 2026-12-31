@@ -22,9 +22,9 @@ import io.micronaut.context.annotation.Property;
 import io.micronaut.runtime.server.EmbeddedServer;
 import io.micronaut.test.annotation.MockBean;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
-import kong.unirest.HttpResponse;
-import kong.unirest.Unirest;
-import kong.unirest.json.JSONObject;
+import kong.unirest.core.HttpResponse;
+import kong.unirest.core.Unirest;
+import kong.unirest.core.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -81,8 +81,7 @@ class LoginEndpointTest {
 
 	@BeforeEach
 	void setup() {
-		Unirest.config().verifySsl(false);
-		Unirest.config().defaultBaseUrl("http://localhost:" + server.getPort());
+		TestClient.askFrom(server);
 		holdAccount("Aurora", CHOSEN_PASSWORD, PasswordState.CHOSEN, Role.MEMBER);
 		holdAccount("Boreas", ISSUED_PASSWORD, PasswordState.ISSUED, Role.MEMBER);
 		holdAccount("Calix", CHOSEN_PASSWORD, PasswordState.CHOSEN, Role.ADMIN);

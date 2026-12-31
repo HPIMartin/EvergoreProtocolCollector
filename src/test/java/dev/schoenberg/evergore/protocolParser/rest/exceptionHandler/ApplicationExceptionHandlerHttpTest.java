@@ -10,12 +10,14 @@ import jakarta.inject.Inject;
 import io.micronaut.runtime.server.EmbeddedServer;
 import io.micronaut.test.annotation.MockBean;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
-import kong.unirest.HttpResponse;
-import kong.unirest.Unirest;
+import kong.unirest.core.HttpResponse;
+import kong.unirest.core.Unirest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import dev.schoenberg.evergore.protocolParser.LoginCookie;
+import dev.schoenberg.evergore.protocolParser.RawHttpClient;
+import dev.schoenberg.evergore.protocolParser.TestClient;
 import dev.schoenberg.evergore.protocolParser.application.EvergoreDataExtractor;
 import dev.schoenberg.evergore.protocolParser.businessLogic.collection.MovementsAdded;
 import dev.schoenberg.evergore.protocolParser.dataExtraction.PostCollectionHook;
@@ -45,26 +47,27 @@ class ApplicationExceptionHandlerHttpTest {
 
 	@BeforeEach
 	void setup() {
-		Unirest.config().verifySsl(false);
-		Unirest.config().defaultBaseUrl("http://localhost:" + server.getPort());
+		TestClient.askFrom(server);
 	}
 
 	@Test
 	void theNotFoundReasonPhraseDoesNotEchoTheRequestedAvatar() {
-		HttpResponse<String> response = requestBankPageOf(UNKNOWN_AVATAR);
+		String request = "GET " + bankPageOf(UNKNOWN_AVATAR) + " HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\nCookie: " + LoginCookie.headerFor(server) + "\r\n\r\n";
 
-		assertThat(response.getStatusText()).isEqualTo("Not Found");
+		String answer = new RawHttpClient(server.getPort()).answerUntilTheServerCloses(request);
+
+		assertThat(answer).startsWith("HTTP/1.1 404 Not Found\r\n");
 	}
 
 	@Test
 	void unknownAvatarCarryingControlCharactersAnswersNotFoundInsteadOfAServerError() {
-		HttpResponse<String> response = requestBankPageOf(UNKNOWN_AVATAR_WITH_CONTROL_CHARACTERS);
+		HttpResponse<String> response = Unirest.get(bankPageOf(UNKNOWN_AVATAR_WITH_CONTROL_CHARACTERS)).header("Cookie", LoginCookie.headerFor(server)).asString();
 
 		assertThat(response.getStatus()).isEqualTo(404);
 	}
 
-	private HttpResponse<String> requestBankPageOf(String avatar) {
-		return Unirest.get("/api/v1/avatars/" + avatar + "/bank").header("Cookie", LoginCookie.headerFor(server)).asString();
+	private static String bankPageOf(String avatar) {
+		return "/api/v1/avatars/" + avatar + "/bank";
 	}
 
 	@MockBean(Configuration.class)

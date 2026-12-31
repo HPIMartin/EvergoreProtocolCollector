@@ -18,9 +18,8 @@ import io.micronaut.context.annotation.Property;
 import io.micronaut.runtime.server.EmbeddedServer;
 import io.micronaut.test.annotation.MockBean;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
-import kong.unirest.HttpResponse;
-import kong.unirest.Unirest;
-import kong.unirest.json.JSONObject;
+import kong.unirest.core.HttpResponse;
+import kong.unirest.core.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -91,13 +90,13 @@ class LogoutFollowsItsOwnWayTest {
 
 	private String loginThroughTheProxyOver(String scheme) {
 		String body = new JSONObject(Map.of("name", "Aurora", "password", PASSWORD)).toString();
-		HttpResponse<String> response = Unirest.post(url("/api/v1/login")).header(FORWARDED_PROTO, scheme).header("Content-Type", "application/json").body(body).asString();
+		HttpResponse<String> response = TestClient.postTo(url("/api/v1/login")).header(FORWARDED_PROTO, scheme).header("Content-Type", "application/json").body(body).asString();
 		String setCookie = response.getHeaders().getFirst(SET_COOKIE);
 		return setCookie.substring(setCookie.indexOf('=') + 1, setCookie.indexOf(';'));
 	}
 
 	private HttpResponse<String> logOutThroughTheProxyOver(String scheme, String login) {
-		return Unirest.post(url("/api/v1/logout")).header(FORWARDED_PROTO, scheme).header("Cookie", "epc_session=" + login).asString();
+		return TestClient.postTo(url("/api/v1/logout")).header(FORWARDED_PROTO, scheme).header("Cookie", "epc_session=" + login).asString();
 	}
 
 	private String url(String path) {

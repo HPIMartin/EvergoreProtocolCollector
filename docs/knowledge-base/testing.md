@@ -1167,6 +1167,11 @@ configuration-time `check` fails the build if it is ever set again.
   already fixed elsewhere, and twice removed once the suite was proven green in one JVM (decisions
   2026-06-20, 2026-08-01). The check is configuration-time on purpose: `forkEvery` is not a tracked
   task input, so a re-add leaves `test` UP-TO-DATE and an execution-time check would never run.
+- **The tests' HTTP clients stop waiting for a server that hangs**, a recorded wall-clock exception
+  for this class of waits (decision 2027-01-01):
+  - `TestClient` after 60 s;
+  - `RawHttpClient` and `ServiceRequests` after 30 s;
+  - each bound is a hang guard and never decides a pass (handbook §6).
 - **What the one JVM must not hold: closed contexts.** The suite starts a context per scenario and
   per boot test, about 840 in one `./verify all`, on Gradle's default `-Xmx512m`. Measured
   2026-12-06 on the agent seat (8 cores, 31 GiB) at 99338e46, with the JDK's own `jcmd

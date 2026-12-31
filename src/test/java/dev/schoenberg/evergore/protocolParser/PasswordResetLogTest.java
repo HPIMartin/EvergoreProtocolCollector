@@ -9,9 +9,9 @@ import java.util.Optional;
 
 import io.micronaut.context.ApplicationContext;
 import io.micronaut.runtime.server.EmbeddedServer;
-import kong.unirest.HttpResponse;
-import kong.unirest.Unirest;
-import kong.unirest.json.JSONObject;
+import kong.unirest.core.HttpResponse;
+import kong.unirest.core.Unirest;
+import kong.unirest.core.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -37,7 +37,7 @@ class PasswordResetLogTest {
 		Map<String, Object> properties = Map.of(THROWAWAY_DATABASE_PATH, DATABASE, SpiedLoggerFactory.SPIED_LOGGER, "true", "micronaut.server.port", "-1");
 		try (EmbeddedServer server = ApplicationContext.run(EmbeddedServer.class, properties, "test")) {
 			server.getApplicationContext().getBean(AccountRepository.class).addIfAbsent(new Account("Vergesslich", "hash", PasswordState.CHOSEN, Role.MEMBER, Optional.empty()));
-			Unirest.config().defaultBaseUrl("http://localhost:" + server.getPort());
+			TestClient.askFrom(server);
 			String admin = LoginCookie.headerFor(server);
 
 			HttpResponse<String> reset = Unirest.post("/api/v1/admin/accounts/Vergesslich/reset").header("Cookie", admin).asString();

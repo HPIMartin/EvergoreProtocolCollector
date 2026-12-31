@@ -8,9 +8,9 @@ import java.util.Map;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import kong.unirest.HttpResponse;
-import kong.unirest.Unirest;
+import kong.unirest.core.HttpResponse;
 
+import dev.schoenberg.evergore.protocolParser.TestClient;
 import dev.schoenberg.evergore.protocolParser.acceptance.operator.LoginRequests;
 import dev.schoenberg.evergore.protocolParser.acceptance.service.RunningService;
 
@@ -74,7 +74,7 @@ public class HealthReport {
 	}
 
 	private void askFor(String address, Map<String, String> headers) {
-		HttpResponse<String> response = Unirest.get("http://localhost:" + service.port() + address).headers(headers).asString();
+		HttpResponse<String> response = TestClient.getFrom("http://localhost:" + service.port() + address).headers(headers).asString();
 		if (response.getStatus() != OK && response.getStatus() != UNAVAILABLE) {
 			throw new AssertionError("The health check answered " + response.getStatus() + ": " + response.getBody());
 		}

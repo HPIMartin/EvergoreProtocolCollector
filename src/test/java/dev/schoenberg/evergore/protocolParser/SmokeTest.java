@@ -13,8 +13,8 @@ import io.micronaut.runtime.server.EmbeddedServer;
 import io.micronaut.scheduling.DefaultTaskExceptionHandler;
 import io.micronaut.test.annotation.MockBean;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
-import kong.unirest.HttpResponse;
-import kong.unirest.Unirest;
+import kong.unirest.core.HttpResponse;
+import kong.unirest.core.Unirest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +42,6 @@ import static dev.schoenberg.evergore.protocolParser.domain.ExactGolds.gold;
 import static dev.schoenberg.evergore.protocolParser.helper.exceptionWrapper.ExceptionWrapper.silentThrow;
 import static java.time.Instant.EPOCH;
 import static java.util.Arrays.asList;
-import static kong.unirest.Unirest.config;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @MicronautTest
@@ -58,8 +57,7 @@ class SmokeTest {
 
 	@BeforeEach
 	public void setup() {
-		config().verifySsl(false);
-		config().defaultBaseUrl("http://localhost:" + server.getPort());
+		TestClient.askFrom(server);
 		signals.awaitCollection();
 	}
 

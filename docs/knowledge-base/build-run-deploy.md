@@ -19,7 +19,7 @@
     - Why no version: a number in the build below the platform's is overruled without a word, so
       it would name a version that does not run;
   - test only: micronaut-test-junit5, JUnit 6.1.3 (+ `junit-platform-launcher`) at the platform's
-    version; jackson-databind 2.22.3 at java-jwt's; unirest-java 3.11.11 (used by `SmokeTest`),
+    version; jackson-databind 2.22.3 at java-jwt's; unirest-java-core 4.14.0 with its gson module,
     AssertJ 3.27.7 and ArchUnit 1.5.1 (reads Java 25 bytecode) at our own;
   - `consistentResolution` compiles every source set against the versions that run.
     - Why: a library the runtime raises would otherwise compile at the platform's older version,

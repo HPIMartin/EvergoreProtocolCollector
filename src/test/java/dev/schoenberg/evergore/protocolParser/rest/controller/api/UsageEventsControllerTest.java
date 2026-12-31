@@ -12,14 +12,15 @@ import jakarta.inject.Inject;
 import io.micronaut.runtime.server.EmbeddedServer;
 import io.micronaut.test.annotation.MockBean;
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest;
-import kong.unirest.HttpResponse;
-import kong.unirest.Unirest;
+import kong.unirest.core.HttpResponse;
+import kong.unirest.core.Unirest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import dev.schoenberg.evergore.protocolParser.LoginCookie;
+import dev.schoenberg.evergore.protocolParser.TestClient;
 import dev.schoenberg.evergore.protocolParser.application.EvergoreDataExtractor;
 import dev.schoenberg.evergore.protocolParser.application.UsageRecordQueue;
 import dev.schoenberg.evergore.protocolParser.application.UsageRecordReader;
@@ -53,8 +54,7 @@ class UsageEventsControllerTest {
 
 	@BeforeEach
 	void setup() {
-		Unirest.config().verifySsl(false);
-		Unirest.config().defaultBaseUrl("http://localhost:" + server.getPort());
+		TestClient.askFrom(server);
 	}
 
 	@Test
