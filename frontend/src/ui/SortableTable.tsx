@@ -29,6 +29,7 @@ export type Column<Row> =
       readonly tone: Tone
       readonly value: (row: Row) => number | null
       readonly missingNote?: (row: Row) => string | null
+      readonly missingTotalNote?: (total: Row) => string | null
     })
   | (ColumnHead & {
       readonly kind: 'timestamp'
@@ -77,6 +78,11 @@ const shownMissingNote = <Row,>(
   }
   return column.value(row) === null ? column.missingNote(row) : null
 }
+
+const notedAsTotal = <Row,>(column: Column<Row>): Column<Row> =>
+  column.kind === 'number' && column.missingTotalNote !== undefined
+    ? { ...column, missingNote: column.missingTotalNote }
+    : column
 
 const shownMark = (text: string | null | undefined): string | null =>
   text === null || text === undefined || text.trim() === '' ? null : text
@@ -203,7 +209,7 @@ const indicatorOf = (sort: Sort | null, columnKey: string): string => {
 
 function TotalCell<Row>({ column, total }: TotalCellProps<Row>) {
   const cell = totalCellOf(column, total)
-  const missingNote = shownMissingNote(column, total.row)
+  const missingNote = shownMissingNote(notedAsTotal(column), total.row)
 
   return (
     <td

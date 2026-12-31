@@ -142,9 +142,9 @@ Five top-level folders under `frontend/src/`:
 - **The total row**: an optional `total` (`{label, row}`) renders one `tfoot` row, outside the sorted
   body, so a sum can never be mistaken for a member or reordered into the middle of the table. Its
   first column carries the label, number columns carry their total, and any other kind carries the
-  missing-value dash: a link or a timestamp has no total. A noted column's total carries the same
-  hint its rows do when it cannot answer either, because a total that sums rows which cannot answer
-  cannot answer itself.
+  missing-value dash: a link or a timestamp has no total. A noted column's total carries a hint when
+  it cannot answer either, because a total that sums rows which cannot answer cannot answer itself:
+  the hint its rows carry, or the column's own for totals (`missingTotalNote`, below).
 - An `initialSort` naming a column the table does not have **throws**, for the reason the API answers
   400 instead of clamping a bad page size: a client bug stays visible.
 - **`StatHeader`** renders a row of named figures, each formatted by `formatGold` and toned by the
@@ -154,6 +154,8 @@ Five top-level folders under `frontend/src/`:
   renders the note it returns as the same `!` mark with a hover note that a stale row carries at its
   name, instead of the bare missing-value dash (author rule 2026-09-10). The dash keeps its single
   meaning, "nothing happened here": a figure the view cannot compute says so.
+  - A `missingTotalNote`, a function of the total's row, takes its place in the total row.
+    - Where it answers null the missing total carries no note.
   - The overview's "Vor Abzügen" returns no note for a row not yet computed, or the guild row while
     one is: the row's mark already names that state (author decision 2026-10-14).
 - **`CourseChart`** draws a stock's course (`readings`, any order, at least two: fewer throws, the page

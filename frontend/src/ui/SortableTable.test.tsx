@@ -84,6 +84,26 @@ const notedColumns: readonly Column<Member>[] = [
   },
 ]
 
+const columnsNotingATotalApart = (
+  totalNote: string | null,
+): readonly Column<Member>[] => [
+  {
+    key: 'name',
+    header: 'Avatar',
+    kind: 'text',
+    value: (member) => member.name,
+  },
+  {
+    key: 'deposited',
+    header: 'Eingezahlt',
+    kind: 'number',
+    tone: 'neutral',
+    value: (member) => member.deposited,
+    missingNote: () => 'Kein Wert: noch nicht berechnet.',
+    missingTotalNote: () => totalNote,
+  },
+]
+
 const memberWithoutAValue: Member = {
   name: 'Nix',
   deposited: null,
@@ -153,6 +173,46 @@ describe('SortableTable', () => {
     })
 
     expect(screen.queryByTestId('total-cell-mark')).toBeNull()
+  })
+
+  it("explains a total's missing figure in the note for totals and a row's in the note for rows", () => {
+    renderTable({
+      columns: columnsNotingATotalApart('Keine Summe: ein Wert fehlt.'),
+      rows: [memberWithoutAValue],
+      total: { label: 'Gilde', row: memberWithoutAValue },
+    })
+
+    const rowNote = screen.getByTestId('cell-mark').textContent
+    const totalNote = screen.getByTestId('total-cell-mark').textContent
+
+    expect([rowNote, totalNote]).toStrictEqual([
+      '!Kein Wert: noch nicht berechnet.',
+      '!Keine Summe: ein Wert fehlt.',
+    ])
+  })
+
+  it('leaves a total that can answer unmarked in a column with a note for totals', () => {
+    renderTable({
+      columns: columnsNotingATotalApart('Keine Summe: ein Wert fehlt.'),
+      rows: [memberWithoutAValue],
+      total: { label: 'Gilde', row: { ...memberWithoutAValue, deposited: 7 } },
+    })
+
+    const totalNote = screen.queryByTestId('total-cell-mark')
+
+    expect(totalNote).toBeNull()
+  })
+
+  it('leaves a missing total unmarked where the note for totals answers none, rather than taking the note for rows', () => {
+    renderTable({
+      columns: columnsNotingATotalApart(null),
+      rows: [memberWithoutAValue],
+      total: { label: 'Gilde', row: memberWithoutAValue },
+    })
+
+    const totalNote = screen.queryByTestId('total-cell-mark')
+
+    expect(totalNote).toBeNull()
   })
 
   it('marks a stale row at its name and its missing figure in its own cell', () => {
