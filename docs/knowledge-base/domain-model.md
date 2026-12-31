@@ -460,6 +460,10 @@ independent readings by design, and no figure is derived from both.
 - `businessLogic/contribution/Contribution` carries the four sums and answers
   `net() = bankDeposited − bankWithdrawn + storageDeposited − storageWithdrawn`, the formula the
   sheet's own column 5 was verified against.
+  - It carries the avatar's hunt days beside them, a count no figure in gold takes in.
+  - It carries none where the recompute that wrote his sums did not count them yet.
+  - The guild's hunt days are the members' added up.
+  - The guild has none while one member's are missing.
 - `Contribution.inWholeGold()` answers a `WholeGoldContribution`: every figure it carries (the two
   storage sums, the net, both flows, the storage value and the figure before the guild's share) is
   worked out from the exact record and rounded to whole gold **once**, halves away from zero

@@ -814,7 +814,7 @@ service's only read surface.
 
 | Route | Answers |
 |-------|---------|
-| `GET /api/v1/avatars` | Overview: one `AvatarSummary` (`avatar`, the four ledger sums `bankWithdrawn`, `bankDeposited`, `storageWithdrawn`, `storageDeposited`, the derived `net`, the two flows `donation` and `craftSubsidy`, `balance` (the figure before the guild's share), plus `lastBankActivity`, `lastStorageActivity`, `staleSumsFrom` and the boolean `active`) per avatar **known to either ledger** (`KnownAvatars`, so a member who only ever moved items is listed too, with zero gold), sorted by **German collation** (`Ärger` before `Zorn`, the order the SPA's own text sorting uses); `totalCount` counts that union. |
+| `GET /api/v1/avatars` | Overview: one `AvatarSummary` (`avatar`, the four ledger sums `bankWithdrawn`, `bankDeposited`, `storageWithdrawn`, `storageDeposited`, the derived `net`, the two flows `donation` and `craftSubsidy`, `balance` (the figure before the guild's share), the count `huntDays`, plus `lastBankActivity`, `lastStorageActivity`, `staleSumsFrom` and the boolean `active`) per avatar **known to either ledger** (`KnownAvatars`, so a member who only ever moved items is listed too, with zero gold), sorted by **German collation** (`Ärger` before `Zorn`, the order the SPA's own text sorting uses); `totalCount` counts that union. |
 | `GET /api/v1/avatars/{avatar}/bank` | That avatar's bank entries, newest first unless `sort` names another order. |
 | `GET /api/v1/avatars/{avatar}/storage` | That avatar's storage entries, newest first unless `sort` names another order. |
 | `GET /api/v1/me` | Behind a login: `name`, the boolean `canChangePassword`, the boolean `notice`, whether the notice about the usage records still stands for the account, and `role`, `"member"`, `"trader"` or `"admin"` (shape: http-api.md, "The login API"). `httpSessionApi` reads all four into `Me` and refuses an answer where one is missing or of another type, `role` that is no text included, as a malformed answer; a role name the SPA does not know is read as `unknown`, that is as not admin, with the name, the flags, the account area and the notice kept. |
@@ -869,10 +869,10 @@ service's only read surface.
   [domain-model.md](domain-model.md).
 - **The five sums are `null` together exactly when no recompute has reached the avatar**
   (decisions 2026-09-23 and 2026-10-06): such a row is "not yet computed", never zeros, and its
-  flows, `balance` and `staleSumsFrom` are `null` too, so the server tells "never computed" from
-  "outdated" and the SPA reads it off the wire. `totals` serves every figure as `null` as soon as
-  one avatar is not yet computed, since a guild figure must not leave him out, while
-  `containsStaleSums` still answers. How the SPA shows the state is under the views above.
+  flows, `balance`, `huntDays` and `staleSumsFrom` are `null` too, so the server tells "never
+  computed" from "outdated" and the SPA reads it off the wire. `totals` serves every figure as
+  `null` as soon as one avatar is not yet computed, since a guild figure must not leave him out,
+  while `containsStaleSums` still answers. How the SPA shows the state is under the views above.
 - **The SPA reads a row or `totals` whose five sums are all `null` as carrying none**
   (`sumsFrom` in `api/wire.ts`).
   - It refuses one with only some of the sums absent as a malformed answer.
@@ -898,6 +898,14 @@ service's only read surface.
   `storageValue`, the header's `Gildenlagerwert`, only in `totals`** (decision 2026-09-27): each is
   its exact value rounded once, which the SPA could not work out from the rounded figures beside it
   without a second rounding. Both are `null` exactly when `donation` and `craftSubsidy` are.
+- **`huntDays` is a count of days and no gold, served per avatar and in `totals`** (decisions
+  2026-12-31):
+  - a row serves the avatar's hunt days as the last recompute that reached him counted them;
+  - `totals` serves their sum over every known avatar, so a day two members share counts twice;
+  - 0 is a count: the avatar has no hunt day;
+  - `null` beside the sums means the recompute that wrote them did not count hunt days yet;
+  - `totals` serves `null` as soon as one avatar's are missing, while its gold figures stand;
+  - what makes a hunt day is in [domain-model.md](domain-model.md).
 - **`lastBankActivity` / `lastStorageActivity` are `null` when the avatar never appeared in that
   ledger**, which is the case the sheet leaves blank. They are read from the ledger rows rather than
   from the meta store, so they are as fresh as the last ingest instead of as fresh as the last

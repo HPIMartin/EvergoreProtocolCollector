@@ -187,7 +187,7 @@ before any filter runs. `HeadLineSlicer` (ahead of the HTTP codec) and `Unreadab
 
 | Method · Path | Purpose |
 |---|---|
-| `GET /api/v1/avatars` | JSON overview: per-avatar bank totals. Contract in [frontend.md](frontend.md). |
+| `GET /api/v1/avatars` | JSON overview: each member's figures and the guild's totals. Contract in [frontend.md](frontend.md). |
 | `GET /api/v1/avatars/{avatar}/bank?page=N&size=M&sort=C&direction=D` | JSON bank entries for one avatar, newest first unless sorted. |
 | `GET /api/v1/avatars/{avatar}/storage?page=N&size=M&sort=C&direction=D` | JSON storage entries for one avatar, newest first unless sorted. |
 | `GET /overview`, `/stock`, `/thresholds`, `/avatars/{avatar}/bank`, `/avatars/{avatar}/storage`, `/explanation`, `/admin` | SPA client routes. No controller owns them: `/overview`, `/stock`, `/thresholds`, `/explanation` and `/avatars/**` fall through to the shell with a login, as does `/admin`; without one, a navigation to them is redirected to the login page, so a bookmark works once logged in. |

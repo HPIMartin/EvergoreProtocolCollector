@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import dev.schoenberg.evergore.protocolParser.businessLogic.KnownAvatars;
 import dev.schoenberg.evergore.protocolParser.businessLogic.banking.BankEntry;
@@ -24,6 +25,7 @@ import dev.schoenberg.evergore.protocolParser.domain.ExactGold;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.base.TransferType.EINLAGERUNG;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankPlacement;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawal;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getHuntDays;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStoragePlacement;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageWithdrawal;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getSumsRecomputedAt;
@@ -123,7 +125,32 @@ class AvatarContributionsTest {
 		List<AvatarContribution> all = tested.ofEveryKnownAvatar().avatars();
 
 		assertThat(all)
-				.containsExactly(new AvatarContribution("Aurora", Optional.of(new Contribution(1500, 200, gold("185.04"), gold("300"), Optional.empty())), null, null, null, true));
+				.containsExactly(new AvatarContribution("Aurora", Optional.of(new Contribution(1500, 200, gold("185.04"), gold("300"), Optional.empty(), Optional.empty())), null,
+						null, null, true));
+	}
+
+	@ParameterizedTest(name = "{0} stored hunt days")
+	@ValueSource(longs = {3, 0})
+	void readsTheStoredHuntDaysOfAKnownAvatar(long stored) {
+		bankRepo.seedAvatars(List.of("Aurora"));
+		recomputed("Aurora", LATER);
+		metaRepo.put(getHuntDays("Aurora"), stored);
+
+		AvatarContribution aurora = tested.ofEveryKnownAvatar().avatars().getFirst();
+
+		assertThat(aurora.contribution().flatMap(Contribution::huntDays)).contains(stored);
+	}
+
+	@Test
+	void keepsTheSumsOfAnAvatarComputedBeforeHisHuntDaysWereCountedAndAnswersNoHuntDays() {
+		bankRepo.seedAvatars(List.of("Aurora"));
+		recomputed("Aurora", LATER);
+		metaRepo.put(getBankPlacement("Aurora"), 1500L);
+
+		AvatarContribution aurora = tested.ofEveryKnownAvatar().avatars().getFirst();
+
+		assertThat(aurora.contribution()).map(Contribution::bankDeposited).contains(1500L);
+		assertThat(aurora.contribution().flatMap(Contribution::huntDays)).isEmpty();
 	}
 
 	@Test
@@ -204,7 +231,37 @@ class AvatarContributionsTest {
 
 		Optional<Contribution> total = tested.ofEveryKnownAvatar().total();
 
-		assertThat(total).contains(new Contribution(1500, 0, ExactGold.NOTHING, gold("300"), Optional.empty()));
+		assertThat(total).contains(new Contribution(1500, 0, ExactGold.NOTHING, gold("300"), Optional.empty(), Optional.empty()));
+	}
+
+	@Test
+	void totalsTheHuntDaysOfADormantAvatarBesideThoseOfAnActiveOne() {
+		bankRepo.seedAvatars(List.of("Aurora", "Calix"));
+		bankRepo.seedEntries("Aurora", List.of(new BankEntry(LATER, "Aurora", 100, EINLAGERUNG)));
+		bankRepo.seedEntries("Calix", List.of(new BankEntry(LATER.plus(31, ChronoUnit.DAYS), "Calix", 100, EINLAGERUNG)));
+		recomputed("Aurora", LATER);
+		recomputed("Calix", LATER);
+		metaRepo.put(getHuntDays("Aurora"), 2L);
+		metaRepo.put(getHuntDays("Calix"), 1L);
+
+		GuildContributions guild = tested.ofEveryKnownAvatar();
+
+		assertThat(guild.avatars()).extracting(AvatarContribution::active).containsExactly(false, true);
+		assertThat(guild.total().flatMap(Contribution::huntDays)).contains(3L);
+	}
+
+	@Test
+	void totalsTheSumsButNoHuntDaysWhileThoseOfOneComputedAvatarAreNotCounted() {
+		bankRepo.seedAvatars(List.of("Aurora", "Brynja"));
+		recomputed("Aurora", LATER);
+		recomputed("Brynja", LATER);
+		metaRepo.put(getBankPlacement("Aurora"), 1500L);
+		metaRepo.put(getHuntDays("Aurora"), 2L);
+
+		Optional<Contribution> total = tested.ofEveryKnownAvatar().total();
+
+		assertThat(total).map(Contribution::bankDeposited).contains(1500L);
+		assertThat(total.flatMap(Contribution::huntDays)).isEmpty();
 	}
 
 	@Test

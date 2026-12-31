@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import dev.schoenberg.evergore.protocolParser.LoggerSpy;
 import dev.schoenberg.evergore.protocolParser.businessLogic.KnownAvatars;
@@ -17,6 +19,7 @@ import dev.schoenberg.evergore.protocolParser.rest.controller.api.wire.GuildTota
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankPlacement;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawal;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getHuntDays;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageCraftSubsidy;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageDonation;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStoragePlacement;
@@ -64,7 +67,7 @@ class AvatarSummariesControllerTest {
 
 		AvatarSummaryPage page = tested.summaries(0, WHOLE_PAGE);
 
-		assertThat(page.items()).containsExactly(new AvatarSummary("Brynja", null, null, null, null, null, null, null, null, null, null, null, true));
+		assertThat(page.items()).containsExactly(new AvatarSummary("Brynja", null, null, null, null, null, null, null, null, null, null, null, null, true));
 	}
 
 	@Test
@@ -77,7 +80,7 @@ class AvatarSummariesControllerTest {
 
 		GuildTotals totals = tested.summaries(0, WHOLE_PAGE).totals();
 
-		assertThat(totals).isEqualTo(new GuildTotals(null, null, null, null, null, null, null, null, null, false));
+		assertThat(totals).isEqualTo(new GuildTotals(null, null, null, null, null, null, null, null, null, null, false));
 	}
 
 	@Test
@@ -88,7 +91,7 @@ class AvatarSummariesControllerTest {
 
 		GuildTotals totals = tested.summaries(0, WHOLE_PAGE).totals();
 
-		assertThat(totals).isEqualTo(new GuildTotals(null, null, null, null, null, null, null, null, null, true));
+		assertThat(totals).isEqualTo(new GuildTotals(null, null, null, null, null, null, null, null, null, null, true));
 	}
 
 	@Test
@@ -248,6 +251,57 @@ class AvatarSummariesControllerTest {
 
 		assertThat(totals.donation()).isEqualTo(200L);
 		assertThat(totals.craftSubsidy()).isEqualTo(25L);
+	}
+
+	@ParameterizedTest(name = "{0} hunt days")
+	@ValueSource(longs = {3, 0})
+	void servesTheHuntDaysOfARow(long stored) {
+		bankRepo.seedAvatars(List.of("Aurora"));
+		recomputed("Aurora");
+		metaRepo.put(getHuntDays("Aurora"), stored);
+
+		AvatarSummary summary = tested.summaries(0, WHOLE_PAGE).items().get(0);
+
+		assertThat(summary.huntDays()).isEqualTo(stored);
+	}
+
+	@Test
+	void servesNoHuntDaysBesideTheGoldFiguresOfARowComputedBeforeTheyWereCounted() {
+		bankRepo.seedAvatars(List.of("Aurora"));
+		recomputed("Aurora");
+		metaRepo.put(getBankPlacement("Aurora"), 1500L);
+
+		AvatarSummary summary = tested.summaries(0, WHOLE_PAGE).items().get(0);
+
+		assertThat(summary.huntDays()).isNull();
+		assertThat(summary.net()).isEqualTo(1500L);
+	}
+
+	@Test
+	void servesTheGuildsHuntDaysAsTheSumOfEveryAvatarsOwn() {
+		bankRepo.seedAvatars(List.of("Aurora", "Boreas"));
+		recomputed("Aurora");
+		recomputed("Boreas");
+		metaRepo.put(getHuntDays("Aurora"), 2L);
+		metaRepo.put(getHuntDays("Boreas"), 1L);
+
+		GuildTotals totals = tested.summaries(0, 1).totals();
+
+		assertThat(totals.huntDays()).isEqualTo(3L);
+	}
+
+	@Test
+	void servesNoGuildHuntDaysBesideItsGoldFiguresWhileThoseOfOneComputedAvatarAreNotCounted() {
+		bankRepo.seedAvatars(List.of("Aurora", "Boreas"));
+		recomputed("Aurora");
+		recomputed("Boreas");
+		metaRepo.put(getBankPlacement("Aurora"), 1500L);
+		metaRepo.put(getHuntDays("Aurora"), 2L);
+
+		GuildTotals totals = tested.summaries(0, WHOLE_PAGE).totals();
+
+		assertThat(totals.huntDays()).isNull();
+		assertThat(totals.net()).isEqualTo(1500L);
 	}
 
 	@Test

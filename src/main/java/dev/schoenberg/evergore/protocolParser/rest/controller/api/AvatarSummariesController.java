@@ -60,12 +60,13 @@ public class AvatarSummariesController {
 	}
 
 	private static GuildTotals totalsOf(GuildContributions recompute) {
-		Optional<WholeGoldContribution> total = recompute.total().map(Contribution::inWholeGold);
+		Optional<Contribution> exactTotal = recompute.total();
+		Optional<WholeGoldContribution> total = exactTotal.map(Contribution::inWholeGold);
 
 		return new GuildTotals(figureOf(total, WholeGoldContribution::bankWithdrawn), figureOf(total, WholeGoldContribution::bankDeposited),
 				figureOf(total, WholeGoldContribution::storageWithdrawn), figureOf(total, WholeGoldContribution::storageDeposited), figureOf(total, WholeGoldContribution::net),
 				shareOf(total, WholeGoldShare::donation), shareOf(total, WholeGoldShare::craftSubsidy), shareOf(total, WholeGoldShare::balance),
-				shareOf(total, WholeGoldShare::storageValue), recompute.containsStaleSums());
+				shareOf(total, WholeGoldShare::storageValue), huntDaysOf(exactTotal), recompute.containsStaleSums());
 	}
 
 	private static AvatarSummary summaryOf(AvatarContribution avatar) {
@@ -73,8 +74,12 @@ public class AvatarSummariesController {
 
 		return new AvatarSummary(avatar.avatar(), figureOf(whole, WholeGoldContribution::bankWithdrawn), figureOf(whole, WholeGoldContribution::bankDeposited),
 				figureOf(whole, WholeGoldContribution::storageWithdrawn), figureOf(whole, WholeGoldContribution::storageDeposited), figureOf(whole, WholeGoldContribution::net),
-				shareOf(whole, WholeGoldShare::donation), shareOf(whole, WholeGoldShare::craftSubsidy), shareOf(whole, WholeGoldShare::balance), avatar.lastBankActivity(),
-				avatar.lastStorageActivity(), avatar.staleSumsFrom(), avatar.active());
+				shareOf(whole, WholeGoldShare::donation), shareOf(whole, WholeGoldShare::craftSubsidy), shareOf(whole, WholeGoldShare::balance), huntDaysOf(avatar.contribution()),
+				avatar.lastBankActivity(), avatar.lastStorageActivity(), avatar.staleSumsFrom(), avatar.active());
+	}
+
+	private static Long huntDaysOf(Optional<Contribution> contribution) {
+		return contribution.flatMap(Contribution::huntDays).orElse(null);
 	}
 
 	private static Long figureOf(Optional<WholeGoldContribution> contribution, ToLongFunction<WholeGoldContribution> figure) {
