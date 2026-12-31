@@ -48,6 +48,7 @@ Feature: How figures and times are shown
         | Zeitpunkt        | Avatar | Menge | Gegenstand  | Qualität | Vorgang     |
         | 04.01.2026 12:00 | Aurora | 4     | Federn      | 100      | Einlagerung |
         | 05.01.2026 12:00 | Aurora | 10    | Eisenbarren | 100      | Entnahme    |
+        | 06.01.2026 12:00 | Aurora | 1     | Drachenhaut | 100      | Einlagerung |
       And the daily collection has run
 
     Scenario Outline: <member>'s "<column>" of <value> shows <tone>
@@ -63,6 +64,11 @@ Feature: How figures and times are shown
         | Aurora | Nach Abzügen    | -820  | in the debit colour  |
         | Boreas | Nach Abzügen    | 100   | uncoloured           |
         | Boreas | Einlagerung     | 0     | uncoloured           |
+
+      @wip
+      Examples: a count of days, which is no gold ("The members' hunt days")
+        | member | column   | value | tone       |
+        | Aurora | Jagdtage | 1     | uncoloured |
 
   Rule: A figure of the guild's position is coloured by its sign, the subsidies never as a credit
     The storage value works out as 100 for the four "Federn" deposited, plus 120 given in raw ore (the

@@ -14,6 +14,7 @@ Feature: The explanation page
 
   Rule: The page answers the questions a member asks, in six groups
 
+    @wip
     Scenario: The page asks exactly these questions in six groups, in this order
       When a member opens the explanation page
       Then the page asks exactly these questions, in this order, under these groups:
@@ -24,6 +25,7 @@ Feature: The explanation page
         | Was zählt           | Lohnt sich Handwerk für mich?                          |
         | Eure Zahl           | Was steht unter „Nach Abzügen“?                        |
         | Eure Zahl           | Was zeigt „Vor Abzügen“?                               |
+        | Eure Zahl           | Was sind „Jagdtage“?                                   |
         | Die Gilde           | Was ist die „Gildenbank“?                              |
         | Die Gilde           | Was ist der „Gildenlagerwert“?                         |
         | Die Gilde           | Was ist die „Gildenspende“?                            |
@@ -60,12 +62,13 @@ Feature: The explanation page
 
   Rule: Every answer gives its rule, then one example, whether or not the figures can be loaded
 
+    @wip
     Scenario Outline: Every answer gives its rule, then one example of one of the page's invented members, <figures>
       Given <state>
       When a member opens the explanation page
       Then the page is headed "So entstehen eure Zahlen"
       And the page does not say "Die Daten konnten nicht geladen werden"
-      And each of the 25 questions on the page has an answer whose rule stands before one example that opens with "Beispiel:" and names "Mira Mitglied", "Hanna Handwerk" or "Gero Gildenhändler"
+      And each of the 26 questions on the page has an answer whose rule stands before one example that opens with "Beispiel:" and names "Mira Mitglied", "Hanna Handwerk" or "Gero Gildenhändler"
 
       Examples:
         | figures                               | state                        |
