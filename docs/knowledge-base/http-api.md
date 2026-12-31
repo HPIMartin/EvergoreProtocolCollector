@@ -28,17 +28,20 @@ nothing:
 2026-12-06, [open-questions.md](../open-questions.md)):
 
 - the source is the drive-by-localhost refusal of Micronaut's `CorsFilter`;
-- it applies when the resolved host is `http(s)://localhost…` or `http(s)://127.…` and the
-  `Origin`'s host is neither `localhost` nor `127.0.0.1`;
-- it answers **403** with an empty body;
+- it applies when both hold:
+  - the resolved host is the machine itself: `localhost` or a name under it, `127.…`, `0.0.0.0`, or
+    an IPv6 literal of the loopback or the unspecified address (`[::1]`, `[::]`,
+    `[::ffff:127.0.0.1]`);
+  - the `Origin`'s host is neither `localhost` nor `127.0.0.1` nor `[::1]`;
+- it answers **403** with an empty body, behind the service's own filters: without a login a path that
+  needs one is answered 401;
 - its switch, `micronaut.server.cors.localhost-pass-through`, stays at its default;
 - protection against a cross-site request stays the login cookie's `SameSite=Lax`;
 - behind the reverse proxy the `Host` is the service's public name, so a member's browser is not
   refused;
 - `ForeignOriginTest` pins it: the `Host` `localhost`, `localhost:8080` or `127.0.0.1` with a
   foreign `Origin` is answered 403, a public `Host` with its own `Origin` passes;
-- a named limit, not pinned: the `Host` `[::1]` with a foreign `Origin` is not refused by that
-  check.
+- the other hosts named above are measured, not pinned.
 
 **Public means login-free, nothing else** (author decision 2026-08-14): the rate limit and the
 audit log apply to every path, so `evergore.security.public-paths` is the *only* list of paths with
@@ -79,6 +82,16 @@ by `RateLimitFilterTest`; that it is **logged** follows from filter order (the
 audit filter sits at order 1, ahead of the counter that demonstrably runs) plus the audit line being
 built from client IP and user-agent only, pinned literally by `RequestAuditLogFilterTest`. A framework
 upgrade that answers such a target ahead of the filter chain turns that test red.
+
+Known limit: a **WebSocket upgrade with a malformed target** (`GET /%zz` with `Upgrade: websocket`)
+never reaches the filters: Micronaut answers it 400 with an empty body (500 on Micronaut 4) and
+closes the connection, so it is neither logged with its client nor counted nor turned away, a
+blocked client's included (measured on Micronaut 4.10.26 and 5.2.11; the gap past the rate limit,
+backlog **C35**).
+
+Known limit: behind the named reverse proxy a malformed target is logged and counted at the proxy's
+address, not at the client's, since the stand-in request carries no `X-Forwarded-For` (measured on
+Micronaut 4.10.26 and 5.2.11; the same row).
 
 A request whose **head the server cannot read** (a request line or header block over Netty's limit, a
 malformed request line or header line, an unreadable `Content-Length`) is rejected by Netty's decoder
@@ -171,9 +184,6 @@ before any filter runs. `HeadLineSlicer` (ahead of the HTTP codec) and `Unreadab
 - whether it does depends on where the reads split and on the header bytes before the `User-Agent`.
 
 `RateLimitFilterTest` pins the throttling of five such raw shapes ([testing-integration-tests.md](testing-integration-tests.md)).
-
-Known limit of a readable head: a request pipelined behind `GET /health` is counted but not
-answered (measured on Micronaut 4.10.9).
 
 | Method · Path | Purpose |
 |---|---|

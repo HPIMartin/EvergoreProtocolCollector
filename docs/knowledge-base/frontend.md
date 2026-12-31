@@ -940,9 +940,8 @@ service's only read surface.
   valid empty window. "Known" means **the avatar has a ledger row somewhere**, deliberately not "the
   meta information mentions it": today the evaluator only writes meta keys for avatars that have rows,
   so the two coincide, and pinning the contract to the ledgers keeps it true if that ever diverges.
-- **Errors carry no envelope**: 401 (no valid login) and 404 answer with an empty body;
-  400 (a paging constraint violated) and 405 answer with Micronaut's own JSON error shape. The SPA
-  codes against the status, not against a body.
+- **Errors carry no envelope**: 400 (a paging constraint violated), 401 (no valid login), 404 and 405
+  answer with an empty body. The SPA codes against the status, not against a body.
 - The Jackson settings that hold the wire are pinned in `application.yml`, under `jackson`:
   - `serialization-inclusion: ALWAYS` writes a `null` and an empty list;
   - `date-time-features.write-dates-as-timestamps: false` writes an instant as ISO text;
