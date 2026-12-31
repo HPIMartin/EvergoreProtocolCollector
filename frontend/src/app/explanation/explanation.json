@@ -912,7 +912,7 @@
         },
         {
           "question": "Was zeigt die Zeile „Gilde“?",
-          "rule": "Die Zeile „Gilde“ zählt alle Mitglieder zusammen, auch die ruhenden. „!“ bei der Gilde heißt: mindestens eine Zeile ist noch nicht berechnet oder veraltet.",
+          "rule": "Die Zeile „Gilde“ zählt alle Mitglieder zusammen, auch die ruhenden; bei den Jagdtagen zählt ein Tag für jedes Mitglied, das an ihm etwas gebracht hat. „!“ bei der Gilde heißt: mindestens eine Zeile ist noch nicht berechnet oder veraltet, oder ihre Jagdtage sind noch nicht gezählt.",
           "example": {
             "intro": "Mira Mitglied zahlt 1.000 Gold ein und legt 10 Eisenerz und 10 am Marktstand gekaufte Steinkohle ein. Hanna Handwerk hebt 300 Gold ab und nimmt 5 Steinkohle heraus.",
             "ledger": {
@@ -1297,7 +1297,7 @@
         },
         {
           "question": "Was bedeuten die Farben, „–“ und „!“?",
-          "rule": "Bank-Einzahlung und Einlagerung in Grün, der Farbe einer Gutschrift, Bank-Auszahlung und Entnahme in Rot, der Farbe einer Belastung. Die letzte Spalte färbt sich erst im Minus. Eine Null bleibt ohne Farbe. Gildenbank, Gildenlagerwert und Gildenspende färben sich nach ihrem Vorzeichen, Handwerkssubventionen nie in der Farbe einer Gutschrift. „–“ steht, wo es keine Zahl oder kein Datum gibt. „!“ steht bei einer Zeile, die noch nicht berechnet oder veraltet ist.",
+          "rule": "Bank-Einzahlung und Einlagerung in Grün, der Farbe einer Gutschrift, Bank-Auszahlung und Entnahme in Rot, der Farbe einer Belastung. „Nach Abzügen“ und „Vor Abzügen“ färben sich erst im Minus. Eine Null bleibt ohne Farbe, und Jagdtage bleiben es immer. Gildenbank, Gildenlagerwert und Gildenspende färben sich nach ihrem Vorzeichen, Handwerkssubventionen nie in der Farbe einer Gutschrift. „–“ steht, wo es keine Zahl oder kein Datum gibt. „!“ steht bei einer Zeile, die noch nicht berechnet oder veraltet ist, und bei Jagdtagen, die noch nicht gezählt sind.",
           "example": {
             "intro": "Hanna Handwerk hat nur 300 Gold abgehoben. Ihre Bank-Auszahlung steht in Rot, ihre Einlagerung von 0 Gold ohne Farbe, „Nach Abzügen“ mit -300 Gold in Rot, und unter „Letzte Lageraktivität“ steht „–“.",
             "ledger": {

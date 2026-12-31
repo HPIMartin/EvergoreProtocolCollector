@@ -1,8 +1,9 @@
 Feature: Guild contribution overview
   The overview replaces the sheet the guild used to keep by hand. It has one row per member the
   guild ledgers know, in the sheet's columns: the gold a member paid into and took out of the guild
-  bank, the value of the goods they deposited into and withdrew from the guild storage, and the
-  guild value they generated from those four. Its figures are those of the last collection run.
+  bank, the value of the goods they deposited into and withdrew from the guild storage, the guild
+  value they generated from those four, and the days on which they deposited hunt loot or gems
+  ("The members' hunt days"). Its figures are those of the last collection run.
 
   Scenario: A member's row adds the sheet's four columns up to the guild value they generated
     Given the guild bank ledger holds:

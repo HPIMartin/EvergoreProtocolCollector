@@ -95,7 +95,7 @@ Handwerkssubventionen: 1.000 Gold − 600 Gold = 400 Gold
 Warum? Was ihr mit Gold gekauft habt, soll euch kein Gold kosten; die 40 % über ihrem Preis trägt die Gilde.
 
 ### Was zeigt die Zeile „Gilde“?
-Die Zeile „Gilde“ zählt alle Mitglieder zusammen, auch die ruhenden. „!“ bei der Gilde heißt: mindestens eine Zeile ist noch nicht berechnet oder veraltet.
+Die Zeile „Gilde“ zählt alle Mitglieder zusammen, auch die ruhenden; bei den Jagdtagen zählt ein Tag für jedes Mitglied, das an ihm etwas gebracht hat. „!“ bei der Gilde heißt: mindestens eine Zeile ist noch nicht berechnet oder veraltet, oder ihre Jagdtage sind noch nicht gezählt.
 Beispiel: Mira Mitglied zahlt 1.000 Gold ein und legt 10 Eisenerz und 10 am Marktstand gekaufte Steinkohle ein. Hanna Handwerk hebt 300 Gold ab und nimmt 5 Steinkohle heraus.
 Mira Mitglied legt 10 Eisenerz ein: 10 × 40 Gold × 0 % = 0 Gold
 Mira Mitglied legt 10 Steinkohle vom Marktstand ein: 10 × 100 Gold × 100 % = 1.000 Gold
@@ -137,7 +137,7 @@ Mira Mitglied Nach Abzügen: 154,2 Gold − 3,6 Gold = 150,6 Gold → 151 Gold
 Warum? 154 − 4 wären 150. Weil jede Zahl für sich aus ihrem genauen Wert einmal gerundet wird, steht in der Zeile von Mira Mitglied 151.
 
 ### Was bedeuten die Farben, „–“ und „!“?
-Bank-Einzahlung und Einlagerung in Grün, der Farbe einer Gutschrift, Bank-Auszahlung und Entnahme in Rot, der Farbe einer Belastung. Die letzte Spalte färbt sich erst im Minus. Eine Null bleibt ohne Farbe. Gildenbank, Gildenlagerwert und Gildenspende färben sich nach ihrem Vorzeichen, Handwerkssubventionen nie in der Farbe einer Gutschrift. „–“ steht, wo es keine Zahl oder kein Datum gibt. „!“ steht bei einer Zeile, die noch nicht berechnet oder veraltet ist.
+Bank-Einzahlung und Einlagerung in Grün, der Farbe einer Gutschrift, Bank-Auszahlung und Entnahme in Rot, der Farbe einer Belastung. „Nach Abzügen“ und „Vor Abzügen“ färben sich erst im Minus. Eine Null bleibt ohne Farbe, und Jagdtage bleiben es immer. Gildenbank, Gildenlagerwert und Gildenspende färben sich nach ihrem Vorzeichen, Handwerkssubventionen nie in der Farbe einer Gutschrift. „–“ steht, wo es keine Zahl oder kein Datum gibt. „!“ steht bei einer Zeile, die noch nicht berechnet oder veraltet ist, und bei Jagdtagen, die noch nicht gezählt sind.
 Beispiel: Hanna Handwerk hat nur 300 Gold abgehoben. Ihre Bank-Auszahlung steht in Rot, ihre Einlagerung von 0 Gold ohne Farbe, „Nach Abzügen“ mit -300 Gold in Rot, und unter „Letzte Lageraktivität“ steht „–“.
 Warum? So seht ihr auf einen Blick, wer gibt, wer nimmt und wo noch etwas fehlt.
 

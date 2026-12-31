@@ -1189,6 +1189,14 @@ runner"). Test-only; the production scrape keeps its own browser.
   run throws, it lasts until the next one, up to 24 h at the job's `fixedDelay`. Nothing on the page
   is wrong during it, and a member can still read his own row. Watch `/api/v1/admin/status` after a
   deploy rather than the header.
+  - After the update that brings the column "Jagdtage", its counts are missing in the same window:
+    the dash carries a note of its own in each row and in the guild row.
+  - A member no recompute has reached since that update keeps the dash until one does.
+    - The guild row keeps its dash as long.
+  - After a way back to `0.6.0` and a second update the old counts stand without a mark until the
+    first recompute reaches each member.
+    - Why: `0.6.0` refreshes a member's sums and their instant and leaves `hunt_days_<avatar>`
+      alone.
 - **A meta store carries one dead key family per avatar after this release**
   (`storage_goods_value_<avatar>`, 42 rows on the production snapshot). Nothing reads them and the
   recompute never refreshes them, so they are inert; a **rollback to the previous jar would read

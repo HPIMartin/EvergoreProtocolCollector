@@ -10,6 +10,7 @@ export interface AvatarSummary {
   readonly donation: number | null
   readonly craftSubsidy: number | null
   readonly balance: number | null
+  readonly huntDays: number | null
   readonly lastBankActivity: Date | null
   readonly lastStorageActivity: Date | null
   readonly staleSumsFrom: Date | null
@@ -26,6 +27,7 @@ export interface GuildTotals {
   readonly craftSubsidy: number | null
   readonly balance: number | null
   readonly storageValue: number | null
+  readonly huntDays: number | null
   readonly containsStaleSums: boolean
 }
 

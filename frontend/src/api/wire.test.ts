@@ -23,6 +23,7 @@ const overviewBody = {
     craftSubsidy: 80,
     balance: 2670,
     storageValue: 620,
+    huntDays: 12,
     containsStaleSums: true,
   },
   items: [
@@ -36,6 +37,7 @@ const overviewBody = {
       donation: 400,
       craftSubsidy: 80,
       balance: 2820,
+      huntDays: 12,
       lastBankActivity: '2026-08-04T09:30:00Z',
       lastStorageActivity: '2026-08-05T10:15:00Z',
       staleSumsFrom: null,
@@ -51,6 +53,7 @@ const overviewBody = {
       donation: null,
       craftSubsidy: null,
       balance: null,
+      huntDays: null,
       lastBankActivity: null,
       lastStorageActivity: '2026-07-31T21:05:00Z',
       staleSumsFrom: '2026-07-30T01:12:00Z',
@@ -133,6 +136,7 @@ const NO_TOTALS = {
   craftSubsidy: null,
   balance: null,
   storageValue: null,
+  huntDays: null,
 }
 
 const TOTALS_WITHOUT_SUMS = {
@@ -154,6 +158,7 @@ describe('the overview wire shape', () => {
       craftSubsidy: 80,
       balance: 2670,
       storageValue: 620,
+      huntDays: 12,
       containsStaleSums: true,
     })
   })
@@ -183,6 +188,7 @@ describe('the overview wire shape', () => {
       donation: 400,
       craftSubsidy: 80,
       balance: 2820,
+      huntDays: 12,
       lastBankActivity: new Date('2026-08-04T09:30:00Z'),
       lastStorageActivity: new Date('2026-08-05T10:15:00Z'),
       staleSumsFrom: null,
@@ -487,6 +493,118 @@ describe('the overview wire shape', () => {
 
     expect(reading).toThrow(MalformedResponse)
   })
+
+  it('reads the hunt days of a row and of the guild, a count of 0 included', () => {
+    const overview = overviewFrom({
+      ...overviewBody,
+      totals: { ...overviewBody.totals, huntDays: 0 },
+      items: [overviewBody.items[0], { ...overviewBody.items[1], huntDays: 0 }],
+    })
+
+    const rows = overview.items.map((row) => row.huntDays)
+    const guild = overview.totals.huntDays
+
+    expect({ rows, guild }).toStrictEqual({ rows: [12, 0], guild: 0 })
+  })
+
+  it('reads hunt days not counted yet as absent beside the sums of a counted row', () => {
+    const overview = overviewFrom({
+      ...overviewBody,
+      totals: { ...overviewBody.totals, huntDays: null },
+    })
+
+    const rows = overview.items.map((row) => [row.net, row.huntDays])
+    const guild = [overview.totals.net, overview.totals.huntDays]
+
+    expect({ rows, guild }).toStrictEqual({
+      rows: [
+        [2500, 12],
+        [-150, null],
+      ],
+      guild: [2350, null],
+    })
+  })
+
+  it.each([0, 5])('refuses a row without sums beside %d hunt days', (count) => {
+    const reading = () =>
+      overviewFrom({
+        ...overviewBody,
+        totals: TOTALS_WITHOUT_SUMS,
+        items: [{ ...overviewBody.items[1], ...NO_SUMS, huntDays: count }],
+      })
+
+    expect(reading).toThrow(/without sums but with its huntDays/)
+  })
+
+  it.each([0, 5])(
+    'refuses totals without sums beside %d hunt days',
+    (count) => {
+      const reading = () =>
+        overviewFrom({
+          ...overviewBody,
+          totalCount: 3,
+          totals: { ...TOTALS_WITHOUT_SUMS, huntDays: count },
+        })
+
+      expect(reading).toThrow(/without sums but with its huntDays/)
+    },
+  )
+
+  it('refuses a row that carries no field for its hunt days rather than reading them as not counted', () => {
+    const reading = () =>
+      overviewFrom({ ...overviewBody, items: [summaryWithout('huntDays')] })
+
+    expect(reading).toThrow(
+      'answered a huntDays that is not a whole number of at least 0',
+    )
+  })
+
+  it("refuses totals that carry no field for the guild's hunt days", () => {
+    const totals = Object.fromEntries(
+      Object.entries(overviewBody.totals).filter(
+        ([name]) => name !== 'huntDays',
+      ),
+    )
+
+    const reading = () => overviewFrom({ ...overviewBody, totals })
+
+    expect(reading).toThrow(
+      'answered a huntDays that is not a whole number of at least 0',
+    )
+  })
+
+  it.each([
+    { kind: 'negative', count: -1 },
+    { kind: 'fractional', count: 2.5 },
+  ])('refuses a row whose hunt days are a $kind count, $count', ({ count }) => {
+    const reading = () =>
+      overviewFrom({
+        ...overviewBody,
+        items: [{ ...overviewBody.items[0], huntDays: count }],
+      })
+
+    expect(reading).toThrow(
+      'answered a huntDays that is not a whole number of at least 0',
+    )
+  })
+
+  it.each([
+    { kind: 'negative', count: -1 },
+    { kind: 'fractional', count: 2.5 },
+  ])(
+    "refuses totals whose guild's hunt days are a $kind count, $count",
+    ({ count }) => {
+      const reading = () =>
+        overviewFrom({
+          ...overviewBody,
+          totals: { ...overviewBody.totals, huntDays: count },
+        })
+
+      expect(reading).toThrow(
+        'answered a huntDays that is not a whole number of at least 0',
+      )
+    },
+  )
 
   it('reads the instant the stale sums of a row come from', () => {
     const overview = overviewFrom(overviewBody)

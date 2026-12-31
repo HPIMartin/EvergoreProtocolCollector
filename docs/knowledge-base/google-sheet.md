@@ -61,11 +61,11 @@ Each row: avatar name plus 11 value columns. Headers are merged/German; mapping 
 | Summe (col5) | ✅ Derived per request by `Contribution.net()` over the four sums and served as `net`, shown as *Nach Abzügen*; stored nowhere, so it cannot drift from its summands. |
 | (no sheet column) | ➕ `donation` and `craftSubsidy`, what a member gave for nothing and what the guild credited above its own price, plus the *Vor Abzügen* figure the overview switches to. The sheet had no column for either: together they are the gap its col5 silently carried. |
 | erzeugter Gildenmehrwert + % (col6/7/8) | ❌ No figure of the software, whose deposit credit follows the guild's 2020 announcement ([domain-model.md](domain-model.md)). |
-| geschätzte Jagdeinlagerungen (col9) | ❌ Not implemented; planned as the count of hunt days (decision 2026-12-24, [open-questions.md](../open-questions.md)). |
+| geschätzte Jagdeinlagerungen (col9) | ✅ Counted by `EvergoreDataEvaluator`, stored in `MetaInformation`, served as `huntDays` and shown as *Jagdtage*, with **one deliberate divergence** (author decision 2026-12-31, see [open-questions.md](../open-questions.md)): the sheet tells a day by its day and month alone, so the same date in two years is one day there; the software tells it by its year too. The rule is in [domain-model.md](domain-model.md). |
 | letzte Lager-/Bankaktivität (col10/11) | ✅ Queried from the ledger rows per avatar (`latestTimestampPerAvatar`) and served as `lastStorageActivity` / `lastBankActivity`; `null` for a ledger the avatar never used, the case the sheet leaves blank. |
 | Date-range filter (Datum von/bis) | ❌ Software recomputes sums from all stored entries each run; no arbitrary date-range reporting yet. |
 
 **Bottom line:** software reproduces the sheet's columns 1, 2, 4, 5 and 10/11 exactly, per avatar
-and as a guild-wide total row, and column 3 on the sheet's own rule save the divergences named
-above. Full parity = the count of hunt days (col9), date-range queries and the use of each crafting
-good over time windows, which the workbook holds in a tab of its own.
+and as a guild-wide total row, and columns 3 and 9 on the sheet's own rules save the divergences
+named above. Full parity = date-range queries and the use of each crafting good over time windows,
+which the workbook holds in a tab of its own.

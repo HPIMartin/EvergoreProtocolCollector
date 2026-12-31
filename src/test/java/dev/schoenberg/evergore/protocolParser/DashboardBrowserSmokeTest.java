@@ -73,15 +73,16 @@ class DashboardBrowserSmokeTest {
 		List<List<String>> rows = renderedRowsOf("/overview", ACTIVE_ROW);
 
 		assertThat(rows)
-				.containsExactly(List.of("Boreas", "750", "0", "77", "0", "827", "05.02.2024 09:00", "01.02.2024 09:00"),
-						List.of("Brynja", "0", "0", "1.217", "0", "1.217", "06.02.2024 10:00", "–"), List.of("Calix", "0", "300", "0", "0", "-300", "–", "01.03.2024 08:00"));
+				.containsExactly(List.of("Boreas", "750", "0", "77", "0", "827", "0", "05.02.2024 09:00", "01.02.2024 09:00"),
+						List.of("Brynja", "0", "0", "1.217", "0", "1.217", "0", "06.02.2024 10:00", "–"),
+						List.of("Calix", "0", "300", "0", "0", "-300", "0", "–", "01.03.2024 08:00"));
 	}
 
 	@Test
 	void theOverviewShowsTheAvatarWhoseLastMoveTrailsTheNewestByMoreThanTheWindowAsDormant() {
 		List<List<String>> rows = renderedRowsOf("/overview", DORMANT_ROW);
 
-		assertThat(rows).containsExactly(List.of("Aurora", "1.500", "200", "308", "300", "1.308", "17.01.2024 12:00", "12.01.2024 12:00"));
+		assertThat(rows).containsExactly(List.of("Aurora", "1.500", "200", "308", "300", "1.308", "0", "17.01.2024 12:00", "12.01.2024 12:00"));
 	}
 
 	@Test
@@ -109,7 +110,7 @@ class DashboardBrowserSmokeTest {
 	void theOverviewStatesTheGuildWideTotalRowOnceAcrossBothTables() {
 		List<List<String>> totals = renderedRowsOf("/overview", TOTAL_ROW);
 
-		assertThat(totals).containsExactly(List.of("Gilde", "2.250", "500", "1.602", "300", "3.052", "–", "–"));
+		assertThat(totals).containsExactly(List.of("Gilde", "2.250", "500", "1.602", "300", "3.052", "0", "–", "–"));
 	}
 
 	@Test

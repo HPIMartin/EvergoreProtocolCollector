@@ -36,7 +36,7 @@ Feature: How figures and times are shown
 
   Rule: A member's figure is coloured by its column and its sign
     Deposits read as a credit and withdrawals as a debit; the last column is uncoloured until it
-    turns negative; a figure of zero is never coloured.
+    turns negative; a figure of zero is never coloured, and neither is a count of days.
 
     Background:
       Given the guild bank ledger holds:
@@ -65,7 +65,6 @@ Feature: How figures and times are shown
         | Boreas | Nach Abzügen    | 100   | uncoloured           |
         | Boreas | Einlagerung     | 0     | uncoloured           |
 
-      @wip
       Examples: a count of days, which is no gold ("The members' hunt days")
         | member | column   | value | tone       |
         | Aurora | Jagdtage | 1     | uncoloured |

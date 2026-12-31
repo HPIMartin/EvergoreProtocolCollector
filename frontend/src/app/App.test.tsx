@@ -36,6 +36,7 @@ const OVERVIEW_BODY = JSON.stringify({
     donation: 400,
     craftSubsidy: 100,
     balance: 2650,
+    huntDays: 12,
     storageValue: 600,
     containsStaleSums: false,
   },
@@ -50,6 +51,7 @@ const OVERVIEW_BODY = JSON.stringify({
       donation: 400,
       craftSubsidy: 100,
       balance: 2800,
+      huntDays: 12,
       lastBankActivity: '2026-08-04T09:30:00Z',
       lastStorageActivity: '2026-08-05T10:15:00Z',
       staleSumsFrom: null,
@@ -65,6 +67,7 @@ const OVERVIEW_BODY = JSON.stringify({
       donation: 0,
       craftSubsidy: 0,
       balance: -150,
+      huntDays: 0,
       lastBankActivity: null,
       lastStorageActivity: '2026-07-31T21:05:00Z',
       staleSumsFrom: null,
@@ -86,6 +89,7 @@ const OVERVIEW_BODY_WITH_A_STALE_ROW = JSON.stringify({
     donation: 400,
     craftSubsidy: 100,
     balance: 2650,
+    huntDays: 12,
     storageValue: 600,
     containsStaleSums: true,
   },
@@ -100,6 +104,7 @@ const OVERVIEW_BODY_WITH_A_STALE_ROW = JSON.stringify({
       donation: 400,
       craftSubsidy: 100,
       balance: 2800,
+      huntDays: 12,
       lastBankActivity: '2026-08-04T09:30:00Z',
       lastStorageActivity: '2026-08-05T10:15:00Z',
       staleSumsFrom: null,
@@ -115,6 +120,7 @@ const OVERVIEW_BODY_WITH_A_STALE_ROW = JSON.stringify({
       donation: 0,
       craftSubsidy: 0,
       balance: -150,
+      huntDays: 0,
       lastBankActivity: '2026-08-05T09:58:00Z',
       lastStorageActivity: '2026-07-31T21:05:00Z',
       staleSumsFrom: '2026-07-30T01:12:00Z',
@@ -136,6 +142,7 @@ const OVERVIEW_BODY_WHOSE_STALE_ROW_IS_OFF_THE_PAGE = JSON.stringify({
     donation: 400,
     craftSubsidy: 100,
     balance: 2650,
+    huntDays: 12,
     storageValue: 600,
     containsStaleSums: true,
   },
@@ -150,6 +157,7 @@ const OVERVIEW_BODY_WHOSE_STALE_ROW_IS_OFF_THE_PAGE = JSON.stringify({
       donation: 400,
       craftSubsidy: 100,
       balance: 2800,
+      huntDays: 12,
       lastBankActivity: '2026-08-04T09:30:00Z',
       lastStorageActivity: '2026-08-05T10:15:00Z',
       staleSumsFrom: null,
@@ -171,6 +179,7 @@ const OVERVIEW_BODY_WITHOUT_THE_FLOWS = JSON.stringify({
     donation: null,
     craftSubsidy: null,
     balance: null,
+    huntDays: 12,
     storageValue: null,
     containsStaleSums: false,
   },
@@ -185,6 +194,7 @@ const OVERVIEW_BODY_WITHOUT_THE_FLOWS = JSON.stringify({
       donation: null,
       craftSubsidy: null,
       balance: null,
+      huntDays: 12,
       lastBankActivity: '2026-08-04T09:30:00Z',
       lastStorageActivity: '2026-08-05T10:15:00Z',
       staleSumsFrom: null,
@@ -206,6 +216,7 @@ const TWO_ROWS_WITHOUT_FLOWS = JSON.stringify({
     donation: null,
     craftSubsidy: null,
     balance: null,
+    huntDays: 12,
     storageValue: null,
     containsStaleSums: false,
   },
@@ -220,6 +231,7 @@ const TWO_ROWS_WITHOUT_FLOWS = JSON.stringify({
       donation: null,
       craftSubsidy: null,
       balance: null,
+      huntDays: 12,
       lastBankActivity: '2026-08-04T09:30:00Z',
       lastStorageActivity: '2026-08-05T10:15:00Z',
       staleSumsFrom: null,
@@ -235,6 +247,7 @@ const TWO_ROWS_WITHOUT_FLOWS = JSON.stringify({
       donation: null,
       craftSubsidy: null,
       balance: null,
+      huntDays: 0,
       lastBankActivity: null,
       lastStorageActivity: '2026-07-31T21:05:00Z',
       staleSumsFrom: null,
@@ -252,6 +265,7 @@ const NO_SUMS = {
   donation: null,
   craftSubsidy: null,
   balance: null,
+  huntDays: null,
 }
 
 const OVERVIEW_BODY_WITH_A_ROW_NOT_YET_COMPUTED = JSON.stringify({
@@ -270,6 +284,7 @@ const OVERVIEW_BODY_WITH_A_ROW_NOT_YET_COMPUTED = JSON.stringify({
       donation: 400,
       craftSubsidy: 100,
       balance: 2800,
+      huntDays: 12,
       lastBankActivity: '2026-08-04T09:30:00Z',
       lastStorageActivity: '2026-08-05T10:15:00Z',
       staleSumsFrom: '2026-07-30T01:12:00Z',
@@ -311,6 +326,7 @@ const NO_TOTALS = {
   donation: 0,
   craftSubsidy: 0,
   balance: 0,
+  huntDays: 0,
   storageValue: 0,
   containsStaleSums: false,
 }
@@ -319,6 +335,7 @@ interface RosterRow {
   readonly avatar: string
   readonly active: boolean
   readonly lastStorageActivity: string | null
+  readonly huntDays?: number | null
 }
 
 function rosterBodyOf(
@@ -331,6 +348,7 @@ function rosterBodyOf(
     totalCount,
     totals: NO_TOTALS,
     items: rows.map((row) => ({
+      huntDays: 0,
       ...row,
       lastBankActivity: null,
       bankWithdrawn: 0,
@@ -669,6 +687,37 @@ function tonesOf(columnKey: string): (string | undefined)[] {
     .map((cell) => cell.dataset.tone)
 }
 
+function shownIn(cells: readonly HTMLElement[]): readonly CellShown[] {
+  return cells.map((cell) => ({
+    text: cell.lastChild?.textContent ?? '',
+    note: within(cell).queryByRole('note')?.textContent ?? null,
+  }))
+}
+
+interface CellShown {
+  readonly text: string
+  readonly note: string | null
+}
+
+function overviewCounting(
+  huntDaysOfTheRows: readonly (number | null)[],
+  huntDaysOfTheGuild: number | null,
+  served = OVERVIEW_BODY,
+): string {
+  const body = JSON.parse(served) as {
+    readonly items: readonly object[]
+    readonly totals: object
+  }
+  return JSON.stringify({
+    ...body,
+    totals: { ...body.totals, huntDays: huntDaysOfTheGuild },
+    items: body.items.map((item, index) => ({
+      ...item,
+      huntDays: huntDaysOfTheRows[index],
+    })),
+  })
+}
+
 function shownStatus(): string {
   return screen.getByTestId('status-panel').textContent ?? ''
 }
@@ -694,8 +743,8 @@ describe('App', () => {
     const rows = rowTexts()
 
     expect(rows).toStrictEqual([
-      'Calix3.4001.2005002002.50005.08.2026 12:1504.08.2026 11:30',
-      'Erde-Eibenlanze5020000-15031.07.2026 23:05–',
+      'Calix3.4001.2005002002.5001205.08.2026 12:1504.08.2026 11:30',
+      'Erde-Eibenlanze5020000-150031.07.2026 23:05–',
     ])
   })
 
@@ -805,18 +854,19 @@ describe('App', () => {
     expect(staleFlags).toStrictEqual(['true', 'true'])
   })
 
-  it('shows no figure in the five number columns of a row not yet computed, rather than zeros', async () => {
+  it('shows no figure in the six number columns of a row not yet computed, rather than zeros', async () => {
     await shellAt(
       `/overview`,
       alwaysServing(200, OVERVIEW_BODY_WITH_A_ROW_NOT_YET_COMPUTED),
     )
 
-    const cells = Array.from(
-      screen.getAllByTestId('data-row')[1]?.querySelectorAll('td') ?? [],
+    const numberCells = Array.from(
+      screen
+        .getAllByTestId('data-row')[1]
+        ?.querySelectorAll('td[data-kind="number"]') ?? [],
     ).map((cell) => cell.textContent)
-    const numberCells = cells.slice(1, 6)
 
-    expect(numberCells).toStrictEqual(['–', '–', '–', '–', '–'])
+    expect(numberCells).toStrictEqual(['–', '–', '–', '–', '–', '–'])
   })
 
   it('keeps the activity of a row not yet computed beside its dashes', async () => {
@@ -828,7 +878,7 @@ describe('App', () => {
     const cells = Array.from(
       screen.getAllByTestId('data-row')[1]?.querySelectorAll('td') ?? [],
     ).map((cell) => cell.textContent)
-    const activityCells = cells.slice(6)
+    const activityCells = cells.slice(7)
 
     expect(activityCells).toStrictEqual(['–', '05.08.2026 11:58'])
   })
@@ -845,8 +895,9 @@ describe('App', () => {
       'storageDeposited',
       'storageWithdrawn',
       'figure',
-    ].map((key) => screen.getByTestId(`total-${key}`).textContent)
-    expect(cells).toStrictEqual(['–', '–', '–', '–', '–'])
+      'huntDays',
+    ].map((key) => screen.queryByTestId(`total-${key}`)?.textContent)
+    expect(cells).toStrictEqual(['–', '–', '–', '–', '–', '–'])
   })
 
   it('keeps the mark of a row not yet computed and gives its figure before the deductions no note of its own', async () => {
@@ -1006,6 +1057,7 @@ describe('App', () => {
       'Einlagerung',
       'Entnahme',
       'Nach Abzügen',
+      'Jagdtage',
       'Letzte Lageraktivität',
       'Letzte Bankaktivität',
     ])
@@ -1104,6 +1156,7 @@ describe('App', () => {
       'Einlagerung',
       'Entnahme',
       'Vor Abzügen',
+      'Jagdtage',
       'Letzte Lageraktivität',
       'Letzte Bankaktivität',
     ])
@@ -1312,7 +1365,7 @@ describe('App', () => {
 
     const headers = headerTextsIn('active-roster')
 
-    expect(headers).toHaveLength(8)
+    expect(headers).toHaveLength(9)
   })
 
   it('names the bank ledger columns in German', async () => {
@@ -1363,7 +1416,7 @@ describe('App', () => {
     await shellAt(`/overview`, alwaysServing(200, OVERVIEW_BODY))
 
     expect(screen.getByTestId('total-row').textContent).toBe(
-      'Gilde3.4501.4005002002.350––',
+      'Gilde3.4501.4005002002.35012––',
     )
   })
 
@@ -3791,6 +3844,190 @@ describe('App usage reports of the views', () => {
 function optionsReportedTo(server: ReportingServer): Record<string, unknown>[] {
   return server.reported.filter((report) => 'option' in report)
 }
+
+describe('App hunt days on the overview', () => {
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/')
+  })
+
+  afterEach(cleanup)
+
+  it("shows each member's hunt days and the guild's, a count of 0 included, none with a note", async () => {
+    await shellAt(
+      '/overview',
+      alwaysServing(200, overviewCounting([1200, 0], 1200)),
+    )
+
+    const members = shownIn(screen.queryAllByTestId('cell-huntDays'))
+    const guild = shownIn(screen.queryAllByTestId('total-huntDays'))
+
+    expect({ members, guild }).toStrictEqual({
+      members: [
+        { text: '1.200', note: null },
+        { text: '0', note: null },
+      ],
+      guild: [{ text: '1.200', note: null }],
+    })
+  })
+
+  it('shows the 0 hunt days of a guild without any as a count without a note', async () => {
+    await shellAt('/overview', alwaysServing(200, overviewCounting([0, 0], 0)))
+
+    const guild = shownIn(screen.queryAllByTestId('total-huntDays'))
+
+    expect(guild).toStrictEqual([{ text: '0', note: null }])
+  })
+
+  it('leaves hunt days uncoloured, since a count is no gold', async () => {
+    await shellAt('/overview', alwaysServing(200, OVERVIEW_BODY))
+
+    const tones = [
+      ...screen.queryAllByTestId('cell-huntDays'),
+      ...screen.queryAllByTestId('total-huntDays'),
+    ].map((cell) => cell.dataset.tone)
+
+    expect(tones).toStrictEqual(['neutral', 'neutral', 'neutral'])
+  })
+
+  it("says why a member's hunt days are missing and leaves the counted member beside them without a note", async () => {
+    await shellAt(
+      '/overview',
+      alwaysServing(200, overviewCounting([null, 0], null)),
+    )
+
+    const members = shownIn(screen.queryAllByTestId('cell-huntDays'))
+
+    expect(members).toStrictEqual([
+      {
+        text: '–',
+        note: '!Für diese Zeile sind die Jagdtage noch nicht gezählt.',
+      },
+      { text: '0', note: null },
+    ])
+  })
+
+  it("says on the guild row that at least one member's hunt days are missing", async () => {
+    await shellAt(
+      '/overview',
+      alwaysServing(200, overviewCounting([null, 0], null)),
+    )
+
+    const guild = shownIn(screen.queryAllByTestId('total-huntDays'))
+
+    expect(guild).toStrictEqual([
+      {
+        text: '–',
+        note: '!Für mindestens eine Zeile sind die Jagdtage noch nicht gezählt.',
+      },
+    ])
+  })
+
+  it('keeps the note on the missing hunt days of an outdated row beside the mark of the row', async () => {
+    await shellAt(
+      '/overview',
+      alwaysServing(
+        200,
+        overviewCounting([12, null], null, OVERVIEW_BODY_WITH_A_STALE_ROW),
+      ),
+    )
+
+    const outdated = shownIn(screen.queryAllByTestId('cell-huntDays'))[1]
+    const marks = screen
+      .queryAllByTestId('row-mark')
+      .map((mark) => mark.textContent)
+
+    expect({ outdated, marks }).toStrictEqual({
+      outdated: {
+        text: '–',
+        note: '!Für diese Zeile sind die Jagdtage noch nicht gezählt.',
+      },
+      marks: [
+        '!Veraltete Zahlen. Letzte erfolgreiche Aktualisierung vom 30.07.2026 03:12.',
+      ],
+    })
+  })
+
+  it('gives the missing hunt days of a row not yet computed no note, since the mark of the row says why', async () => {
+    await shellAt(
+      '/overview',
+      alwaysServing(200, OVERVIEW_BODY_WITH_A_ROW_NOT_YET_COMPUTED),
+    )
+
+    const members = shownIn(screen.queryAllByTestId('cell-huntDays'))
+
+    expect(members[1]).toStrictEqual({ text: '–', note: null })
+  })
+
+  it('gives the missing hunt days of the guild row no note while a row is not yet computed', async () => {
+    await shellAt(
+      '/overview',
+      alwaysServing(200, OVERVIEW_BODY_WITH_A_ROW_NOT_YET_COMPUTED),
+    )
+
+    const guild = shownIn(screen.queryAllByTestId('total-huntDays'))
+
+    expect(guild).toStrictEqual([{ text: '–', note: null }])
+  })
+
+  it.each([
+    { order: 'ascending', clicks: 1, names: ['Cara', 'Anna', 'Bert'] },
+    { order: 'descending', clicks: 2, names: ['Anna', 'Cara', 'Bert'] },
+  ])(
+    'sorts a member whose hunt days are not counted last in $order order',
+    async ({ clicks, names }) => {
+      await shellAt(
+        '/overview',
+        alwaysServing(
+          200,
+          rosterBodyOf([
+            {
+              avatar: 'Anna',
+              active: true,
+              lastStorageActivity: null,
+              huntDays: 10,
+            },
+            {
+              avatar: 'Bert',
+              active: true,
+              lastStorageActivity: null,
+              huntDays: null,
+            },
+            {
+              avatar: 'Cara',
+              active: true,
+              lastStorageActivity: null,
+              huntDays: 9,
+            },
+          ]),
+        ),
+      )
+      const headers = within(
+        screen.getByTestId('active-roster'),
+      ).queryAllByRole('button', { name: /Jagdtage/ })
+
+      Array.from({ length: clicks }).forEach(() =>
+        headers.forEach((header) => fireEvent.click(header)),
+      )
+      const sorted = rowNamesIn('active-roster')
+
+      expect(sorted).toStrictEqual(names)
+    },
+  )
+
+  it('reports a sort by the hunt days under the key of their column', async () => {
+    const server = reportingTo(alwaysServing(200, OVERVIEW_BODY))
+    await shellAt('/overview', server)
+
+    within(screen.getByTestId('active-roster'))
+      .queryAllByRole('button', { name: /Jagdtage/ })
+      .forEach((header) => fireEvent.click(header))
+    const options = optionsReportedTo(server)
+
+    expect(options).toStrictEqual([
+      { option: 'overviewSort', column: 'huntDays', direction: 'ascending' },
+    ])
+  })
+})
 
 describe('App usage reports of the options of the overview', () => {
   beforeEach(() => {

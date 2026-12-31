@@ -5,7 +5,12 @@ import { OptionSwitch } from '../OptionSwitch.tsx'
 import type { NavigationLink } from '../PageFrame.tsx'
 import { PageFrame } from '../PageFrame.tsx'
 import { Pagination } from '../Pagination.tsx'
-import { GUILD_STALE_SUMS_NOTE, staleSumsNoteOf } from '../../domain'
+import {
+  GUILD_STALE_SUMS_NOTE,
+  GUILD_UNCOUNTED_HUNT_DAYS_NOTE,
+  UNCOUNTED_HUNT_DAYS_NOTE,
+  staleSumsNoteOf,
+} from '../../domain'
 import { formatTimestamp } from '../format.ts'
 import type { Column } from '../SortableTable.tsx'
 import { SortableTable } from '../SortableTable.tsx'
@@ -104,6 +109,15 @@ const overviewColumns: readonly Column<OverviewRow>[] = [
     tone: 'neutral',
     value: (row) => row.guildValue,
     missingNote: () => 'Kein Wert: für diese Zeile noch nicht berechnet.',
+  },
+  {
+    key: 'huntDays',
+    header: 'Jagdtage',
+    kind: 'number',
+    tone: 'neutral',
+    value: (row) => row.huntDays,
+    missingNote: () => UNCOUNTED_HUNT_DAYS_NOTE,
+    missingTotalNote: () => GUILD_UNCOUNTED_HUNT_DAYS_NOTE,
   },
   {
     key: 'lastStorageActivity',

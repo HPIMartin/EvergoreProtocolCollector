@@ -13,6 +13,7 @@ const TOTALS: GuildTotals = {
   craftSubsidy: 100,
   balance: 2650,
   storageValue: 600,
+  huntDays: 12,
   containsStaleSums: false,
 }
 

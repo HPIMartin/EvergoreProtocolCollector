@@ -392,6 +392,10 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
     A list of the last collections that cannot be saved (`the service cannot save its list of the last collections`) fails every
     `keep` and `withdraw` call on the `CollectionHistory` port, inside a collection or not, and lets its reads through
     (`UnsavableCollectionList` installs it).
+  - `StoredHuntDays` deletes every `hunt_days_<avatar>` row from the scenario's database.
+    - `the daily collection ran at …, before the service counted hunt days` (`HuntDaySteps`) uses it
+      after the collection: the state an update leaves.
+    - The step fails where the collection had stored no such row.
   - The steps of a stock's course (`StockCourseSteps`) work through the stock page:
     - `CourseOpening` opens the stock page only where the browser is not on it yet, so an open course
       stays open;

@@ -6,8 +6,10 @@ import type { AvatarSummary, GuildTotals, Overview } from '../domain'
 import {
   GUILD_STALE_SUMS_NOTE,
   GUILD_UNCOMPUTED_SUMS_NOTE,
+  GUILD_UNCOUNTED_HUNT_DAYS_NOTE,
   UNCOMPUTED_BALANCE_NOTE,
   UNCOMPUTED_NOTE,
+  UNCOUNTED_HUNT_DAYS_NOTE,
   guildPositionOf,
   isUncomputed,
   rosterSplitOf,
@@ -263,6 +265,17 @@ function columnsLinkedWith(figure: Figure): readonly Column<AvatarSummary>[] {
       value: (summary) => summary.storageWithdrawn,
     },
     figureColumn(figure),
+    {
+      key: 'huntDays',
+      header: 'Jagdtage',
+      kind: 'number',
+      tone: 'neutral',
+      value: (summary) => summary.huntDays,
+      missingNote: (summary) =>
+        isUncomputed(summary) ? null : UNCOUNTED_HUNT_DAYS_NOTE,
+      missingTotalNote: (guild) =>
+        isUncomputed(guild) ? null : GUILD_UNCOUNTED_HUNT_DAYS_NOTE,
+    },
     {
       key: 'lastStorageActivity',
       header: 'Letzte Lageraktivität',

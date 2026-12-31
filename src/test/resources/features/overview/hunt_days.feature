@@ -1,4 +1,3 @@
-@wip
 Feature: The members' hunt days
   Depositing hunt loot ("Jagdbeuten", which cotton and linen belong to as pelts do) or gems
   ("Edelsteine") credits a member nothing: it is the guild's tax. So that the members who bring them

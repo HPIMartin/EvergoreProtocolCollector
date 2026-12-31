@@ -5,6 +5,7 @@
   "storageDeposited",
   "storageWithdrawn",
   "figure",
+  "huntDays",
   "lastStorageActivity",
   "lastBankActivity"
 ]

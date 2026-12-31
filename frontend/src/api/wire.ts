@@ -67,17 +67,18 @@ function totalsFrom(value: unknown): GuildTotals {
   const totals = value as WireObject
 
   const sums = sumsFrom(totals)
-  const share = {
+  const figures = {
     donation: optionalNumberFrom(totals, 'donation'),
     craftSubsidy: optionalNumberFrom(totals, 'craftSubsidy'),
     balance: optionalNumberFrom(totals, 'balance'),
     storageValue: optionalNumberFrom(totals, 'storageValue'),
+    huntDays: optionalQuantityFrom(totals, 'huntDays'),
   }
-  refuseFiguresWithoutSums(sums, share)
+  refuseFiguresWithoutSums(sums, figures)
 
   return {
     ...sums,
-    ...share,
+    ...figures,
     containsStaleSums: booleanFrom(totals, 'containsStaleSums'),
   }
 }
@@ -195,6 +196,13 @@ function quantityFrom(source: WireObject, field: string): number {
   }
 
   return value
+}
+
+function optionalQuantityFrom(
+  source: WireObject,
+  field: string,
+): number | null {
+  return source[field] === null ? null : quantityFrom(source, field)
 }
 
 export function thresholdOffersFrom(body: unknown): ThresholdOffer[] {
@@ -435,17 +443,18 @@ function pageFrom<E>(
 function summaryFrom(item: unknown): AvatarSummary {
   const summary = objectFrom(item)
   const sums = sumsFrom(summary)
-  const share = {
+  const figures = {
     donation: optionalNumberFrom(summary, 'donation'),
     craftSubsidy: optionalNumberFrom(summary, 'craftSubsidy'),
     balance: optionalNumberFrom(summary, 'balance'),
+    huntDays: optionalQuantityFrom(summary, 'huntDays'),
   }
-  refuseFiguresWithoutSums(sums, share)
+  refuseFiguresWithoutSums(sums, figures)
 
   return {
     avatar: stringFrom(summary, 'avatar'),
     ...sums,
-    ...share,
+    ...figures,
     lastBankActivity: optionalInstantFrom(summary, 'lastBankActivity'),
     lastStorageActivity: optionalInstantFrom(summary, 'lastStorageActivity'),
     staleSumsFrom: optionalInstantFrom(summary, 'staleSumsFrom'),

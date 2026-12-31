@@ -26,7 +26,7 @@ public record ReportedUse(UsageKind kind, Optional<String> detail) {
 	private static final Map<String, UsageKind> LEDGER_VIEWS = Map.of(BANK, UsageKind.VIEW_BANK, STORAGE, UsageKind.VIEW_STORAGE);
 	private static final Set<String> FIGURES = Set.of(BALANCE_FIGURE, "contribution");
 	static final Set<String> OVERVIEW_COLUMNS = Set
-			.of(AVATAR, "bankDeposited", "bankWithdrawn", "storageDeposited", "storageWithdrawn", "lastStorageActivity", "lastBankActivity", FIGURE);
+			.of(AVATAR, "bankDeposited", "bankWithdrawn", "storageDeposited", "storageWithdrawn", "huntDays", "lastStorageActivity", "lastBankActivity", FIGURE);
 	private static final Map<String, Set<String>> LEDGER_COLUMNS = Map.of(BANK, LedgerSortColumns.BANK.keySet(), STORAGE, LedgerSortColumns.STORAGE.keySet());
 	private static final Set<String> DIRECTIONS = LedgerSortColumns.DIRECTIONS.keySet();
 	private static final Set<String> STEPS = Set.of("next", "previous");

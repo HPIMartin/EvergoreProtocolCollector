@@ -54,6 +54,7 @@ describe('UiGallery', () => {
       'Einlagerung',
       'Entnahme',
       'Nach Abzügen',
+      'Jagdtage',
       'Letzte Lageraktivität',
       'Letzte Bankaktivität',
     ])
@@ -96,10 +97,14 @@ describe('UiGallery', () => {
   it('shows what a number cell says when it cannot answer', () => {
     render(<UiGallery />)
 
-    expect(
-      within(screen.getByTestId('gallery-overview')).getByTestId('cell-mark')
-        .textContent,
-    ).toContain('Kein Wert: für diese Zeile noch nicht berechnet.')
+    const notes = within(screen.getByTestId('gallery-overview'))
+      .getAllByTestId('cell-mark')
+      .map((mark) => mark.textContent)
+
+    expect(notes).toStrictEqual([
+      '!Kein Wert: für diese Zeile noch nicht berechnet.',
+      '!Für diese Zeile sind die Jagdtage noch nicht gezählt.',
+    ])
   })
 
   it('sorts the overview by avatar', () => {
@@ -149,7 +154,8 @@ describe('UiGallery', () => {
 
     expect(total.textContent).toBe(
       '!Enthält mindestens eine Zeile mit veralteten Zahlen.' +
-        'Gilde161.565247.0531.722.4102.688.891-1.051.969––',
+        'Gilde161.565247.0531.722.4102.688.891-1.051.969' +
+        '!Für mindestens eine Zeile sind die Jagdtage noch nicht gezählt.–––',
     )
   })
 

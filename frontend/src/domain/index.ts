@@ -23,6 +23,10 @@ export {
   UNCOMPUTED_NOTE,
   guildPositionOf,
 } from './guildPosition.ts'
+export {
+  GUILD_UNCOUNTED_HUNT_DAYS_NOTE,
+  UNCOUNTED_HUNT_DAYS_NOTE,
+} from './huntDays.ts'
 export { nameOfItem } from './itemName.ts'
 export type { Ledger, LedgerVisitor } from './ledger.ts'
 export { entriesOf, unknownAvatar } from './ledger.ts'

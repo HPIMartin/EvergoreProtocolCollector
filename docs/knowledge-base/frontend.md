@@ -585,12 +585,22 @@ Five top-level folders under `frontend/src/`:
   (`domain/storageEntry.ts`). The headers are German, like the sheet's.
 - **The overview's columns are the sheet's, in the sheet's order, and both roster tables share the
   one definition:** `Bank-Einzahlung`,
-  `Bank-Auszahlung`, `Einlagerung`, `Entnahme`, the switched figure `Nach Abzügen`/`Vor Abzügen` and then the
-  sheet's two right-hand columns `Letzte Lageraktivität` and `Letzte Bankaktivität`, so a member
-  reconciles his own row against the sheet column by column. A ledger the avatar never used shows the
+  `Bank-Auszahlung`, `Einlagerung`, `Entnahme`, the switched figure `Nach Abzügen`/`Vor Abzügen`,
+  `Jagdtage` for the sheet's hunt day count and then the sheet's two right-hand columns
+  `Letzte Lageraktivität` and `Letzte Bankaktivität`, so a member reconciles his own row against the
+  sheet column by column. A ledger the avatar never used shows the
   missing-value dash, not a fabricated date. Deposits carry the credit tone,
   withdrawals the debit tone, and the switched figure carries neither until it turns negative, which
   the shared tone rule in `ui/tone.ts` does for every number column and for the header's figures.
+- **"Jagdtage" shows the served `huntDays`, never coloured, since a count is no gold** (decisions
+  2026-12-31):
+  - 0 is a count and carries no note.
+  - A missing count shows the dash with a note of its own: "Für diese Zeile sind die Jagdtage noch
+    nicht gezählt.", in the guild row "Für mindestens eine Zeile sind die Jagdtage noch nicht
+    gezählt.".
+  - A row not yet computed, and the guild row while one is, carries no such note, since the mark of
+    the row says why.
+  - The two texts live in `domain/huntDays.ts`.
 - **The guild's position is a header above the table, not a number inside it** (decision
   2026-09-04, four figures since 2026-09-10):
   - `StatHeader` states `Gildenbank`, `Gildenlagerwert`, `Gildenspende` and
@@ -602,7 +612,7 @@ Five top-level folders under `frontend/src/`:
     the member, and `Vor Abzügen`, what he moved before the guild's share is taken off.
   - The two differ by that row's `donation - craftSubsidy`, give or take a gold, since each is
     rounded from its exact value.
-  - The table keeps its eight columns and its density either way.
+  - The table keeps its nine columns and its density either way.
   - The overview reports its two options through the API's `report` (`POST /api/v1/usage/events`):
     - every switch, with the figure switched to (`lastColumn`: `balance` or `contribution`), the
       switch back to „Nach Abzügen“ included;
@@ -634,7 +644,7 @@ Five top-level folders under `frontend/src/`:
   names, and takes an already formatted instant, so the German stays in `domain` while the Berlin
   wall clock stays in `ui`'s `format.ts`. What the row cannot say, and why, is under the wire contract below.
 - **A row served without its five sums is marked "Noch nicht berechnet.", and that mark wins over
-  the outdated one** (decision 2026-09-23): its five number columns show the dash, so no zero reads
+  the outdated one** (decision 2026-09-23): its six number columns show the dash, so no zero reads
   as "moved nothing", and the guild row served without sums reads "Enthält mindestens eine Zeile,
   die noch nicht berechnet ist." even when it also contains an outdated row. `domain/uncomputedSums.ts`
   holds the guild wording and `isUncomputed`; the row's wording is the header's `UNCOMPUTED_NOTE`.
@@ -878,8 +888,10 @@ service's only read surface.
 - **The SPA reads a row or `totals` whose five sums are all `null` as carrying none**
   (`sumsFrom` in `api/wire.ts`).
   - It refuses one with only some of the sums absent as a malformed answer.
-  - It refuses one without the sums but with a flow, `balance` or `storageValue` as a malformed
-    answer (`refuseFiguresWithoutSums`).
+  - It refuses one without the sums but with a flow, `balance`, `storageValue` or `huntDays`, a
+    count of 0 included, as a malformed answer (`refuseFiguresWithoutSums`).
+  - It reads a `null` in `huntDays` beside the sums as a count not made yet.
+  - It refuses a `huntDays` that is neither `null` nor a whole number of at least 0.
   - It therefore refuses a page whose row carries no sums while its `totals` still do.
   - It therefore refuses a page that holds the whole guild with every row computed while its
     `totals` carry none.

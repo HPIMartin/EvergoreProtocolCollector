@@ -18,6 +18,7 @@ function summaryOf(
     donation: 0,
     craftSubsidy: 0,
     balance: 0,
+    huntDays: 0,
     lastBankActivity: lastActivity,
     lastStorageActivity: lastActivity,
     staleSumsFrom: null,

@@ -7,6 +7,7 @@ export type OverviewRow = {
   readonly stored: number
   readonly retrieved: number
   readonly guildValue: number | null
+  readonly huntDays: number | null
   readonly lastStorageActivity: string | null
   readonly lastBankActivity: string | null
   readonly staleSumsFrom: string | null
@@ -29,6 +30,7 @@ export const overviewRows: readonly OverviewRow[] = [
     stored: 45120,
     retrieved: 200608,
     guildValue: -97550,
+    huntDays: null,
     lastStorageActivity: '2022-07-10T12:23:00Z',
     lastBankActivity: '2022-07-09T18:05:00Z',
     staleSumsFrom: '2022-07-09T03:12:00Z',
@@ -40,6 +42,7 @@ export const overviewRows: readonly OverviewRow[] = [
     stored: 169254,
     retrieved: 226494,
     guildValue: 1170,
+    huntDays: 41,
     lastStorageActivity: '2022-07-10T07:41:00Z',
     lastBankActivity: '2022-07-08T20:15:00Z',
     staleSumsFrom: null,
@@ -51,6 +54,7 @@ export const overviewRows: readonly OverviewRow[] = [
     stored: 292118,
     retrieved: 239370,
     guildValue: 97965,
+    huntDays: 87,
     lastStorageActivity: '2022-07-09T20:07:00Z',
     lastBankActivity: '2022-07-05T11:32:00Z',
     staleSumsFrom: null,
@@ -62,6 +66,7 @@ export const overviewRows: readonly OverviewRow[] = [
     stored: 1171710,
     retrieved: 1978211,
     guildValue: -1053554,
+    huntDays: 12,
     lastStorageActivity: '2022-07-10T05:12:00Z',
     lastBankActivity: '2022-07-10T04:58:00Z',
     staleSumsFrom: null,
@@ -73,6 +78,7 @@ export const overviewRows: readonly OverviewRow[] = [
     stored: 44208,
     retrieved: 44208,
     guildValue: null,
+    huntDays: 0,
     lastStorageActivity: '2022-06-28T16:44:00Z',
     lastBankActivity: null,
     staleSumsFrom: null,
@@ -86,6 +92,7 @@ export const overviewTotal: OverviewRow = {
   stored: 1722410,
   retrieved: 2688891,
   guildValue: -1051969,
+  huntDays: null,
   lastStorageActivity: null,
   lastBankActivity: null,
   staleSumsFrom: null,

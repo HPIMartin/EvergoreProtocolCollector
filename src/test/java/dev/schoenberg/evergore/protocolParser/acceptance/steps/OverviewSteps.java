@@ -187,6 +187,24 @@ public class OverviewSteps {
 		assertThat(overview.active().figureHeader()).isEqualTo(figure);
 	}
 
+	@Then("{word}'s {string} carries the note {string}")
+	public void carriesTheNote(String member, String header, String note) {
+		Placed row = browser.overview().rowOf(member);
+		int column = row.columnOf(header);
+
+		Optional<String> shown = browser.notes().inTheCellOf(member, column);
+		assertNote(row, column, shown, note);
+	}
+
+	@Then("the guild row's {string} carries the note {string}")
+	public void theGuildRowCarriesTheNote(String header, String note) {
+		Placed row = guildRowOf(browser.overview());
+		int column = row.columnOf(header);
+
+		Optional<String> shown = browser.notes().inTheGuildRowsCell(column);
+		assertNote(row, column, shown, note);
+	}
+
 	@Then("{word}'s {string} carries no note")
 	public void carriesNoNote(String member, String header) {
 		Placed row = browser.overview().rowOf(member);
@@ -242,6 +260,11 @@ public class OverviewSteps {
 		browser.choose(figure);
 		browser.awaitUntil(FIGURE_HEADER_READS, figure);
 		browser.awaitAReportSince(before);
+	}
+
+	private static void assertNote(Placed row, int column, Optional<String> shown, String note) {
+		assertThat(row.row().notes().get(column)).isEqualTo(note);
+		assertThat(shown).contains(note);
 	}
 
 	private static void assertNoNote(Placed row, int column, Optional<String> shown) {

@@ -43,7 +43,8 @@
 | Summe | The Google Sheet's label for a member's net of the four sums (deposits − withdrawals), the software's `net` |
 | erzeugter Gildenmehrwert | "Generated guild added value": the Google Sheet's value added of a member's storage deposits; no figure of the software |
 | letzte Lager-/Bankaktivität | Last storage / bank activity timestamp |
-| geschätzte Jagdeinlagerungen | "Estimated hunt deposits": the count of an avatar's hunt days, the days on which it placed hunt loot or gems in the storage |
+| Jagdtage (one: Jagdtag) | Hunt days: the overview's count of the days on which an avatar placed hunt loot or gems in the storage; the rule is in [domain-model.md](domain-model.md) |
+| geschätzte Jagdeinlagerungen | "Estimated hunt deposits": the Google Sheet's label for its count of an avatar's hunt days, the software's Jagdtage |
 
 ## Item catalog (`EvergoreItem.Category`)
 

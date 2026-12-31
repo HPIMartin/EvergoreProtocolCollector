@@ -25,7 +25,6 @@ Feature: A member whose figures could not be refreshed
       And Aurora's stored movements cannot be read
       And the daily collection ran at 05.01.2026 05:00
 
-    @wip
     Scenario: Everyone else is refreshed while the unreadable member keeps their figures
       Aurora's one hunt day is 01.01., when she deposited the "Drachenhaut".
 
@@ -58,7 +57,6 @@ Feature: A member whose figures could not be refreshed
     Dorn deposited on 01.01., Calix on 02.01., and Calix's first recompute, in the run of
     03.01.2026 05:00, fails. Whether an earlier run had computed Dorn before makes no difference.
 
-    @wip
     Scenario Outline: A member whose first recompute fails <when> is shown as not yet computed
       A mark is the "!" a row carries, a note a "!" in the cell itself. Here the marks of Calix's row
       and of the guild row give the reason, so the dash under "Jagdtage" carries no note ("The
