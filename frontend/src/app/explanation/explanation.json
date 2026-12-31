@@ -562,6 +562,44 @@
             ]
           },
           "why": "Warum? So seht ihr, was eure Waren der Gilde zu ihrem eigenen Preis wert sind, bevor wir Gesammeltes als Abgabe und Gekauftes voll anrechnen."
+        },
+        {
+          "question": "Was sind „Jagdtage“?",
+          "rule": "„Jagdtage“ zählt die Tage, an denen ihr Jagdbeute oder Edelsteine ins Gildenlager gelegt habt, seit dem ersten Protokoll vom 22.01.2023. Zur Jagdbeute gehören Häute und Pelze, Stoffe wie Baumwolle und Leinen und Stäube wie Magiestaub. Mehrere Einlagerungen am selben Tag zählen als ein Tag. Jagdtage sind kein Gold und ändern keine andere Zahl.",
+          "example": {
+            "intro": "Mira Mitglied legt am 10.01. mittags Drachenhaut und abends 1 Kristall ein, am 11.01. noch einmal Pelze. Das sind 2 Jagdtage.",
+            "ledger": {
+              "bank": [],
+              "storage": [
+                {
+                  "member": "Mira Mitglied",
+                  "quantity": 1,
+                  "item": "Drachenhaut",
+                  "quality": 100,
+                  "movement": "Einlagerung",
+                  "at": "2026-01-10T12:00"
+                },
+                {
+                  "member": "Mira Mitglied",
+                  "quantity": 1,
+                  "item": "Kristall",
+                  "quality": 100,
+                  "movement": "Einlagerung",
+                  "at": "2026-01-10T20:00"
+                },
+                {
+                  "member": "Mira Mitglied",
+                  "quantity": 1,
+                  "item": "Pelze",
+                  "quality": 100,
+                  "movement": "Einlagerung",
+                  "at": "2026-01-11T12:00"
+                }
+              ]
+            },
+            "lines": []
+          },
+          "why": "Warum? Jagdbeute und Edelsteine bringen euch keine Gutschrift. Hier sieht die Gilde trotzdem, wer sie bringt."
         }
       ]
     },

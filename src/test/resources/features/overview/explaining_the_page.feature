@@ -14,7 +14,6 @@ Feature: The explanation page
 
   Rule: The page answers the questions a member asks, in six groups
 
-    @wip
     Scenario: The page asks exactly these questions in six groups, in this order
       When a member opens the explanation page
       Then the page asks exactly these questions, in this order, under these groups:
@@ -62,7 +61,6 @@ Feature: The explanation page
 
   Rule: Every answer gives its rule, then one example, whether or not the figures can be loaded
 
-    @wip
     Scenario Outline: Every answer gives its rule, then one example of one of the page's invented members, <figures>
       Given <state>
       When a member opens the explanation page

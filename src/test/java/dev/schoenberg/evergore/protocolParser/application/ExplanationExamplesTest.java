@@ -4,7 +4,9 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +17,7 @@ import java.util.stream.Stream;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -26,6 +29,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.banking.BankReposito
 import dev.schoenberg.evergore.protocolParser.businessLogic.base.TransferType;
 import dev.schoenberg.evergore.protocolParser.businessLogic.contribution.AvatarContribution;
 import dev.schoenberg.evergore.protocolParser.businessLogic.contribution.AvatarContributions;
+import dev.schoenberg.evergore.protocolParser.businessLogic.contribution.Contribution;
 import dev.schoenberg.evergore.protocolParser.businessLogic.contribution.GuildContributions;
 import dev.schoenberg.evergore.protocolParser.businessLogic.contribution.WholeGoldContribution;
 import dev.schoenberg.evergore.protocolParser.businessLogic.contribution.WholeGoldShare;
@@ -35,6 +39,7 @@ import dev.schoenberg.evergore.protocolParser.businessLogic.storage.StorageRepos
 import dev.schoenberg.evergore.protocolParser.domain.CatalogLookup;
 import dev.schoenberg.evergore.protocolParser.domain.EvergoreItem;
 
+import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.APP_ZONE;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.base.TransferType.EINLAGERUNG;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.base.TransferType.ENTNAHME;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -43,6 +48,8 @@ import static org.assertj.core.api.Assertions.within;
 class ExplanationExamplesTest {
 	private static final Path EXAMPLES = Path.of("frontend/src/app/explanation/explanation.json");
 	private static final String GUILD = "Gilde";
+	private static final String HUNT_DAYS_QUESTION = "Was sind „Jagdtage“?";
+	private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd.MM.");
 	private static final String DEPOSIT = "Einlagerung";
 	private static final String MULTIPLY = "×";
 	private static final String ADD = "+";
@@ -162,14 +169,35 @@ class ExplanationExamplesTest {
 		assertThat(figuresOf(example)).isNotEmpty();
 	}
 
+	@Test
+	void endsTheHuntDaysExampleOnTheCountOfItsMovements() throws IOException {
+		Example example = answerTo(HUNT_DAYS_QUESTION).example();
+
+		long counted = contributionOf(valued(example.ledger()), "Mira Mitglied").huntDays().orElseThrow();
+
+		assertThat(example.intro()).endsWith("Das sind " + counted + " Jagdtage.");
+	}
+
+	@Test
+	void holdsTheDepositsTheHuntDaysExampleTellsOfOnTheirDays() throws IOException {
+		Example example = answerTo(HUNT_DAYS_QUESTION).example();
+
+		List<String> held = example.ledger().storage().stream().map(entry -> DAY.format(entry.shownAt()) + " " + entry.quantity() + " " + entry.item()).toList();
+
+		assertThat(held).containsExactly("10.01. 1 Drachenhaut", "10.01. 1 Kristall", "11.01. 1 Pelze");
+	}
+
 	static Stream<Arguments> answersWithCalculations() throws IOException {
+		return answers().filter(answer -> !answer.example().lines().isEmpty()).map(answer -> Arguments.of(answer.question(), answer.example()));
+	}
+
+	private static Answer answerTo(String question) throws IOException {
+		return answers().filter(answer -> answer.question().equals(question)).findFirst().orElseThrow(() -> new AssertionError("the page answers no question " + question));
+	}
+
+	private static Stream<Answer> answers() throws IOException {
 		Explanation explanation = new ObjectMapper().disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT).readValue(EXAMPLES.toFile(), Explanation.class);
-		return explanation
-				.groups()
-				.stream()
-				.flatMap(group -> group.answers().stream())
-				.filter(answer -> !answer.example().lines().isEmpty())
-				.map(answer -> Arguments.of(answer.question(), answer.example()));
+		return explanation.groups().stream().flatMap(group -> group.answers().stream());
 	}
 
 	private static List<Line> movementsOf(Example example) {
@@ -273,14 +301,17 @@ class ExplanationExamplesTest {
 	}
 
 	private static WholeGoldContribution wholeGoldOf(GuildContributions guild, String member) {
+		return contributionOf(guild, member).inWholeGold();
+	}
+
+	private static Contribution contributionOf(GuildContributions guild, String member) {
 		return guild
 				.avatars()
 				.stream()
 				.filter(avatar -> avatar.avatar().equals(member))
 				.findFirst()
 				.flatMap(AvatarContribution::contribution)
-				.orElseThrow(() -> new AssertionError("no figures for " + member))
-				.inWholeGold();
+				.orElseThrow(() -> new AssertionError("no figures for " + member));
 	}
 
 	private static long wholeGoldOf(double exact) {
@@ -321,9 +352,13 @@ class ExplanationExamplesTest {
 		}
 	}
 
-	record StorageMovement(String member, int quantity, String item, int quality, String movement) {
+	record StorageMovement(String member, int quantity, String item, int quality, String movement, String at) {
 		StorageEntry entry() {
-			return new StorageEntry(Instant.EPOCH, member, quantity, item, quality, storageTransferOf(movement));
+			return new StorageEntry(at == null ? Instant.EPOCH : shownAt().atZone(APP_ZONE).toInstant(), member, quantity, item, quality, storageTransferOf(movement));
+		}
+
+		LocalDateTime shownAt() {
+			return LocalDateTime.parse(at);
 		}
 	}
 

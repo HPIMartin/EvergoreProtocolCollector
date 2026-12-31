@@ -2684,7 +2684,7 @@ describe('App', () => {
 
     expect(groups).toStrictEqual([
       ['Was zählt', 4],
-      ['Eure Zahl', 2],
+      ['Eure Zahl', 3],
       ['Die Gilde', 7],
       ['Die Übersicht lesen', 5],
       ['Umstellen', 5],
