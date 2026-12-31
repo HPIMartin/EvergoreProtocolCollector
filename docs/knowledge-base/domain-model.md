@@ -262,8 +262,9 @@ A second example, derived here rather than announced, pins the same rule one pro
 5 · 72 = 360, a gain of **120**, larger only because that recipe's margin is larger.
 
 > **Note on hunt loot (`JAGDBEUTEN`):** its deposit credit of 0 is the guild's deliberate tax, not a
-> gap. The planned hunt-loot estimate counts an avatar's hunt days and values no loot (decision
-> 2026-12-24, [open-questions.md](../open-questions.md)).
+> gap. The recompute counts an avatar's **hunt days** instead and values no loot: the days on which
+> he deposited hunt loot or gems ("How the metrics are computed" below; decisions 2026-12-24 and
+> 2026-12-31, [open-questions.md](../open-questions.md)).
 
 **What the guild's position is made of.** The four figures the overview states, and the identity that
 makes them checkable against the table's own total row:
@@ -364,9 +365,18 @@ per avatar, sums start at **zero** and aggregate over **every stored entry** for
     stall sells, credited at 100 % of a price the guild values at 60 %);
   - exactly one of the two can be non-zero per deposit;
   - a withdrawal counts into `withdrawal` alone.
+- **A hunt day is a calendar day in `Constants.APP_ZONE` on which the avatar deposited an item that
+  `EvergoreItem.makesAHuntDay()`**, counted over every stored movement:
+  - the item's category decides, `JAGDBEUTEN` (cotton, linen, wool and silk included) or
+    `EDELSTEINE`, never its credit of 0, which `ROHSTOFFE` and an unknown name share;
+  - a day counts once, whatever the number of deposits and their quantity;
+  - the same date in two years is two days;
+  - a withdrawal makes none;
+  - a withdrawal takes none back, so loot taken out and brought back counts;
+  - an avatar without such a deposit has 0.
 - Results are keyed per avatar (`getBankPlacement(avatar)`, `getBankWithdrawal`,
   `getStoragePlacement`, `getStorageWithdrawal`, `getStorageDonation`, `getStorageCraftSubsidy`),
-  the bank sums in whole gold, the storage sums in thousandths:
+  the bank sums in whole gold, the storage sums in thousandths, and `getHuntDays` as a plain count:
   - they are handed to `MetaInformationRepository.add` as **one batch for the whole run**, which
     the adapter writes in **one transaction**;
   - a reader can see the state before the recompute or the state after it, never a mixture of

@@ -31,8 +31,11 @@ import dev.schoenberg.evergore.protocolParser.domain.CatalogLookup;
 import dev.schoenberg.evergore.protocolParser.domain.EvergoreItem;
 import dev.schoenberg.evergore.protocolParser.domain.ExactGold;
 
+import static dev.schoenberg.evergore.protocolParser.businessLogic.Constants.APP_ZONE;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.base.TransferType.EINLAGERUNG;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankPlacement;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawal;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getHuntDays;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getLastUpdatedAtKey;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageCraftSubsidy;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageDonation;
@@ -117,6 +120,7 @@ public class EvergoreDataEvaluator {
 				.toList();
 		List<ResolvedStorageEntry> resolvedEntries = BlueprintTwins.counting(everyEntry, ResolvedStorageEntry::entry, blueprints.shown(), blueprints.legacyUntil());
 		information.addAll(storageInformationOf(avatar, resolvedEntries));
+		information.add(new MetaInformation<>(getHuntDays(avatar), huntDaysIn(everyEntry)));
 		RoundTripReport report = RoundTripDetector.detect(avatar, resolvedEntries);
 		roundTrips.addAll(report.roundTrips());
 		roundTripAbstentions.addAll(report.abstentions());
@@ -145,6 +149,15 @@ public class EvergoreDataEvaluator {
 
 		return asList(new MetaInformation<>(storagePlacementKey, storage.placement), new MetaInformation<>(storageWithdrawalKey, storage.withdrawal),
 				new MetaInformation<>(storageDonationKey, storage.donation), new MetaInformation<>(storageCraftSubsidyKey, storage.craftSubsidy));
+	}
+
+	private static long huntDaysIn(List<ResolvedStorageEntry> everyEntry) {
+		return everyEntry
+				.stream()
+				.filter(entry -> entry.entry().type() == EINLAGERUNG && entry.item().makesAHuntDay())
+				.map(entry -> entry.entry().timeStamp().atZone(APP_ZONE).toLocalDate())
+				.distinct()
+				.count();
 	}
 
 	private static class StorageStatus {

@@ -54,6 +54,10 @@ public abstract class MetaInformationKey<T> {
 		return new ExactGoldKey("storage_craft_subsidy_" + avatar);
 	}
 
+	public static MetaInformationKey<Long> getHuntDays(String avatar) {
+		return new LongKey("hunt_days_" + avatar);
+	}
+
 	public static MetaInformationKey<Instant> getSumsRecomputedAt(String avatar) {
 		return new InstantKey("sums_recomputed_at_" + avatar);
 	}

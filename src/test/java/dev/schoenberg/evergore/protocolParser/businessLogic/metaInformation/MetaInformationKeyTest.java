@@ -12,6 +12,7 @@ import dev.schoenberg.evergore.protocolParser.domain.ExactGold;
 
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankPlacement;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawal;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getHuntDays;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageCraftSubsidy;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageDonation;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStoragePlacement;
@@ -72,6 +73,13 @@ class MetaInformationKeyTest {
 		assertThat(ids)
 				.containsExactly("bank_placement_Aurora", "bank_withdrawal_Aurora", "storage_placement_Aurora", "storage_withdrawal_Aurora", "storage_donation_Aurora",
 						"storage_craft_subsidy_Aurora");
+	}
+
+	@Test
+	void namesTheHuntDaysOfOneAvatar() {
+		MetaInformationKey<Long> huntDays = getHuntDays(AVATAR);
+
+		assertThat(huntDays.id).isEqualTo("hunt_days_Aurora");
 	}
 
 	@Test

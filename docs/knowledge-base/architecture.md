@@ -307,6 +307,10 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
       - `storage_placement`, `storage_withdrawal`, `storage_donation` and `storage_craft_subsidy` in
         thousandths of a gold (migration `V16`; author answers 2026-12-22);
       - why two units: the bank moves whole gold alone, so its sums are exact as they are;
+    - it holds the number of each avatar's hunt days beside them, under `hunt_days_<avatar>`
+      ([domain-model.md](domain-model.md), "How the metrics are computed");
+      - an avatar no recompute has reached since the count exists has no such row;
+        - sums stored before it stand without it;
     - a stored sum that is no whole number fails the read instead of being served;
     - a recompute's batch is written in one `SqliteDatabase` transaction;
     - the first read of the release that keeps a blueprint's ` (Plan)` adds a row

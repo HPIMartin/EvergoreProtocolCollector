@@ -2,6 +2,7 @@ package dev.schoenberg.evergore.protocolParser.application;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -22,6 +23,7 @@ import dev.schoenberg.evergore.protocolParser.LoggerSpy;
 import dev.schoenberg.evergore.protocolParser.businessLogic.KnownAvatars;
 import dev.schoenberg.evergore.protocolParser.businessLogic.banking.BankEntry;
 import dev.schoenberg.evergore.protocolParser.businessLogic.banking.BankRepositoryStub;
+import dev.schoenberg.evergore.protocolParser.businessLogic.base.TransferType;
 import dev.schoenberg.evergore.protocolParser.businessLogic.contribution.AvatarContribution;
 import dev.schoenberg.evergore.protocolParser.businessLogic.contribution.AvatarContributions;
 import dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.FakeMetaInformationRepository;
@@ -39,6 +41,7 @@ import static dev.schoenberg.evergore.protocolParser.businessLogic.base.Transfer
 import static dev.schoenberg.evergore.protocolParser.businessLogic.base.TransferType.ENTNAHME;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankPlacement;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getBankWithdrawal;
+import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getHuntDays;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getLastUpdatedAtKey;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageCraftSubsidy;
 import static dev.schoenberg.evergore.protocolParser.businessLogic.metaInformation.MetaInformationKey.getStorageDonation;
@@ -137,7 +140,8 @@ class EvergoreDataEvaluatorTest {
 						getBankWithdrawal(STORAGE_ONLY_AVATAR).id, getStoragePlacement(STORAGE_ONLY_AVATAR).id, getStorageWithdrawal(STORAGE_ONLY_AVATAR).id,
 						getSumsRecomputedAt(STORAGE_ONLY_AVATAR).id, getStorageDonation(AVATAR).id, getStorageDonation(BANK_ONLY_AVATAR).id,
 						getStorageDonation(STORAGE_ONLY_AVATAR).id, getStorageCraftSubsidy(AVATAR).id, getStorageCraftSubsidy(BANK_ONLY_AVATAR).id,
-						getStorageCraftSubsidy(STORAGE_ONLY_AVATAR).id, getLastUpdatedAtKey().id);
+						getStorageCraftSubsidy(STORAGE_ONLY_AVATAR).id, getHuntDays(AVATAR).id, getHuntDays(BANK_ONLY_AVATAR).id, getHuntDays(STORAGE_ONLY_AVATAR).id,
+						getLastUpdatedAtKey().id);
 	}
 
 	@Test
@@ -509,6 +513,83 @@ class EvergoreDataEvaluatorTest {
 		assertThat(metaRepo.get(getStorageDonation(AVATAR))).contains(gold("0"));
 		assertThat(metaRepo.get(getStorageCraftSubsidy(AVATAR))).contains(gold("0"));
 		assertThat(metaRepo.get(getStorageWithdrawal(AVATAR))).contains(gold("72"));
+	}
+
+	@ParameterizedTest(name = "counted over {0}")
+	@CsvSource({"either side of midnight in winter, 2026-01-01T23:59, 2026-01-02T00:00, 2", "first and last minute of a winter day, 2026-01-02T00:00, 2026-01-02T23:59, 1",
+			"first and last minute of a summer day, 2026-07-15T00:00, 2026-07-15T23:59, 1", "the same date in two years, 2025-01-01T12:00, 2026-01-01T12:00, 2"})
+	void countsEachGermanCalendarDayWithADepositOfHuntLootOrOfAGemOnce(String days, LocalDateTime huntLootAt, LocalDateTime gemAt, long expectedHuntDays) {
+		storageRepo.seedEntries(AVATAR, List.of(storageMovement(huntLootAt, "Drachenhaut", 1, EINLAGERUNG), storageMovement(gemAt, "Kristall", 1, EINLAGERUNG)));
+		storageRepo.seedAvatars(List.of(AVATAR));
+		bankRepo.seedAvatars(List.of());
+
+		tested.evaluateData();
+
+		assertThat(metaRepo.get(getHuntDays(AVATAR))).contains(expectedHuntDays);
+	}
+
+	@Test
+	void countsOneHuntDayForTwoDepositsOnOneDayWhateverTheirQuantity() {
+		LocalDateTime noon = LocalDateTime.parse("2026-01-01T12:00");
+		storageRepo.seedEntries(AVATAR, List.of(storageMovement(noon, "Drachenhaut", 5, EINLAGERUNG), storageMovement(noon.plusHours(1), "Drachenhaut", 1, EINLAGERUNG)));
+		storageRepo.seedAvatars(List.of(AVATAR));
+		bankRepo.seedAvatars(List.of());
+
+		tested.evaluateData();
+
+		assertThat(metaRepo.get(getHuntDays(AVATAR))).contains(1L);
+	}
+
+	@ParameterizedTest(name = "{0} of {1}")
+	@CsvSource({"EINLAGERUNG, Drachenhaut, 1", "EINLAGERUNG, Baumwolle, 1", "EINLAGERUNG, Kristall, 1", "EINLAGERUNG, Kupfererz, 0", "EINLAGERUNG, Jagdpfeile, 0",
+			"EINLAGERUNG, Unobtainium, 0", "ENTNAHME, Drachenhaut, 0"})
+	void countsAHuntDayOnlyForADepositOfHuntLootOrOfAGem(TransferType movement, String itemName, long expectedHuntDays) {
+		storageRepo.seedEntries(AVATAR, List.of(storageMovement(LocalDateTime.parse("2026-01-01T12:00"), itemName, 1, movement)));
+		storageRepo.seedAvatars(List.of(AVATAR));
+		bankRepo.seedAvatars(List.of());
+
+		tested.evaluateData();
+
+		assertThat(metaRepo.get(getHuntDays(AVATAR))).contains(expectedHuntDays);
+	}
+
+	@Test
+	void countsAHuntDayForHuntLootTakenOutAndBroughtBackOnOneDay() {
+		LocalDateTime noon = LocalDateTime.parse("2026-01-01T12:00");
+		storageRepo.seedEntries(AVATAR, List.of(storageMovement(noon, "Drachenhaut", 1, ENTNAHME), storageMovement(noon.plusHours(1), "Drachenhaut", 1, EINLAGERUNG)));
+		storageRepo.seedAvatars(List.of(AVATAR));
+		bankRepo.seedAvatars(List.of());
+
+		tested.evaluateData();
+
+		assertThat(metaRepo.get(getHuntDays(AVATAR))).contains(1L);
+	}
+
+	@Test
+	void countsNoHuntDayForAnAvatarWithBankMovementsOnly() {
+		bankRepo.seedEntries(BANK_ONLY_AVATAR, List.of(bankPlacement(100)));
+		bankRepo.seedAvatars(List.of(BANK_ONLY_AVATAR));
+		storageRepo.seedAvatars(List.of());
+
+		tested.evaluateData();
+
+		assertThat(metaRepo.get(getHuntDays(BANK_ONLY_AVATAR))).contains(0L);
+	}
+
+	@Test
+	void keepsTheStoredHuntDaysOfAnAvatarWhoseMovementsCannotBeReadDespiteNewerHuntLootWhileTheOthersGetTheirs() {
+		LocalDateTime noon = LocalDateTime.parse("2026-01-01T12:00");
+		metaRepo.put(getHuntDays(UNREADABLE_AVATAR), 4L);
+		storageRepo.seedEntries(UNREADABLE_AVATAR, List.of(storageMovement(noon, "Drachenhaut", 1, EINLAGERUNG)));
+		storageRepo.seedEntries(AVATAR, List.of(storageMovement(noon, "Drachenhaut", 1, EINLAGERUNG)));
+		storageRepo.seedAvatars(List.of(AVATAR, UNREADABLE_AVATAR));
+		bankRepo.seedAvatars(List.of());
+		bankRepo.failOn(UNREADABLE_AVATAR);
+
+		tested.evaluateData();
+
+		List<Optional<Long>> storedHuntDays = List.of(metaRepo.get(getHuntDays(UNREADABLE_AVATAR)), metaRepo.get(getHuntDays(AVATAR)));
+		assertThat(storedHuntDays).containsExactly(Optional.of(4L), Optional.of(1L));
 	}
 
 	@Test
@@ -950,6 +1031,10 @@ class EvergoreDataEvaluatorTest {
 
 	private static StorageEntry storageWithdrawal(String itemName, int quantity, int quality) {
 		return new StorageEntry(Instant.EPOCH, AVATAR, quantity, itemName, quality, ENTNAHME);
+	}
+
+	private static StorageEntry storageMovement(LocalDateTime germanTime, String itemName, int quantity, TransferType type) {
+		return new StorageEntry(germanTime.atZone(APP_ZONE).toInstant(), AVATAR, quantity, itemName, 100, type);
 	}
 
 	private static class FlakyStorageRepositoryStub extends StorageRepositoryStub {

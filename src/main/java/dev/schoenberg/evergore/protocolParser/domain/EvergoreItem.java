@@ -853,6 +853,10 @@ public enum EvergoreItem {
 		return placementPercent() > category.withdrawalPercent;
 	}
 
+	public boolean makesAHuntDay() {
+		return category == JAGDBEUTEN || category == EDELSTEINE;
+	}
+
 	public ExactGold getStorageValue() {
 		return ExactGold.ofWholeGold(marketValue).percent(placementPercent());
 	}
