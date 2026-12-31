@@ -1,7 +1,7 @@
 plugins {
 	id("io.micronaut.application") version "5.1.0"
 	id("com.diffplug.spotless") version "8.12.0"
-	id("org.cyclonedx.bom") version "3.2.4"
+	id("org.cyclonedx.bom") version "3.6.1"
 	checkstyle
 	jacoco
 }
