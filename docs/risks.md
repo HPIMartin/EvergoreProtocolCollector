@@ -50,5 +50,5 @@
 
 | Risk | L | I | Countermeasure |
 |------|---|---|----------------|
-| Micronaut 5 jump regressions | M | M | The jump is a strand of 0.7.0 that lands alone on its day, behind the acceptance net, and behind the security lens where it touches the authentication surface, and the release comparison against 0.6.0 proves the served figures 1:1 (backlog H9, roadmap M24) |
+| Selenium 4.52.0 signs in to the game for the first time in production, where a failed night's stock reading cannot be made up | L | M | The release of 0.7.0 signs in to the real game once on the PC before the deploy ([backlog.md](backlog.md), "Next, in order") |
 | The pending Dependabot major, TypeScript 6 to 7, rots unmerged | M | L | Waits until typescript-eslint accepts a stable TypeScript 7 in its `typescript` peer range ([open-questions.md](open-questions.md), 2026-12-08); Oxlint is the alternative (2026-10-13) |

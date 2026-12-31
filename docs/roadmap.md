@@ -36,7 +36,7 @@
 | M10 | What the bottlenecks release | the aggregation in SQL (D18) | Measured request-path cost; it ships with 0.7.0 (M24), ahead of the time filter |
 | M11 | Product build-out | the time filter (E12) → the member of the month (E13); failure pages with a picture (E27); the collation of punctuation (F13) | The time filter inherits the SQL aggregation's query shape, so it follows it; it ships with 0.7.0 (M24) |
 | M23 | The figures within reach | a member's own standing as the start page (E41); a figure explained by a click (E42); search and filter in a ledger (E43); a page per item (E44); the guild's latest movements (E45); a member's own usage records (E46); four analyses (E47) | The ideas the author chose on 2026-12-04; 1.0 does not wait for them, so they follow the sheet's parity, but for the guild's latest movements and search and filter in a ledger, which ship with 0.7.0 (M24) |
-| M12 | Ops, security & environment | removing the bundled webdrivers (F1); Dependabot for docker and gradle (H11); a real `Configuration` (C1); vulnScan at zero (C8); CI on every pull request (A4); a Selenium Firefox service (H2); Micronaut 5.0 (H9) | Removing the webdrivers before the author's history rewrite; the dependency refresh, what it clears of the scan and Micronaut 5.0 ship with 0.7.0 (M24) |
+| M12 | Ops, security & environment | removing the bundled webdrivers (F1); Dependabot for docker and gradle (H11); a real `Configuration` (C1); vulnScan at zero (C8); CI on every pull request (A4); a Selenium Firefox service (H2) | Removing the webdrivers before the author's history rewrite; the dependency refresh and what it clears of the scan ship with 0.7.0 (M24), as does Micronaut 5 |
 | M14 | The guild's skills | reading the ranking (E31) → skill levels every 7 days (E32) → a skills page (E33); skill progress marked (E34) | **After 1.0** (author decision 2026-09-30; "Where 1.0 is cut" below). The ranking is read before anything is built on it; the progress mark waits on about six months of readings |
 
 ## Where 1.0 is cut
@@ -200,7 +200,8 @@ reaches its current major.
       check (backlog A4), after the gate mechanics.
 - [ ] A `selenium/standalone-firefox` service backs an integration test, and the server-booting
       tests split into their own Gradle set (H2).
-- [ ] Micronaut 5, endpoints 1:1 against the prod snapshot (H9), with 0.7.0 (M24).
+- [x] The service runs on Micronaut 5, its endpoints 1:1 against the production snapshot but for the
+      answers the decision rows of 2026-12-31 name.
 
 ## M14: The guild's skills
 
