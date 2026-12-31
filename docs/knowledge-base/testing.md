@@ -819,7 +819,7 @@ observable behaviour**:
   **throws** on extreme instants where JDK 17 silently wrapped, so no instant converted to
   `Timestamp` may be an extreme sentinel such as `LocalDateTime.MIN` or `Instant.MIN`.
   - `SmokeTest`'s throwaway timestamp is a valid instant.
-  - `ArchUnit` is 1.4.1, since 1.3.0 imports no class of Java 25 bytecode and the hexagonal guard
+  - `ArchUnit` is 1.5.1, since 1.3.0 imports no class of Java 25 bytecode and the hexagonal guard
     would pass vacuously.
 
 The same flow is covered offline by the acceptance test `ProtocolEvaluationAcceptanceTest`,
