@@ -754,6 +754,10 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
 - **Parallel**: `junit-platform.properties` runs 4 scenarios at a time;
   `EPC_ACCEPTANCE_PARALLELISM` overrides both the parallelism and the pool's maximum (the pool
   grows to its maximum while a worker blocks, so the parallelism alone does not bound it).
+- **An example row is named by its number alone** (`Example #1.2`), set in
+  `junit-platform.properties`.
+  - Why: `gate/dossier-check` finds a row's red run by that name, and Cucumber 8 on its own appends the
+    scenario's filled-in title to it.
 - **Where no browser exists** (the production image's build stage) a browser-driven scenario is
   skipped (`TestAbortedException`), like the browser smoke tests.
 - **Measured** (2026-09-28, devcontainer, 12 cores, local headless Firefox unless named; what ran

@@ -53,7 +53,7 @@ dependencies {
 	testImplementation("com.konghq:unirest-java:3.11.11")
 	testImplementation("org.assertj:assertj-core:3.27.7")
 	testImplementation("com.tngtech.archunit:archunit-junit5:1.5.1")
-	testImplementation(platform("io.cucumber:cucumber-bom:7.22.1"))
+	testImplementation(platform("io.cucumber:cucumber-bom:8.1.0"))
 	testImplementation("io.cucumber:cucumber-java")
 	testImplementation("io.cucumber:cucumber-junit-platform-engine")
 	testImplementation("io.cucumber:cucumber-picocontainer")
