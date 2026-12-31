@@ -208,7 +208,7 @@ val probe: SourceSet by sourceSets.creating {
 }
 
 checkstyle {
-	toolVersion = "10.21.0"
+	toolVersion = "14.5.0"
 	configFile = file("config/checkstyle/checkstyle.xml")
 	sourceSets = project.sourceSets.matching { it != probe }
 }

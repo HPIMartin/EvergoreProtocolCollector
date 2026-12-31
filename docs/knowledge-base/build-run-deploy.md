@@ -99,7 +99,7 @@
   one enforcing something the formatter cannot express (it wraps `if`/`for`/`while` bodies but
   cannot *insert* `{ }`; it drops unused imports but cannot expand `…*`). Layout stays solely with
   the formatter; the two tools are disjoint (no rule lives in both, avoiding parallel upkeep).
-  - Wired via the Gradle `checkstyle` plugin (toolVersion `10.21.0`, `severity=error`) into
+  - Wired via the Gradle `checkstyle` plugin (toolVersion `14.5.0`, `severity=error`) into
     `check`, so `./gradlew build` fails on any braceless control statement and on any
     `import …*;` (both gates proven red before they landed: a deliberate braceless `if`, and the
     wildcard imports the tree carried until the commit before this one expanded them).
