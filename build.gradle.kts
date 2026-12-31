@@ -20,7 +20,8 @@ dependencies {
 	annotationProcessor("org.yaml:snakeyaml")
 
 	compileOnly("io.projectreactor:reactor-core")
-	compileOnly("org.jetbrains:annotations:13.0")
+	compileOnly("org.jetbrains:annotations")
+	compileOnly("com.google.auto.service:auto-service-annotations:1.1.1")
 
 	implementation("io.micronaut:micronaut-inject")
 	implementation("io.micronaut:micronaut-management")
@@ -30,7 +31,7 @@ dependencies {
 	implementation("io.micronaut:micronaut-http-server-netty")
 	implementation("io.micronaut:micronaut-jackson-databind")
 	implementation("jakarta.annotation:jakarta.annotation-api")
-	implementation("org.seleniumhq.selenium:selenium-java:4.35.0")
+	implementation("org.seleniumhq.selenium:selenium-java:4.52.0")
 	implementation("com.j256.ormlite:ormlite-jdbc:6.1")
 	implementation("org.xerial:sqlite-jdbc")
 	implementation("org.flywaydb:flyway-core")
@@ -41,7 +42,8 @@ dependencies {
 	runtimeOnly("org.yaml:snakeyaml")
 
 	testCompileOnly("io.projectreactor:reactor-core")
-	testCompileOnly("org.jetbrains:annotations:13.0")
+	testCompileOnly("org.jetbrains:annotations")
+	testCompileOnly("com.google.auto.service:auto-service-annotations:1.1.1")
 	testImplementation("com.fasterxml.jackson.core:jackson-databind")
 	testImplementation("io.micronaut.test:micronaut-test-junit5")
 	testImplementation("org.junit.jupiter:junit-jupiter-api")

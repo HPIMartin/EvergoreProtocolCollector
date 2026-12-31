@@ -169,7 +169,8 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     - the ask navigates the held browser and costs one `bank_guild` request;
     - it never meets another reader of the held session: `Collections` lets one collection run at a time, by the running state `beginDaily` and `beginByHand` take under its monitor and `end` clears, and `GuildCollection.run` reads the protocols and then the stock one after the other on its thread.
   - `SeleniumGameSession.close()` fails where the browser's process still runs after the quit (`BrowserProcess`), and its callers log that failure.
-    - Why: the `quit()` of Selenium 4.35.0 returns without a failure when the browser or its driver hangs, and leaves the browser running.
+    - Why: the `quit()` of Selenium 4.52.0 returns without a failure when the browser or its driver hangs, and leaves the browser running.
+    - A quit after the driver's process died fails and leaves the browser running too, and the two idle daemon threads of Selenium's `Driver Service Executor` for good (measured on 4.35.0 and 4.52.0); none of them holds the service's process at its end.
   - `dataExtraction/website/SeleniumStockPageSource`, the Selenium adapter of the stock reading:
     - implements `StockPageSource`: `StockPages`, the page texts of the Stadtlager, the Gildenlager and the guild bank, page by page through a `GameSession`;
     - reads through the session handed to it (`GuildStockReading` hands in the one the `GameSessionHolder` holds);

@@ -711,8 +711,9 @@ What a scenario runs against (`dev.schoenberg.evergore.protocolParser.acceptance
   a request, so neither a fixed window nor a count from the latest request passes; no step waits
   one out.
 - **The browser's clock** (`ShiftedClock`) is shifted with a WebDriver BiDi preload script
-  (`script.addPreloadScript`) and checked with `script.evaluate` in the page's realm, because the
-  classic `executeScript` runs in a sandbox that does not see the page's `Date`.
+  (`script.addPreloadScript`) and checked with `script.evaluate` in the page's realm, both through
+  Selenium's `Script` module, because the classic `executeScript` runs in a sandbox that does not see
+  the page's `Date`.
 - **A local Firefox start takes the geckodriver kept for its test JVM** (`GeckoDriverExecutable`):
   the pool's start and the dedicated time-zone one build their `GeckoDriverService` in
   `BrowserChoice.geckoDriver`, which hands the kept file to `usingDriverExecutable`.

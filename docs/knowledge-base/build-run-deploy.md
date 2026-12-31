@@ -7,8 +7,11 @@
   runtime Netty. Main class `…​.Application`. Build and test: `./verify all` (the one entry point,
   below), which wraps `./gradlew clean build --no-build-cache`.
 - **Key deps:**
-  - named with a version of our own: Selenium 4.35.0, ORMLite-JDBC 6.1, bcprov-jdk18on 1.86,
+  - named with a version of our own: Selenium 4.52.0, ORMLite-JDBC 6.1, bcprov-jdk18on 1.86,
     java-jwt 4.6.2;
+    - Selenium 4.52.0 is the newest that asks for the `guava` the platform manages (33.7.2-jre);
+    - it brings OpenTelemetry 1.67.0 and byte-buddy 1.18.15 above the platform's 1.64.0 and
+      1.18.12, with no version of ours;
   - at the version Micronaut's platform manages, so the build names none: flyway-core 12.11.0
     (schema migrations), sqlite-jdbc 3.53.4.0, micronaut-openapi (Swagger/RapiDoc/ReDoc),
     `micronaut-management` (health endpoint + indicators), snakeyaml (Micronaut does not bring it
@@ -21,8 +24,9 @@
   - `consistentResolution` compiles every source set against the versions that run.
     - Why: a library the runtime raises would otherwise compile at the platform's older version,
       which the vulnerability scan then reports.
-  - `compileOnly` names what Micronaut's own classes refer to and do not bring along: reactor-core and
-    `org.jetbrains:annotations`.
+  - `compileOnly` names what the classes of Micronaut and Selenium refer to and do not hand to a
+    compile: reactor-core, `org.jetbrains:annotations` (at the version Selenium runs with) and
+    auto-service-annotations 1.1.1 (Selenium's, which does not ship).
     - Why: a compile that does not find them warns, and `-Werror` fails on it.
   - The annotation processors get snakeyaml too.
     - Why: the OpenAPI processor reads `micronaut.application.name` from `application.yml` through it,
