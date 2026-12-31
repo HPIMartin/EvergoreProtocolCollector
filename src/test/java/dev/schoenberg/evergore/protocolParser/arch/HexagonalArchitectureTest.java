@@ -10,7 +10,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 @AnalyzeClasses(packages = "dev.schoenberg.evergore.protocolParser", importOptions = ImportOption.DoNotIncludeTests.class)
 class HexagonalArchitectureTest {
 	private static final String[] FRAMEWORKS = {"io.micronaut..", "jakarta..", "org.openqa.selenium..", "com.j256.ormlite..", "org.sqlite..", "com.fasterxml.jackson..",
-			"io.reactivex..", "org.apache.commons..", "ch.qos.logback..", "org.slf4j..", "io.netty.."};
+			"tools.jackson..", "io.reactivex..", "org.apache.commons..", "ch.qos.logback..", "org.slf4j..", "io.netty.."};
 	private static final String[] ADAPTERS_AND_CONFIG = {"..dataExtraction.website..", "..database..", "..rest..", "..monitoring..", "..helper.config..", "..helper.selenium.."};
 	private static final String[] EVERYTHING_OUTSIDE_THE_CORE = {"..application..", "..dataExtraction.website..", "..database..", "..rest..", "..monitoring..", "..helper.config..",
 			"..helper.selenium..", "..helper.logger..", "..helper.fileLoader.."};

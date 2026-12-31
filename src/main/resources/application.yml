@@ -31,8 +31,12 @@ micronaut:
         mapping: /**
 jackson:
   serialization-inclusion: ALWAYS
-  serialization:
+  date-time-features:
     write-dates-as-timestamps: false
+  deserialization-features:
+    fail-on-trailing-tokens: false
+  json-write-features:
+    combine-unicode-surrogates-in-utf8: false
 endpoints:
   health:
     enabled: true

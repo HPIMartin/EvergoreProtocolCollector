@@ -3,14 +3,39 @@
 ## Build
 
 - **Tool:** Gradle (Kotlin DSL, `build.gradle.kts`), `io.micronaut.application` plugin, Micronaut
-  platform `4.10.26`, **Java 25** (Gradle toolchain, auto-provisioned via the foojay resolver),
+  platform `5.2.11`, **Java 25** (Gradle toolchain, auto-provisioned via the foojay resolver),
   runtime Netty. Main class `…​.Application`. Build and test: `./verify all` (the one entry point,
   below), which wraps `./gradlew clean build --no-build-cache`.
-- **Key deps:** Selenium 4.35.0, ORMLite-JDBC 6.1, sqlite-jdbc 3.41.2.2, flyway-core 11.20.3 (schema
-  migrations), micronaut-openapi (Swagger/RapiDoc/ReDoc), `micronaut-management` (health endpoint +
-  indicators), snakeyaml (not bundled by Micronaut 4). Test only: micronaut-test-junit5, JUnit
-  5 (+ `junit-platform-launcher`), unirest-java 3.11.11 (used by `SmokeTest`), AssertJ 3.27.7,
-  ArchUnit 1.4.1 (reads Java 25 bytecode).
+- **Key deps:**
+  - named with a version of our own: Selenium 4.35.0, ORMLite-JDBC 6.1, bcprov-jdk18on 1.86,
+    java-jwt 4.6.2;
+  - at the version Micronaut's platform manages, so the build names none: flyway-core 12.11.0
+    (schema migrations), sqlite-jdbc 3.53.4.0, micronaut-openapi (Swagger/RapiDoc/ReDoc),
+    `micronaut-management` (health endpoint + indicators), snakeyaml (Micronaut does not bring it
+    along);
+    - Why no version: a number in the build below the platform's is overruled without a word, so
+      it would name a version that does not run;
+  - test only: micronaut-test-junit5, JUnit 6.1.3 (+ `junit-platform-launcher`) at the platform's
+    version; jackson-databind 2.22.3 at java-jwt's; unirest-java 3.11.11 (used by `SmokeTest`),
+    AssertJ 3.27.7 and ArchUnit 1.4.1 (reads Java 25 bytecode) at our own;
+  - `consistentResolution` compiles every source set against the versions that run.
+    - Why: a library the runtime raises would otherwise compile at the platform's older version,
+      which the vulnerability scan then reports.
+  - `compileOnly` names what Micronaut's own classes refer to and do not bring along: reactor-core and
+    `org.jetbrains:annotations`.
+    - Why: a compile that does not find them warns, and `-Werror` fails on it.
+  - The annotation processors get snakeyaml too.
+    - Why: the OpenAPI processor reads `micronaut.application.name` from `application.yml` through it,
+      and that name gives the OpenAPI document its title and its address,
+      `/swagger/evergore-protocol-parser-1.0.0.yml`.
+- **Two Jackson lines side by side:**
+  - Jackson 3 (`tools.jackson`) reads and writes the service's JSON, through
+    `micronaut-jackson-databind`;
+  - Jackson 2 (`com.fasterxml.jackson`) comes with java-jwt;
+  - both read the annotations of `com.fasterxml.jackson.annotation`, so the wire records carry
+    those;
+  - the tests read answers with Jackson 2.
+    - Why: a reader of its own keeps the test from sharing a fault with the service's writer.
 - **Entry point / deployable:** the Gradle wrapper (`./gradlew`, distribution pinned in
   `gradle/wrapper/`) is the single entry point, no host toolchain needed beyond a JDK. Deployable
   is the application distribution (`./gradlew installDist` →

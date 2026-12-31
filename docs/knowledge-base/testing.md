@@ -1164,13 +1164,12 @@ configuration-time `check` fails the build if it is ever set again.
   GC.class_histogram` after a full GC every 15 s, JFR's old-object samples with GC-root paths and
   a heap dump: the live set grew from 12 MB to 334 MB in a passing run of 7 min, and at its end
   842 `DefaultApplicationContext` were still live beside 9 `NettyHttpServer`. Two paths held them:
-  - Micronaut 4.10.9 keeps a bean's executable methods in a static field of its generated
-    definition, shared by every context of the JVM, and on each context start wraps the
+  - Micronaut 4.10.9 kept a bean's executable methods in a static field of its generated
+    definition, shared by every context of the JVM, and on each context start wrapped the
     annotation metadata of a method with a property expression (`HealthResultFilter.doFilter`,
     the health `monitor()`) around the previous wrapper, each holding its context's environment:
-    one chain through every context ever started, ~0.25 MB per context. The test bean
-    `ClosedContextRelease` rebuilds the wrapper around the declared metadata at each
-    `ShutdownEvent`.
+    one chain through every context ever started, ~0.25 MB per context. Micronaut 5.2 gives each
+    bean definition its own copy of such methods, so no test bean releases them.
   - `EvergoreDataCollectorJob` waited out its initial delay inside the scheduled method, and the
     boot tests keep that delay beyond the suite. At the measurement a close only cancelled later
     runs, so each such context left one thread asleep for good (46 to 68 threads). The scheduler
@@ -1180,16 +1179,16 @@ configuration-time `check` fails the build if it is ever set again.
     - A wait inside the job, ended by its `@PreDestroy`, still left a thread now and then: a job
       that the scheduled thread created while `close()` ran missed the destroy pass, and its wait
       held the closed context (author answer 16a, 2026-12-12).
-  - With both paths released the live set stays flat at ~150 MB from minute 3, measured before
-    the initial delay moved into the scheduler, and not measured again since. The peaks above it
-    are transient: the ArchUnit import early in the run (~200 MB, freed after) and the Argon2
-    hashes of the "as deployed" contexts (64 MiB each, up to four scenarios at once). The heap
-    stays at the default. `ClosedContextReleaseTest` starts and closes five contexts and allows at
-    most one still reachable; it collects for up to 20 s, a wait on the wall clock by author
-    decision 2026-12-07, since a closed server's Netty event loops hold it and its context through
-    their quiet period, which ends after the close returns. It pins the initial delay in the
-    scheduler together with `ClosedContextRelease`: with a job that sleeps the delay out inside
-    its scheduled method, as before the strand, five of five stay reachable.
+  - With both paths released the live set stays flat: measured on 2026-12-31 on Micronaut 5.2.11,
+    121 to 144 MB from minute 3 on with at most 16 contexts live at once, and 121 MB at the end
+    with none left. The peaks above it are transient: the ArchUnit import early in the run (~200
+    MB, freed after) and the Argon2 hashes of the "as deployed" contexts (64 MiB each, up to four
+    scenarios at once). The heap stays at the default. `ClosedContextReleaseTest` starts and
+    closes five contexts and allows at most one still reachable; it collects for up to 20 s, a
+    wait on the wall clock by author decision 2026-12-07, since a closed server's Netty event
+    loops hold it and its context through their quiet period, which ends after the close returns.
+    It pins the initial delay in the scheduler: with a job that sleeps the delay out inside its
+    scheduled method, as before the strand, five of five stay reachable.
 
 ## Proving a run really executed
 

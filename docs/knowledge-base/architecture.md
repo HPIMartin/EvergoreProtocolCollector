@@ -563,7 +563,13 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
     own request, not every connection its event-loop thread serves.
   - The management endpoints such as `/health` run on that pool too.
   - The setting covers a new controller the moment it exists, with no annotation to remember.
-  - Filters and the handlers under `rest/netty/` still run on the event loop.
+  - The setting takes Micronaut's own filter methods to that pool too (Micronaut 5, its guide,
+    "HTTP server thread selection now applies across more request stages"):
+    - every answer passes its `CorsFilter`, so every answer waits for a free thread of the pool;
+    - a request with an `Origin` header passes its preflight check before the service's filters,
+      which then run on the pool;
+    - the service's filters run on the event loop for every other request.
+  - The handlers under `rest/netty/` run on the event loop.
   - Blocking work, such as a database read, therefore belongs in a controller or below it, never in
     a filter.
 - **The IO pool is fixed** (`micronaut.executors.io.type: fixed`; author decision 2026-10-16,
@@ -573,7 +579,7 @@ Password write path:    POST /api/v1/password  (behind a login) ▶ PasswordCont
   - Its size is Micronaut's default, twice the machine's cores.
   - Requests beyond the pool wait in its queue.
   - While an outside writer's lock holds as many reads as the pool has threads, every further
-    request, `/health` included, waits until the lock lifts.
+    answer waits until the lock lifts, `/health` and a filter's refusal included.
 - **The IO pool's threads are platform threads, not the virtual threads of
   `TaskExecutors.BLOCKING`** (author decision 2026-10-16, [open-questions.md](../open-questions.md)).
   - Why: SQLite waits for a lock in native code, which pins a virtual thread's carrier.

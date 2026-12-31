@@ -4,15 +4,15 @@ import jakarta.inject.Singleton;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
-import com.fasterxml.jackson.databind.Module;
-import com.fasterxml.jackson.databind.module.SimpleModule;
 import io.micronaut.context.annotation.Factory;
 import io.micronaut.management.health.indicator.HealthResult;
+import tools.jackson.databind.JacksonModule;
+import tools.jackson.databind.module.SimpleModule;
 
 @Factory
 public class HealthReportJsonModule {
 	@Singleton
-	Module healthReportWithoutUnknownParts() {
+	JacksonModule healthReportWithoutUnknownParts() {
 		return new SimpleModule().setMixInAnnotation(HealthResult.class, OnlyWhatIsKnown.class);
 	}
 

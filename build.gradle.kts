@@ -1,5 +1,5 @@
 plugins {
-	id("io.micronaut.application") version "4.6.2"
+	id("io.micronaut.application") version "5.1.0"
 	id("com.diffplug.spotless") version "7.0.4"
 	id("org.cyclonedx.bom") version "3.2.4"
 	checkstyle
@@ -17,6 +17,10 @@ dependencies {
 	annotationProcessor("io.micronaut:micronaut-http-validation")
 	annotationProcessor("io.micronaut.validation:micronaut-validation-processor")
 	annotationProcessor("io.micronaut.openapi:micronaut-openapi")
+	annotationProcessor("org.yaml:snakeyaml")
+
+	compileOnly("io.projectreactor:reactor-core")
+	compileOnly("org.jetbrains:annotations:13.0")
 
 	implementation("io.micronaut:micronaut-inject")
 	implementation("io.micronaut:micronaut-management")
@@ -28,15 +32,17 @@ dependencies {
 	implementation("jakarta.annotation:jakarta.annotation-api")
 	implementation("org.seleniumhq.selenium:selenium-java:4.35.0")
 	implementation("com.j256.ormlite:ormlite-jdbc:6.1")
-	implementation("org.xerial:sqlite-jdbc:3.41.2.2")
-	implementation("org.flywaydb:flyway-core:11.20.3")
+	implementation("org.xerial:sqlite-jdbc")
+	implementation("org.flywaydb:flyway-core")
 	implementation("org.bouncycastle:bcprov-jdk18on:1.86")
 	implementation("com.auth0:java-jwt:4.6.2")
 
 	runtimeOnly("ch.qos.logback:logback-classic")
 	runtimeOnly("org.yaml:snakeyaml")
 
+	testCompileOnly("io.projectreactor:reactor-core")
 	testCompileOnly("org.jetbrains:annotations:13.0")
+	testImplementation("com.fasterxml.jackson.core:jackson-databind")
 	testImplementation("io.micronaut.test:micronaut-test-junit5")
 	testImplementation("org.junit.jupiter:junit-jupiter-api")
 	testImplementation("org.junit.jupiter:junit-jupiter-params")
@@ -82,10 +88,13 @@ java {
 	toolchain {
 		languageVersion.set(JavaLanguageVersion.of(25))
 	}
+	consistentResolution {
+		useRuntimeClasspathVersions()
+	}
 }
 
 micronaut {
-	version("4.10.26")
+	version("5.2.11")
 	runtime("netty")
 	processing {
 		incremental(true)

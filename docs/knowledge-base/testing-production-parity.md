@@ -445,7 +445,7 @@ Measured on copies of the 03.09.2026 snapshot (7,688 bank, 243,443 storage, 169 
 migrated to `V2` as production runs it, one taken on through `V3` by
 `ProductionSnapshotMigrationCheck`. The queries are the adapter's own shapes for the busiest avatar
 (860 bank, 13,739 storage rows), page size 20; median of 200 warm runs, whole file in SQLite's page
-cache, Python's `sqlite3` (SQLite 3.40.1; the application runs sqlite-jdbc's 3.41.2, whose plans are
+cache, Python's `sqlite3` (SQLite 3.40.1; the application ran sqlite-jdbc's 3.41.2, whose plans were
 the same lines) on the devcontainer's `/workspaces` bind mount.
 
 | storage ledger | at `V2` | at `V3` | plan at `V3` |

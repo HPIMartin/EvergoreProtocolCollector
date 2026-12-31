@@ -943,8 +943,13 @@ service's only read surface.
 - **Errors carry no envelope**: 401 (no valid login) and 404 answer with an empty body;
   400 (a paging constraint violated) and 405 answer with Micronaut's own JSON error shape. The SPA
   codes against the status, not against a body.
-- Both defaults that would silently break this are pinned in `application.yml`
-  (`jackson.serialization-inclusion: ALWAYS`, `write-dates-as-timestamps: false`).
+- The Jackson settings that hold the wire are pinned in `application.yml`, under `jackson`:
+  - `serialization-inclusion: ALWAYS` writes a `null` and an empty list;
+  - `date-time-features.write-dates-as-timestamps: false` writes an instant as ISO text;
+  - `deserialization-features.fail-on-trailing-tokens: false` reads a body with text behind its
+    JSON;
+  - `json-write-features.combine-unicode-surrogates-in-utf8: false` writes a character beyond
+    U+FFFF, such as an emoji, as two JSON escapes.
 
 ## Build integration
 
