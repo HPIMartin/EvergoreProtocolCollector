@@ -448,6 +448,8 @@ Wrong doc text a strand could not clear, one bullet per file, filed and cleared 
 - `docs/knowledge-base/http-api.md`
   - The bullet on `GET /api/v1/me` in "The login API" holds four facts: the name, whether a
     password can change, whether the notice stands, and the login's role (DOC-1).
+  - "pots never leave the registry" in the list on `LoginPots` means that the class hands none out,
+    but reads as if none were ever dropped, which the bullets above it deny (DOC-9).
 - `docs/knowledge-base/frontend.md`
   - The `GET /api/v1/me` cell of "The JSON API the SPA reads" holds the fields, the malformed
     answer and the unknown role in one cell (DOC-1).
