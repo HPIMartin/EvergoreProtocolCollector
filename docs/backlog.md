@@ -87,11 +87,12 @@ On the author's laptop, beside both lanes and beside the alert's session there, 
 author's word of 2026-12-31):
 
 - in a second session, one after the other:
-  - the harvest of the backlog's process rows (`/plan-next harvest`), without a build;
-  - the comparison's report (**B43**);
+  - the comparison's report (**B43**), which runs (author word, 2026-12-31);
   - the gaps of the deploy and of the backup (**F28**, **F29**, **F30**, **F40**) in one strand;
   - the reader's place (**E37**) with the `useLoad` guard (**B48**), landed before the time filter
     starts, else after 0.7.0;
+- behind the comparison's report, which was started ahead of it: the harvest of the backlog's
+  process rows (`/plan-next harvest`), without a build;
 - overnight: a shell loop without an agent session, which repeats `./verify all` on `main` and
   keeps each red run's reports.
 
